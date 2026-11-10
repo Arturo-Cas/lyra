@@ -214,7 +214,7 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
   * **Ampliación del Área de Sanación al 100% (+100% más grande):**
     - Se duplicó el radio del halo visual sobre el suelo de `46.0 px` a **`92.0 px`** (`_dibujar_halo_curacion()`).
     - Se amplió el radio de emisión de bio-partículas de `42.0 px` a **`84.0 px`** con aumento a 70 partículas ascendentes, logrando una cobertura de suelo 2.5D el doble de amplia y llamativa.
-- [x] **Tarea 22 (Sistema de Cancelación de Ataque con Cadencia Táctica y Agilidad Aumentada para Aura y Phagos):**
+- [x] **Tarea 22 (Ajuste Ergonómico de Tiempos de Ataque y Cancelación Fluida para Aura y Phagos):**
   * **Libertad de Movimiento Inmediato:**
     - Se eliminó el bloqueo que impedía a los héroes responder al movimiento mientras atacaban. Ahora, en el momento exacto en que el jugador hace clic en el suelo para mover a Aura o Phagos, el personaje atiende la orden de inmediato.
   * **Agilidad y Reducción del Tiempo de Espera:**
@@ -223,6 +223,30 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
       * Phagos: Reducido `tiempo_entre_ataques` de `1.0s` a **`0.65s`** para asestar sus golpes de broquel con mayor rapidez.
     - **Penalización por cancelación atenuada:** Si el jugador interrumpe el ataque en curso moviendo al personaje, la penalización de recarga al detenerse es de solo un breve intervalo de **`0.35s`** (en lugar de obligar a esperar el tiempo completo), permitiendo volver a atacar casi de inmediato tras reposicionarse.
     - **Impacto sincronizado ágil:** La ventana de aplicación de daño ocurre a los `0.18s` (Aura) y `0.16s` (Phagos), evitando daño gratuito si se cancela al milisegundo 0, pero asegurando una respuesta de impacto inmediata y reactiva.
+
+- [x] **Tarea 23 (Integración de Sombras Elípticas a Ras de Suelo para los Héroes):**
+  * **Textura de Sombra Pixel Art:**
+    - Creadas texturas pixel art suaves y concéntricas con transparencia gradual en `sprites/Efectos/` y `Assets/Efectos/` (`sombra_suelo_32x16.png` y `sombra_suelo_44x22.png`) con paleta armónica arterial oscura (`Color(15, 5, 25)`).
+  * **Anclaje e Integración en [`Heroe.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Heroe.gd):**
+    - Método `_inicializar_sombra_suelo()`: instancia automáticamente un nodo `Sprite2D` anclado a la base de los pies (`position = Vector2(0.0, 1.0)`).
+    - **Corrección de visibilidad y orden de dibujado 2D:**
+      * Se configuró `z_index = 0` con `show_behind_parent = true`. Esto resolvió que la sombra quedara oculta detrás del fondo del mapa (ya que con `z_index = -1` el motor de renderizado de Godot enviaba la sombra por debajo de la textura del fondo arterial en capa 0). Con `show_behind_parent = true`, se dibuja siempre sobre el fondo del escenario pero por debajo de los pies del personaje.
+      * Se incrementó el contraste con opacidad al 92% y tinte negro profundo vascular (`Color(0.02, 0.0, 0.04, 0.92)`).
+    - Proporciones adaptadas a la escala 1.5x de cada héroe con mayor notoriedad:
+      * **Lyra:** Escala `Vector2(1.35, 1.15)`.
+      * **Phagos:** Escala `Vector2(1.7, 1.45)`, reflejando su mayor peso y volumen como tanque.
+      * **Aura:** Escala `Vector2(1.3, 1.15)`.
+    - Logra una integración 2.5D sólida donde los héroes se sienten anclados y con relieve sobre el suelo vascular.
+
+- [x] **Tarea 24 (Sistema de Retroalimentación de Impacto: Destello de Golpe, Números Flotantes y Barra de Vida Reactiva):**
+  * **Destello de Impacto (Hit Flash):**
+    - Shader de `canvas_item` de alto rendimiento (`shaders/hit_flash.gdshader`) que conmuta el sprite del patógeno a blanco puro por **0.09s** al recibir daño respetando la silueta pixel art.
+  * **Números Flotantes de Daño (Floating Combat Numbers):**
+    - Script [`NumeroDanoFlotante.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Efectos/NumeroDanoFlotante.gd) con animación pop, ascenso suave con desaceleración y desvanecimiento tras 0.55s.
+    - Se genera sobre la cabeza del enemigo en [`Enemigo.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Enemigo.gd#L510-L530) mostrando la cifra exacta del daño mitigado tras defensa.
+  * **Elevación e Iluminación de Barras de Vida de Héroes:**
+    - Se elevaron las barras de vida de Lyra, Phagos y Aura de `Y = -48` a **`Y = -68`** (y etiquetas de nombres a **`Y = -84`**), quedando nítidamente por encima de la cabeza de los héroes a escala 1.5x sin tapar sus peinados ni rostros.
+    - **Destello de daño en barra de vida:** En [`Heroe.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Heroe.gd), al recibir daño la barra de vida se ilumina instantáneamente con un destello rojizo claro brillante (`Color(2.2, 0.55, 0.55, 1.0)`) y recupera su color en 0.22s mediante un `Tween` suave.
 
 
 

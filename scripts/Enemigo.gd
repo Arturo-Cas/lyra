@@ -123,6 +123,10 @@ var temporizador_busqueda: float = 0.0
 @onready var area_deteccion: Area2D = $AreaDeteccion
 @onready var animation_player: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
 
+# Control de Destello de Impacto (Hit Flash)
+var material_hit_flash: ShaderMaterial = null
+var tween_hit_flash: Tween = null
+
 # --- FASE 5: INTEGRACIÓN DEL NODO AGENTE DE NAVEGACIÓN 2D ---
 # Qué hace: Obtiene la referencia directa al nodo NavigationAgent2D hijo llamado 'AgenteNavegacion'.
 # Para qué sirve en el contexto del juego:
@@ -186,6 +190,7 @@ func _ready() -> void:
 	# Escala aumentada 1.5x en el sprite del enemigo
 	if sprite_enemigo != null:
 		sprite_enemigo.scale = Vector2(1.5, 1.5)
+		_inicializar_material_hit_flash()
 
 	# Conectamos las señales del AreaDeteccion por si un héroe ingresa o sale de su proximidad.
 	if area_deteccion:
@@ -512,6 +517,12 @@ func recibir_dano(cantidad: float) -> void:
 	# Refrescamos el indicador visual de salud en pantalla.
 	actualizar_interfaz_visual()
 
+	# Ejecutamos el Destello de Impacto (Hit Flash)
+	ejecutar_destello_impacto()
+
+	# Ejecutamos el Número Flotante de Daño
+	mostrar_numero_dano_flotante(dano_efectivo)
+
 	# Condicional de muerte: si la salud se agota por completo.
 	if vida_actual <= 0.0:
 		vida_actual = 0.0
@@ -520,6 +531,61 @@ func recibir_dano(cantidad: float) -> void:
 		enemigo_muerto.emit(self)
 		# queue_free() solicita a Godot liberar y destruir este nodo de la memoria de forma segura.
 		queue_free()
+
+
+## Inicializa el ShaderMaterial para el destello blanco puro de impacto
+func _inicializar_material_hit_flash() -> void:
+	if sprite_enemigo == null:
+		return
+	var ruta_shader: String = "res://shaders/hit_flash.gdshader"
+	if ResourceLoader.exists(ruta_shader):
+		material_hit_flash = ShaderMaterial.new()
+		material_hit_flash.shader = load(ruta_shader)
+		material_hit_flash.set_shader_parameter("destello_activo", false)
+		material_hit_flash.set_shader_parameter("color_destello", Vector4(1.0, 1.0, 1.0, 1.0))
+		sprite_enemigo.material = material_hit_flash
+
+
+## Activa el destello visual blanco de impacto durante 0.09s
+func ejecutar_destello_impacto(color_destello: Color = Color.WHITE, duracion: float = 0.09) -> void:
+	if sprite_enemigo == null:
+		return
+
+	if tween_hit_flash and tween_hit_flash.is_valid():
+		tween_hit_flash.kill()
+
+	if material_hit_flash != null:
+		material_hit_flash.set_shader_parameter("destello_activo", true)
+		material_hit_flash.set_shader_parameter("color_destello", Vector4(color_destello.r, color_destello.g, color_destello.b, 1.0))
+
+		tween_hit_flash = create_tween()
+		tween_hit_flash.tween_interval(duracion)
+		tween_hit_flash.tween_callback(func():
+			if material_hit_flash != null:
+				material_hit_flash.set_shader_parameter("destello_activo", false)
+		)
+	else:
+		# Respaldo visual mediante modulación si el shader no estuviera disponible
+		sprite_enemigo.modulate = Color(2.5, 2.5, 2.5, 1.0)
+		tween_hit_flash = create_tween()
+		tween_hit_flash.tween_property(sprite_enemigo, "modulate", Color.WHITE, duracion)
+
+
+## Genera un número flotante emergente sobre la cabeza del enemigo indicando el daño recibido
+func mostrar_numero_dano_flotante(cantidad: float) -> void:
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz == null:
+		return
+
+	var contenedor: Node = escena_raiz.get_node_or_null("Entidades")
+	if contenedor == null:
+		contenedor = escena_raiz
+
+	var script_numero = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+	if script_numero != null and script_numero.has_method("crear_numero"):
+		# Posición sobre la cabeza del enemigo (global_position + offset Y)
+		var pos_cabeza: Vector2 = global_position + Vector2(0.0, -22.0)
+		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, Color(1.0, 0.95, 0.9))
 
 
 # ==============================================================================

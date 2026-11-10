@@ -226,6 +226,8 @@ var _ultima_posicion_avance: Vector2 = Vector2.ZERO
 @onready var etiqueta_texto: Label = get_node_or_null("EtiquetaTexto")
 @onready var circulo_seleccion: Line2D = get_node_or_null("CirculoSeleccion")
 @onready var escudo_visual: Line2D = get_node_or_null("EscudoVisual")
+var sombra_suelo: Sprite2D = null
+var _tween_destello_barra_vida: Tween = null
 
 # Referencias directas al brazo orgánico transformable de Lyra y sus armas:
 @onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
@@ -286,6 +288,9 @@ func _ready() -> void:
 	# Sincronizamos la visibilidad del círculo de selección según el estado inicial.
 	establecer_seleccionado(esta_seleccionado)
 
+	# Instanciamos o configuramos la sombra elíptica a ras de suelo bajo los pies del héroe
+	_inicializar_sombra_suelo()
+
 	# Si es Lyra, preconfiguramos su brazo orgánico en reposo con armas guardadas:
 	if es_lyra():
 		cambiar_modo_combate(ModoCombate.REPOSO)
@@ -296,6 +301,44 @@ func _ready() -> void:
 	# Una vez sincronizado el servidor, asignamos la posición inicial en el agente:
 	if agente_navegacion != null:
 		agente_navegacion.target_position = global_position
+
+
+## Inicializa la sombra elíptica a ras de suelo debajo de los pies del personaje
+func _inicializar_sombra_suelo() -> void:
+	if sombra_suelo != null and is_instance_valid(sombra_suelo):
+		return
+
+	sombra_suelo = Sprite2D.new()
+	sombra_suelo.name = "SombraSuelo"
+	sombra_suelo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Importante: Mantener z_index = 0 con show_behind_parent = true.
+	# Si se usa z_index = -1 relativo, en Godot la sombra se renderiza por debajo
+	# del fondo del mapa (FondoArteria z_index=0), volviéndose invisible.
+	# Con show_behind_parent = true se dibuja siempre sobre el fondo pero bajo los pies del héroe.
+	sombra_suelo.z_index = 0
+	sombra_suelo.show_behind_parent = true
+	# Posición exactamente a ras de la base de los pies
+	sombra_suelo.position = Vector2(0.0, 1.0)
+
+	var ruta_textura: String = "res://sprites/Efectos/sombra_suelo_32x16.png"
+	if ResourceLoader.exists(ruta_textura):
+		sombra_suelo.texture = load(ruta_textura)
+	else:
+		sombra_suelo.texture = load("res://Assets/Efectos/sombra_suelo_32x16.png")
+
+	# Tamaño adaptado a la escala aumentada 1.5x de los héroes (con mayor cobertura para notoriedad)
+	if es_lyra() or id_heroe == "lyra":
+		sombra_suelo.scale = Vector2(1.35, 1.15)
+	elif id_heroe == "macrofago" or id_heroe == "phagos":
+		# Phagos es el tanque de mayor volumen y peso
+		sombra_suelo.scale = Vector2(1.7, 1.45)
+	else:
+		sombra_suelo.scale = Vector2(1.3, 1.15)
+
+	# Tinte oscuro y nítido para máximo contraste sobre el lecho vascular
+	sombra_suelo.modulate = Color(0.02, 0.0, 0.04, 0.92)
+	add_child(sombra_suelo)
+	move_child(sombra_suelo, 0)
 
 
 # ==============================================================================
@@ -730,6 +773,9 @@ func recibir_dano(cantidad: float) -> void:
 	# Refrescamos la barra de vida gráfica flotante:
 	actualizar_interfaz_visual()
 
+	# Retroalimentación visual: Iluminar la barra de vida en color rojizo claro al recibir daño
+	iluminar_barra_vida_dano()
+
 	# Condicional de derrota: si los puntos de vida llegan a cero o menos:
 	if vida_actual <= 0.0:
 		vida_actual = 0.0
@@ -886,6 +932,23 @@ func actualizar_interfaz_visual() -> void:
 	# Mostramos el nombre del héroe y su nivel formateados en el Label.
 	if etiqueta_texto:
 		etiqueta_texto.text = "%s (Nv. %d)" % [nombre_heroe, nivel]
+
+
+## Ilumina temporalmente la barra de vida en un tono rojizo claro brillante cuando el héroe es golpeado
+func iluminar_barra_vida_dano() -> void:
+	if barra_vida == null:
+		return
+
+	if _tween_destello_barra_vida and _tween_destello_barra_vida.is_valid():
+		_tween_destello_barra_vida.kill()
+
+	# Color rojizo claro brillante: tinte rojo claro con alta luminosidad
+	barra_vida.modulate = Color(2.2, 0.55, 0.55, 1.0)
+
+	_tween_destello_barra_vida = create_tween()
+	# Transición suave de regreso al color base en 0.22s
+	_tween_destello_barra_vida.tween_property(barra_vida, "modulate", Color.WHITE, 0.22)\
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 # ==============================================================================

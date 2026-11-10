@@ -122,8 +122,9 @@ func _ready() -> void:
 	print("[NivelBatalla] Nivel arterial inicializado correctamente.")
 	
 	# Reiniciamos los contadores de drops en GlobalInventory para esta nueva partida (máx 2 artefactos, 4 materiales):
-	if GlobalInventory != null and GlobalInventory.has_method("reiniciar_limites_partida"):
-		GlobalInventory.reiniciar_limites_partida()
+	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
+	if inventario_global != null and inventario_global.has_method("reiniciar_limites_partida"):
+		inventario_global.reiniciar_limites_partida()
 
 	# Verificamos los límites y obstáculos del escenario arterial.
 	_verificar_entorno_arterial()

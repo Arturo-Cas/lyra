@@ -190,3 +190,28 @@ func sumar_biomoleculas(cantidad: int) -> void:
 		progreso_jugador["biomoleculas"] += cantidad
 		print("[GestorGlobal] Biomoléculas actuales: ", progreso_jugador["biomoleculas"])
 
+
+# ==============================================================================
+# RETROALIMENTACIÓN DE COMBATE: GENERADOR DE PARTÍCULAS DE IMPACTO
+# ==============================================================================
+## Genera un estallido de partículas pixel art en la posición de impacto contra un enemigo.
+## - Lyra arco base: Azul cian brillante (Color(0.2, 0.7, 1.3))
+## - Lyra daga base: Verde bio-ácido (Color(0.25, 1.2, 0.4))
+## - Lyra desatada (arco o daga): Rojo carmesí intenso (Color(1.6, 0.15, 0.25))
+## - Aura rayo: Verde bio-luminiscente (Color(0.3, 1.25, 0.45))
+## - Phagos escudo/embestida: Dorado radiante (Color(1.3, 0.95, 0.2))
+func generar_particulas_impacto(pos_global: Vector2, color_particulas: Color, cantidad: int = 14) -> void:
+	var escena_raiz: Node = get_tree().current_scene
+	if escena_raiz == null:
+		return
+
+	# Buscar contenedor adecuado en la escena (Entidades o raíz)
+	var contenedor: Node = escena_raiz.get_node_or_null("Entidades")
+	if contenedor == null:
+		contenedor = escena_raiz
+
+	var efecto_script = load("res://scripts/Efectos/EfectoImpacto.gd")
+	if efecto_script != null and efecto_script.has_method("crear_impacto"):
+		efecto_script.crear_impacto(contenedor, pos_global, color_particulas, cantidad)
+
+
