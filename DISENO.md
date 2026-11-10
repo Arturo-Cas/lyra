@@ -248,6 +248,13 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
     - Se elevaron las barras de vida de Lyra, Phagos y Aura de `Y = -48` a **`Y = -68`** (y etiquetas de nombres a **`Y = -84`**), quedando nítidamente por encima de la cabeza de los héroes a escala 1.5x sin tapar sus peinados ni rostros.
     - **Destello de daño en barra de vida:** En [`Heroe.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Heroe.gd), al recibir daño la barra de vida se ilumina instantáneamente con un destello rojizo claro brillante (`Color(2.2, 0.55, 0.55, 1.0)`) y recupera su color en 0.22s mediante un `Tween` suave.
 
+- [x] **Tarea 25 (Generación Exclusiva de Enemigos en Coágulo Derecho para Nivel 1):**
+  * **Configuración Parametrizada en [`NivelBatalla.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/NivelBatalla.gd):**
+    - Se agregó la variable exportada `@export var solo_spawn_derecho: bool = true` (activa por defecto para el Nivel 1).
+    - Se definió el arreglo constante `PUNTOS_SPAWN_COAGULO_DERECHO` con 3 coordenadas sobre el coágulo derecho: centro `(1040, 370)`, borde inferior `(1020, 400)` y borde superior `(1050, 340)`.
+    - Al dispararse una oleada en el Nivel 1, los enemigos eclosionan exclusivamente desde el extremo derecho, evitando apariciones sorpresa a espaldas del escuadrón en el coágulo izquierdo.
+    - En [`Nivel2.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel2.tscn) se mantiene `solo_spawn_derecho = false` para conservar la generación en ambos extremos en niveles avanzados.
+
 
 
 

@@ -23,6 +23,7 @@ size = Vector2(110, 80)
 
 [node name="Nivel2" type="Node2D" unique_id=584108071]
 script = ExtResource("1_script_nivel")
+solo_spawn_derecho = false
 ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=513672082]

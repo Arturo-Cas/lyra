@@ -40,6 +40,13 @@ const PUNTOS_SPAWN_OLEADAS: Array[Vector2] = [
 	Vector2(1020.0, 400.0)   # Coágulo derecho (borde inferior)
 ]
 
+# Puntos de eclosión exclusivos del coágulo derecho (para el Nivel 1):
+const PUNTOS_SPAWN_COAGULO_DERECHO: Array[Vector2] = [
+	Vector2(1040.0, 370.0),  # Coágulo derecho (centro)
+	Vector2(1020.0, 400.0),  # Coágulo derecho (borde inferior)
+	Vector2(1050.0, 340.0)   # Coágulo derecho (borde superior)
+]
+
 # --- ARREGLOS DE INSTANCIAS Y CONTROL DE SELECCIÓN ---
 # Qué hace: Almacena las referencias a los héroes y enemigos presentes en el combate.
 # Para qué sirve: Administrar la selección del jugador, el seguimiento de oleadas y eventos de muerte.
@@ -71,6 +78,9 @@ var heroe_seleccionado: CharacterBody2D = null
 
 ## Cantidad máxima de oleadas que se generarán antes de detener la aparición de enemigos (0 = infinito para pruebas).
 @export var oleadas_totales: int = 2
+
+## Restringe la aparición de enemigos exclusivamente al coágulo derecho (activo por defecto en el Nivel 1)
+@export var solo_spawn_derecho: bool = true
 
 ## Contador secuencial de oleadas generadas.
 var numero_oleada_actual: int = 0
@@ -234,8 +244,9 @@ func _al_disparar_oleada() -> void:
 		nuevo_enemigo.name = "Enemigo_O%d_P%d" % [numero_oleada_actual, i + 1]
 
 		# Seleccionamos un punto de spawn de los extremos del mapa:
-		var indice_spawn: int = (numero_oleada_actual + i) % PUNTOS_SPAWN_OLEADAS.size()
-		var punto_spawn: Vector2 = PUNTOS_SPAWN_OLEADAS[indice_spawn]
+		var lista_spawns: Array[Vector2] = PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS
+		var indice_spawn: int = (numero_oleada_actual + i) % lista_spawns.size()
+		var punto_spawn: Vector2 = lista_spawns[indice_spawn]
 
 		# Añadimos el nuevo patógeno al contenedor de enemigos con Y-Sort:
 		contenedor_enemigos.add_child(nuevo_enemigo)
