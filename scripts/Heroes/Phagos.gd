@@ -58,7 +58,7 @@ func _ready() -> void:
 
 	duracion_escudo_phagos = 5.0
 	tiempo_recarga_habilidad = 10.0
-	tiempo_entre_ataques = 0.65
+	tiempo_entre_ataques = 1.55
 	alcance_cuerpo_a_cuerpo = 52.0
 	alcance_distancia = 0.0
 

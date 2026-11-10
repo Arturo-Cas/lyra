@@ -197,16 +197,21 @@ func procesar_estado_combate(delta: float) -> void:
 		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
 		
 		# --- PRIORIDAD INMEDIATA MELEE (DAGA) ---
-		# Si un enemigo llega a distancia de daga (<= 55px), cancelamos cualquier intento o animación
-		# de arco en curso para que el ataque con daga salga al instante sin vacilaciones.
+		# En cuanto un enemigo entra en rango melee (<= alcance_cuerpo_a_cuerpo):
+		# 1. Si venía en modo arco o ejecutando animación de arco, la cancelamos y pasamos a daga.
+		#    Además, reiniciamos el temporizador UNA SOLA VEZ para que la daga salga inmediatamente.
+		# 2. Respetamos el enfriamiento normal (tiempo_entre_ataques) entre ataques sucesivos de daga.
 		if dist <= alcance_cuerpo_a_cuerpo:
-			modo_combate_actual = ModoCombate.CUERPO_DAGA
-			if animation_player != null:
-				var anim_actual = animation_player.current_animation
-				if anim_actual in ["attack_ranged", "desatada_attack_ranged"]:
-					# Cancelamos la animación de arco y reiniciamos temporizador para golpear cuerpo a cuerpo
-					temporizador_ataque = 0.0
-					listo_para_atacar = true
+			if modo_combate_actual != ModoCombate.CUERPO_DAGA:
+				modo_combate_actual = ModoCombate.CUERPO_DAGA
+				if animation_player != null:
+					var anim_actual = animation_player.current_animation
+					if anim_actual in ["attack_ranged", "desatada_attack_ranged"]:
+						animation_player.stop()
+				# Solo se salta el enfriamiento al momento de la transición arco -> daga
+				temporizador_ataque = 0.0
+				listo_para_atacar = true
+
 			if listo_para_atacar:
 				ejecutar_ataque_a_objetivo(enemigo_objetivo)
 		elif dist <= alcance_distancia:

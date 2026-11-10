@@ -81,7 +81,7 @@ func _ready() -> void:
 	nombre_habilidad = "Aura Regenerativa"
 
 	tiempo_recarga_habilidad = 12.0
-	tiempo_entre_ataques = 0.55
+	tiempo_entre_ataques = 1.35
 	alcance_cuerpo_a_cuerpo = 35.0
 	alcance_distancia = 180.0
 
@@ -190,18 +190,18 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 	dano_aplicado_en_este_ataque = false
 	_cambiar_estado_sprite("attack")
 
-	# Disparo de rayo visual inicial
-	_disparar_rayo()
-
-	# El daño se aplica con rapidez (a los 0.18s de iniciar la ráfaga)
-	var temporizador_impacto = get_tree().create_timer(0.18)
-	temporizador_impacto.timeout.connect(func():
-		if atacando and not dano_aplicado_en_este_ataque and objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
-			if objetivo_ataque_actual.has_method("recibir_dano"):
-				objetivo_ataque_actual.recibir_dano(poder_ataque)
-				dano_aplicado_en_este_ataque = true
-				aplicar_robo_de_vida(poder_ataque)
-				ataque_ejecutado.emit(poder_ataque, global_position)
+	# El rayo y el daño se sincronizan para salir cuando el báculo está atrás listo para disparar (frame 5, a los 0.5s)
+	# y se mantiene visible hasta el final de la animación (0.9s), donde se oculta en _al_terminar_animacion.
+	var temporizador_disparo_rayo = get_tree().create_timer(0.5)
+	temporizador_disparo_rayo.timeout.connect(func():
+		if atacando:
+			_disparar_rayo()
+			if not dano_aplicado_en_este_ataque and objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
+				if objetivo_ataque_actual.has_method("recibir_dano"):
+					objetivo_ataque_actual.recibir_dano(poder_ataque)
+					dano_aplicado_en_este_ataque = true
+					aplicar_robo_de_vida(poder_ataque)
+					ataque_ejecutado.emit(poder_ataque, global_position)
 	)
 
 	# Se consume el tiempo de cadencia/enfriamiento del ataque

@@ -285,11 +285,14 @@ func _ready() -> void:
 	# Actualizamos la interfaz gráfica flotante (Barra de vida y Nombre).
 	actualizar_interfaz_visual()
 	
-	# Sincronizamos la visibilidad del círculo de selección según el estado inicial.
-	establecer_seleccionado(esta_seleccionado)
-
 	# Instanciamos o configuramos la sombra elíptica a ras de suelo bajo los pies del héroe
 	_inicializar_sombra_suelo()
+
+	# Inicializamos o configuramos el círculo de selección elíptico en perspectiva isométrica
+	_inicializar_circulo_seleccion()
+
+	# Sincronizamos la visibilidad del círculo de selección según el estado inicial.
+	establecer_seleccionado(esta_seleccionado)
 
 	# Si es Lyra, preconfiguramos su brazo orgánico en reposo con armas guardadas:
 	if es_lyra():
@@ -339,6 +342,42 @@ func _inicializar_sombra_suelo() -> void:
 	sombra_suelo.modulate = Color(0.02, 0.0, 0.04, 0.92)
 	add_child(sombra_suelo)
 	move_child(sombra_suelo, 0)
+
+
+## Inicializa y configura el círculo de selección con inclinación isométrica (elipse 2.5D)
+func _inicializar_circulo_seleccion() -> void:
+	if circulo_seleccion == null:
+		# Si la escena no tenía un nodo CirculoSeleccion (ej. Aura o Phagos), lo creamos dinámicamente
+		circulo_seleccion = Line2D.new()
+		circulo_seleccion.name = "CirculoSeleccion"
+		circulo_seleccion.z_index = 0
+		circulo_seleccion.show_behind_parent = true
+		add_child(circulo_seleccion)
+		move_child(circulo_seleccion, 1) # justo encima de la sombra
+
+	circulo_seleccion.width = 2.4
+	circulo_seleccion.default_color = Color(1.0, 0.9, 0.28, 0.95)
+	circulo_seleccion.position = Vector2(0.0, 0.0)
+
+	# Radio adaptado según la escala del héroe:
+	var radio_x: float = 24.0
+	if id_heroe == "macrofago" or id_heroe == "phagos":
+		radio_x = 28.0
+	elif id_heroe == "dendritica" or id_heroe == "aura":
+		radio_x = 23.0
+
+	var factor_inclinacion_y: float = 0.45 # Inclinación isométrica para darle profundidad 2.5D
+	var radio_y: float = radio_x * factor_inclinacion_y
+
+	# Generamos los vértices de la elipse inclinada
+	var puntos_elipse: PackedVector2Array = PackedVector2Array()
+	var segmentos: int = 24
+	for i in range(segmentos + 1):
+		var angulo: float = float(i) * (TAU / float(segmentos))
+		puntos_elipse.append(Vector2(cos(angulo) * radio_x, sin(angulo) * radio_y))
+
+	circulo_seleccion.points = puntos_elipse
+	circulo_seleccion.visible = esta_seleccionado
 
 
 # ==============================================================================
@@ -521,22 +560,8 @@ func actualizar_enemigo_en_rango() -> void:
 	# Verificamos si el héroe está totalmente inmóvil para permitir sacar armas:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 
-	# Si ya tenemos un objetivo válido y sigue vivo dentro del rango, lo conservamos.
-	if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
-		if "vida_actual" in enemigo_objetivo and enemigo_objetivo.vida_actual > 0.0:
-			var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
-			if dist <= rango_efectivo:
-				# Si es Lyra, evaluamos si debe mutar su mano solo si está totalmente detenida:
-				if es_lyra():
-					if not esta_totalmente_inmovil:
-						cambiar_modo_combate(ModoCombate.REPOSO)
-					elif dist <= alcance_cuerpo_a_cuerpo:
-						cambiar_modo_combate(ModoCombate.CUERPO_DAGA)
-					else:
-						cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
-				return
-
-	# Si no tenemos blanco o el anterior salió de rango/murió, buscamos uno nuevo.
+	# Escaneamos a todos los enemigos vivos en el grupo "enemigos" para seleccionar siempre al más cercano
+	# (o cambiar de objetivo dinámicamente si otro enemigo se acerca más).
 	enemigo_objetivo = null
 	var distancia_minima: float = rango_efectivo
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")

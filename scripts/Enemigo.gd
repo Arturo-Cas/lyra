@@ -127,6 +127,9 @@ var temporizador_busqueda: float = 0.0
 var material_hit_flash: ShaderMaterial = null
 var tween_hit_flash: Tween = null
 
+# Efecto visual de burbujas de veneno (CPUParticles2D)
+var particulas_veneno: CPUParticles2D = null
+
 # --- FASE 5: INTEGRACIÓN DEL NODO AGENTE DE NAVEGACIÓN 2D ---
 # Qué hace: Obtiene la referencia directa al nodo NavigationAgent2D hijo llamado 'AgenteNavegacion'.
 # Para qué sirve en el contexto del juego:
@@ -191,6 +194,9 @@ func _ready() -> void:
 	if sprite_enemigo != null:
 		sprite_enemigo.scale = Vector2(1.5, 1.5)
 		_inicializar_material_hit_flash()
+
+	# Inicializamos el emisor de partículas de burbujas verdes translúcidas para cuando esté envenenado
+	_inicializar_particulas_veneno()
 
 	# Conectamos las señales del AreaDeteccion por si un héroe ingresa o sale de su proximidad.
 	if area_deteccion:
@@ -751,7 +757,9 @@ func _al_entrar_cuerpo_en_deteccion(cuerpo: Node2D) -> void:
 			objetivo_actual = cuerpo
 
 func _al_salir_cuerpo_de_deteccion(cuerpo: Node2D) -> void:
-	if cuerpo == objetivo_actual:
+	# REGLA DE OBJETIVO FIJO: El enemigo no cambia de objetivo aunque este salga del área de detección.
+	# Persigue y mantiene fijado a su objetivo hasta que este muera o el propio enemigo muera.
+	if cuerpo == objetivo_actual and not es_objetivo_valido_y_vivo(objetivo_actual):
 		actualizar_heroe_mas_cercano()
 
 
@@ -879,18 +887,64 @@ func procesar_veneno(delta: float) -> void:
 # Cómo funciona:
 # Evalúa las banderas 'esta_aturdido' y 'esta_envenenado' y asigna un 'Color' modulador al sprite.
 func actualizar_modulacion_estados() -> void:
+	# Control de emisión de burbujas de veneno
+	if particulas_veneno != null:
+		particulas_veneno.emitting = esta_envenenado
+
 	if sprite_enemigo == null:
 		return
 
 	if esta_aturdido and esta_envenenado:
-		# Mezcla amarillo-verdosa brillante si coinciden ambos efectos:
-		sprite_enemigo.modulate = Color(0.9, 1.4, 0.4, 1.0)
+		# Mezcla amarillo-verdosa si coinciden ambos efectos:
+		sprite_enemigo.modulate = Color(0.95, 1.25, 0.65, 1.0)
 	elif esta_aturdido:
 		# Tinte dorado/ámbar brillante para reflejar el aturdimiento físico:
 		sprite_enemigo.modulate = Color(1.4, 1.3, 0.3, 1.0)
 	elif esta_envenenado:
-		# Tinte verde tóxico celular para reflejar la pérdida continua de vida:
-		sprite_enemigo.modulate = Color(0.4, 1.4, 0.5, 1.0)
+		# Tinte verde claro suave translúcido/celular sin opacar ni perder el color original:
+		sprite_enemigo.modulate = Color(0.72, 1.18, 0.75, 1.0)
 	else:
 		# Restauración a su color original natural:
 		sprite_enemigo.modulate = Color.WHITE
+
+
+## Inicializa el generador de burbujas verdes translúcidas que ascienden del cuerpo del enemigo
+func _inicializar_particulas_veneno() -> void:
+	if particulas_veneno != null and is_instance_valid(particulas_veneno):
+		return
+
+	particulas_veneno = CPUParticles2D.new()
+	particulas_veneno.name = "ParticulasVeneno"
+	particulas_veneno.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	particulas_veneno.emitting = false
+	particulas_veneno.one_shot = false
+	particulas_veneno.amount = 14
+	particulas_veneno.lifetime = 0.9
+	particulas_veneno.explosiveness = 0.05
+	particulas_veneno.z_index = 2
+
+	# Origen en la base/centro del cuerpo del enemigo
+	particulas_veneno.position = Vector2(0.0, -14.0)
+	particulas_veneno.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	particulas_veneno.emission_rect_extents = Vector2(14.0, 10.0)
+
+	# Movimiento ascendente flotante (burbujas celulares)
+	particulas_veneno.direction = Vector2(0.0, -1.0)
+	particulas_veneno.spread = 22.0
+	particulas_veneno.gravity = Vector2(0.0, -28.0)
+	particulas_veneno.initial_velocity_min = 12.0
+	particulas_veneno.initial_velocity_max = 24.0
+
+	# Tamaño de burbujas sutiles y traslúcidas
+	particulas_veneno.scale_amount_min = 1.2
+	particulas_veneno.scale_amount_max = 2.4
+
+	# Color verde translúcido con desvanecimiento alfa
+	var grad = Gradient.new()
+	grad.set_color(0, Color(0.45, 1.15, 0.55, 0.0))
+	grad.add_point(0.2, Color(0.4, 1.2, 0.5, 0.65))
+	grad.add_point(0.7, Color(0.3, 0.95, 0.45, 0.5))
+	grad.set_color(1, Color(0.2, 0.8, 0.35, 0.0))
+	particulas_veneno.color_ramp = grad
+
+	add_child(particulas_veneno)
