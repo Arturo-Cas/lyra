@@ -1,0 +1,124 @@
+{
+  "canvas_size": [
+    48,
+    48
+  ],
+  "hombro_izquierdo_anclaje": [
+    24,
+    19
+  ],
+  "descripcion": "Set modular Lyra Chibi en pixel art nativo 48x48. Blanco puro (#FFFFFF) reservado unicamente para ojos.",
+  "piezas": {
+    "capa_trasera.png": {
+      "bbox": [
+        19,
+        25,
+        45,
+        39
+      ],
+      "size": [
+        27,
+        15
+      ],
+      "offset": [
+        19,
+        25
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "cuerpo_gelatina.png": {
+      "bbox": [
+        23,
+        19,
+        42,
+        41
+      ],
+      "size": [
+        20,
+        23
+      ],
+      "offset": [
+        23,
+        19
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "capucha_rostro.png": {
+      "bbox": [
+        21,
+        5,
+        39,
+        21
+      ],
+      "size": [
+        19,
+        17
+      ],
+      "offset": [
+        21,
+        5
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "brazo_idle.png": {
+      "bbox": [
+        23,
+        19,
+        26,
+        28
+      ],
+      "size": [
+        4,
+        10
+      ],
+      "offset": [
+        23,
+        19
+      ],
+      "anclaje_relativo_hombro": [
+        1,
+        0
+      ]
+    },
+    "brazo_ballesta.png": {
+      "bbox": [
+        3,
+        17,
+        24,
+        31
+      ],
+      "size": [
+        22,
+        15
+      ],
+      "offset": [
+        3,
+        17
+      ],
+      "anclaje_relativo_hombro": [
+        21,
+        2
+      ]
+    },
+    "brazo_daga.png": {
+      "bbox": [
+        2,
+        19,
+        24,
+        28
+      ],
+      "size": [
+        23,
+        10
+      ],
+      "offset": [
+        2,
+        19
+      ],
+      "anclaje_relativo_hombro": [
+        22,
+        0
+      ]
+    }
+  }
+}

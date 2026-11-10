@@ -1,0 +1,338 @@
+[gd_scene format=3 uid="uid://c54ak2f4q7l81"]
+
+[ext_resource type="Script" uid="uid://br4v835gqi2ek" path="res://scripts/Heroes/Aura/AuraPrueba.gd" id="1_script_aura"]
+[ext_resource type="Texture2D" uid="uid://hqafpprxtn4r" path="res://Assets/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png" id="2_sheet_idle"]
+[ext_resource type="Script" uid="uid://byt45m6kv00yt" path="res://scripts/EnemigoPrueba.gd" id="3_script_maniqui"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_aura"]
+height = 28.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hitbox_melee"]
+radius = 22.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/Sprite2D:offset")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -18)]
+}
+tracks/3/type = "method"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath(".")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"_ocultar_rayo"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_attack"]
+resource_name = "attack"
+length = 0.9
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:offset")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -18)]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.5, 0.6, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [],
+"method": &"_disparar_rayo"
+}, {
+"args": [],
+"method": &"_impactar_golpe"
+}, {
+"args": [],
+"method": &"_ocultar_rayo"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_heal"]
+resource_name = "curar"
+length = 0.6
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:offset")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -18)]
+}
+
+[sub_resource type="Animation" id="Animation_idle"]
+resource_name = "idle"
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:offset")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -18)]
+}
+
+[sub_resource type="Animation" id="Animation_move"]
+resource_name = "move"
+length = 0.64
+loop_mode = 1
+step = 0.08
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Sprite2D:offset")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, -18)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_aura"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"attack": SubResource("Animation_attack"),
+&"curar": SubResource("Animation_heal"),
+&"idle": SubResource("Animation_idle"),
+&"move": SubResource("Animation_move")
+}
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
+radius = 180.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enemigo_col"]
+radius = 14.0
+
+[sub_resource type="Gradient" id="Gradient_maniqui"]
+offsets = PackedFloat32Array(0, 0.7, 1)
+colors = PackedColorArray(0.9, 0.25, 0.25, 1, 0.7, 0.15, 0.15, 1, 0.4, 0.05, 0.05, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_maniqui"]
+gradient = SubResource("Gradient_maniqui")
+width = 24
+height = 24
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="EntornoPruebaAura" type="Node2D" unique_id=72667407]
+
+[node name="AuraPrueba" type="CharacterBody2D" parent="." unique_id=987123456]
+position = Vector2(200, 200)
+collision_layer = 2
+script = ExtResource("1_script_aura")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AuraPrueba" unique_id=987123457]
+position = Vector2(0, -14)
+shape = SubResource("CapsuleShape2D_aura")
+
+[node name="Visual" type="Node2D" parent="AuraPrueba" unique_id=987123458]
+
+[node name="Sprite2D" type="Sprite2D" parent="AuraPrueba/Visual" unique_id=987123459]
+texture_filter = 1
+texture = ExtResource("2_sheet_idle")
+offset = Vector2(0, -18)
+hframes = 10
+
+[node name="PuntoBaculo" type="Marker2D" parent="AuraPrueba/Visual" unique_id=987123480]
+position = Vector2(16, -26)
+
+[node name="RayoVisual" type="Line2D" parent="AuraPrueba" unique_id=987123481]
+visible = false
+z_index = 5
+texture_filter = 1
+points = PackedVector2Array(0, 0, 50, 0)
+width = 5.0
+default_color = Color(0.15, 1.25, 0.45, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="RayoNucleo" type="Line2D" parent="AuraPrueba/RayoVisual" unique_id=987123482]
+texture_filter = 1
+points = PackedVector2Array(0, 0, 50, 0)
+width = 2.0
+default_color = Color(0.85, 1.3, 0.9, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="HitboxMelee" type="Area2D" parent="AuraPrueba" unique_id=987123460]
+position = Vector2(18, -14)
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AuraPrueba/HitboxMelee" unique_id=987123461]
+shape = SubResource("CircleShape2D_hitbox_melee")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="AuraPrueba" unique_id=987123462]
+libraries/ = SubResource("AnimationLibrary_aura")
+autoplay = &"idle"
+
+[node name="SensorEnemigos" type="Area2D" parent="AuraPrueba" unique_id=987123463]
+position = Vector2(0, -14)
+collision_layer = 0
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AuraPrueba/SensorEnemigos" unique_id=987123464]
+shape = SubResource("CircleShape2D_sensor")
+
+[node name="CamaraPrueba" type="Camera2D" parent="AuraPrueba" unique_id=987123465]
+zoom = Vector2(2.8, 2.8)
+
+[node name="HUDPrueba" type="CanvasLayer" parent="AuraPrueba" unique_id=987123466]
+
+[node name="InfoOverlay" type="Label" parent="AuraPrueba/HUDPrueba" unique_id=987123467]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 540.0
+offset_bottom = 220.0
+theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+
+[node name="EnemigoPrueba" type="CharacterBody2D" parent="." unique_id=987123468 groups=["enemigos"]]
+position = Vector2(320, 200)
+collision_layer = 4
+script = ExtResource("3_script_maniqui")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemigoPrueba" unique_id=987123469]
+position = Vector2(0, -12)
+shape = SubResource("CircleShape2D_enemigo_col")
+
+[node name="Sprite2D" type="Sprite2D" parent="EnemigoPrueba" unique_id=987123470]
+position = Vector2(0, -12)
+texture = SubResource("GradientTexture2D_maniqui")
+
+[node name="BarraVida" type="ProgressBar" parent="EnemigoPrueba" unique_id=987123471]
+offset_left = -16.0
+offset_top = -30.0
+offset_right = 16.0
+offset_bottom = -24.0
+max_value = 250.0
+value = 250.0
+show_percentage = false
+
+[node name="Etiqueta" type="Label" parent="EnemigoPrueba" unique_id=987123472]
+offset_left = -30.0
+offset_top = -46.0
+offset_right = 30.0
+offset_bottom = -30.0
+theme_override_font_sizes/font_size = 10
+text = "Maniquí"
+horizontal_alignment = 1
+
+[connection signal="body_entered" from="AuraPrueba/HitboxMelee" to="AuraPrueba" method="_on_hitbox_melee_body_entered"]

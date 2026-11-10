@@ -1,0 +1,480 @@
+class_name HeroeAura
+extends "res://scripts/Heroe.gd"
+
+## ==============================================================================
+## Aura.gd (Heroína Soporte y Táctico - Integración con Spritesheets 48x48 y Báculo)
+## ==============================================================================
+## Gestiona:
+## 1. Animaciones basadas en Spritesheets pixel art 48x48:
+##    - "idle": 10 frames (Aura Idle)
+##    - "move": 8 frames (Caminar)
+##    - "attack": 9 frames (Aura ataque con báculo y rayo bio-energético)
+##    - "curar": 6 frames (Aura curacion)
+## 2. Regla estricta de combate: Sólo ataca cuando está 100% inmóvil en el lecho vascular
+##    (sin orden de marcha activa y con velocidad cero).
+## 3. Combate a distancia con báculo (Rayo bioluminiscente directo):
+##    - Dispara rayo visual verde neón hacia el enemigo objetivo.
+## 4. Habilidad Insignia "Aura Regenerativa" (Tecla [E] o icono en HUD):
+##    - Canaliza curación restaurando vida a los aliados y a sí misma.
+##    - Despliega un halo verde en el suelo y partículas ascendentes bioluminiscentes.
+## ==============================================================================
+
+# --- CONSTANTES DE HOJAS DE SPRITES 48x48 ---
+const TEXTURAS: Dictionary = {
+	"idle": {
+		"ruta": "res://Assets/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png",
+		"hframes": 10,
+		"offset": Vector2(0, -18)
+	},
+	"move": {
+		"ruta": "res://Assets/Heroes/Aura/Secuencias_48x48/Caminar/spritesheet.png",
+		"hframes": 8,
+		"offset": Vector2(0, -18)
+	},
+	"attack": {
+		"ruta": "res://Assets/Heroes/Aura/Secuencias_48x48/Aura ataque/spritesheet.png",
+		"hframes": 9,
+		"offset": Vector2(0, -18)
+	},
+	"curar": {
+		"ruta": "res://Assets/Heroes/Aura/Secuencias_48x48/Aura curacion/spritesheet.png",
+		"hframes": 6,
+		"offset": Vector2(0, -18)
+	}
+}
+
+# --- PARÁMETROS CONFIGURABLES DE SOPORTE ---
+@export_group("Habilidad de Curación")
+@export var cantidad_curacion: float = 40.0
+@export var duracion_area_curacion: float = 3.5
+
+# --- REFERENCIAS A NODOS ---
+@onready var visual: Node2D = get_node_or_null("Visual")
+@onready var sprite: Sprite2D = get_node_or_null("Visual/Sprite2D")
+@onready var punto_baculo: Marker2D = get_node_or_null("Visual/PuntoBaculo")
+@onready var animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
+@onready var rayo_visual: Line2D = get_node_or_null("RayoVisual")
+@onready var rayo_nucleo: Line2D = get_node_or_null("RayoVisual/RayoNucleo")
+@onready var sensor_enemigos: Area2D = get_node_or_null("SensorEnemigos")
+
+# Efecto visual dinámico de curación en suelo 2.5D
+var area_curacion_visual: Node2D = null
+var particulas_curacion: CPUParticles2D = null
+var circulo_halo_curacion: Node2D = null
+var _tween_curacion: Tween = null
+
+# --- VARIABLES DE CONTROL INTERNO ---
+var texturas_cargadas: Dictionary = {}
+var estado_actual_anim: String = ""
+var atacando: bool = false
+var canalizando_curacion: bool = false
+var _rayo_activo: bool = false
+var dano_aplicado_en_este_ataque: bool = false
+var objetivo_ataque_actual: CharacterBody2D = null
+var ultima_posicion_objetivo_ataque: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	id_heroe = "dendritica"
+	nombre_heroe = "Aura"
+	rol_heroe = "Soporte y Táctico"
+	nombre_habilidad = "Aura Regenerativa"
+
+	tiempo_recarga_habilidad = 12.0
+	tiempo_entre_ataques = 0.55
+	alcance_cuerpo_a_cuerpo = 35.0
+	alcance_distancia = 180.0
+
+	super._ready()
+
+	# Nitidez Pixel Art
+	if sprite != null:
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if rayo_visual != null:
+		rayo_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rayo_visual.visible = false
+	if rayo_nucleo != null:
+		rayo_nucleo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	_precargar_texturas()
+	_crear_efecto_visual_curacion()
+
+	# Escala base 1.5x para el contenedor visual
+	if visual != null:
+		visual.scale = Vector2(1.5, 1.5)
+
+	if animation_player != null:
+		animation_player.animation_finished.connect(_al_terminar_animacion)
+
+	_cambiar_estado_sprite("idle")
+
+
+func _physics_process(delta: float) -> void:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+
+	if _rayo_activo:
+		_actualizar_geometria_rayo()
+
+	if not esta_totalmente_inmovil:
+		# PRIORIDAD EXCLUSIVA: LOCOMOCIÓN
+		# Si el jugador ordena moverse, la orden cancela inmediatamente el ataque en curso.
+		# Se descuenta una breve penalización táctica (0.35s) para que no tarde mucho en volver a atacar.
+		if atacando:
+			atacando = false
+			_ocultar_rayo()
+			objetivo_ataque_actual = null
+			ultima_posicion_objetivo_ataque = Vector2.ZERO
+			temporizador_ataque = minf(tiempo_entre_ataques, 0.35)
+
+		listo_para_atacar = false
+		_ocultar_rayo()
+
+		if abs(velocity.x) > 0.01:
+			orientar_personaje(velocity.x < 0.0)
+
+		reproducir_caminata()
+	else:
+		# ESTANDO TOTALMENTE INMÓVIL EN EL SUELO:
+		if not atacando and not canalizando_curacion:
+			if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+				var dir_x: float = enemigo_objetivo.global_position.x - global_position.x
+				if abs(dir_x) > 0.1:
+					orientar_personaje(dir_x < 0.0)
+			reproducir_idle()
+
+	super._physics_process(delta)
+
+
+## Sobrescritura de la rutina de combate: sólo procesa temporizador y ataca estando 100% inmóvil
+func procesar_estado_combate(delta: float) -> void:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+
+	if not esta_totalmente_inmovil or canalizando_curacion:
+		listo_para_atacar = false
+		return
+
+	if temporizador_ataque > 0.0:
+		temporizador_ataque -= delta
+		if temporizador_ataque <= 0.0:
+			temporizador_ataque = 0.0
+			listo_para_atacar = true
+	else:
+		listo_para_atacar = true
+
+	# Solo ataca si tiene un enemigo vivo dentro de su alcance a distancia
+	if listo_para_atacar and not atacando and enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
+		if dist <= alcance_distancia:
+			ejecutar_ataque_a_objetivo(enemigo_objetivo)
+
+
+## Ejecución de ataque a distancia con báculo (Rayo Bio-energético)
+func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	if not esta_totalmente_inmovil or not listo_para_atacar or atacando or canalizando_curacion:
+		return false
+
+	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
+		return false
+
+	# Fijar y asegurar el objetivo para este ciclo de ataque completo
+	objetivo_ataque_actual = objetivo
+	ultima_posicion_objetivo_ataque = objetivo.global_position + Vector2(0, -12)
+
+	# Orientar hacia el enemigo
+	var dir_x: float = objetivo.global_position.x - global_position.x
+	if abs(dir_x) > 0.1:
+		orientar_personaje(dir_x < 0.0)
+
+	atacando = true
+	dano_aplicado_en_este_ataque = false
+	_cambiar_estado_sprite("attack")
+
+	# Disparo de rayo visual inicial
+	_disparar_rayo()
+
+	# El daño se aplica con rapidez (a los 0.18s de iniciar la ráfaga)
+	var temporizador_impacto = get_tree().create_timer(0.18)
+	temporizador_impacto.timeout.connect(func():
+		if atacando and not dano_aplicado_en_este_ataque and objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
+			if objetivo_ataque_actual.has_method("recibir_dano"):
+				objetivo_ataque_actual.recibir_dano(poder_ataque)
+				dano_aplicado_en_este_ataque = true
+				aplicar_robo_de_vida(poder_ataque)
+				ataque_ejecutado.emit(poder_ataque, global_position)
+	)
+
+	# Se consume el tiempo de cadencia/enfriamiento del ataque
+	temporizador_ataque = tiempo_entre_ataques
+	listo_para_atacar = false
+	return true
+
+
+# ==============================================================================
+# HABILIDAD ACTIVA: AURA REGENERATIVA (CURACIÓN COLECTIVA)
+# ==============================================================================
+func activar_habilidad() -> bool:
+	if vida_actual <= 0.0:
+		return false
+	if not habilidad_lista:
+		return false
+
+	habilidad_lista = false
+	ejecutar_habilidad_aura()
+	habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
+	return true
+
+
+func ejecutar_habilidad_aura() -> void:
+	canalizando_curacion = true
+	tiempo_recarga_actual = tiempo_recarga_habilidad
+	_ocultar_rayo()
+	_cambiar_estado_sprite("curar")
+
+	# Curar a los aliados del escuadrón presentes en el mapa
+	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	for aliado in aliados:
+		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
+			if "vida_actual" in aliado and "vida_maxima" in aliado:
+				aliado.vida_actual = minf(aliado.vida_maxima, aliado.vida_actual + cantidad_curacion)
+				if aliado.has_method("actualizar_interfaz_vida"):
+					aliado.actualizar_interfaz_vida()
+				print("[Aura] Aliado %s sanado +%.1f HP (Vida: %.1f/%.1f)" % [aliado.name, cantidad_curacion, aliado.vida_actual, aliado.vida_maxima])
+
+	_disparar_efecto_visual_curacion()
+
+
+func _crear_efecto_visual_curacion() -> void:
+	area_curacion_visual = Node2D.new()
+	area_curacion_visual.name = "AreaCuracionVisual"
+	area_curacion_visual.position = Vector2(0, 1.0)
+	area_curacion_visual.z_index = -1
+	area_curacion_visual.visible = false
+	add_child(area_curacion_visual)
+
+	circulo_halo_curacion = Node2D.new()
+	circulo_halo_curacion.name = "HaloCuracion"
+	circulo_halo_curacion.scale = Vector2(1.0, 0.28)
+	circulo_halo_curacion.draw.connect(_dibujar_halo_curacion)
+	area_curacion_visual.add_child(circulo_halo_curacion)
+
+	particulas_curacion = CPUParticles2D.new()
+	particulas_curacion.name = "ParticulasCuracion"
+	particulas_curacion.emitting = false
+	particulas_curacion.one_shot = false
+	particulas_curacion.amount = 70
+	particulas_curacion.lifetime = 1.4
+	particulas_curacion.explosiveness = 0.05
+	particulas_curacion.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	particulas_curacion.scale = Vector2(1.0, 0.28)
+	particulas_curacion.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	particulas_curacion.emission_sphere_radius = 84.0
+	particulas_curacion.gravity = Vector2(0, -75)
+	particulas_curacion.initial_velocity_min = 8.0
+	particulas_curacion.initial_velocity_max = 24.0
+	particulas_curacion.scale_amount_min = 2.0
+	particulas_curacion.scale_amount_max = 3.5
+	particulas_curacion.color = Color(0.35, 1.3, 0.55, 1.0)
+
+	var grad = Gradient.new()
+	grad.set_color(0, Color(0.9, 1.5, 0.9, 1.0))
+	grad.add_point(0.2, Color(0.35, 1.3, 0.55, 0.95))
+	grad.add_point(0.7, Color(0.15, 1.1, 0.4, 0.7))
+	grad.set_color(1, Color(0.05, 0.8, 0.2, 0.0))
+	particulas_curacion.color_ramp = grad
+
+	area_curacion_visual.add_child(particulas_curacion)
+
+
+func _dibujar_halo_curacion() -> void:
+	if not circulo_halo_curacion:
+		return
+	# Disco base translúcido amplio de curación sobre el suelo (Radio duplicado de 46 a 92 px)
+	circulo_halo_curacion.draw_circle(Vector2.ZERO, 92.0, Color(0.12, 0.85, 0.35, 0.28))
+	circulo_halo_curacion.draw_arc(Vector2.ZERO, 92.0, 0, TAU, 48, Color(0.4, 1.45, 0.65, 0.95), 2.8)
+	circulo_halo_curacion.draw_arc(Vector2.ZERO, 64.0, 0, TAU, 36, Color(0.65, 1.55, 0.8, 0.85), 2.0)
+	circulo_halo_curacion.draw_arc(Vector2.ZERO, 36.0, 0, TAU, 28, Color(0.85, 1.65, 0.95, 0.75), 1.5)
+
+
+func _disparar_efecto_visual_curacion() -> void:
+	if not area_curacion_visual:
+		return
+	if _tween_curacion and _tween_curacion.is_valid():
+		_tween_curacion.kill()
+
+	area_curacion_visual.visible = true
+	area_curacion_visual.scale = Vector2(0.3, 0.3)
+	area_curacion_visual.modulate = Color(1, 1, 1, 0.0)
+
+	if particulas_curacion:
+		particulas_curacion.emitting = true
+
+	_tween_curacion = create_tween()
+	_tween_curacion.set_parallel(true)
+	_tween_curacion.tween_property(area_curacion_visual, "scale", Vector2(1.0, 1.0), 0.35)\
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween_curacion.tween_property(area_curacion_visual, "modulate:a", 1.0, 0.25)
+
+	# Mantener activo durante la duración y luego desvanecer
+	_tween_curacion.chain().tween_interval(duracion_area_curacion)
+	_tween_curacion.chain().tween_property(area_curacion_visual, "modulate:a", 0.0, 0.6)
+	_tween_curacion.chain().tween_callback(func():
+		if particulas_curacion:
+			particulas_curacion.emitting = false
+		if area_curacion_visual:
+			area_curacion_visual.visible = false
+	)
+
+
+# ==============================================================================
+# GEOMETRÍA Y EFECTO DEL RAYO DEL BÁCULO
+# ==============================================================================
+const PUNTAS_BACULO_ATAQUE: Array[Vector2] = [
+	Vector2(6.0, -26.0),
+	Vector2(8.0, -23.0),
+	Vector2(13.0, -22.0),
+	Vector2(13.0, -22.0),
+	Vector2(14.0, -22.0),
+	Vector2(-30.0, -31.0),
+	Vector2(23.0, -24.0),
+	Vector2(11.0, -26.0),
+	Vector2(7.0, -26.0)
+]
+
+func _obtener_origen_rayo_local() -> Vector2:
+	var flip_x: float = visual.scale.x if visual else 1.0
+	if estado_actual_anim == "attack" and sprite:
+		var frm: int = clampi(sprite.frame, 0, PUNTAS_BACULO_ATAQUE.size() - 1)
+		var p_local = PUNTAS_BACULO_ATAQUE[frm]
+		return Vector2(p_local.x * flip_x, p_local.y)
+	if punto_baculo:
+		return punto_baculo.position * Vector2(flip_x, 1.0)
+	return Vector2(16.0 * flip_x, -26.0)
+
+func _obtener_destino_rayo_local() -> Vector2:
+	if objetivo_ataque_actual and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
+		ultima_posicion_objetivo_ataque = objetivo_ataque_actual.global_position + Vector2(0, -12)
+		return to_local(ultima_posicion_objetivo_ataque)
+
+	# Si el objetivo murió mientras ya lo estaba atacando, mantiene el rayo hacia su última posición
+	if ultima_posicion_objetivo_ataque != Vector2.ZERO:
+		return to_local(ultima_posicion_objetivo_ataque)
+
+	var dir_x = visual.scale.x if visual else 1.0
+	return _obtener_origen_rayo_local() + Vector2(dir_x * alcance_distancia, 0)
+
+func _actualizar_geometria_rayo() -> void:
+	if not rayo_visual:
+		return
+	var origen := _obtener_origen_rayo_local()
+	var destino := _obtener_destino_rayo_local()
+
+	rayo_visual.clear_points()
+	rayo_visual.add_point(origen)
+	var mid := (origen + destino) * 0.5
+	var normal := (destino - origen).orthogonal().normalized()
+	var jitter := normal * randf_range(-1.5, 1.5)
+	rayo_visual.add_point(mid + jitter)
+	rayo_visual.add_point(destino)
+
+	if rayo_nucleo:
+		rayo_nucleo.clear_points()
+		rayo_nucleo.add_point(origen)
+		rayo_nucleo.add_point(mid + jitter * 0.5)
+		rayo_nucleo.add_point(destino)
+
+func _disparar_rayo() -> void:
+	_rayo_activo = true
+	_actualizar_geometria_rayo()
+	if rayo_visual:
+		rayo_visual.visible = true
+		rayo_visual.modulate = Color(1.3, 1.6, 1.3, 1.0)
+
+func _ocultar_rayo() -> void:
+	_rayo_activo = false
+	if rayo_visual:
+		rayo_visual.visible = false
+
+
+# ==============================================================================
+# GESTIÓN DE ANIMACIONES Y SPRITESHEETS
+# ==============================================================================
+## Orden de movimiento táctico:
+## Si Aura está en mitad de su ataque y recibe una orden de marcha, se cancela el ataque de inmediato,
+## se oculta el rayo y se consume el tiempo de cadencia (temporizador_ataque) para que cuente como acción.
+func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	if canalizando_curacion:
+		# La canalización de curación no se interrumpe por clic accidental
+		return
+
+	if atacando:
+		atacando = false
+		_ocultar_rayo()
+		objetivo_ataque_actual = null
+		ultima_posicion_objetivo_ataque = Vector2.ZERO
+		temporizador_ataque = minf(tiempo_entre_ataques, 0.35)
+		listo_para_atacar = false
+
+	super.ordenar_movimiento_a(nuevo_destino)
+
+
+func reproducir_idle() -> void:
+	if animation_player == null or atacando or canalizando_curacion:
+		return
+	if animation_player.current_animation != "idle":
+		_cambiar_estado_sprite("idle")
+
+func reproducir_caminata() -> void:
+	if animation_player == null:
+		return
+	if animation_player.current_animation != "move":
+		_cambiar_estado_sprite("move")
+
+func _cambiar_estado_sprite(nuevo_estado: String) -> void:
+	if estado_actual_anim == nuevo_estado and animation_player != null and animation_player.is_playing():
+		return
+
+	estado_actual_anim = nuevo_estado
+
+	if sprite != null and TEXTURAS.has(nuevo_estado):
+		var datos = TEXTURAS[nuevo_estado]
+		if texturas_cargadas.has(nuevo_estado):
+			sprite.texture = texturas_cargadas[nuevo_estado]
+		else:
+			sprite.texture = load(datos["ruta"])
+		sprite.hframes = datos["hframes"]
+		sprite.vframes = 1
+		sprite.offset = datos.get("offset", Vector2(0, -18))
+		sprite.frame = 0
+
+	if animation_player != null and animation_player.has_animation(nuevo_estado):
+		animation_player.play(nuevo_estado)
+
+func _al_terminar_animacion(nombre_anim: StringName) -> void:
+	if nombre_anim == &"attack":
+		_ocultar_rayo()
+		atacando = false
+		objetivo_ataque_actual = null
+		ultima_posicion_objetivo_ataque = Vector2.ZERO
+		if esta_moviendose or not velocity.is_zero_approx():
+			reproducir_caminata()
+		else:
+			reproducir_idle()
+	elif nombre_anim == &"curar":
+		canalizando_curacion = false
+		if esta_moviendose or not velocity.is_zero_approx():
+			reproducir_caminata()
+		else:
+			reproducir_idle()
+
+func orientar_personaje(mirar_izquierda: bool) -> void:
+	var signo: float = -1.5 if mirar_izquierda else 1.5
+	if visual != null:
+		visual.scale.x = signo
+		visual.scale.y = 1.5
+
+func _precargar_texturas() -> void:
+	for nombre in TEXTURAS:
+		var ruta: String = TEXTURAS[nombre]["ruta"]
+		if ResourceLoader.exists(ruta):
+			texturas_cargadas[nombre] = load(ruta)

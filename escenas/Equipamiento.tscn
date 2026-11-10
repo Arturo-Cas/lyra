@@ -1,0 +1,207 @@
+[gd_scene format=3 uid="uid://b5m3x7y8k2q1v"]
+
+[ext_resource type="Script" path="res://scripts/Equipamiento.gd" id="1_script_equipamiento"]
+
+[node name="Equipamiento" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_script_equipamiento")
+
+[node name="FondoColor" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
+
+[node name="ContenedorMargen" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="ContenedorPrincipal" type="VBoxContainer" parent="ContenedorMargen"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="BarraSuperior" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="BotonVolver" type="Button" parent="ContenedorMargen/ContenedorPrincipal/BarraSuperior"]
+custom_minimum_size = Vector2(100, 34)
+layout_mode = 2
+text = "VOLVER"
+
+[node name="EtiquetaTitulo" type="Label" parent="ContenedorMargen/ContenedorPrincipal/BarraSuperior"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "LABORATORIO DE EQUIPAMIENTO Y MEJORA"
+
+[node name="SeparadorFlexible" type="Control" parent="ContenedorMargen/ContenedorPrincipal/BarraSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ContenedorMateriales" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/BarraSuperior"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ContenedorCuerpo" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="DesplazamientoIzquierda" type="ScrollContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.85
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="ColumnaIzquierda" type="VBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="EtiquetaSeccionHeroe" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "1. Héroe y Ranuras de Equipamiento"
+
+[node name="SelectorHeroe" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="EtiquetaDatosHeroe" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda"]
+layout_mode = 2
+text = "Roles: Cargando...
+Bonificaciones:"
+
+[node name="EtiquetaRanuras" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda"]
+layout_mode = 2
+text = "Ranuras Biológicas Activas (3 Máx):"
+
+[node name="ContenedorRanuras" type="VBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="DesplazamientoDerecha" type="ScrollContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.15
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="ColumnaDerecha" type="VBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="EtiquetaSeccionInventario" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "2. Inventario de Artefactos Disponibles"
+
+[node name="BarraFiltros" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="FiltroRareza" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
+custom_minimum_size = Vector2(110, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FiltroNivel" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FiltroRol" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
+custom_minimum_size = Vector2(130, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BotonLimpiarFiltros" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
+custom_minimum_size = Vector2(34, 32)
+layout_mode = 2
+text = "↺"
+
+[node name="ListaItems" type="ItemList" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PanelDetalles" type="PanelContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ContenedorDetalle" type="VBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="EtiquetaNombre" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Nombre del Artefacto"
+
+[node name="EtiquetaInfo" type="Label" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle"]
+layout_mode = 2
+autowrap_mode = 2
+text = "Información detallada, efectos y restricciones de rol."
+
+[node name="ContenedorAcciones" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BotonEquiparSlot0" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones"]
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+text = "Equipar Slot 1"
+
+[node name="BotonEquiparSlot1" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones"]
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+text = "Equipar Slot 2"
+
+[node name="BotonEquiparSlot2" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones"]
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+text = "Equipar Slot 3"
+
+[node name="SeparadorAcciones" type="Control" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BotonMejorarItem" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones"]
+custom_minimum_size = Vector2(150, 34)
+layout_mode = 2
+text = "Mejorar Nivel"

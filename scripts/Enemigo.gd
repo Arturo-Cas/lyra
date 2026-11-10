@@ -1,0 +1,830 @@
+# ==============================================================================
+# SCRIPT DEL ENEMIGO BASE: Enemigo.gd
+# ==============================================================================
+# Este script controla el comportamiento básico de las entidades enemigas (patógenos).
+# Hereda de CharacterBody2D, la clase predilecta de Godot 4 para personajes y entidades
+# con movimiento cinemático que resuelven colisiones con el entorno físico.
+# ==============================================================================
+extends CharacterBody2D
+
+# --- DEFINICIÓN DE SEÑALES ---
+# Qué hace: Declara eventos emisibles para que otros sistemas (combate, interfaz, oleadas) puedan escucharlos.
+# Para qué sirve: Notifica cuando el enemigo ataca, sufre daño o es derrotado, desacoplando la lógica.
+# Cómo funciona: Se disparan usando .emit() o emit_signal(), enviando datos como argumentos a los suscriptores.
+signal ataque_ejecutado(dano: float, posicion_origen: Vector2)
+signal dano_recibido(vida_restante: float, cantidad_dano: float)
+signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
+
+# --- ESTADÍSTICAS Y CONFIGURACIONES EXPORTADAS ---
+# Qué hace: Expone variables tipadas en el panel Inspector de Godot con @export.
+# Para qué sirve: Permite calibrar la vida, daño, velocidad y rangos de cada enemigo sin tocar el código.
+# Cómo funciona: Las variables con @export son serializadas por Godot e interpretadas según su tipo.
+
+@export_group("Configuración de Drops y Recompensas (Fase 11)")
+## Probabilidad base de que el enemigo suelte Materiales de Mejora Celular (ej. 0.15 = 15%).
+@export_range(0.0, 1.0) var probabilidad_drop_material: float = 0.15
+
+## Probabilidad base de que el enemigo suelte un Artefacto directo equipable (ej. 0.05 = 5%).
+@export_range(0.0, 1.0) var probabilidad_drop_artefacto: float = 0.05
+
+## Escena del coleccionable visual a instanciar en el mapa arterial.
+@export var escena_recompensa_drop: PackedScene = preload("res://escenas/RecompensaDrop.tscn")
+
+@export_group("Datos del Enemigo")
+## Identificador único de la especie del enemigo (ej. "bacteria_basica", "virus_veloz").
+@export var id_enemigo: String = "bacteria_basica"
+
+## Nombre en pantalla para mostrar en la interfaz o depuración.
+@export var nombre_enemigo: String = "Bacteria Patógena"
+
+@export_group("Estadísticas de Combate")
+## Puntos de vida máximos que posee la entidad patógena.
+@export var vida_maxima: float = 60.0
+
+## Puntos de vida actuales del enemigo.
+var vida_actual: float = 60.0
+
+## Cantidad de daño ofensivo que inflige al golpear a un héroe.
+@export var poder_ataque: float = 12.0
+
+## Defensa base que mitiga el daño entrante.
+@export var defensa: float = 2.0
+
+## Velocidad de desplazamiento cinemático en píxeles por segundo.
+@export var velocidad_movimiento: float = 90.0
+
+## Rango de ataque efectivo para detenerse y golpear.
+@export var alcance_ataque: float = 38.0
+
+## Cadencia de ataque: intervalo mínimo de espera (segundos) entre cada golpe consecutivo.
+@export var tiempo_entre_ataques: float = 1.2
+
+# --- CONTROL DE ESTADOS ALTERADOS (RETROCESO, ATURDIMIENTO Y VENENO) ---
+# Qué hace: Define variables para gestionar efectos de control de masas e impactos de Lyra.
+# Para qué sirve: Soportar la pasiva de 3er golpe de ballesta (retroceso + aturdimiento)
+#                 y el veneno de la daga / modo Desatada.
+# Cómo funciona: Se procesan contadores de tiempo regresivos en _physics_process().
+
+## Vector de velocidad de empuje físico aplicado por impactos contundentes (retroceso/knockback).
+var velocidad_retroceso: Vector2 = Vector2.ZERO
+
+## Tasa de desaceleración del empuje en píxeles por segundo al cuadrado.
+const FRICCION_RETROCESO: float = 800.0
+
+## Temporizador que mide la duración restante del estado de aturdimiento (stun).
+var temporizador_aturdimiento: float = 0.0
+
+## Bandera booleana que indica si el patógeno está incapacitado para moverse y atacar.
+var esta_aturdido: bool = false
+
+## Temporizador para el efecto de veneno persistente en el tiempo (DoT).
+var temporizador_veneno: float = 0.0
+
+## Cantidad de daño por segundo que inflige la toxina activa.
+var dano_veneno_por_segundo: float = 0.0
+
+## Intervalo en segundos entre cada pulsación de daño por veneno.
+const INTERVALO_TICK_VENENO: float = 0.5
+var temporizador_tick_veneno: float = 0.0
+
+## Bandera que indica si el enemigo está sufriendo intoxicación celular.
+var esta_envenenado: bool = false
+
+# --- CONTROL DEL TEMPORIZADOR DE ATAQUE Y REGLA DE INMOVILIDAD ESTRICTA ---
+# Qué hace: Controla el tiempo de enfriamiento (cooldown) y el bloqueo ofensivo.
+# Para qué sirve: Garantiza la regla de oro: "Nadie ataca mientras camina".
+#                 Los enemigos solo pueden cargar o descontar su temporizador al estar 100% detenidos.
+# Cómo funciona: Variable numérica flotante que se resta con el delta de física exclusivamente
+#                 si la velocidad vectorial es cero y no existe desplazamiento activo.
+var temporizador_ataque: float = 0.0
+
+## Bandera que determina si el enemigo puede asestar un golpe en este instante.
+var listo_para_atacar: bool = false
+
+# --- CONTROL DE ESTADO DE NAVEGACIÓN Y OBJETIVO VIVO ---
+# Qué hace: Almacena el nodo del héroe perseguido y el estado de traslación cinemática.
+# Para qué sirve: Saber hacia quién debe orientarse el movimiento y si el enemigo está en tránsito.
+# Cómo funciona: Se mantiene una referencia a la instancia del héroe (CharacterBody2D) y una bandera booleana.
+var objetivo_actual: Node2D = null
+var esta_moviendose: bool = false
+
+## Intervalo en segundos para refrescar la búsqueda del héroe vivo más cercano.
+## Esto optimiza el rendimiento evitando escanear todo el árbol en cada frame de física.
+const INTERVALO_BUSQUEDA_OBJETIVO: float = 0.25
+var temporizador_busqueda: float = 0.0
+
+# --- REFERENCIAS A NODOS HIJOS (ESTRUCTURA ESTRICTA EN ESPAÑOL) ---
+# Qué hace: Obtiene accesos directos cacheados a los nodos secundarios con @onready.
+# Para qué sirve: Optimiza el rendimiento evitando búsquedas en el árbol en cada fotograma.
+# Cómo funciona: Se resuelven de inmediato al integrarse la escena en el SceneTree.
+@onready var colision_circular: CollisionShape2D = $ColisionCircular
+@onready var sprite_enemigo: Sprite2D = $SpriteEnemigo
+@onready var barra_vida: ProgressBar = $BarraVida
+@onready var area_deteccion: Area2D = $AreaDeteccion
+@onready var animation_player: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
+
+# --- FASE 5: INTEGRACIÓN DEL NODO AGENTE DE NAVEGACIÓN 2D ---
+# Qué hace: Obtiene la referencia directa al nodo NavigationAgent2D hijo llamado 'AgenteNavegacion'.
+# Para qué sirve en el contexto del juego:
+#   Permite al patógeno consultar al NavigationServer2D para perseguir a los héroes de forma fluida,
+#   evitando quedar atrapado o trabado contra los obstáculos estáticos (coágulos arteriales y abismos).
+# Cómo funciona e interactúa con la malla de navegación en Godot 4:
+#   1. AgenteNavegacion interactúa con la región de navegación activa (RegionNavegacion) en el mapa 2D.
+#   2. target_position: Al asignarle la posición global del héroe objetivo, el NavigationServer2D
+#      computa el camino de menor coste sobre los polígonos de la malla arterial.
+#   3. get_next_path_position(): Entrega de manera continua las coordenadas del siguiente punto de paso,
+#      generando una persecución fluida que bordea curvas de obstáculos en lugar de viajar en línea recta ciega.
+#   4. path_desired_distance (8.0 px): Distancia a cada waypoint intermedio para avanzar al siguiente punto de ruta.
+#   5. target_desired_distance (28.0 px): Distancia deseada hasta el objetivo final. Para el patógeno,
+#      este margen está coordinado con su alcance_ataque (38.0 px), permitiéndole detener su persecución
+#      y entrar inmediatamente en su estado de inmovilidad estricta para golpear sin colisionar frontalmente.
+#   6. radius (16.0 px): Radio físico/espacial del agente para cálculos de navegación y evitación en el lecho vascular.
+@onready var agente_navegacion: NavigationAgent2D = $AgenteNavegacion
+
+
+# ==============================================================================
+# CICLO DE VIDA: _ready()
+# ==============================================================================
+# Qué hace: Se ejecuta una única vez cuando el nodo y sus componentes hijos entran en escena.
+# Para qué sirve: Configura capas de colisión física (Capa 3), grupos, inicializa vida e interfaz.
+# Cómo funciona:
+# 1. Configuración de capas físicas (bitmasks):
+#    - collision_layer = 4 (Capa 3 de Godot: "Enemigos", bit 3).
+#    - collision_mask = 1 (Capa 1: "Obstaculos", bit 1). Los enemigos colisionan con paredes y coágulos.
+# 2. Registra el enemigo en el grupo global "enemigos" para facilitar consultas centralizadas.
+# 3. y_sort_enabled = true para que el motor ordene visualmente según el eje vertical Y.
+# 4. Inicializa vida y ejecuta una primera búsqueda del héroe más cercano.
+func _ready() -> void:
+	# --- CONFIGURACIÓN DE COLISIÓN (CAPA 3: ENEMIGOS) ---
+	# Qué hace: Asigna mediante campos de bits (bitmask) la pertenencia y las máscaras de colisión.
+	# Para qué sirve: Cumplir con la matriz física del proyecto donde los enemigos pertenecen a la Capa 3.
+	# Cómo funciona: En Godot 4, cada capa física N corresponde a la máscara binaria 1 << (N - 1):
+	#   - Capa 1 (Obstáculos) = 1 (0b001)
+	#   - Capa 2 (Héroes)     = 2 (0b010)
+	#   - Capa 3 (Enemigos)   = 4 (0b100)
+	# collision_layer = 4 sitúa al enemigo en la Capa 3.
+	# collision_mask = 1 indica que solo resuelve colisiones de cuerpo sólido contra la Capa 1 (Obstáculos).
+	collision_layer = 4
+	collision_mask = 1
+
+	# Agregamos esta entidad al grupo "enemigos" de Godot para facilitar su rastreo por el gestor de combate.
+	add_to_group("enemigos")
+
+	# --- PROFUNDIDAD VISUAL Y-SORT ---
+	# Qué hace: Habilita el ordenamiento dinámico de profundidad en el eje vertical Y.
+	# Para qué sirve: Lograr que entidades más abajo en pantalla se dibujen enfrente de las de arriba.
+	# Cómo funciona: Compara la posición global Y del origen (pies) de cada nodo.
+	y_sort_enabled = true
+	z_index = 0
+
+	# Asignamos la vida inicial al tope máximo estipulado.
+	vida_actual = vida_maxima
+
+	# Inicializamos la barra de vida gráfica flotante.
+	actualizar_interfaz_visual()
+
+	# Escala aumentada 1.5x en el sprite del enemigo
+	if sprite_enemigo != null:
+		sprite_enemigo.scale = Vector2(1.5, 1.5)
+
+	# Conectamos las señales del AreaDeteccion por si un héroe ingresa o sale de su proximidad.
+	if area_deteccion:
+		if not area_deteccion.body_entered.is_connected(_al_entrar_cuerpo_en_deteccion):
+			area_deteccion.body_entered.connect(_al_entrar_cuerpo_en_deteccion)
+		if not area_deteccion.body_exited.is_connected(_al_salir_cuerpo_de_deteccion):
+			area_deteccion.body_exited.connect(_al_salir_cuerpo_de_deteccion)
+
+	# --- ESPERA DE SINCRONIZACIÓN CON EL SERVIDOR DE NAVEGACIÓN ---
+	# Qué hace: Pausa la inicialización de navegación hasta el primer ciclo físico (physics_frame).
+	# Para qué sirve:
+	#   Evita que el enemigo consulte rutas en el NavigationServer2D antes de que la malla arterial
+	#   (RegionNavegacion) esté plenamente registrada y disponible en el mapa 2D del servidor.
+	# Cómo funciona:
+	#   Al esperar 'await get_tree().physics_frame', garantizamos que las peticiones posteriores de
+	#   target_position y get_next_path_position() computen de forma certera los vértices navegables.
+	await get_tree().physics_frame
+
+	# Sincronizamos la posición inicial en el agente de navegación:
+	if agente_navegacion != null:
+		agente_navegacion.target_position = global_position
+
+	# Buscamos inmediatamente al héroe vivo más cercano en el escenario al iniciar.
+	actualizar_heroe_mas_cercano()
+
+	# Activación de la animación de caminar en bucle si existe AnimationPlayer:
+	if animation_player != null:
+		if animation_player.has_animation("caminar"):
+			animation_player.play("caminar")
+		elif animation_player.has_animation("walk"):
+			animation_player.play("walk")
+
+
+# ==============================================================================
+# BUCLE DE FÍSICA: _physics_process(delta)
+# ==============================================================================
+# Qué hace: Se invoca en cada paso fijo de la simulación de física (60 veces por segundo).
+# Para qué sirve: Revalúa periódicamente el objetivo más cercano, conduce el desplazamiento
+#                 cinemático y respeta la inmovilidad estricta para atacar.
+# Cómo funciona:
+# 1. Descuenta un temporizador para refrescar la búsqueda del héroe más cercano si el actual murió o no existe.
+# 2. Ejecuta la rutina cinemática procesar_movimiento_hacia_objetivo() usando move_and_slide().
+# 3. Ejecuta procesar_estado_combate(delta) que congela el ataque si el enemigo está caminando
+#    o ejecuta daño periódico al héroe si está detenido en rango.
+func _physics_process(delta: float) -> void:
+	# Paso 1: Procesar efecto de intoxicación celular (Veneno persistente en el tiempo):
+	procesar_veneno(delta)
+
+	# Paso 2: Procesar estado de aturdimiento (incapacitación física):
+	if temporizador_aturdimiento > 0.0:
+		temporizador_aturdimiento -= delta
+		if temporizador_aturdimiento <= 0.0:
+			temporizador_aturdimiento = 0.0
+			esta_aturdido = false
+			actualizar_modulacion_estados()
+			print("[Enemigo] ", name, " se ha recuperado del aturdimiento.")
+
+	# Paso 3: Procesar fuerza cinemática de retroceso (knockback):
+	if velocidad_retroceso != Vector2.ZERO:
+		velocity = velocidad_retroceso
+		velocidad_retroceso = velocidad_retroceso.move_toward(Vector2.ZERO, FRICCION_RETROCESO * delta)
+		move_and_slide()
+		# Si el patógeno está siendo empujado fuertemente, no procesa la IA de persecución este frame:
+		return
+
+	# Si el enemigo está aturdido, no puede perseguir ni atacar:
+	if esta_aturdido:
+		velocity = Vector2.ZERO
+		return
+
+	# Paso 4: Refresco periódico de detección del héroe vivo más cercano:
+	temporizador_busqueda -= delta
+	if temporizador_busqueda <= 0.0:
+		temporizador_busqueda = INTERVALO_BUSQUEDA_OBJETIVO
+		# Si no tenemos objetivo o el actual ya no es válido/murió, buscamos uno nuevo en el nivel.
+		if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
+			actualizar_heroe_mas_cercano()
+
+	# Paso 5: Desplazamiento cinemático hacia el héroe objetivo con move_and_slide():
+	procesar_movimiento_hacia_objetivo()
+
+	# Paso 6: Validación estricta de combate: nadie ataca mientras camina:
+	procesar_estado_combate(delta)
+
+
+# ==============================================================================
+# BÚSQUEDA DEL HÉROE MÁS CERCANO: actualizar_heroe_mas_cercano()
+# ==============================================================================
+# Qué hace: Escanea todos los héroes vivos presentes en la escena y fija como objetivo al de menor distancia.
+# Para qué sirve: Permitir que el enemigo persiga al héroe celular más próximo.
+# Cómo funciona:
+# 1. Obtiene los candidatos a través de múltiples vías: grupo "heroes", ContenedorEscuadron y AreaDeteccion.
+# 2. Emplea un bucle 'for' comparando la distancia euclidiana global_position.distance_to() hacia cada uno.
+# 3. El héroe vivo con la menor distancia queda asignado a 'objetivo_actual'.
+func actualizar_heroe_mas_cercano() -> void:
+	var lista_heroes: Array[Node2D] = []
+
+	# Vía 1: Búsqueda por grupo "heroes" en el SceneTree.
+	var nodos_grupo: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	for nodo in nodos_grupo:
+		if nodo is Node2D and es_objetivo_valido_y_vivo(nodo as Node2D):
+			lista_heroes.append(nodo as Node2D)
+
+	# Vía 2: Si no están en el grupo, busca dentro del ContenedorEscuadron del nivel de batalla.
+	if lista_heroes.is_empty():
+		var escena_raiz: Node = get_tree().current_scene
+		if escena_raiz != null:
+			var contenedor: Node = escena_raiz.find_child("ContenedorEscuadron", true, false)
+			if contenedor != null:
+				for hijo in contenedor.get_children():
+					if hijo is Node2D and es_objetivo_valido_y_vivo(hijo as Node2D):
+						lista_heroes.append(hijo as Node2D)
+
+	# Vía 3: Consulta de respaldo mediante AreaDeteccion.
+	if lista_heroes.is_empty() and area_deteccion != null:
+		var cuerpos_en_area: Array[Node2D] = area_deteccion.get_overlapping_bodies()
+		for cuerpo in cuerpos_en_area:
+			if cuerpo != self and es_objetivo_valido_y_vivo(cuerpo):
+				lista_heroes.append(cuerpo)
+
+	# Bucle para encontrar el héroe vivo a menor distancia euclidiana:
+	var distancia_minima: float = INF
+	var heroe_mas_cercano: Node2D = null
+
+	for heroe in lista_heroes:
+		var distancia: float = global_position.distance_to(heroe.global_position)
+		if distancia < distancia_minima:
+			distancia_minima = distancia
+			heroe_mas_cercano = heroe
+
+	# Asignamos el objetivo hallado (o null si no hay héroes vivos en el mapa).
+	objetivo_actual = heroe_mas_cercano
+
+
+# ==============================================================================
+# VALIDACIÓN DE OBJETIVO VIVO: es_objetivo_valido_y_vivo(nodo) -> bool
+# ==============================================================================
+# Qué hace: Verifica si una entidad existe en memoria, no está marcada para destrucción y tiene vida > 0.
+# Para qué sirve: Evitar que los enemigos persigan o ataquen héroes ya caídos o referencias nulas.
+# Cómo funciona: Comprueba is_instance_valid() y que 'vida_actual' sea estrictamente mayor a 0.0.
+func es_objetivo_valido_y_vivo(nodo: Node2D) -> bool:
+	if nodo == null or not is_instance_valid(nodo) or nodo.is_queued_for_deletion():
+		return false
+
+	if "vida_actual" in nodo:
+		if nodo.get("vida_actual") <= 0.0:
+			return false
+
+	return true
+
+
+# ==============================================================================
+# RUTINA DE PERSECUCIÓN CON NAVEGACIÓN INTELIGENTE: procesar_movimiento_hacia_objetivo()
+# ==============================================================================
+# Qué hace:
+# Conduce la persecución del patógeno hacia el héroe celular objetivo valiéndose
+# de los waypoints poligonales del nodo 'AgenteNavegacion'.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la Tarea 4 de la Fase 5:
+# 1. Permite que el enemigo persiga activamente al héroe más cercano.
+# 2. Utiliza get_next_path_position() para sortear y rodear de forma fluida los obstáculos
+#    estáticos del lecho arterial (coágulos sanguíneos, abismos y paredes de colisión) sin quedarse
+#    trabado ni empujar ciegamente contra ellos.
+# 3. Garantiza la regla de parada estricta: al penetrar la distancia de alcance_ataque
+#    o cuando el agente termina su navegación respecto al objetivo (target_desired_distance),
+#    el patógeno se detiene en seco (velocity = Vector2.ZERO y esta_moviendose = false),
+#    habilitando la condición necesaria para que procesar_estado_combate() descuente el temporizador
+#    y aplique los zarpazos celulares.
+#
+# Cómo funciona en Godot 4:
+# 1. Validación de objetivo: Si no hay objetivo vivo o válido, frena a cero y apaga el movimiento.
+# 2. Sincronización del destino: Se actualiza 'agente_navegacion.target_position = objetivo_actual.global_position'
+#    para que el NavigationServer2D trace el camino en tiempo real hacia la posición del héroe.
+# 3. Evaluación de parada por rango ofensivo:
+#    - Se calcula la distancia euclidiana directa al héroe.
+#    - Si distancia <= alcance_ataque (o agente_navegacion.is_navigation_finished()):
+#      El enemigo ha alcanzado su posición de ataque. Cancela velocity a Vector2.ZERO y establece esta_moviendose = false.
+# 4. Desplazamiento por waypoints:
+#    - agente_navegacion.get_next_path_position() suministra las coordenadas del siguiente vértice navegable libre.
+#    - global_position.direction_to(siguiente_punto) obtiene el vector normalizado que bordea el obstáculo.
+#    - Se multiplica por velocidad_movimiento para alimentar la velocidad cinemática (velocity).
+#    - esta_moviendose = true mantiene activo el estado de marcha.
+# 5. Orientación visual: Se actualiza sprite_enemigo.flip_h según el sentido horizontal de avance.
+# 6. move_and_slide(): Resuelve la traslación física en el entorno 2D.
+func procesar_movimiento_hacia_objetivo() -> void:
+	# Si no tenemos objetivo o ya no es válido/murió, detenemos el avance inmediatamente:
+	if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
+		velocity = Vector2.ZERO
+		esta_moviendose = false
+		return
+
+	var distancia_al_heroe: float = global_position.distance_to(objetivo_actual.global_position)
+
+	# REGLA DE DETENCIÓN ESTRICTA: ¿Estamos dentro del radio de alcance de ataque?
+	# Al entrar en rango, frenamos por completo para respetar "Nadie ataca mientras camina".
+	if distancia_al_heroe <= alcance_ataque:
+		velocity = Vector2.ZERO
+		esta_moviendose = false
+		return
+
+	# Si disponemos del nodo AgenteNavegacion, utilizamos la ruta inteligente por NavMesh:
+	if agente_navegacion != null:
+		# Actualizamos la posición de destino en el agente para seguir la ubicación del héroe:
+		var destino_anterior: Vector2 = agente_navegacion.target_position
+		if destino_anterior.distance_squared_to(objetivo_actual.global_position) > 16.0:
+			agente_navegacion.target_position = objetivo_actual.global_position
+
+		# Si el agente considera que la navegación al objetivo ya culminó, nos detenemos:
+		if agente_navegacion.is_navigation_finished():
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+		else:
+			# Obtenemos el siguiente punto intermedio (waypoint) que rodea los obstáculos:
+			var siguiente_punto_camino: Vector2 = agente_navegacion.get_next_path_position()
+
+			# Calculamos la dirección unitaria hacia el waypoint intermedio:
+			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
+
+			# Asignamos la velocidad cinemática de persecución:
+			velocity = direccion * velocidad_movimiento
+			esta_moviendose = true
+
+			# Orientación gráfica del sprite del patógeno según el sentido de la marcha:
+			if sprite_enemigo != null and direccion.x != 0.0:
+				sprite_enemigo.flip_h = direccion.x < 0.0
+	else:
+		# Modo de respaldo directo (en caso de ausencia del nodo agente de navegación):
+		var direccion_directa: Vector2 = global_position.direction_to(objetivo_actual.global_position)
+		velocity = direccion_directa * velocidad_movimiento
+		esta_moviendose = true
+
+		if sprite_enemigo != null and direccion_directa.x != 0.0:
+			sprite_enemigo.flip_h = direccion_directa.x < 0.0
+
+	# Ejecutamos el desplazamiento cinemático en el motor de físicas de Godot 4:
+	move_and_slide()
+
+
+# ==============================================================================
+# RUTINA DE COMBATE E INMOVILIDAD: procesar_estado_combate(delta)
+# ==============================================================================
+# Qué hace: Implementa de forma estricta la regla: "Nadie ataca mientras camina".
+# Para qué sirve: Impedir cualquier acción ofensiva en tránsito; solo se ataca estando inmóvil en destino.
+# Cómo funciona:
+# 1. Evalúa si el enemigo está completamente inmóvil: `not esta_moviendose` y `velocity == Vector2.ZERO`.
+# 2. Si está totalmente quieto:
+#    - Si el temporizador de ataque es mayor a 0, descuenta delta.
+#    - Al llegar a 0 o menos, activa `listo_para_atacar = true`.
+#    - Si el objetivo sigue vivo y dentro de alcance_ataque, ejecuta el daño periódico con ejecutar_ataque().
+# 3. Si se encuentra en movimiento (caminando):
+#    - `listo_para_atacar` se fuerza a false, bloqueando el ataque.
+func procesar_estado_combate(delta: float) -> void:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and (velocity == Vector2.ZERO)
+
+	if esta_totalmente_inmovil:
+		if temporizador_ataque > 0.0:
+			temporizador_ataque -= delta
+			if temporizador_ataque <= 0.0:
+				temporizador_ataque = 0.0
+				listo_para_atacar = true
+		else:
+			listo_para_atacar = true
+
+		# TAREA 3: Cuando está quieto, con enfriamiento listo y un objetivo en rango, ataca al héroe periódicamente.
+		if listo_para_atacar and objetivo_actual != null and es_objetivo_valido_y_vivo(objetivo_actual):
+			var distancia: float = global_position.distance_to(objetivo_actual.global_position)
+			if distancia <= (alcance_ataque + 6.0): # Pequeño margen para compensar micro-posicionamiento
+				ejecutar_ataque()
+	else:
+		# REGLA ESTRICTA DE DISEÑO: Mientras camina, nadie ataca.
+		listo_para_atacar = false
+
+
+# ==============================================================================
+# ACCIÓN OFENSIVA: ejecutar_ataque()
+# ==============================================================================
+# Qué hace: Ejecuta el ataque sobre el héroe objetivo infligiendo daño periódico a su barra de vida.
+# Para qué sirve: Reducir la salud de los héroes celulares según las reglas de combate.
+# Cómo funciona:
+# 1. Comprueba listo_para_atacar e inmovilidad estricta.
+# 2. Llama a recibir_dano(poder_ataque) en el héroe objetivo.
+# 3. Emite la señal de ataque_ejecutado y reinicia el temporizador de enfriamiento.
+func ejecutar_ataque() -> bool:
+	# Validación de seguridad estricta: sólo se ataca estando completamente quieto y con cooldown listo.
+	if not listo_para_atacar or esta_moviendose or velocity != Vector2.ZERO:
+		return false
+
+	if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
+		return false
+
+	# Infligimos daño directamente llamando a recibir_dano() en el héroe objetivo:
+	if objetivo_actual.has_method("recibir_dano"):
+		if "ultimo_atacante" in objetivo_actual:
+			objetivo_actual.ultimo_atacante = self
+		objetivo_actual.recibir_dano(poder_ataque)
+
+	# Emitimos la señal de ataque ejecutado.
+	ataque_ejecutado.emit(poder_ataque, global_position)
+
+	# Reiniciamos el tiempo de espera entre ataques sucesivos (enfriamiento).
+	temporizador_ataque = tiempo_entre_ataques
+	listo_para_atacar = false
+
+	return true
+
+
+# ==============================================================================
+# RECEPCIÓN DE DAÑO: recibir_dano(cantidad)
+# ==============================================================================
+# Qué hace: Reduce la salud actual de este enemigo en función del impacto recibido y su defensa.
+# Para qué sirve: Permitir que los ataques de los héroes eliminen a los patógenos invasores.
+# Cómo funciona:
+# 1. Aplica mitigación de defensa matemática básica (mínimo 1 punto de daño para evitar inmunidad total).
+# 2. Resta el daño a vida_actual y actualiza la barra gráfica de vida ($BarraVida).
+# 3. Si la vida llega a cero o menos, emite enemigo_muerto y llama a queue_free() para eliminar la entidad.
+func recibir_dano(cantidad: float) -> void:
+	var dano_efectivo: float = max(1.0, cantidad - defensa)
+	vida_actual -= dano_efectivo
+
+	# Emitimos la señal de daño recibido para retroalimentación visual o numérica.
+	dano_recibido.emit(vida_actual, dano_efectivo)
+
+	# Refrescamos el indicador visual de salud en pantalla.
+	actualizar_interfaz_visual()
+
+	# Condicional de muerte: si la salud se agota por completo.
+	if vida_actual <= 0.0:
+		vida_actual = 0.0
+		# Tarea 4 (Fase 10): Procesamiento de Drops de Materiales según Rareza al morir:
+		procesar_drop_materiales()
+		enemigo_muerto.emit(self)
+		# queue_free() solicita a Godot liberar y destruir este nodo de la memoria de forma segura.
+		queue_free()
+
+
+# ==============================================================================
+# SISTEMA DE DROPS DE ENEMIGOS Y RECOMPENSAS (FASE 11)
+# ==============================================================================
+# Qué hace:
+# Calcula la probabilidad configurable de drops al ser derrotado (salud <= 0)
+# e instanciar en el mapa arterial los coleccionables visuales correspondientes:
+# 1. Materiales de Mejora Celular (Biomasa, Enzima, Plásmido, Cromosoma):
+#    - Con mayor frecuencia según 'probabilidad_drop_material'.
+#    - Suma automáticamente al inventario persistente 'GlobalInventory' al ser recolectado.
+# 2. Artefactos Directos Equipables (Item.gd):
+#    - Probabilidad aleatoria configurada con tabla estricta de rarezas:
+#      * Común: 70% (0.00 <= tirada < 0.70)
+#      * Raro: 20% (0.70 <= tirada < 0.90)
+#      * Épico: 8% (0.90 <= tirada < 0.98)
+#      * Legendario: 2% (0.98 <= tirada <= 1.00)
+#    - Se instancian visualmente con su halo cromático en el mapa y al contacto
+#      se registran en el inventario global persistente del jugador.
+#
+# Para qué sirve en el contexto del juego:
+# Recompensar al jugador en combate real y alimentar el menú de Equipamiento con
+# artefactos y componentes moleculares listos para equipar o subir de nivel (1-10).
+#
+# Cómo funciona en Godot 4:
+# 1. Ejecuta tiradas independientes mediante 'randf()' contra las probabilidades exportadas.
+# 2. Si se activa un drop de material:
+#    - Determina la rareza del material mediante FabricaDeDrops.calcular_rareza_material_aleatoria().
+#    - Calcula una cantidad coherente (1 a 4 unidades).
+#    - Instancia 'escena_recompensa_drop' en el contenedor del nivel o escenario.
+#    - Configura el drop visual con 'configurar_como_material(rareza, cantidad)'.
+# 3. Si se activa un drop de artefacto directo:
+#    - Calcula la rareza según la tabla estricta (Común 70%, Raro 20%, Épico 8%, Legendario 2%).
+#    - Fabrica una nueva instancia de 'Item.gd' mediante 'FabricaDeDrops.crear_artefacto_aleatorio(rareza)'.
+#    - Instancia 'escena_recompensa_drop' ligeramente desplazado para que no se superponga.
+#    - Configura el drop visual con 'configurar_como_artefacto(item)'.
+# 4. Los drops en el mapa son recogidos al contacto por cualquier héroe celular (Capa 2).
+func procesar_drop_materiales() -> void:
+	var punto_muerte: Vector2 = global_position
+	var contenedor_mundo: Node = get_parent()
+	if contenedor_mundo == null:
+		contenedor_mundo = get_tree().current_scene
+
+	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
+
+	# --------------------------------------------------------------------------
+	# RECOMPENSA TIPO 1: MATERIALES DE MEJORA CELULAR (PROBABILIDAD BAJA ~15%)
+	# --------------------------------------------------------------------------
+	# Verificamos límite estricto por partida (máximo 4 lotes de materiales):
+	var puede_material: bool = true
+	if inventario_global != null and inventario_global.has_method("puede_soltar_material"):
+		puede_material = inventario_global.puede_soltar_material()
+
+	if puede_material:
+		var tirada_material: float = randf()
+		if tirada_material <= probabilidad_drop_material:
+			# Notificamos a GlobalInventory para registrar el lote en el contador de la partida:
+			if inventario_global != null and inventario_global.has_method("registrar_drop_material"):
+				inventario_global.registrar_drop_material()
+
+			var rareza_mat: Item.Rareza = FabricaDeDrops.calcular_rareza_material_aleatoria()
+			var cantidad_mat: int = 1
+
+			# Cantidad ponderada según la rareza obtenida:
+			match rareza_mat:
+				Item.Rareza.COMUN:
+					cantidad_mat = randi_range(2, 4)
+				Item.Rareza.RARO:
+					cantidad_mat = randi_range(1, 3)
+				Item.Rareza.EPICO:
+					cantidad_mat = randi_range(1, 2)
+				Item.Rareza.LEGENDARIO:
+					cantidad_mat = 1
+
+			# Instanciamos el drop coleccionable en el mapa arterial:
+			_instanciar_drop_en_mapa(punto_muerte + Vector2(randf_range(-10.0, 10.0), randf_range(-6.0, 6.0)), func(drop: RecompensaDrop):
+				drop.configurar_como_material(rareza_mat, cantidad_mat)
+			)
+			print("[Enemigo] ¡DROP DE MATERIAL generado de ", name, "! Rareza: ", rareza_mat, " x", cantidad_mat)
+
+	# --------------------------------------------------------------------------
+	# RECOMPENSA TIPO 2: ARTEFACTO DIRECTO EQUIPABLE (PROBABILIDAD BAJA ~5%)
+	# --------------------------------------------------------------------------
+	# Verificamos límite estricto por partida (máximo 2 artefactos directos):
+	var puede_artefacto: bool = true
+	if inventario_global != null and inventario_global.has_method("puede_soltar_artefacto"):
+		puede_artefacto = inventario_global.puede_soltar_artefacto()
+
+	if puede_artefacto:
+		var tirada_artefacto: float = randf()
+		if tirada_artefacto <= probabilidad_drop_artefacto:
+			# Notificamos a GlobalInventory para registrar el artefacto en el contador de la partida:
+			if inventario_global != null and inventario_global.has_method("registrar_drop_artefacto"):
+				inventario_global.registrar_drop_artefacto()
+
+			# Rarezas ponderadas: Común 70%, Raro 20%, Épico 8%, Legendario 2%
+			var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria()
+			var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
+
+			# Instanciamos el drop de artefacto con un ligero desplazamiento para visibilidad óptima:
+			var offset_artefacto: Vector2 = Vector2(randf_range(-18.0, 18.0), randf_range(-12.0, 12.0))
+			_instanciar_drop_en_mapa(punto_muerte + offset_artefacto, func(drop: RecompensaDrop):
+				drop.configurar_como_artefacto(nuevo_artefacto)
+			)
+			print("[Enemigo] ¡DROP DE ARTEFACTO DIRECTO generado de ", name, "! '%s' (%s)" % [
+				nuevo_artefacto.nombre,
+				nuevo_artefacto.obtener_texto_rareza()
+			])
+
+
+# ==============================================================================
+# INSTANCIADOR VISUAL DE DROPS EN EL ESCENARIO: _instanciar_drop_en_mapa(...)
+# ==============================================================================
+# Qué hace: Crea y añade al árbol de escena la entidad de RecompensaDrop.
+# Para qué sirve: Desacoplar la creación física y visual de la lógica matemática del enemigo.
+# Cómo funciona:
+# 1. Comprueba si 'escena_recompensa_drop' es válida; si no, instancia la clase RecompensaDrop por código.
+# 2. Asigna su posición global inicial.
+# 3. Lo añade al contenedor de Entidades o al nivel actual para que persista tras la muerte del enemigo.
+# 4. Invoca la función de configuración (material o artefacto).
+func _instanciar_drop_en_mapa(posicion_spawn: Vector2, configurador: Callable) -> void:
+	var instancia_drop: RecompensaDrop = null
+
+	if escena_recompensa_drop != null:
+		instancia_drop = escena_recompensa_drop.instantiate() as RecompensaDrop
+	else:
+		instancia_drop = RecompensaDrop.new()
+
+	if instancia_drop == null:
+		return
+
+	# Asignamos posición global en el mapa arterial:
+	instancia_drop.global_position = posicion_spawn
+
+	# Buscamos un contenedor persistente que no sea destruido con este enemigo:
+	var destino_padre: Node = null
+	var escena_raiz: Node = get_tree().current_scene
+	if escena_raiz != null:
+		var contenedor_entidades: Node = escena_raiz.find_child("Entidades", true, false)
+		if contenedor_entidades != null:
+			destino_padre = contenedor_entidades
+		else:
+			destino_padre = escena_raiz
+	else:
+		destino_padre = get_parent()
+
+	if destino_padre != null:
+		destino_padre.call_deferred("add_child", instancia_drop)
+		# Ejecutamos la configuración de propiedades una vez que el drop está preparado:
+		configurador.call(instancia_drop)
+
+
+# ==============================================================================
+# DETECCIÓN DE ÁREA: MÉTODOS DE ESCUCHA DE SEÑALES
+# ==============================================================================
+# Qué hace: Detecta cuerpos que ingresan o salen del rango sensorial de AreaDeteccion.
+# Para qué sirve: Percibir la cercanía de héroes dinámicamente si entran al radio de detección.
+# Cómo funciona: Se disparan automáticamente por las conexiones de señales body_entered y body_exited.
+
+func _al_entrar_cuerpo_en_deteccion(cuerpo: Node2D) -> void:
+	if cuerpo != self and es_objetivo_valido_y_vivo(cuerpo) and cuerpo.has_method("ordenar_movimiento_a"):
+		if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
+			objetivo_actual = cuerpo
+
+func _al_salir_cuerpo_de_deteccion(cuerpo: Node2D) -> void:
+	if cuerpo == objetivo_actual:
+		actualizar_heroe_mas_cercano()
+
+
+# ==============================================================================
+# FUNCIÓN AUXILIAR: actualizar_interfaz_visual()
+# ==============================================================================
+# Qué hace: Refresca el estado visual del nodo ProgressBar ($BarraVida).
+# Para qué sirve: Mantener sincronizada la interfaz flotante sobre el enemigo con su vida real.
+# Cómo funciona: Modifica max_value y value de la barra según las variables locales.
+func actualizar_interfaz_visual() -> void:
+	if barra_vida != null:
+		barra_vida.max_value = vida_maxima
+		barra_vida.value = vida_actual
+
+
+# ==============================================================================
+# SISTEMA DE ESTADOS ALTERADOS (CONTROL DE MASAS Y VENENO)
+# ==============================================================================
+
+# ==============================================================================
+# EMPUJE CINEMÁTICO: aplicar_retroceso(vector_empuje)
+# ==============================================================================
+# Qué hace:
+# Imprime una fuerza vectorial instantánea que empuja hacia atrás al patógeno.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la mecánica de Lyra: cada 3er ataque de ballesta aplica retroceso (knockback).
+#
+# Cómo funciona:
+# Asigna la velocidad recibida a 'velocidad_retroceso', la cual se resolverá y desacelerará
+# por fricción en el bucle de física de _physics_process().
+func aplicar_retroceso(vector_empuje: Vector2) -> void:
+	velocidad_retroceso = vector_empuje
+	print("[Enemigo] ", name, " recibió retroceso cinemático: ", vector_empuje)
+
+
+# ==============================================================================
+# INCAPACITACIÓN TEMPORAL: aplicar_aturdimiento(duracion)
+# ==============================================================================
+# Qué hace:
+# Paraliza al enemigo durante un periodo de tiempo determinado, impidiéndole moverse o atacar.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la pasiva de Lyra en modo ballesta (aturdimiento breve cada 3er impacto a distancia).
+#
+# Cómo funciona:
+# 1. Establece 'temporizador_aturdimiento' al valor recibido (o lo extiende si ya estaba aturdido).
+# 2. Marca 'esta_aturdido = true' y detiene la velocidad cinemática.
+# 3. Invoca 'actualizar_modulacion_estados()' para aplicar una retroalimentación cromática amarilla.
+func aplicar_aturdimiento(duracion: float) -> void:
+	temporizador_aturdimiento = max(temporizador_aturdimiento, duracion)
+	esta_aturdido = true
+	velocity = Vector2.ZERO
+	actualizar_modulacion_estados()
+	print("[Enemigo] ¡", name, " ha sido ATURDIDO por ", duracion, " s!")
+
+
+# ==============================================================================
+# INTOXICACIÓN CELULAR: aplicar_veneno(dano_total, duracion)
+# ==============================================================================
+# Qué hace:
+# Aplica un estado de veneno biológico que inflige daño continuo con el paso de los segundos (DoT).
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la pasiva de Lyra: cada 3er golpe de daga cuerpo a cuerpo envenena al enemigo,
+# y durante el modo 'Desatada', TODOS sus ataques aplican esta intoxicación.
+#
+# Cómo funciona:
+# 1. Calcula la cadencia de daño por segundo: 'dano_total / duracion'.
+# 2. Actualiza 'temporizador_veneno' al tiempo estipulado.
+# 3. Marca 'esta_envenenado = true' y actualiza la apariencia visual tóxica (tinte verde/ácido).
+func aplicar_veneno(dano_total: float, duracion: float) -> void:
+	if duracion <= 0.0:
+		return
+	dano_veneno_por_segundo = dano_total / duracion
+	temporizador_veneno = duracion
+	temporizador_tick_veneno = INTERVALO_TICK_VENENO
+	esta_envenenado = true
+	actualizar_modulacion_estados()
+	print("[Enemigo] ¡", name, " ha sido ENVENENADO! Daño total: ", dano_total, " durante ", duracion, " s.")
+
+
+# ==============================================================================
+# PROCESAMIENTO DE TOXINAS: procesar_veneno(delta)
+# ==============================================================================
+# Qué hace:
+# Descuenta el temporizador de veneno y aplica pulsos periódicos de daño cada 0.5 segundos.
+#
+# Para qué sirve:
+# Simular el desgaste celular de la toxina sin saturar el motor con daño en cada micro-frame.
+#
+# Cómo funciona:
+# 1. Si 'temporizador_veneno > 0.0', descuenta delta.
+# 2. Descuenta 'temporizador_tick_veneno'; al agotarse, resta daño llamando a recibir_dano().
+# 3. Al expirar el veneno, apaga la bandera y restaura el color normal.
+func procesar_veneno(delta: float) -> void:
+	if temporizador_veneno > 0.0:
+		temporizador_veneno -= delta
+		temporizador_tick_veneno -= delta
+		
+		# Cada tick regular (0.5 s), se aplica la fracción proporcional de daño:
+		if temporizador_tick_veneno <= 0.0:
+			temporizador_tick_veneno = INTERVALO_TICK_VENENO
+			var dano_tick: float = dano_veneno_por_segundo * INTERVALO_TICK_VENENO
+			recibir_dano(dano_tick)
+		
+		# Cuando la duración total del veneno expira:
+		if temporizador_veneno <= 0.0:
+			temporizador_veneno = 0.0
+			esta_envenenado = false
+			actualizar_modulacion_estados()
+			print("[Enemigo] El efecto de veneno en ", name, " ha finalizado.")
+
+
+# ==============================================================================
+# RETROALIMENTACIÓN VISUAL DE ESTADOS: actualizar_modulacion_estados()
+# ==============================================================================
+# Qué hace:
+# Ajusta el color / tinte de modulación del sprite del enemigo según los estados alterados activos.
+#
+# Para qué sirve:
+# Dar claridad visual inmediata al jugador de si el enemigo está envenenado (verde ácido),
+# aturdido (amarillo brillante) o en su estado normal.
+#
+# Cómo funciona:
+# Evalúa las banderas 'esta_aturdido' y 'esta_envenenado' y asigna un 'Color' modulador al sprite.
+func actualizar_modulacion_estados() -> void:
+	if sprite_enemigo == null:
+		return
+
+	if esta_aturdido and esta_envenenado:
+		# Mezcla amarillo-verdosa brillante si coinciden ambos efectos:
+		sprite_enemigo.modulate = Color(0.9, 1.4, 0.4, 1.0)
+	elif esta_aturdido:
+		# Tinte dorado/ámbar brillante para reflejar el aturdimiento físico:
+		sprite_enemigo.modulate = Color(1.4, 1.3, 0.3, 1.0)
+	elif esta_envenenado:
+		# Tinte verde tóxico celular para reflejar la pérdida continua de vida:
+		sprite_enemigo.modulate = Color(0.4, 1.4, 0.5, 1.0)
+	else:
+		# Restauración a su color original natural:
+		sprite_enemigo.modulate = Color.WHITE

@@ -1,0 +1,228 @@
+{
+  "canvas_size": [
+    48,
+    48
+  ],
+  "hombro_izquierdo_anclaje": [
+    28,
+    24
+  ],
+  "cuello_anclaje": [
+    25,
+    22
+  ],
+  "descripcion": "Set modular Lyra Desatada en pixel art nativo 48x48. Bordes con contorno oscuro cerrado, masa biológica morada, cristales azul cobalto/violeta y rojo carmesí brillante (#FF2A2A / #FF4D4D) reservado exclusivamente para los ojos y armas de energía. Sin píxeles blancos huérfanos.",
+  "piezas": {
+    "capa_trasera.png": {
+      "bbox": [
+        3,
+        4,
+        20,
+        24
+      ],
+      "size": [
+        18,
+        21
+      ],
+      "offset": [
+        3,
+        4
+      ],
+      "z_index": 0,
+      "anclaje_relativo_hombro": null,
+      "anclaje_relativo_cuello": null
+    },
+    "cuerpo_cadera.png": {
+      "bbox": [
+        14,
+        22,
+        27,
+        44
+      ],
+      "size": [
+        14,
+        23
+      ],
+      "offset": [
+        14,
+        22
+      ],
+      "z_index": 1,
+      "anclaje_relativo_hombro": null,
+      "anclaje_relativo_cuello": [
+        11,
+        0
+      ]
+    },
+    "cuerpo_combate.png": {
+      "bbox": [
+        8,
+        22,
+        32,
+        44
+      ],
+      "size": [
+        25,
+        23
+      ],
+      "offset": [
+        8,
+        22
+      ],
+      "z_index": 1,
+      "anclaje_relativo_hombro": null,
+      "anclaje_relativo_cuello": [
+        17,
+        0
+      ]
+    },
+    "capucha_rostro.png": {
+      "bbox": [
+        18,
+        7,
+        30,
+        22
+      ],
+      "size": [
+        13,
+        16
+      ],
+      "offset": [
+        18,
+        7
+      ],
+      "z_index": 3,
+      "anclaje_relativo_hombro": null,
+      "anclaje_relativo_cuello": [
+        7,
+        15
+      ]
+    },
+    "brazo_idle.png": {
+      "bbox": [
+        27,
+        24,
+        31,
+        35
+      ],
+      "size": [
+        5,
+        12
+      ],
+      "offset": [
+        27,
+        24
+      ],
+      "z_index": 2,
+      "anclaje_relativo_hombro": [
+        1,
+        0
+      ],
+      "anclaje_relativo_cuello": null
+    },
+    "brazo_rango.png": {
+      "bbox": [
+        27,
+        21,
+        42,
+        31
+      ],
+      "size": [
+        16,
+        11
+      ],
+      "offset": [
+        27,
+        21
+      ],
+      "z_index": 2,
+      "anclaje_relativo_hombro": [
+        1,
+        3
+      ],
+      "anclaje_relativo_cuello": null
+    },
+    "brazo_melee.png": {
+      "bbox": [
+        27,
+        23,
+        42,
+        27
+      ],
+      "size": [
+        16,
+        5
+      ],
+      "offset": [
+        27,
+        23
+      ],
+      "z_index": 2,
+      "anclaje_relativo_hombro": [
+        1,
+        1
+      ],
+      "anclaje_relativo_cuello": null
+    },
+    "desatada_pierna_delantera.png": {
+      "bbox": [
+        18,
+        32,
+        22,
+        44
+      ],
+      "size": [
+        5,
+        13
+      ],
+      "offset": [
+        18,
+        32
+      ],
+      "z_index": 1,
+      "pivote_cadera_canvas": [
+        20,
+        34
+      ],
+      "anclaje_relativo_cadera": [
+        2,
+        2
+      ],
+      "descripcion": "Pierna en primer plano con cristales violetas y azul cobalto, remate curvo superior (#120216/#260434) para rotación bajo la cadera."
+    },
+    "desatada_pierna_trasera.png": {
+      "bbox": [
+        24,
+        32,
+        28,
+        44
+      ],
+      "size": [
+        5,
+        13
+      ],
+      "offset": [
+        24,
+        32
+      ],
+      "z_index": 0,
+      "pivote_cadera_canvas": [
+        26,
+        34
+      ],
+      "anclaje_relativo_cadera": [
+        2,
+        2
+      ],
+      "descripcion": "Pierna de segundo plano con 15% más de sombra para profundidad óptica, remate curvo superior (#120216/#260434) para rotación bajo la cadera."
+    }
+  },
+  "pivote_cadera_delantera": [
+    20,
+    34
+  ],
+  "pivote_cadera_trasera": [
+    26,
+    34
+  ]
+}

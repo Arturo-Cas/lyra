@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://b31wc60g5nvqf"]
+
+[ext_resource type="Script" uid="uid://b2k8perforantegd" path="res://scripts/ProyectilPerforante.gd" id="1_script_proyectil"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_perforante"]
+size = Vector2(24, 8)
+
+[node name="ProyectilPerforante" type="Area2D" unique_id=2081947210]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_script_proyectil")
+
+[node name="ColisionProyectil" type="CollisionShape2D" parent="." unique_id=1498302115]
+shape = SubResource("RectangleShape2D_perforante")
+
+[node name="LineaVisual" type="Line2D" parent="." unique_id=1849204128]
+points = PackedVector2Array(-12, 0, 12, 0)
+width = 3.5
+default_color = Color(0.18, 0.92, 1, 0.95)
+

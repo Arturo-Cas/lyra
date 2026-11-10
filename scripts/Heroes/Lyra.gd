@@ -1,0 +1,593 @@
+# ==============================================================================
+# SCRIPT DE LA HEROÍNA LYRA: Lyra.gd (SISTEMA HÍBRIDO CON SPRITESHEETS 48x48)
+# ==============================================================================
+# Este script gestiona a Lyra en combate celular activo, implementando fielmente
+# su diseño y sistema de combate híbrido:
+#
+# 1. Regla de Oro:
+#    - NADIE ataca mientras camina. Solo puede atacar al estar completamente quieta.
+#
+# 2. Sistema de Combate Híbrido:
+#    - Modo a distancia (Arco Orgánico):
+#      * Dispara a enemigos dentro de alcance_distancia (50px < d <= 200px).
+#      * Pasiva: Cada 3er ataque a distancia aplica retroceso (knockback) y aturdimiento breve (1.0s).
+#    - Modo cuerpo a cuerpo (Daga Biológica):
+#      * Ataca a enemigos en proximidad íntima (d <= alcance_cuerpo_a_cuerpo = 50px).
+#      * Pasiva: El 1er ataque y cada 3er ataque melee envenenan al objetivo (DoT celular).
+#
+# 3. Habilidad Activa "Desatada":
+#    - Se activa mediante el botón táctico en la UI.
+#    - Transforma a Lyra a su estado desatado con sprites morados y aura bioluminiscente.
+#    - Aumenta daño (+50%), velocidad de movimiento (+40%) y cadencia de ataque.
+#    - Mantiene las pasivas base (y todos sus ataques envenenan).
+#    - Sub-habilidad de Ráfaga de Flechas: mientras dure el estado Desatada, el botón
+#      de habilidad permite desatar una sucesión rápida de flechas direccionadas al blanco.
+# ==============================================================================
+extends "res://scripts/Heroe.gd"
+class_name HeroinaLyra
+
+# --- CONSTANTES DE CONFIGURACIÓN DE SPRITESHEETS ---
+const TEXTURAS: Dictionary = {
+	"idle": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Secuencias_48x48/Idle/spritesheet.png",
+		"hframes": 22
+	},
+	"walk": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Secuencias_48x48/Walk/spritesheet.png",
+		"hframes": 15
+	},
+	"transformacion_arco": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Transformacion_Combate/spritesheet_transformacion.png",
+		"hframes": 7
+	},
+	"transformacion_daga": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Transformacion_Combate/spritesheet_transformacion.png",
+		"hframes": 7
+	},
+	"attack_ranged": {
+		"ruta": "res://sprites/Heroes/LyraChibi/SecuenciaAtaqueArco_48x48/secuencia_ataque_arco_sheet.png",
+		"hframes": 7
+	},
+	"attack_melee": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Secuencias_48x48/Attack_Dagger/spritesheet.png",
+		"hframes": 7
+	},
+	# --- MODO LYRA DESATADA ---
+	"desatada_idle": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Lyra desatada morado Idle/spritesheet.png",
+		"hframes": 11
+	},
+	"desatada_run": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Lyra desatada morado correr/spritesheet.png",
+		"hframes": 6
+	},
+	"desatada_attack_ranged": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Lyra desatada morado arco/spritesheet.png",
+		"hframes": 39
+	},
+	"desatada_attack_melee": {
+		"ruta": "res://sprites/Heroes/LyraChibi/Lyra desatada morado daga/spritesheet.png",
+		"hframes": 20
+	}
+}
+
+# --- RECURSOS PRECARGADOS ---
+const ESCENA_PROYECTIL = preload("res://escenas/ProyectilOrganico.tscn")
+const SHADER_AURA_ORGANICA = preload("res://shaders/aura_organica.gdshader")
+
+# --- REFERENCIAS A NODOS ---
+@onready var visual: Node2D = get_node_or_null("Visual")
+@onready var sprite: Sprite2D = get_node_or_null("Visual/Sprite2D")
+@onready var animation_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
+@onready var punto_disparo: Marker2D = get_node_or_null("PuntoDisparo")
+@onready var hitbox_melee: Area2D = get_node_or_null("HitboxMelee")
+@onready var sensor_enemigos: Area2D = get_node_or_null("SensorEnemigos")
+
+# --- VARIABLES DE CONTROL INTERNO ---
+var material_aura: ShaderMaterial = null
+var texturas_cargadas: Dictionary = {}
+var estado_actual_anim: String = ""
+
+## Control de la sub-habilidad de ráfaga de flechas en estado Desatada
+var ejecutando_rafaga: bool = false
+var flechas_restantes_rafaga: int = 0
+var temporizador_rafaga: float = 0.0
+const INTERVALO_FLECHA_RAFAGA: float = 0.12 # Intervalo rápido y fluido entre cada flecha
+const TOTAL_FLECHAS_RAFAGA: int = 5
+
+## Tiempo de recarga específico para la Ráfaga de Flechas en modo Desatada
+const COOLDOWN_RAFAGA: float = 6.0
+var cooldown_rafaga_restante: float = 0.0
+
+
+func _ready() -> void:
+	# Ajustamos los rangos exactos de combate de Lyra:
+	# Alcance cuerpo a cuerpo con suficiente tolerancia (55px) para conectar con la daga de inmediato
+	alcance_cuerpo_a_cuerpo = 55.0
+	alcance_distancia = 200.0
+
+	super._ready()
+
+	# Forzar filtro Nearest Neighbor para pixel art nítido
+	if sprite != null:
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	_inicializar_shader_aura()
+	_precargar_texturas()
+
+	# Desactivamos monitoring en el hitbox de melee para evitar impactos accidentales
+	if hitbox_melee != null:
+		hitbox_melee.monitoring = false
+
+	if animation_player != null:
+		animation_player.animation_finished.connect(_al_terminar_animacion)
+
+	# Escala base 1.5x para el contenedor visual
+	if visual != null:
+		visual.scale = Vector2(1.5, 1.5)
+
+	_cambiar_estado_sprite("idle")
+
+
+func _physics_process(delta: float) -> void:
+	# Verificamos si Lyra se está moviendo activamente
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+
+	# Reducción del enfriamiento específico de la ráfaga
+	if cooldown_rafaga_restante > 0.0:
+		cooldown_rafaga_restante -= delta
+		if cooldown_rafaga_restante <= 0.0:
+			cooldown_rafaga_restante = 0.0
+
+	if not esta_totalmente_inmovil:
+		# PRIORIDAD EXCLUSIVA: LOCOMOCIÓN
+		# Regla estricta: nadie ataca mientras camina.
+		listo_para_atacar = false
+		if modo_combate_actual != ModoCombate.REPOSO:
+			modo_combate_actual = ModoCombate.REPOSO
+
+		# Detenemos cualquier ráfaga en curso si el jugador ordenó moverse
+		ejecutando_rafaga = false
+
+		# Orientación horizontal basada en la velocidad de desplazamiento
+		if abs(velocity.x) > 0.01:
+			orientar_personaje(velocity.x < 0.0)
+
+		# Reproducimos animación de marcha
+		reproducir_caminata()
+	else:
+		# ESTANDO TOTALMENTE INMÓVIL EN EL SUELO:
+		if ejecutando_rafaga:
+			_procesar_rafaga_flechas(delta)
+		else:
+			# Si tiene un enemigo vivo dentro de su alcance, orientarse hacia él
+			if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+				var dir_x: float = enemigo_objetivo.global_position.x - global_position.x
+				if abs(dir_x) > 0.1:
+					orientar_personaje(dir_x < 0.0)
+
+			# Retorno a reposo si no hay ataque en reproducción
+			reproducir_idle()
+
+	# Ejecutamos la lógica táctica heredada de Heroe.gd (enfriamientos, venenos, llegada a destino)
+	super._physics_process(delta)
+
+	_actualizar_aura_material()
+
+
+## Sobrescritura de la rutina de combate: solo se descuenta temporizador y se ataca estando inmóvil
+func procesar_estado_combate(delta: float) -> void:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+
+	if not esta_totalmente_inmovil or ejecutando_rafaga:
+		listo_para_atacar = false
+		return
+
+	# Reducción de enfriamiento de ataque
+	if temporizador_ataque > 0.0:
+		temporizador_ataque -= delta
+		if temporizador_ataque <= 0.0:
+			temporizador_ataque = 0.0
+			listo_para_atacar = true
+	else:
+		listo_para_atacar = true
+
+	# Solo ataca si tiene un enemigo vivo estrictamente dentro del rango de combate
+	if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
+		
+		# --- PRIORIDAD INMEDIATA MELEE (DAGA) ---
+		# Si un enemigo llega a distancia de daga (<= 55px), cancelamos cualquier intento o animación
+		# de arco en curso para que el ataque con daga salga al instante sin vacilaciones.
+		if dist <= alcance_cuerpo_a_cuerpo:
+			modo_combate_actual = ModoCombate.CUERPO_DAGA
+			if animation_player != null:
+				var anim_actual = animation_player.current_animation
+				if anim_actual in ["attack_ranged", "desatada_attack_ranged"]:
+					# Cancelamos la animación de arco y reiniciamos temporizador para golpear cuerpo a cuerpo
+					temporizador_ataque = 0.0
+					listo_para_atacar = true
+			if listo_para_atacar:
+				ejecutar_ataque_a_objetivo(enemigo_objetivo)
+		elif dist <= alcance_distancia:
+			if listo_para_atacar:
+				ejecutar_ataque_a_objetivo(enemigo_objetivo)
+
+
+## Sobrescritura del ataque a objetivo: implementa el sistema híbrido y pasivas de Lyra
+func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	if not esta_totalmente_inmovil or not listo_para_atacar or ejecutando_rafaga:
+		return false
+
+	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
+		return false
+
+	var distancia: float = global_position.distance_to(objetivo.global_position)
+
+	# Orientar hacia el enemigo
+	var dir_x: float = objetivo.global_position.x - global_position.x
+	if abs(dir_x) > 0.1:
+		orientar_personaje(dir_x < 0.0)
+
+	if distancia <= alcance_cuerpo_a_cuerpo:
+		# ======================================================================
+		# MODO CUERPO A CUERPO (DAGA BIOLÓGICA)
+		# ======================================================================
+		modo_combate_actual = ModoCombate.CUERPO_DAGA
+		reproducir_animacion_ataque_daga()
+
+		contador_ataques_melee += 1
+		# Pasiva melee: El primer golpe Y cada 3er golpe envenenan al enemigo:
+		var es_primer_golpe: bool = (contador_ataques_melee == 1)
+		var es_tercer_golpe: bool = (contador_ataques_melee % 3 == 0)
+		var debe_envenenar: bool = es_primer_golpe or es_tercer_golpe or desatada_activa
+
+		if objetivo.has_method("recibir_dano"):
+			objetivo.recibir_dano(poder_ataque)
+
+		aplicar_robo_de_vida(poder_ataque)
+
+		if debe_envenenar and objetivo.has_method("aplicar_veneno"):
+			objetivo.aplicar_veneno(22.0, 3.5)
+			print("[Lyra] ¡Corte de Daga envenenó a %s! (Golpe #%d | Desatada: %s)" % [objetivo.name, contador_ataques_melee, desatada_activa])
+	elif distancia <= alcance_distancia:
+		# ======================================================================
+		# MODO A DISTANCIA (ARCO ORGÁNICO)
+		# ======================================================================
+		modo_combate_actual = ModoCombate.DISTANCIA_BALLESTA
+		reproducir_animacion_disparo_ballesta()
+
+		contador_ataques_distancia += 1
+		# Pasiva a distancia: Cada 3er ataque hace retroceder al enemigo y lo aturde brevemente:
+		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0)
+
+		# Disparo del proyectil orgánico hacia el enemigo
+		_disparar_proyectil_hacia(objetivo, poder_ataque, es_tercer_disparo, desatada_activa)
+	else:
+		# Fuera de rango de combate
+		modo_combate_actual = ModoCombate.REPOSO
+		return false
+
+	ataque_ejecutado.emit(poder_ataque, global_position)
+	temporizador_ataque = tiempo_entre_ataques
+	listo_para_atacar = false
+	return true
+
+
+## Instancia y dispara un proyectil hacia el objetivo
+func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercero: bool, con_veneno: bool) -> void:
+	if ESCENA_PROYECTIL == null:
+		return
+
+	var instancia_saeta = ESCENA_PROYECTIL.instantiate() as Area2D
+	if instancia_saeta == null:
+		return
+
+	var contenedor = get_parent()
+	if contenedor != null:
+		contenedor.add_child(instancia_saeta)
+	else:
+		get_tree().current_scene.add_child(instancia_saeta)
+
+	var spawn_pos: Vector2 = punto_disparo.global_position if punto_disparo != null else (global_position + Vector2(0.0, -14.0))
+	var centro_objetivo: Vector2 = objetivo.global_position + Vector2(0.0, -14.0)
+	if objetivo.has_node("ColisionCircular"):
+		centro_objetivo = objetivo.get_node("ColisionCircular").global_position
+
+	var dir_disparo: Vector2 = spawn_pos.direction_to(centro_objetivo)
+
+	if instancia_saeta.has_method("disparar"):
+		instancia_saeta.disparar(spawn_pos, dir_disparo, dano, es_tercero, con_veneno, desatada_activa, self)
+	else:
+		instancia_saeta.global_position = spawn_pos
+		instancia_saeta.direccion_vuelo = dir_disparo
+		instancia_saeta.rotation = dir_disparo.angle()
+
+
+# ==============================================================================
+# HABILIDAD ACTIVA Y SUB-HABILIDAD "RÁFAGA DE FLECHAS" (MODO DESATADA)
+# ==============================================================================
+
+## Sobrescritura de activar_habilidad():
+## - Si NO está desatada: entra en estado Desatada (cooldown de 9s se inicia al expirar).
+## - Si YA está desatada: ejecuta la Ráfaga Rápida de Flechas.
+func activar_habilidad() -> bool:
+	if vida_actual <= 0.0:
+		return false
+
+	if not desatada_activa:
+		# Activación primaria: entrar al estado Desatada
+		if not habilidad_lista:
+			return false
+		habilidad_lista = false
+		ejecutar_habilidad_desatada()
+		# Tiempo de gracia inicial (1.2s): no se dispara la ráfaga de inmediato al activar Desatada
+		cooldown_rafaga_restante = 1.2
+		tiempo_recarga_actual = 0.0
+		habilidad_activada.emit("Ráfaga de Flechas", duracion_desatada)
+		return true
+	else:
+		# Sub-habilidad activa: disparar la ráfaga de flechas
+		# Si está en cooldown o ya ejecutando, no hace nada
+		if ejecutando_rafaga or cooldown_rafaga_restante > 0.0:
+			return false
+
+		# Regla estricta: No se activa la ráfaga si Lyra está caminando
+		var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+		if not esta_totalmente_inmovil:
+			print("[Lyra] No puede lanzar ráfaga mientras camina.")
+			return false
+
+		# Regla estricta: Requiere tener un enemigo objetivo válido vivo dentro del alcance de combate
+		actualizar_enemigo_en_rango()
+		if enemigo_objetivo == null or not is_instance_valid(enemigo_objetivo) or enemigo_objetivo.is_queued_for_deletion():
+			print("[Lyra] Ráfaga no activada: no hay ningún enemigo en rango.")
+			return false
+
+		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
+		if dist > alcance_distancia:
+			print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
+			return false
+
+		iniciar_rafaga_flechas()
+		return true
+
+
+## Inicia la sucesión rápida de flechas direccionadas
+func iniciar_rafaga_flechas() -> void:
+	ejecutando_rafaga = true
+	cooldown_rafaga_restante = COOLDOWN_RAFAGA
+	flechas_restantes_rafaga = TOTAL_FLECHAS_RAFAGA
+	temporizador_rafaga = 0.0 # Dispara la primera inmediatamente
+	_cambiar_estado_sprite("desatada_attack_ranged")
+	if animation_player != null:
+		# Sincronizamos la velocidad de animación a la ráfaga (más rápida)
+		animation_player.speed_scale = 1.8
+	print("[Lyra] ¡Iniciando RÁFAGA DE FLECHAS RÁPIDA en estado Desatada! (Cooldown: ", COOLDOWN_RAFAGA, "s)")
+
+
+## Procesa los disparos secuenciales de la ráfaga
+func _procesar_rafaga_flechas(delta: float) -> void:
+	temporizador_rafaga -= delta
+	if temporizador_rafaga <= 0.0 and flechas_restantes_rafaga > 0:
+		temporizador_rafaga = INTERVALO_FLECHA_RAFAGA
+		flechas_restantes_rafaga -= 1
+
+		# Buscar objetivo en rango o apuntar de frente
+		var objetivo_blanco: CharacterBody2D = enemigo_objetivo if (enemigo_objetivo != null and is_instance_valid(enemigo_objetivo)) else null
+		if objetivo_blanco == null:
+			# Escaneo rápido si el anterior murió durante la ráfaga
+			actualizar_enemigo_en_rango()
+			objetivo_blanco = enemigo_objetivo
+
+		if objetivo_blanco != null and is_instance_valid(objetivo_blanco):
+			var dir_x: float = objetivo_blanco.global_position.x - global_position.x
+			if abs(dir_x) > 0.1:
+				orientar_personaje(dir_x < 0.0)
+			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), true)
+		else:
+			# Si durante la ráfaga el enemigo murió y no hay otro en rango, cancelamos la ráfaga
+			flechas_restantes_rafaga = 0
+
+		if flechas_restantes_rafaga <= 0:
+			ejecutando_rafaga = false
+			if animation_player != null:
+				animation_player.speed_scale = 1.0
+			# Forzamos transición inmediata para evitar quedar congelada en frame terminal
+			estado_actual_anim = ""
+			if esta_moviendose or not velocity.is_zero_approx():
+				_cambiar_estado_sprite("desatada_run")
+			else:
+				_cambiar_estado_sprite("desatada_idle")
+			if sprite != null:
+				sprite.visible = true
+				sprite.modulate.a = 1.0
+
+
+## Disparo balístico al frente si no hay objetivo seleccionado
+func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) -> void:
+	if ESCENA_PROYECTIL == null:
+		return
+	var instancia_saeta = ESCENA_PROYECTIL.instantiate() as Area2D
+	if instancia_saeta == null:
+		return
+	var contenedor = get_parent()
+	if contenedor != null:
+		contenedor.add_child(instancia_saeta)
+	else:
+		get_tree().current_scene.add_child(instancia_saeta)
+
+	var spawn_pos: Vector2 = punto_disparo.global_position if punto_disparo != null else (global_position + Vector2(0.0, -14.0))
+	var dir_disparo: Vector2 = Vector2(-1.0 if (visual != null and visual.scale.x < 0.0) else 1.0, 0.0)
+
+	if instancia_saeta.has_method("disparar"):
+		instancia_saeta.disparar(spawn_pos, dir_disparo, dano, es_tercero, con_veneno, desatada_activa, self)
+
+
+## Activación primaria de Desatada
+func ejecutar_habilidad_desatada() -> void:
+	super.ejecutar_habilidad_desatada()
+	# Coloración limpia (el shader se encarga del halo de aura)
+	modulate = Color.WHITE
+	if esta_moviendose:
+		_cambiar_estado_sprite("desatada_run")
+	else:
+		_cambiar_estado_sprite("desatada_idle")
+
+
+## Desactivación de Desatada: inicia el enfriamiento de la habilidad completa
+func desactivar_desatada() -> void:
+	super.desactivar_desatada()
+	ejecutando_rafaga = false
+	if animation_player != null:
+		animation_player.speed_scale = 1.0
+	tiempo_recarga_actual = tiempo_recarga_habilidad
+	habilidad_lista = false
+
+	if esta_moviendose:
+		_cambiar_estado_sprite("walk")
+	else:
+		_cambiar_estado_sprite("idle")
+
+
+# ==============================================================================
+# GESTIÓN DE ANIMACIONES Y SPRITESHEETS
+# ==============================================================================
+
+## Sobrescribe la reproducción de reposo (Idle)
+func reproducir_idle() -> void:
+	if animation_player == null or ejecutando_rafaga:
+		return
+	var anim_idle: String = "desatada_idle" if desatada_activa else "idle"
+	var anim_actual: String = animation_player.current_animation
+	var ataques_activos: Array = ["desatada_attack_ranged", "desatada_attack_melee", "attack_ranged", "attack_melee"]
+	if animation_player.is_playing() and (anim_actual in ataques_activos):
+		return
+	if anim_actual != anim_idle:
+		_cambiar_estado_sprite(anim_idle)
+
+
+## Sobrescribe la reproducción de caminata (Walk)
+func reproducir_caminata() -> void:
+	if animation_player == null:
+		return
+	var anim_walk: String = "desatada_run" if desatada_activa else "walk"
+	var anim_actual: String = animation_player.current_animation
+	if anim_actual != anim_walk:
+		_cambiar_estado_sprite(anim_walk)
+
+
+## Sobrescribe la animación de disparo a distancia
+func reproducir_animacion_disparo_ballesta() -> void:
+	var anim_ataque: String = "desatada_attack_ranged" if desatada_activa else "attack_ranged"
+	_cambiar_estado_sprite(anim_ataque)
+
+
+## Sobrescribe la animación de ataque cuerpo a cuerpo
+func reproducir_animacion_ataque_daga() -> void:
+	var anim_ataque: String = "desatada_attack_melee" if desatada_activa else "attack_melee"
+	_cambiar_estado_sprite(anim_ataque)
+
+
+## Cambia la hoja de sprites, ajusta hframes, offsets y arranca la animación
+func _cambiar_estado_sprite(nuevo_estado: String) -> void:
+	if estado_actual_anim == nuevo_estado and animation_player != null and animation_player.is_playing():
+		return
+
+	estado_actual_anim = nuevo_estado
+
+	if sprite != null and TEXTURAS.has(nuevo_estado):
+		var datos = TEXTURAS[nuevo_estado]
+		if texturas_cargadas.has(nuevo_estado):
+			sprite.texture = texturas_cargadas[nuevo_estado]
+		else:
+			sprite.texture = load(datos["ruta"])
+		sprite.hframes = datos["hframes"]
+		sprite.vframes = 1
+		sprite.frame = 0
+
+		# Ajuste de offset y escala interna del Sprite2D:
+		# Las hojas originales de ataque base (arco y daga) tienen una escala nativa menor (~28px)
+		# comparada con idle/walk (44px). Aplicamos una compensación de escala (1.5x) en el Sprite2D
+		# para igualar su proporción anatómica exacta con idle y walk.
+		if nuevo_estado in ["attack_ranged", "attack_melee"]:
+			sprite.scale = Vector2(1.5, 1.5)
+			if nuevo_estado == "attack_ranged":
+				sprite.offset = Vector2(0, -18)
+			else:
+				sprite.offset = Vector2(0, -16)
+		else:
+			sprite.scale = Vector2(1.0, 1.0)
+			if nuevo_estado in ["desatada_attack_ranged", "desatada_attack_melee"]:
+				sprite.offset = Vector2(-8, -26)
+			else:
+				sprite.offset = Vector2(0, -17)
+
+	if animation_player != null and animation_player.has_animation(nuevo_estado):
+		animation_player.play(nuevo_estado)
+
+
+## Fin de animación no cíclica: volver a reposo o caminata
+func _al_terminar_animacion(nombre_anim: StringName) -> void:
+	if nombre_anim in [&"attack_ranged", &"attack_melee", &"desatada_attack_ranged", &"desatada_attack_melee"]:
+		if ejecutando_rafaga:
+			# Durante la ráfaga de flechas, si la animación termina antes de agotar los proyectiles,
+			# reiniciamos el clip de ataque para mantener la fluidez visual
+			if animation_player != null and animation_player.has_animation("desatada_attack_ranged"):
+				animation_player.play("desatada_attack_ranged")
+			return
+		if esta_moviendose or not velocity.is_zero_approx():
+			modo_combate_actual = ModoCombate.REPOSO
+			reproducir_caminata()
+		else:
+			var sigue_con_blanco: bool = (enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion())
+			if not sigue_con_blanco:
+				modo_combate_actual = ModoCombate.REPOSO
+			reproducir_idle()
+
+
+## Sobrescritura de orientación horizontal con escala aumentada 1.5x
+func orientar_personaje(mirar_izquierda: bool) -> void:
+	var signo: float = -1.5 if mirar_izquierda else 1.5
+	if visual != null:
+		visual.scale.x = signo
+		visual.scale.y = 1.5
+	if punto_disparo != null:
+		punto_disparo.position.x = absf(punto_disparo.position.x) * (1.0 if not mirar_izquierda else -1.0)
+
+
+## Precarga de texturas
+func _precargar_texturas() -> void:
+	for nombre in TEXTURAS:
+		var ruta: String = TEXTURAS[nombre]["ruta"]
+		if ResourceLoader.exists(ruta):
+			texturas_cargadas[nombre] = load(ruta)
+
+
+## Prepara el shader de aura bioluminiscente para Lyra Desatada
+func _inicializar_shader_aura() -> void:
+	if SHADER_AURA_ORGANICA != null:
+		material_aura = ShaderMaterial.new()
+		material_aura.shader = SHADER_AURA_ORGANICA
+		material_aura.set_shader_parameter("color_flama_centro", Color(0.1, 0.6, 1.4, 0.95))
+		material_aura.set_shader_parameter("color_flama_borde", Color(0.02, 0.2, 0.8, 0.0))
+		material_aura.set_shader_parameter("multiplicador_brillo", 2.0)
+		material_aura.set_shader_parameter("velocidad_ascenso", 3.5)
+		material_aura.set_shader_parameter("velocidad_turbulencia", 4.2)
+		material_aura.set_shader_parameter("escala_ruido", 14.0)
+		material_aura.set_shader_parameter("distancia_desborde", 7.5)
+
+
+## Asigna o retira el ShaderMaterial del Sprite2D según si Lyra está desatada
+func _actualizar_aura_material() -> void:
+	if sprite == null:
+		return
+
+	var debe_tener_aura: bool = desatada_activa and estado_actual_anim.begins_with("desatada_")
+	if debe_tener_aura:
+		if sprite.material != material_aura:
+			sprite.material = material_aura
+	else:
+		if sprite.material != null:
+			sprite.material = null

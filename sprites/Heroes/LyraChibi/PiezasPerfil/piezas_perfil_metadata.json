@@ -1,0 +1,158 @@
+{
+  "canvas_size": [
+    48,
+    48
+  ],
+  "cuello_anclaje": [
+    24,
+    20
+  ],
+  "cadera_anclaje": [
+    26,
+    33
+  ],
+  "suelo_y": 40,
+  "descripcion": "Set modular de perfil Lyra Chibi en pixel art nativo 48x48. Incluye piezas para estado reposo (idle), zancada (walk) y separación anatómica articulada inferior (torso_cadera, pierna_base, pierna_sombra) con cuenca articular y anclaje de rotación común en la cadera. Blanco puro (#FFFFFF) reservado estrictamente para los ojos.",
+  "piezas": {
+    "capa_idle.png": {
+      "bbox": [
+        15,
+        21,
+        23,
+        38
+      ],
+      "size": [
+        9,
+        18
+      ],
+      "offset": [
+        15,
+        21
+      ]
+    },
+    "cuerpo_idle.png": {
+      "bbox": [
+        22,
+        21,
+        33,
+        40
+      ],
+      "size": [
+        12,
+        20
+      ],
+      "offset": [
+        22,
+        21
+      ]
+    },
+    "capucha_idle.png": {
+      "bbox": [
+        13,
+        3,
+        35,
+        22
+      ],
+      "size": [
+        23,
+        20
+      ],
+      "offset": [
+        13,
+        3
+      ]
+    },
+    "capa_walk.png": {
+      "bbox": [
+        10,
+        21,
+        25,
+        35
+      ],
+      "size": [
+        16,
+        15
+      ],
+      "offset": [
+        10,
+        21
+      ]
+    },
+    "cuerpo_walk.png": {
+      "bbox": [
+        20,
+        21,
+        37,
+        40
+      ],
+      "size": [
+        18,
+        20
+      ],
+      "offset": [
+        20,
+        21
+      ]
+    },
+    "torso_cadera.png": {
+      "bbox": [
+        22,
+        21,
+        33,
+        34
+      ],
+      "size": [
+        12,
+        14
+      ],
+      "offset": [
+        22,
+        21
+      ],
+      "anclaje_relativo_cadera": [
+        4,
+        12
+      ]
+    },
+    "pierna_base.png": {
+      "bbox": [
+        23,
+        32,
+        30,
+        40
+      ],
+      "size": [
+        8,
+        9
+      ],
+      "offset": [
+        23,
+        32
+      ],
+      "anclaje_relativo_cadera": [
+        3,
+        1
+      ]
+    },
+    "pierna_sombra.png": {
+      "bbox": [
+        23,
+        32,
+        30,
+        40
+      ],
+      "size": [
+        8,
+        9
+      ],
+      "offset": [
+        23,
+        32
+      ],
+      "anclaje_relativo_cadera": [
+        3,
+        1
+      ]
+    }
+  }
+}

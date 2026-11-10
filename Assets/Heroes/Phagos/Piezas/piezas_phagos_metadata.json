@@ -1,0 +1,270 @@
+{
+  "canvas_size": [
+    48,
+    48
+  ],
+  "pivote_escudo": [
+    36,
+    22
+  ],
+  "pivote_hombro_golpe": [
+    16,
+    17
+  ],
+  "pivote_arma": [
+    16,
+    17
+  ],
+  "pivote_cadera_delantera": [
+    19,
+    35
+  ],
+  "pivote_cadera_trasera": [
+    30,
+    35
+  ],
+  "pivote_cadera_der": [
+    19,
+    35
+  ],
+  "pivote_cadera_izq": [
+    30,
+    35
+  ],
+  "descripcion": "Set modular de piezas de Phagos en pixel art nativo 48x48. Paleta saneada: masa celular morada/vino oscura, armadura metálica plateada/grisácea, ojos circulares en blanco puro (#FFFFFF), broquel metálico gris con gema central roja rubí (sin azul). Extremidades inferiores articuladas (pierna_delantera, pierna_trasera) con remate esférico superior para rotar bajo la cuenca de cuerpo_cadera.",
+  "piezas": {
+    "escudo_bio.png": {
+      "bbox": [
+        36,
+        16,
+        44,
+        31
+      ],
+      "size": [
+        9,
+        16
+      ],
+      "offset": [
+        36,
+        16
+      ],
+      "anclaje_relativo_escudo": [
+        0,
+        6
+      ],
+      "anclaje_relativo_arma": null
+    },
+    "cabeza_armadura.png": {
+      "bbox": [
+        18,
+        4,
+        32,
+        15
+      ],
+      "size": [
+        15,
+        12
+      ],
+      "offset": [
+        18,
+        4
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": null
+    },
+    "cuerpo_cadera.png": {
+      "bbox": [
+        15,
+        14,
+        36,
+        35
+      ],
+      "size": [
+        22,
+        22
+      ],
+      "offset": [
+        15,
+        14
+      ],
+      "anclaje_relativo_escudo": [
+        21,
+        8
+      ],
+      "anclaje_relativo_arma": [
+        1,
+        3
+      ]
+    },
+    "cuerpo_ataque.png": {
+      "bbox": [
+        8,
+        16,
+        36,
+        41
+      ],
+      "size": [
+        29,
+        26
+      ],
+      "offset": [
+        8,
+        16
+      ],
+      "anclaje_relativo_escudo": [
+        28,
+        6
+      ],
+      "anclaje_relativo_arma": [
+        8,
+        1
+      ]
+    },
+    "brazo_derecho_idle.png": {
+      "bbox": [
+        10,
+        14,
+        16,
+        32
+      ],
+      "size": [
+        7,
+        19
+      ],
+      "offset": [
+        10,
+        14
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": [
+        6,
+        3
+      ]
+    },
+    "brazo_derecho_golpe.png": {
+      "bbox": [
+        3,
+        9,
+        22,
+        19
+      ],
+      "size": [
+        20,
+        11
+      ],
+      "offset": [
+        3,
+        9
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": [
+        13,
+        8
+      ]
+    },
+    "pierna_delantera.png": {
+      "bbox": [
+        16,
+        34,
+        22,
+        41
+      ],
+      "size": [
+        7,
+        8
+      ],
+      "offset": [
+        16,
+        34
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": null,
+      "pivote_superior": [
+        3,
+        1
+      ],
+      "pivote_cadera_canvas": [
+        19,
+        35
+      ]
+    },
+    "pierna_trasera.png": {
+      "bbox": [
+        27,
+        34,
+        33,
+        41
+      ],
+      "size": [
+        7,
+        8
+      ],
+      "offset": [
+        27,
+        34
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": null,
+      "pivote_superior": [
+        3,
+        1
+      ],
+      "pivote_cadera_canvas": [
+        30,
+        35
+      ]
+    },
+    "pierna_der.png": {
+      "bbox": [
+        16,
+        34,
+        22,
+        41
+      ],
+      "size": [
+        7,
+        8
+      ],
+      "offset": [
+        16,
+        34
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": null,
+      "pivote_superior": [
+        3,
+        1
+      ],
+      "pivote_cadera_canvas": [
+        19,
+        35
+      ]
+    },
+    "pierna_izq.png": {
+      "bbox": [
+        27,
+        34,
+        33,
+        41
+      ],
+      "size": [
+        7,
+        8
+      ],
+      "offset": [
+        27,
+        34
+      ],
+      "anclaje_relativo_escudo": null,
+      "anclaje_relativo_arma": null,
+      "pivote_superior": [
+        3,
+        1
+      ],
+      "pivote_cadera_canvas": [
+        30,
+        35
+      ]
+    }
+  }
+}

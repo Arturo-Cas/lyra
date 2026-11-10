@@ -1,0 +1,109 @@
+{
+  "canvas_size": [
+    64,
+    48
+  ],
+  "hombro_frontal_anclaje": [
+    33,
+    21
+  ],
+  "hombro_izquierdo_anclaje": [
+    33,
+    21
+  ],
+  "suelo_y": 40,
+  "descripcion": "Set modular de combate Lyra Chibi normalizado y unificado (orientado a la derecha, altura 38px) idéntico a perfil/idle.",
+  "piezas": {
+    "capa_combate.png": {
+      "bbox": [
+        1,
+        17,
+        37,
+        40
+      ],
+      "size": [
+        36,
+        23
+      ],
+      "offset": [
+        1,
+        17
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "cuerpo_combate.png": {
+      "bbox": [
+        9,
+        19,
+        35,
+        41
+      ],
+      "size": [
+        26,
+        22
+      ],
+      "offset": [
+        9,
+        19
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "capucha_combate.png": {
+      "bbox": [
+        15,
+        3,
+        35,
+        20
+      ],
+      "size": [
+        20,
+        17
+      ],
+      "offset": [
+        15,
+        3
+      ],
+      "anclaje_relativo_hombro": null
+    },
+    "brazo_combate_ballesta.png": {
+      "bbox": [
+        32,
+        16,
+        56,
+        32
+      ],
+      "size": [
+        24,
+        16
+      ],
+      "offset": [
+        32,
+        16
+      ],
+      "anclaje_relativo_hombro": [
+        1,
+        5
+      ]
+    },
+    "brazo_combate_daga.png": {
+      "bbox": [
+        32,
+        17,
+        58,
+        28
+      ],
+      "size": [
+        26,
+        11
+      ],
+      "offset": [
+        32,
+        17
+      ],
+      "anclaje_relativo_hombro": [
+        1,
+        4
+      ]
+    }
+  }
+}

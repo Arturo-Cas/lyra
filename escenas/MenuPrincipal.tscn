@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://cx8v4k6b71f2a"]
+
+[ext_resource type="Script" uid="uid://7fooglojj52q" path="res://scripts/MenuPrincipal.gd" id="1_script_menu"]
+
+[node name="MenuPrincipal" type="Control" unique_id=2138669222]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script_menu")
+
+[node name="FondoColor" type="ColorRect" parent="." unique_id=1104271552]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.09, 0.13, 1)
+
+[node name="ContenedorMargen" type="MarginContainer" parent="." unique_id=1881431591]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 40
+
+[node name="ContenedorVertical" type="VBoxContainer" parent="ContenedorMargen" unique_id=1706148614]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="EtiquetaTitulo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=1251109373]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "BIO-RUSH"
+horizontal_alignment = 1
+
+[node name="EtiquetaSubtitulo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=1478251503]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Guardianes Celulares"
+horizontal_alignment = 1
+
+[node name="SeparadorEspacio1" type="Control" parent="ContenedorMargen/ContenedorVertical" unique_id=1923778086]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="EtiquetaEscuadronInfo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=116959374]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Escuadrón activo: Cargando..."
+horizontal_alignment = 1
+
+[node name="SeparadorEspacio2" type="Control" parent="ContenedorMargen/ContenedorVertical" unique_id=1191334035]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="ContenedorBotones" type="VBoxContainer" parent="ContenedorMargen/ContenedorVertical" unique_id=1308399509]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="BotonIniciarMision" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1102002054]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "INICIAR MISIÓN"
+
+[node name="BotonSeleccionHeroes" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1359743818]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "SELECCIONAR HÉROES"
+
+[node name="BotonEquipamiento" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1672415603]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "EQUIPAMIENTO"
+
+[node name="BotonSalir" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=185332366]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "SALIR"

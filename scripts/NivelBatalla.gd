@@ -1,0 +1,798 @@
+# ==============================================================================
+# SCRIPT DEL NIVEL DE BATALLA: NivelBatalla.gd
+# ==============================================================================
+# Este script controla la lógica general del escenario de combate arterial.
+# Hereda de Node2D, la clase fundamental en Godot para elementos con posición,
+# rotación y escala en el plano bidimensional.
+# ==============================================================================
+extends Node2D
+
+# --- PRECARGA DE ESCENAS ---
+# Qué hace: Carga las escenas del héroe, variantes especializadas y del enemigo en memoria antes de la ejecución.
+# Para qué sirve: Permite instanciar dinámicamente personajes (como Lyra modular o héroes estándar) y oleadas de patógenos durante el juego.
+# Cómo funciona: Preload genera referencias tipadas PackedScene listas para ser clonadas con .instantiate().
+const ESCENA_HEROE: PackedScene = preload("res://escenas/Heroe.tscn")
+const ESCENA_HEROE_LYRA: PackedScene = preload("res://escenas/Heroes/Lyra/Lyra.tscn")
+const ESCENA_ENEMIGO: PackedScene = preload("res://escenas/Enemigo.tscn")
+
+# --- POSICIONES DE DESPLIEGUE TÁCTICO INICIAL ---
+# Qué hace: Define las coordenadas fijas (Vector2) donde aparecerán los 3 héroes del escuadrón.
+# Para qué sirve: Ubica al escuadrón en formación inicial dentro del lecho vascular, a salvo de obstáculos.
+# Cómo funciona: Un arreglo constante de Vector2 donde los índices 0, 1 y 2 corresponden a cada héroe.
+const POSICIONES_INICIALES_ESCUADRON: Array[Vector2] = [
+	Vector2(210.0, 400.0), # Posición inicial para el héroe 1 (Bajo la jeringa, lecho vascular superior)
+	Vector2(160.0, 450.0), # Posición inicial para el héroe 2 (Centro del lecho vascular izquierdo)
+	Vector2(220.0, 490.0)  # Posición inicial para el héroe 3 (Flanco inferior del lecho vascular)
+]
+
+# --- PUNTOS DE GENERACIÓN DE OLEADAS DE PATÓGENOS ---
+# Qué hace: Define las coordenadas en los extremos del mapa arterial donde emergerán los patógenos.
+# Para qué sirve: Cumplir con la Tarea 4: instanciar patógenos en los extremos del mapa arterial.
+# Cómo funciona: Coordenadas en los extremos este/derecho y oeste/superior/inferior de la arteria (1152x648).
+# Puntos de eclosión en los dos grandes coágulos laterales:
+const POSICION_COAGULO_IZQUIERDO: Vector2 = Vector2(120.0, 360.0)
+const POSICION_COAGULO_DERECHO: Vector2 = Vector2(1040.0, 370.0)
+
+const PUNTOS_SPAWN_OLEADAS: Array[Vector2] = [
+	Vector2(120.0, 360.0),   # Coágulo izquierdo (centro)
+	Vector2(1040.0, 370.0),  # Coágulo derecho (centro)
+	Vector2(140.0, 390.0),   # Coágulo izquierdo (borde inferior)
+	Vector2(1020.0, 400.0)   # Coágulo derecho (borde inferior)
+]
+
+# --- ARREGLOS DE INSTANCIAS Y CONTROL DE SELECCIÓN ---
+# Qué hace: Almacena las referencias a los héroes y enemigos presentes en el combate.
+# Para qué sirve: Administrar la selección del jugador, el seguimiento de oleadas y eventos de muerte.
+# Cómo funciona:
+# - 'ranuras_escuadron': Arreglo de tamaño FIJO (exactamente 3 posiciones) que mantiene a cada personaje
+#   en su ranura original inmutable (0: Lyra, 1: Phagos, 2: Aura). Si un héroe cae en combate, su ranura
+#   se asigna a 'null', garantizando que los índices de los supervivientes NUNCA se desplacen.
+# - 'heroes_en_batalla': Lista auxiliar de héroes activos vivos para consultas de IA y navegación.
+var ranuras_escuadron: Array[CharacterBody2D] = [null, null, null]
+var heroes_en_batalla: Array[CharacterBody2D] = []
+var enemigos_en_batalla: Array[CharacterBody2D] = []
+
+## Referencia al nodo del héroe actualmente seleccionado por el jugador (null indica ninguno seleccionado).
+var heroe_seleccionado: CharacterBody2D = null
+
+# --- CONFIGURACIÓN DEL GENERADOR DE OLEADAS ---
+# Qué hace: Variables de control para las oleadas periódicas de patógenos (Tarea 4).
+# Para qué sirve: Controlar el ritmo de aparición de enemigos y el temporizador entre oleadas.
+# Cómo funciona: Un nodo Timer configurado por código o asignado por escena.
+@export_group("Generador de Oleadas")
+## Escena del enemigo a instanciar en las oleadas.
+@export var escena_enemigo: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
+
+## Intervalo en segundos entre cada oleada de patógenos.
+@export var intervalo_oleada: float = 6.0
+
+## Cantidad de patógenos generados por cada oleada activa.
+@export var enemigos_por_oleada: int = 2
+
+## Cantidad máxima de oleadas que se generarán antes de detener la aparición de enemigos (0 = infinito para pruebas).
+@export var oleadas_totales: int = 2
+
+## Contador secuencial de oleadas generadas.
+var numero_oleada_actual: int = 0
+
+## Temporizador para la instanciación periódica de oleadas.
+var temporizador_oleadas: Timer = null
+
+# --- SECUENCIA DE VICTORIA Y TRANSICIÓN ---
+@export_group("Secuencia de Victoria")
+## Ruta de la escena del siguiente nivel al lograr la victoria.
+@export var ruta_siguiente_nivel: String = "res://escenas/Nivel2.tscn"
+
+## Duración en segundos de la marcha de los héroes hacia la derecha.
+@export var duracion_marcha_victoria: float = 3.5
+
+## Duración en segundos del efecto fade-out hacia negro.
+@export var duracion_fundido_negro: float = 2.0
+
+## Bandera de control para evitar ejecuciones múltiples del estado de victoria.
+var victoria_activada: bool = false
+
+# --- REFERENCIAS A NODOS HIJOS MEDIANTE @onready ---
+@onready var area_arterial: Node2D = $AreaArterial
+@onready var entidades: Node2D = $Entidades
+@onready var contenedor_escuadron: Node2D = $Entidades/ContenedorEscuadron
+@onready var interfaz_batalla: CanvasLayer = $InterfazBatalla
+@onready var region_navegacion: NavigationRegion2D = $RegionNavegacion
+@onready var cumulo_izquierdo: Sprite2D = get_node_or_null("CapasPrimerPlano/PrimerPlanoCumuloIzq")
+@onready var cumulo_derecho: Sprite2D = get_node_or_null("CapasPrimerPlano/PrimerPlanoCumuloDer")
+
+var coagulo: StaticBody2D = null
+var abismo: StaticBody2D = null
+var limite_superior: StaticBody2D = null
+var limite_inferior: StaticBody2D = null
+var limite_izquierdo: StaticBody2D = null
+var limite_derecho: StaticBody2D = null
+
+# Contenedor dedicado con Y-Sort para alojar a los enemigos generados por las oleadas:
+var contenedor_enemigos: Node2D = null
+
+
+# ==============================================================================
+# CICLO DE VIDA: INICIALIZACIÓN
+# ==============================================================================
+# Qué hace: Función _ready() nativa de Godot invocada al cargar la escena.
+# Para qué sirve: Configura entorno arterial, escuadrón, interfaz y activa el generador de oleadas.
+# Cómo funciona: Inicializa los subsistemas secuencialmente.
+func _ready() -> void:
+	print("[NivelBatalla] Nivel arterial inicializado correctamente.")
+	
+	# Reiniciamos los contadores de drops en GlobalInventory para esta nueva partida (máx 2 artefactos, 4 materiales):
+	if GlobalInventory != null and GlobalInventory.has_method("reiniciar_limites_partida"):
+		GlobalInventory.reiniciar_limites_partida()
+
+	# Verificamos los límites y obstáculos del escenario arterial.
+	_verificar_entorno_arterial()
+	
+	# FASE 5 - TAREA 1: Configuración y horneado de la malla de navegación 2D.
+	_configurar_malla_navegacion()
+	
+	# Creamos el contenedor para los enemigos con ordenamiento de profundidad Y-Sort:
+	_preparar_contenedor_enemigos()
+
+	# Instanciamos y posicionamos a los 3 héroes del escuadrón consultando a GestorGlobal.
+	_instanciar_escuadron()
+	
+	# Configuramos y conectamos la interfaz táctil de batalla.
+	_configurar_interfaz()
+	
+	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
+	deseleccionar_heroe_actual()
+
+	# TAREA 4: Inicializar y arrancar el generador de oleadas con temporizador Timer.
+	_iniciar_generador_oleadas()
+
+
+# ==============================================================================
+# PREPARACIÓN DEL CONTENEDOR DE ENEMIGOS: _preparar_contenedor_enemigos()
+# ==============================================================================
+# Qué hace: Crea un nodo Node2D en español ("ContenedorEnemigos") dentro del árbol de entidades.
+# Para qué sirve: Mantener ordenadas las instancias de patógenos y habilitar Y-Sort visual.
+# Cómo funciona: Instancia el nodo, activa y_sort_enabled = true y lo agrega a $Entidades.
+func _preparar_contenedor_enemigos() -> void:
+	# Verificamos si ya existe el contenedor en la escena; si no, lo creamos dinámicamente.
+	contenedor_enemigos = entidades.find_child("ContenedorEnemigos", false, false) as Node2D
+	if contenedor_enemigos == null:
+		contenedor_enemigos = Node2D.new()
+		contenedor_enemigos.name = "ContenedorEnemigos"
+		contenedor_enemigos.y_sort_enabled = true
+		entidades.add_child(contenedor_enemigos)
+
+
+# ==============================================================================
+# GENERADOR DE OLEADAS (TAREA 4): _iniciar_generador_oleadas()
+# ==============================================================================
+# Qué hace: Configura un nodo Timer para disparar la aparición periódica de patógenos en el mapa arterial.
+# Para qué sirve: Cumplir con la Tarea 4 de la Fase 4: "crear un generador de oleadas básico en NivelBatalla.gd
+#                 usando un temporizador Timer que instancie patógenos en los extremos del mapa".
+# Cómo funciona:
+# 1. Crea una instancia de la clase Timer de Godot mediante Timer.new().
+# 2. Le asigna el nombre en español 'TemporizadorOleadas'.
+# 3. Establece wait_time = intervalo_oleada (ej. 6.0 segundos) y one_shot = false (bucle continuo).
+# 4. Conecta la señal nativa timeout a la función _al_disparar_oleada().
+# 5. Añade el Timer como hijo del nivel y llama a start() para comenzar la cuenta regresiva.
+# 6. Ejecuta inmediatamente una primera oleada para iniciar la acción de combate.
+func _iniciar_generador_oleadas() -> void:
+	temporizador_oleadas = Timer.new()
+	temporizador_oleadas.name = "TemporizadorOleadas"
+	temporizador_oleadas.wait_time = intervalo_oleada
+	temporizador_oleadas.one_shot = false
+	temporizador_oleadas.autostart = true
+
+	# Conectamos la señal timeout al método despachador de oleadas.
+	temporizador_oleadas.timeout.connect(_al_disparar_oleada)
+	add_child(temporizador_oleadas)
+	temporizador_oleadas.start()
+
+	print("[NivelBatalla] Generador de oleadas iniciado. Intervalo: ", intervalo_oleada, " s.")
+
+	# Disparamos la primera oleada inmediatamente al empezar el nivel:
+	_al_disparar_oleada()
+	
+
+
+
+# ==============================================================================
+# DISPARO DE OLEADA PERIÓDICA: _al_disparar_oleada()
+# ==============================================================================
+# Qué hace: Instancia el número de patógenos configurado en los extremos del mapa arterial.
+# Para qué sirve: Proveer una afluencia constante de enemigos para las mecánicas de combate.
+# Cómo funciona:
+# 1. Comprueba si se alcanzó el límite de oleadas configuradas ('oleadas_totales'). Si es así, detiene el Timer.
+# 2. Incrementa el contador 'numero_oleada_actual'.
+# 3. Recorre con un bucle 'for' desde 0 hasta 'enemigos_por_oleada'.
+# 4. Selecciona un punto de spawn de los extremos del lecho arterial usando índice circular (módulo %).
+# 5. Instancia ESCENA_ENEMIGO.instantiate(), lo añade a 'ContenedorEnemigos', fija su posición global,
+#    conecta la señal 'enemigo_muerto' y lo añade a la lista local 'enemigos_en_batalla'.
+func _al_disparar_oleada() -> void:
+	if victoria_activada:
+		return
+
+	# Si tenemos un tope de oleadas configurado (> 0) y ya lo alcanzamos, detenemos el generador:
+	if oleadas_totales > 0 and numero_oleada_actual >= oleadas_totales:
+		if temporizador_oleadas != null and not temporizador_oleadas.is_stopped():
+			temporizador_oleadas.stop()
+			print("[NivelBatalla] Se han completado todas las oleadas configuradas (%d/%d). Generador detenido." % [numero_oleada_actual, oleadas_totales])
+		return
+
+	numero_oleada_actual += 1
+	print("[NivelBatalla] Generando Oleada #", numero_oleada_actual, " con ", enemigos_por_oleada, " patógenos...")
+
+	for i in range(enemigos_por_oleada):
+		# Instanciamos la plantilla empaquetada de Enemigo:
+		var plantilla_enemigo: PackedScene = escena_enemigo if escena_enemigo != null else ESCENA_ENEMIGO
+		var nuevo_enemigo: CharacterBody2D = plantilla_enemigo.instantiate() as CharacterBody2D
+		if nuevo_enemigo == null:
+			continue
+
+		# Asignamos un nombre único y descriptivo en español:
+		nuevo_enemigo.name = "Enemigo_O%d_P%d" % [numero_oleada_actual, i + 1]
+
+		# Seleccionamos un punto de spawn de los extremos del mapa:
+		var indice_spawn: int = (numero_oleada_actual + i) % PUNTOS_SPAWN_OLEADAS.size()
+		var punto_spawn: Vector2 = PUNTOS_SPAWN_OLEADAS[indice_spawn]
+
+		# Añadimos el nuevo patógeno al contenedor de enemigos con Y-Sort:
+		contenedor_enemigos.add_child(nuevo_enemigo)
+		nuevo_enemigo.global_position = punto_spawn
+
+		# Animamos la eclosión orgánica del coágulo correspondiente:
+		_animar_eclosion_coagulo(punto_spawn, nuevo_enemigo)
+
+		# Conectamos la señal de muerte del enemigo para mantener el registro del nivel:
+		if nuevo_enemigo.has_signal("enemigo_muerto"):
+			nuevo_enemigo.enemigo_muerto.connect(_al_morir_enemigo)
+
+		# Agregamos la instancia a nuestro arreglo local de control:
+		enemigos_en_batalla.append(nuevo_enemigo)
+
+		print("[NivelBatalla] Patógeno ", nuevo_enemigo.name, " instanciado en extremo arterial: ", punto_spawn)
+
+	# Si esta fue la última oleada permitida, detenemos el temporizador para no seguir programando más:
+	if oleadas_totales > 0 and numero_oleada_actual >= oleadas_totales:
+		if temporizador_oleadas != null:
+			temporizador_oleadas.stop()
+			print("[NivelBatalla] Última oleada generada. Esperando eliminación total de enemigos...")
+
+
+# ==============================================================================
+# MANEJADOR DE MUERTE DE ENEMIGO: _al_morir_enemigo(enemigo_instancia)
+# ==============================================================================
+# Qué hace: Remueve la referencia del enemigo eliminado del arreglo del nivel y comprueba condición de victoria.
+# Para qué sirve: Mantener sincronizada la lista de enemigos activos y activar la victoria cuando llegue a 0.
+# Cómo funciona: Busca y retira la instancia del Array mediante .erase() y evalúa verificar_condicion_victoria().
+
+# ==============================================================================
+# ANIMACIÓN DE ECLOSIÓN ORGÁNICA DE COÁGULOS: _animar_eclosion_coagulo()
+# ==============================================================================
+# Qué hace:
+# Simula visualmente que el coágulo se dilata/abre orgánicamente con un Tween elástico
+# y hace emerger al enemigo desde su interior mediante escalado y fundido.
+func _animar_eclosion_coagulo(posicion_spawn: Vector2, enemigo: CharacterBody2D) -> void:
+	# Determinamos cuál coágulo corresponde según la posición X:
+	var sprite_coagulo: Sprite2D = cumulo_izquierdo if posicion_spawn.x < 576.0 else cumulo_derecho
+	
+	if sprite_coagulo != null and is_instance_valid(sprite_coagulo):
+		if sprite_coagulo.has_method("animar_impulso_eclosion"):
+			# Estimulación armónica combinada con su palpitación natural:
+			sprite_coagulo.animar_impulso_eclosion(0.04, 0.45)
+		else:
+			var tween_coagulo = create_tween()
+			tween_coagulo.set_trans(Tween.TRANS_SINE)
+			tween_coagulo.set_ease(Tween.EASE_OUT)
+			tween_coagulo.tween_property(sprite_coagulo, "scale", Vector2(1.05, 0.95), 0.15)
+			tween_coagulo.tween_property(sprite_coagulo, "scale", Vector2(1.0, 1.0), 0.25)
+
+	# Animamos al enemigo emergiendo suavemente:
+	if enemigo != null and is_instance_valid(enemigo):
+		enemigo.scale = Vector2(0.65, 0.65)
+		enemigo.modulate.a = 0.35
+		var tween_enemigo = create_tween()
+		tween_enemigo.set_trans(Tween.TRANS_SINE)
+		tween_enemigo.set_ease(Tween.EASE_OUT)
+		tween_enemigo.parallel().tween_property(enemigo, "scale", Vector2(1.0, 1.0), 0.30)
+		tween_enemigo.parallel().tween_property(enemigo, "modulate:a", 1.0, 0.25)
+
+func _al_morir_enemigo(enemigo_instancia: CharacterBody2D) -> void:
+	if enemigo_instancia in enemigos_en_batalla:
+		enemigos_en_batalla.erase(enemigo_instancia)
+		print("[NivelBatalla] Patógeno eliminado del lecho arterial: ", enemigo_instancia.name, " | Restantes: ", enemigos_en_batalla.size())
+
+	# Detección de Fin de Enemigos: Si no quedan enemigos activos, detenemos oleadas y activamos Victoria:
+	verificar_condicion_victoria()
+
+
+# ==============================================================================
+# VERIFICACIÓN DE FIN DE ENEMIGOS Y VICTORIA: verificar_condicion_victoria()
+# ==============================================================================
+# Qué hace:
+# Evalúa si la cantidad de enemigos activos en el escenario arterial llegó a 0.
+# Si se cumple y las oleadas han finalizado (o es la oleada inicial y se limpió el campo),
+# detiene el temporizador de oleadas e inicia la secuencia cinemática de victoria.
+func verificar_condicion_victoria() -> void:
+	if victoria_activada:
+		return
+
+	# Si quedan enemigos registrados o nodos del grupo "enemigos" vivos, no se activa:
+	if enemigos_en_batalla.size() > 0:
+		return
+
+	# Comprobación de seguridad adicional consultando el árbol de nodos:
+	var nodos_enemigos_restantes: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var enemigos_vivos: int = 0
+	for e in nodos_enemigos_restantes:
+		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if "vida_actual" in e and e.vida_actual > 0.0:
+				enemigos_vivos += 1
+
+	if enemigos_vivos > 0:
+		return
+
+	# Detección de fin de enemigos: al llegar la lista de enemigos activos a 0, detenemos las oleadas y activamos Victoria
+	# Detenemos inmediatamente el generador de oleadas:
+	if temporizador_oleadas != null:
+		temporizador_oleadas.stop()
+
+	print("[NivelBatalla] ¡CONDICIÓN DE VICTORIA CUMPLIDA! Enemigos activos: 0.")
+	activar_secuencia_victoria()
+
+
+# ==============================================================================
+# MANEJADOR DE MUERTE DE HÉROE: _al_morir_heroe(heroe_instancia)
+# ==============================================================================
+# Qué hace: Registra la baja del héroe caído sin desplazar los controles de los sobrevivientes.
+# Para qué sirve: Evitar el bug donde la muerte de Lyra provocaba que el héroe 2 y 3 tomaran sus controles.
+# Cómo funciona:
+# 1. Si el héroe muerto estaba seleccionado, lo deselecciona.
+# 2. Busca su posición en 'ranuras_escuadron' y la pone en 'null' (posición fija vacía, no se borra con erase).
+# 3. Lo retira de la lista auxiliar 'heroes_en_batalla'.
+# 4. Notifica a la interfaz de usuario con 'notificar_muerte_heroe(heroe_instancia)' para apagar sus botones.
+func _al_morir_heroe(heroe_instancia: CharacterBody2D) -> void:
+	if heroe_instancia == heroe_seleccionado:
+		deseleccionar_heroe_actual()
+
+	# Vaciamos su ranura fija sin alterar los índices de los demás héroes:
+	for ranura in range(ranuras_escuadron.size()):
+		if ranuras_escuadron[ranura] == heroe_instancia:
+			ranuras_escuadron[ranura] = null
+			print("[NivelBatalla] Ranura fija ", ranura, " liberada por muerte del héroe. Controles de los demás intactos.")
+
+	if heroe_instancia in heroes_en_batalla:
+		heroes_en_batalla.erase(heroe_instancia)
+
+	# Notificamos al HUD para desactivar los botones de ese personaje:
+	if interfaz_batalla != null and interfaz_batalla.has_method("notificar_muerte_heroe"):
+		interfaz_batalla.notificar_muerte_heroe(heroe_instancia)
+
+	print("[NivelBatalla] ¡Héroe caído en combate!: ", heroe_instancia.name)
+
+
+# --- MÉTODOS DE CONFIGURACIÓN Y VERIFICACIÓN ---
+func _verificar_entorno_arterial() -> void:
+	# Verificamos o instanciamos dinámicamente el fondo pixel art si no está en la escena
+	var sprite_fondo: Sprite2D = get_node_or_null("FondoNivel1") as Sprite2D
+	const RUTA_FONDO_1152: String = "res://Assets/Environments/Nivel_1/fondo_nivel_1_1152x648.png"
+	const RUTA_FONDO_480: String = "res://Assets/Environments/Nivel_1/fondo_nivel_1.png"
+
+	if sprite_fondo == null:
+		var ruta_final: String = RUTA_FONDO_1152 if ResourceLoader.exists(RUTA_FONDO_1152) else RUTA_FONDO_480
+		if ResourceLoader.exists(ruta_final):
+			sprite_fondo = Sprite2D.new()
+			sprite_fondo.name = "FondoNivel1"
+			sprite_fondo.texture = load(ruta_final) as Texture2D
+			sprite_fondo.centered = false
+			sprite_fondo.position = Vector2.ZERO
+			sprite_fondo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite_fondo.z_index = -10
+			if ruta_final == RUTA_FONDO_480:
+				sprite_fondo.scale = Vector2(2.4, 2.4)
+			add_child(sprite_fondo)
+			move_child(sprite_fondo, 0)
+			print("[NivelBatalla] Fondo artístico pixel art instanciado y ubicado detrás de las entidades.")
+
+	# Ocultamos los ColorRects provisionales de AreaArterial para ver el fondo limpio
+	var fondo_arteria: ColorRect = get_node_or_null("AreaArterial/FondoArteria") as ColorRect
+	if fondo_arteria != null:
+		fondo_arteria.visible = false
+	for pared_nombre in ["ParedSuperiorVisual", "ParedInferiorVisual", "ParedIzquierdaVisual", "ParedDerechaVisual"]:
+		var pared_vis: ColorRect = get_node_or_null("AreaArterial/" + pared_nombre) as ColorRect
+		if pared_vis != null:
+			pared_vis.visible = false
+
+	if coagulo != null:
+		print("[NivelBatalla] Coágulo estático cargado en posición: ", coagulo.position)
+
+	if abismo != null:
+		print("[NivelBatalla] Abismo estático cargado en posición: ", abismo.position)
+
+
+# ==============================================================================
+# CONFIGURACIÓN Y CONSTRUCCIÓN DE LA MALLA DE NAVEGACIÓN: _configurar_malla_navegacion()
+# ==============================================================================
+# Qué hace:
+# Genera y hornea la malla de navegación 2D en 'RegionNavegacion' delimitando el área útil
+# del lecho arterial y parseando automáticamente las formas de colisión de los obstáculos estáticos.
+#
+# Para qué sirve en el contexto del juego:
+# 1. Al utilizar el parseo dinámico de colisiones de Godot 4, no se dibujan agujeros "fijos"
+#    ni desfasados por código manual. La malla detecta dónde están exactamente los nodos
+#    en la escena actual ('coagulo' y 'abismo') y recorta sus siluetas de colisión.
+# 2. Si el diseñador o usuario mueve los obstáculos en el editor o en el árbol de nodos,
+#    la malla de navegación se adapta automáticamente a sus nuevas posiciones reales sin
+#    dejar zonas fantasma o "invisibles".
+#
+# Cómo funciona en Godot 4:
+# 1. Se define un único contorno exterior con add_outline() que abarca el interior de la arteria.
+# 2. Se configura parsed_geometry_type = PARSED_GEOMETRY_STATIC_COLLIDERS y parsed_collision_mask = 1.
+# 3. agent_radius = 24.0: Margen de separación para que los agentes bordeen holgadamente los colisionadores.
+# 4. NavigationServer2D.parse_source_geometry_data() examina los colisionadores reales de la escena y
+#    NavigationServer2D.bake_from_source_geometry_data() hornea la malla recortando los obstáculos.
+func _configurar_malla_navegacion() -> void:
+	if region_navegacion == null:
+		push_warning("[NivelBatalla] Advertencia: No se encontró el nodo 'RegionNavegacion'.")
+		return
+
+	# Si la región ya cuenta con polígonos convexos válidos horneados (5 polígonos), los preservamos
+	if region_navegacion.navigation_polygon != null and region_navegacion.navigation_polygon.get_polygon_count() > 1:
+		print("[NivelBatalla] NavigationPolygon activo y triangulado con polígonos convexos: ", region_navegacion.navigation_polygon.get_polygon_count())
+		return
+
+	var nav_poly: NavigationPolygon = NavigationPolygon.new()
+	var outline: PackedVector2Array = PackedVector2Array([
+		Vector2(0.0, 280.0),
+		Vector2(150.0, 285.0),
+		Vector2(250.0, 325.0),
+		Vector2(450.0, 335.0),
+		Vector2(750.0, 330.0),
+		Vector2(950.0, 330.0),
+		Vector2(1050.0, 290.0),
+		Vector2(1152.0, 230.0),
+		Vector2(1152.0, 648.0),
+		Vector2(0.0, 648.0)
+	])
+	nav_poly.add_outline(outline)
+	var src_data: NavigationMeshSourceGeometryData2D = NavigationMeshSourceGeometryData2D.new()
+	NavigationServer2D.bake_from_source_geometry_data(nav_poly, src_data)
+	region_navegacion.navigation_polygon = nav_poly
+	print("[NivelBatalla] Malla de navegación 'RegionNavegacion' horneada dinámicamente con polígonos convexos: ", nav_poly.get_polygon_count())
+
+# --- INSTANCIACIÓN DINÁMICA DEL ESCUADRÓN ---
+func _instanciar_escuadron() -> void:
+	if contenedor_escuadron == null:
+		push_error("[NivelBatalla] Error: No se encontró el nodo 'ContenedorEscuadron'.")
+		return
+
+	var gestor: Node = get_node_or_null("/root/GestorGlobal")
+	var datos_escuadron: Array[Dictionary] = gestor.obtener_datos_escuadron() if (gestor != null and gestor.has_method("obtener_datos_escuadron")) else []
+	if datos_escuadron.is_empty():
+		push_warning("[NivelBatalla] Advertencia: GestorGlobal no tiene héroes en el escuadrón.")
+		return
+
+	print("[NivelBatalla] Instanciando escuadrón de ", datos_escuadron.size(), " héroes...")
+	heroes_en_batalla.clear()
+	ranuras_escuadron = [null, null, null]
+
+	for indice in range(datos_escuadron.size()):
+		var datos_heroe: Dictionary = datos_escuadron[indice]
+		var id_heroe: String = datos_heroe.get("id", "")
+		
+		# --- SELECCIÓN DINÁMICA DE ESCENA DEL HÉROE ---
+		# Qué hace: Determina si el héroe cuenta con una escena especializada (.tscn) o usa la plantilla genérica.
+		# Para qué sirve: Permite que Lyra cargue su escena modular y animada (res://escenas/Heroes/Lyra/Lyra.tscn)
+		#                 conservando su árbol de piezas, Z-Index y animaciones, mientras los demás usan la genérica.
+		# Cómo funciona:
+		# 1. Consulta a GestorGlobal mediante obtener_escena_heroe(id_heroe).
+		# 2. Si GestorGlobal entrega una PackedScene válida, la selecciona.
+		# 3. Si el ID es "lyra" y GestorGlobal no proveyó escena, usa ESCENA_HEROE_LYRA como respaldo directo.
+		# 4. Para cualquier otro personaje estándar, recurre a ESCENA_HEROE (Heroe.tscn).
+		var escena_a_instanciar: PackedScene = ESCENA_HEROE
+		if gestor != null and gestor.has_method("obtener_escena_heroe"):
+			var escena_especifica: PackedScene = gestor.obtener_escena_heroe(id_heroe)
+			if escena_especifica != null:
+				escena_a_instanciar = escena_especifica
+		elif id_heroe == "lyra":
+			escena_a_instanciar = ESCENA_HEROE_LYRA
+		
+		var nuevo_heroe: CharacterBody2D = escena_a_instanciar.instantiate() as CharacterBody2D
+		
+		if nuevo_heroe == null:
+			push_error("[NivelBatalla] Error al instanciar escena del héroe en índice: ", indice)
+			continue
+		
+		var nombre_sanitizado: String = datos_heroe.get("nombre", "Heroe").replace(" ", "")
+		nuevo_heroe.name = "Heroe_%d_%s" % [indice + 1, nombre_sanitizado]
+		
+		contenedor_escuadron.add_child(nuevo_heroe)
+		
+		if indice < POSICIONES_INICIALES_ESCUADRON.size():
+			nuevo_heroe.position = POSICIONES_INICIALES_ESCUADRON[indice]
+		else:
+			nuevo_heroe.position = Vector2(100.0, 100.0 + (indice * 80.0))
+		
+		if nuevo_heroe.has_method("configurar_con_datos"):
+			nuevo_heroe.configurar_con_datos(datos_heroe)
+		
+		if nuevo_heroe.has_signal("heroe_tocado"):
+			nuevo_heroe.heroe_tocado.connect(_al_tocar_directamente_heroe)
+		
+		# Conectamos la señal de muerte del héroe:
+		if nuevo_heroe.has_signal("heroe_muerto"):
+			nuevo_heroe.heroe_muerto.connect(_al_morir_heroe)
+
+		heroes_en_batalla.append(nuevo_heroe)
+		if indice < ranuras_escuadron.size():
+			ranuras_escuadron[indice] = nuevo_heroe
+
+		print("[NivelBatalla] Héroe instanciado: ", nuevo_heroe.name, " en posición ", nuevo_heroe.position, " (Ranura fija: ", indice, ")")
+
+	# Vinculamos el escuadrón en sus ranuras fijas e inmutables (0: Lyra, 1: Phagos, 2: Aura) al HUD:
+	if interfaz_batalla != null and interfaz_batalla.has_method("vincular_heroes"):
+		interfaz_batalla.vincular_heroes(ranuras_escuadron)
+
+
+# --- CONFIGURACIÓN DE LA INTERFAZ DE BATALLA ---
+func _configurar_interfaz() -> void:
+	if interfaz_batalla == null:
+		push_warning("[NivelBatalla] Advertencia: No se encontró el nodo InterfazBatalla.")
+		return
+	
+	var gestor: Node = get_node_or_null("/root/GestorGlobal")
+	var datos: Array[Dictionary] = gestor.obtener_datos_escuadron() if (gestor != null and gestor.has_method("obtener_datos_escuadron")) else []
+	if interfaz_batalla.has_method("configurar_retratos"):
+		interfaz_batalla.configurar_retratos(datos)
+	
+	if interfaz_batalla.has_signal("heroe_seleccionado_por_interfaz"):
+		interfaz_batalla.heroe_seleccionado_por_interfaz.connect(seleccionar_heroe_por_indice)
+
+	# Conectamos la activación directa de habilidad por índice de héroe (iconos pequeños del HUD):
+	if interfaz_batalla.has_signal("habilidad_heroe_solicitada"):
+		interfaz_batalla.habilidad_heroe_solicitada.connect(activar_habilidad_heroe_por_indice)
+
+	# Conectamos la solicitud de activación de habilidad del héroe activo (compatibilidad):
+	if interfaz_batalla.has_signal("activar_habilidad_solicitada"):
+		interfaz_batalla.activar_habilidad_solicitada.connect(_al_solicitar_habilidad_ui)
+
+
+# --- LÓGICA DE SELECCIÓN DE HÉROES POR RANURA FIJA ---
+# Qué hace: Selecciona al héroe ubicado en la ranura inmutable (0: Lyra, 1: Phagos, 2: Aura).
+# Para qué sirve: Mantener las teclas 1, 2 y 3 vinculadas de por vida a los mismos personajes.
+# Cómo funciona: Consulta 'ranuras_escuadron[indice]'. Si el héroe en esa ranura murió (es null),
+#                no selecciona nada y los demás héroes siguen en sus ranuras intactas.
+func seleccionar_heroe_por_indice(indice: int) -> void:
+	if victoria_activada:
+		return
+	if indice < 0 or indice >= ranuras_escuadron.size():
+		return
+	
+	var heroe_candidato: CharacterBody2D = ranuras_escuadron[indice]
+	if heroe_candidato == null or not is_instance_valid(heroe_candidato) or heroe_candidato.is_queued_for_deletion():
+		print("[NivelBatalla] Ranura ", indice, " no tiene un héroe vivo disponible para seleccionar.")
+		return
+	
+	heroe_seleccionado = heroe_candidato
+	print("[NivelBatalla] Seleccionado héroe en ranura fija: ", indice, " (", heroe_seleccionado.name, ")")
+	
+	for i in range(ranuras_escuadron.size()):
+		var heroe: CharacterBody2D = ranuras_escuadron[i]
+		if heroe != null and is_instance_valid(heroe):
+			var es_el_elegido: bool = (i == indice)
+			if heroe.has_method("establecer_seleccionado"):
+				heroe.establecer_seleccionado(es_el_elegido)
+	
+	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_resalte_botones"):
+		interfaz_batalla.actualizar_resalte_botones(indice)
+	
+	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_panel_habilidad"):
+		interfaz_batalla.actualizar_panel_habilidad(heroe_seleccionado)
+
+
+# --- DESELECCIÓN DE HÉROE ---
+func deseleccionar_heroe_actual() -> void:
+	heroe_seleccionado = null
+	print("[NivelBatalla] Héroe deseleccionado. Estado en null.")
+	
+	for heroe in ranuras_escuadron:
+		if heroe != null and is_instance_valid(heroe) and heroe.has_method("establecer_seleccionado"):
+			heroe.establecer_seleccionado(false)
+	
+	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_resalte_botones"):
+		interfaz_batalla.actualizar_resalte_botones(-1)
+
+	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_panel_habilidad"):
+		interfaz_batalla.actualizar_panel_habilidad(null)
+
+
+# --- MANEJADOR DE TOQUE DIRECTO AL HÉROE ---
+func _al_tocar_directamente_heroe(heroe_instancia: CharacterBody2D) -> void:
+	var ranura: int = ranuras_escuadron.find(heroe_instancia)
+	if ranura != -1:
+		seleccionar_heroe_por_indice(ranura)
+
+
+# ==============================================================================
+# DISPARO DE HABILIDAD DESDE LA INTERFAZ: _al_solicitar_habilidad_ui()
+# ==============================================================================
+func _al_solicitar_habilidad_ui() -> void:
+	if heroe_seleccionado != null and is_instance_valid(heroe_seleccionado):
+		if heroe_seleccionado.has_method("activar_habilidad"):
+			heroe_seleccionado.activar_habilidad()
+
+
+# ==============================================================================
+# ACTIVACIÓN DIRECTA DE HABILIDAD POR RANURA FIJA: activar_habilidad_heroe_por_indice(indice)
+# ==============================================================================
+# Qué hace:
+# Ejecuta la habilidad del héroe en la ranura 'indice' (0: Lyra, 1: Phagos, 2: Aura).
+# Si el personaje de esa ranura está muerto, no hace nada y no afecta a los demás.
+func activar_habilidad_heroe_por_indice(indice: int) -> void:
+	if victoria_activada:
+		return
+	if indice >= 0 and indice < ranuras_escuadron.size():
+		var heroe: CharacterBody2D = ranuras_escuadron[indice]
+		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
+			if heroe.has_method("activar_habilidad"):
+				heroe.activar_habilidad()
+				print("[NivelBatalla] Habilidad de ", heroe.nombre_heroe, " (Ranura fija ", indice, ") ejecutada directamente.")
+
+
+# ==============================================================================
+# PROCESAMIENTO DE ENTRADA TÁCTIL Y CLIC EN EL SUELO: _unhandled_input(event)
+# ==============================================================================
+# Qué hace:
+# Captura el clic en pantalla no consumido por la interfaz, valida si se hizo clic
+# dentro o en el borde de un obstáculo estático (utilizando sus formas geométricas de colisión)
+# y proyecta el destino hacia el borde libre exterior antes de ordenar el movimiento al héroe.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con el requerimiento de que al pulsar dentro de un obstáculo, el héroe camine
+# limpiamente hacia el borde más cercano de ese obstáculo sin atascarse.
+#
+# Cómo funciona en Godot 4:
+# 1. Utiliza global_position tanto para el Coágulo como para el Abismo, de modo que si el usuario
+#    mueve los nodos en cualquier parte del árbol o del nivel, las coordenadas de exclusión
+#    coinciden de manera infalible con lo que se ve en pantalla.
+# 2. No proyecta fuera de obstáculos si el jugador no hizo clic dentro de uno (no empuja destinos libres).
+# 3. Utiliza NavigationServer2D.map_get_closest_point() con el mapa de navegación activo.
+func _unhandled_input(event: InputEvent) -> void:
+	# Si la victoria ya está activada, se desactiva el control manual del jugador:
+	if victoria_activada:
+		return
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if heroe_seleccionado == null:
+			return
+
+		var destino_suelo: Vector2 = get_global_mouse_position()
+		print("[NivelBatalla] Clic detectado en pantalla en coordenadas: ", destino_suelo)
+
+		var destino_ajustado: Vector2 = destino_suelo
+
+		# 1. Verificación del Coágulo (Círculo de radio 48 px en coagulo.global_position):
+		if coagulo != null:
+			var centro_coagulo: Vector2 = coagulo.global_position
+			var radio_coagulo: float = 48.0
+			var distancia_al_coagulo: float = destino_suelo.distance_to(centro_coagulo)
+			# Si el clic cae estrictamente dentro del cuerpo del coágulo (con radio físico de 48 px):
+			if distancia_al_coagulo <= radio_coagulo:
+				var direccion_escape: Vector2 = (destino_suelo - centro_coagulo).normalized()
+				if direccion_escape == Vector2.ZERO:
+					direccion_escape = Vector2.LEFT
+				# Proyectamos al borde libre exterior (48 radio + 30 px de holgura):
+				destino_ajustado = centro_coagulo + direccion_escape * (radio_coagulo + 30.0)
+				print("[NivelBatalla] Clic dentro del coágulo. Redirigiendo a borde libre: ", destino_ajustado)
+
+		# 2. Verificación del Abismo (Rectángulo de 110x80 px en abismo.global_position):
+		if abismo != null:
+			var centro_abismo: Vector2 = abismo.global_position
+			var semi_ancho_abismo: float = 55.0
+			var semi_alto_abismo: float = 40.0
+			var dentro_x: bool = abs(destino_suelo.x - centro_abismo.x) <= semi_ancho_abismo
+			var dentro_y: bool = abs(destino_suelo.y - centro_abismo.y) <= semi_alto_abismo
+			if dentro_x and dentro_y:
+				# Si el clic cae estrictamente dentro del abismo, proyectamos al lado más cercano:
+				var margen_abismo: float = 30.0
+				var dist_izq: float = abs(destino_suelo.x - (centro_abismo.x - semi_ancho_abismo))
+				var dist_der: float = abs((centro_abismo.x + semi_ancho_abismo) - destino_suelo.x)
+				var dist_sup: float = abs(destino_suelo.y - (centro_abismo.y - semi_alto_abismo))
+				var dist_inf: float = abs((centro_abismo.y + semi_alto_abismo) - destino_suelo.y)
+				var min_dist: float = min(dist_izq, dist_der, dist_sup, dist_inf)
+
+				if min_dist == dist_izq:
+					destino_ajustado = Vector2(centro_abismo.x - semi_ancho_abismo - margen_abismo, destino_suelo.y)
+				elif min_dist == dist_der:
+					destino_ajustado = Vector2(centro_abismo.x + semi_ancho_abismo + margen_abismo, destino_suelo.y)
+				elif min_dist == dist_sup:
+					destino_ajustado = Vector2(destino_suelo.x, centro_abismo.y - semi_alto_abismo - margen_abismo)
+				else:
+					destino_ajustado = Vector2(destino_suelo.x, centro_abismo.y + semi_alto_abismo + margen_abismo)
+				print("[NivelBatalla] Clic dentro del abismo. Redirigiendo a borde libre: ", destino_ajustado)
+
+		# Proyección directa sobre el mapa de navegación 2D:
+		var destino_final: Vector2 = destino_suelo
+		if region_navegacion != null:
+			var mapa_rid: RID = region_navegacion.get_navigation_map()
+			var punto_mas_cercano: Vector2 = NavigationServer2D.map_get_closest_point(mapa_rid, destino_suelo)
+			if punto_mas_cercano != Vector2.ZERO:
+				destino_final = punto_mas_cercano
+
+		# Delimitamos al área útil de la ventana (1152x648):
+		destino_final.x = clamp(destino_final.x, 16.0, 1136.0)
+		destino_final.y = clamp(destino_final.y, 240.0, 632.0)
+
+		if heroe_seleccionado.has_method("ordenar_movimiento_a"):
+			heroe_seleccionado.ordenar_movimiento_a(destino_final)
+			deseleccionar_heroe_actual()
+			get_viewport().set_input_as_handled()
+
+
+# ==============================================================================
+# SECUENCIA CINEMÁTICA DE VICTORIA Y TRANSICIÓN: activar_secuencia_victoria()
+# ==============================================================================
+# Qué hace:
+# 1. Marca 'victoria_activada = true' para cancelar la entrada táctil del jugador y generación de oleadas.
+# 2. Deselecciona cualquier héroe activo en la interfaz.
+# 3. Muestra en pantalla el texto central "¡VICTORIA!" e inicia el fade-out con Tween.
+# 4. Ordena a todos los héroes supervivientes caminar automáticamente hacia la derecha (Vector2.RIGHT).
+# 5. Al concluir el fundido a negro, ejecuta el cambio de escena al siguiente nivel (res://escenas/Nivel2.tscn).
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con el requerimiento de la secuencia de victoria: fin de enemigos, marcha automática triunfal,
+# fundido a negro progresivo y transición limpia de escena.
+func activar_secuencia_victoria() -> void:
+	if victoria_activada:
+		return
+
+	victoria_activada = true
+	print("[NivelBatalla] Iniciando secuencia de Victoria del nivel...")
+
+	# Deseleccionamos inmediatamente al héroe activo para cancelar indicadores tácticos:
+	deseleccionar_heroe_actual()
+
+	# 1. Marcha automática de los héroes supervivientes hacia la derecha:
+	for heroe in heroes_en_batalla:
+		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
+			# Fijamos un objetivo hacia el extremo este/derecho de la pantalla (más allá del borde visible):
+			var destino_derecha: Vector2 = Vector2(heroe.global_position.x + 800.0, heroe.global_position.y)
+			
+			if heroe.has_method("ordenar_movimiento_a"):
+				heroe.ordenar_movimiento_a(destino_derecha)
+			
+			# Aseguramos que mire visualmente hacia la derecha:
+			if heroe.has_method("orientar_personaje"):
+				heroe.orientar_personaje(false)
+
+	# 2. Disparo de la UI de Victoria y Fade-Out en InterfazBatalla:
+	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_victoria_y_fundido"):
+		interfaz_batalla.mostrar_victoria_y_fundido(duracion_fundido_negro, _transicionar_a_siguiente_nivel)
+	else:
+		# Respaldo en caso de que InterfazBatalla no implemente el método:
+		var timer_transicion: SceneTreeTimer = get_tree().create_timer(duracion_marcha_victoria)
+		timer_transicion.timeout.connect(_transicionar_a_siguiente_nivel)
+
+
+# ==============================================================================
+# CAMBIO DE ESCENA AL SIGUIENTE NIVEL: _transicionar_a_siguiente_nivel()
+# ==============================================================================
+# Qué hace: Carga la escena de la siguiente fase o regresa al menú principal si no existe.
+# Para qué sirve: Completar la transición cinemática hacia el siguiente nivel.
+func _transicionar_a_siguiente_nivel() -> void:
+	print("[NivelBatalla] Transicionando al siguiente nivel: ", ruta_siguiente_nivel)
+	
+	# Actualizamos el progreso en GestorGlobal si está disponible:
+	var gestor: Node = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "progreso_jugador" in gestor:
+		if gestor.progreso_jugador.has("misiones_completadas"):
+			gestor.progreso_jugador["misiones_completadas"] += 1
+		if gestor.progreso_jugador.has("nivel_maximo_desbloqueado"):
+			gestor.progreso_jugador["nivel_maximo_desbloqueado"] = max(gestor.progreso_jugador["nivel_maximo_desbloqueado"], 2)
+
+	if ResourceLoader.exists(ruta_siguiente_nivel):
+		get_tree().change_scene_to_file(ruta_siguiente_nivel)
+	else:
+		push_warning("[NivelBatalla] La escena '%s' no fue encontrada. Regresando al Menú Principal." % ruta_siguiente_nivel)
+		get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
+

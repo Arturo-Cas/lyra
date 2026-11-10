@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://c7m5auraregen"]
+
+[ext_resource type="Script" uid="uid://d3k9auraregengd" path="res://scripts/AreaRegeneracion.gd" id="1_script_area"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_curacion"]
+radius = 110.0
+
+[node name="AreaRegeneracion" type="Area2D" unique_id=2098410291]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script_area")
+
+[node name="ColisionArea" type="CollisionShape2D" parent="." unique_id=1409283741]
+shape = SubResource("CircleShape2D_curacion")
+
+[node name="AnilloVisual" type="Line2D" parent="." unique_id=1982736410]
+width = 3.0
+default_color = Color(0.2, 1, 0.45, 0.85)
+

@@ -1,0 +1,381 @@
+[gd_scene format=3 uid="uid://b08kxq2gwh71a"]
+
+[ext_resource type="Script" path="res://scripts/InterfazBatalla.gd" id="1_script_interfaz"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco_activo"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.2, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sombra_cooldown"]
+bg_color = Color(0.08, 0.08, 0.12, 0.78)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_pausa"]
+bg_color = Color(0.05, 0.07, 0.12, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.45, 0.75, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="InterfazBatalla" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_script_interfaz")
+
+[node name="ControlRaiz" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MargenSuperiorDerecho" type="MarginContainer" parent="ControlRaiz"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_bottom = 270.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+
+[node name="ContenedorVerticalTarjetas" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="FilaHeroe1" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PanelHabilidad1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "⚡ [Q]
+Hab"
+
+[node name="SombreadoCooldown1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelRetrato1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelRetrato1"]
+custom_minimum_size = Vector2(104, 64)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+theme_override_font_sizes/font_size = 11
+text = "[1] Héroe 1"
+
+[node name="MarcoResalte1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelRetrato1"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="FilaHeroe2" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PanelHabilidad2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "🛡️ [W]
+Hab"
+
+[node name="SombreadoCooldown2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelRetrato2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelRetrato2"]
+custom_minimum_size = Vector2(104, 64)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+theme_override_font_sizes/font_size = 11
+text = "[2] Héroe 2"
+
+[node name="MarcoResalte2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelRetrato2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="FilaHeroe3" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PanelHabilidad3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+custom_minimum_size = Vector2(56, 64)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 10
+text = "💚 [E]
+Hab"
+
+[node name="SombreadoCooldown3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown3" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown3" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelRetrato3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelRetrato3"]
+custom_minimum_size = Vector2(104, 64)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+theme_override_font_sizes/font_size = 11
+text = "[3] Héroe 3"
+
+[node name="MarcoResalte3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelRetrato3"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="MargenSuperiorIzquierdo" type="MarginContainer" parent="ControlRaiz"]
+layout_mode = 1
+anchors_preset = 0
+offset_right = 120.0
+offset_bottom = 60.0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+
+[node name="BotonPausa" type="Button" parent="ControlRaiz/MargenSuperiorIzquierdo"]
+custom_minimum_size = Vector2(80, 36)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+theme_override_font_sizes/font_size = 14
+text = "⏸ Pausa"
+
+[node name="MenuPausa" type="ColorRect" parent="."]
+process_mode = 2
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.75)
+
+[node name="PanelCentral" type="PanelContainer" parent="MenuPausa"]
+custom_minimum_size = Vector2(280, 260)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -130.0
+offset_right = 140.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_pausa")
+
+[node name="MargenPanel" type="MarginContainer" parent="MenuPausa/PanelCentral"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="ContenedorVertical" type="VBoxContainer" parent="MenuPausa/PanelCentral/MargenPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="EtiquetaTitulo" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 22
+text = "JUEGO PAUSADO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Separador" type="HSeparator" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+layout_mode = 2
+
+[node name="BotonReanudar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Reanudar"
+
+[node name="BotonReiniciar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Reiniciar"
+
+[node name="BotonSalir" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Salir"
+
+[node name="CapaVictoria" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="ContenedorVictoria" type="Control" parent="CapaVictoria"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="EtiquetaVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -60.0
+offset_right = 300.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 56
+text = "¡VICTORIA!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FundidoNegro" type="ColorRect" parent="CapaVictoria/ContenedorVictoria"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://dn5da6uleupam"]
+
+[ext_resource type="Script" uid="uid://bhl8x4htrqmkf" path="res://scripts/RecompensaDrop.gd" id="1_script_drop"]
+[ext_resource type="Texture2D" uid="uid://3ocpo2738j3w" path="res://icon.svg" id="2_icono_recompensa"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_drop"]
+radius = 24.0
+
+[node name="RecompensaDrop" type="Area2D"]
+y_sort_enabled = true
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script_drop")
+
+[node name="ColisionArea" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_drop")
+
+[node name="IndicadorHalo" type="Line2D" parent="."]
+width = 2.5
+default_color = Color(0.85, 0.85, 0.9, 0.95)
+points = PackedVector2Array(16, 0, 15.3, 4.1, 13.4, 7.8, 10.3, 10.9, 6.3, 13.1, 1.7, 13.9, -3.1, 13.6, -7.5, 12.1, -11.3, 9.4, -13.9, 5.7, -15.1, 1.4, -14.8, -3.0, -13.0, -7.1, -9.9, -10.3, -5.8, -12.5, -1.2, -13.4, 3.5, -13.0, 7.9, -11.4, 11.6, -8.6, 14.1, -4.9, 15.2, -0.6, 16, 0)
+
+[node name="SpriteIcono" type="Sprite2D" parent="."]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_icono_recompensa")
+
+[node name="EtiquetaNombre" type="Label" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -75.0
+offset_top = -32.0
+offset_right = 75.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1

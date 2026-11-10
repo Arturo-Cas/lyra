@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://b8xq4m1k5t8p2"]
+
+[ext_resource type="Script" uid="uid://dtklb5dgjxfbe" path="res://scripts/Heroe.gd" id="1_script_heroe"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_heroe"]
+radius = 16.0
+
+[node name="CuerpoJugador" type="CharacterBody2D" unique_id=1858030802]
+y_sort_enabled = true
+collision_layer = 2
+input_pickable = true
+script = ExtResource("1_script_heroe")
+
+[node name="CirculoSeleccion" type="Line2D" parent="." unique_id=1938502847]
+visible = false
+points = PackedVector2Array(22, 0, 20.32, 8.42, 15.56, 15.56, 8.42, 20.32, 0, 22, -8.42, 20.32, -15.56, 15.56, -20.32, 8.42, -22, 0, -20.32, -8.42, -15.56, -15.56, -8.42, -20.32, 0, -22, 8.42, -20.32, 15.56, -15.56, 20.32, -8.42, 22, 0)
+width = 2.5
+default_color = Color(1, 0.88, 0.25, 0.95)
+
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=695657425]
+position = Vector2(0, -16)
+shape = SubResource("CircleShape2D_heroe")
+
+[node name="SpritePersonaje" type="Sprite2D" parent="." unique_id=1485022609]
+position = Vector2(0, -16)
+
+[node name="PivoteArma" type="Node2D" parent="." unique_id=291935894]
+position = Vector2(0, -16)
+
+[node name="BrazoOrganico" type="Node2D" parent="PivoteArma" unique_id=256976391]
+
+[node name="ManoBallesta" type="Node2D" parent="PivoteArma/BrazoOrganico" unique_id=442652308]
+visible = false
+
+[node name="ArcoBallesta" type="Line2D" parent="PivoteArma/BrazoOrganico/ManoBallesta" unique_id=1742139190]
+points = PackedVector2Array(6, -10, 14, -5, 16, 0, 14, 5, 6, 10)
+width = 2.5
+default_color = Color(0.25, 0.85, 0.95, 1)
+
+[node name="CuerdaBallesta" type="Line2D" parent="PivoteArma/BrazoOrganico/ManoBallesta" unique_id=976533728]
+points = PackedVector2Array(6, -10, 2, 0, 6, 10)
+width = 1.2
+default_color = Color(0.7, 0.95, 1, 0.8)
+
+[node name="CuerpoBallesta" type="Line2D" parent="PivoteArma/BrazoOrganico/ManoBallesta" unique_id=349180622]
+points = PackedVector2Array(0, 0, 14, 0)
+width = 3.0
+default_color = Color(0.15, 0.55, 0.8, 1)
+
+[node name="ManoDaga" type="Node2D" parent="PivoteArma/BrazoOrganico" unique_id=1736937495]
+visible = false
+
+[node name="HojaDaga" type="Line2D" parent="PivoteArma/BrazoOrganico/ManoDaga" unique_id=1035017969]
+points = PackedVector2Array(0, 0, 8, -3, 18, 0, 8, 3, 0, 0)
+width = 2.5
+default_color = Color(0.85, 0.2, 0.45, 1)
+
+[node name="FiloToxico" type="Line2D" parent="PivoteArma/BrazoOrganico/ManoDaga" unique_id=1303262863]
+points = PackedVector2Array(4, 0, 17, 0)
+width = 1.8
+default_color = Color(0.3, 1.2, 0.4, 0.9)
+
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=1477316644]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -25.0
+offset_top = -48.0
+offset_right = 25.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="EtiquetaTexto" type="Label" parent="." unique_id=1127561624]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -64.0
+offset_right = 40.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_font_sizes/font_size = 10
+text = "Héroe"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=159283741]
+path_desired_distance = 12.0
+target_desired_distance = 12.0
+radius = 16.0
+
+[node name="EscudoVisual" type="Line2D" parent="." unique_id=1627384910]
+visible = false
+position = Vector2(0, -16)
+points = PackedVector2Array(24, 0, 22.17, 9.18, 16.97, 16.97, 9.18, 22.17, 0, 24, -9.18, 22.17, -16.97, 16.97, -22.17, 9.18, -24, 0, -22.17, -9.18, -16.97, -16.97, -9.18, -22.17, 0, -24, 9.18, -22.17, 16.97, -16.97, 22.17, -9.18, 24, 0)
+width = 3.0
+default_color = Color(0.2, 0.75, 1, 0.85)

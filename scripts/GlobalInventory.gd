@@ -1,0 +1,471 @@
+# GlobalInventory.gd
+# Este script actúa como el gestor global de inventario, equipamiento de héroes
+# y banco de materiales de mejora celular.
+# Funciona como un Autoload (Singleton) o módulo central accesible desde cualquier escena.
+extends Node
+
+# --- SEÑALES DEL GESTOR DE INVENTARIO ---
+# Qué hace: Comunica a la interfaz visual (Equipamiento.tscn) cualquier alteración de datos.
+# Para qué sirve: Mantener actualizados los paneles de ranuras, listas de objetos y contadores de materiales.
+# Cómo funciona: Se emiten con .emit() notificando a los listeners suscritos.
+signal inventario_actualizado()
+signal equipamiento_cambiado(id_heroe: String, indice_ranura: int, nuevo_item: Item)
+signal materiales_actualizados()
+
+# --- DEFINICIÓN DE MATERIALES DE MEJORA POR RAREZA ---
+# Qué hace: Mantiene un diccionario de materiales celulares clasificados según las 4 rarezas del juego.
+# Para qué sirve: Permitir al jugador acumular componentes biológicos arrojados por enemigos (drops)
+#                 y usarlos para subir de nivel los artefactos del nivel 1 al 10.
+# Cómo funciona: Un Diccionario cuyas claves corresponden al enum de rareza del Item.
+var materiales_mejora: Dictionary = {
+	Item.Rareza.COMUN: {
+		"nombre": "Biomasa Común",
+		"cantidad": 15,
+		"color": Color(0.8, 0.8, 0.8, 1.0),
+		"descripcion": "Fragmentos celulares estándar recolectados de patógenos básicos."
+	},
+	Item.Rareza.RARO: {
+		"nombre": "Enzima Purificada",
+		"cantidad": 8,
+		"color": Color(0.2, 0.6, 1.0, 1.0),
+		"descripcion": "Concentrado enzimático obtenido de agentes invasores avanzados."
+	},
+	Item.Rareza.EPICO: {
+		"nombre": "Núcleo de Plásmido",
+		"cantidad": 3,
+		"color": Color(0.7, 0.2, 1.0, 1.0),
+		"descripcion": "Estructura genética mutada de alta pureza catalítica."
+	},
+	Item.Rareza.LEGENDARIO: {
+		"nombre": "Cromosoma Ancestral",
+		"cantidad": 1,
+		"color": Color(1.0, 0.75, 0.1, 1.0),
+		"descripcion": "Reliquia celular mitocondrial con potencial adaptativo supremo."
+	}
+}
+
+# --- LISTA DE OBJETOS EN EL INVENTARIO DISPONIBLE ---
+# Qué hace: Almacena todos los artefactos no equipados en posesión del jugador.
+# Para qué sirve: Permitir al usuario explorar sus objetos y asignarlos a las ranuras de sus héroes.
+# Cómo funciona: Un arreglo tipado de instancias de Item.
+var lista_items_inventario: Array[Item] = []
+
+# --- SLOTS DE EQUIPAMIENTO POR HÉROE (3 SLOTS POR HÉROE) ---
+# Qué hace: Mapea cada ID de héroe con un arreglo de tamaño FIJO (exactamente 3 posiciones).
+# Para qué sirve: Gestionar qué artefacto tiene equipado cada héroe en cada una de sus 3 ranuras.
+# Cómo funciona: Diccionario donde cada clave es el string 'id_heroe' y su valor es un Array de 3 elementos
+#                (cada elemento es una instancia de Item o null si la ranura está vacía).
+var equipamiento_heroes: Dictionary = {
+	"lyra": [null, null, null],
+	"macrofago": [null, null, null],
+	"dendritica": [null, null, null],
+	"neutrofilo": [null, null, null]
+}
+
+# Constante que define el costo base de materiales para subir de nivel un objeto.
+const COSTO_MATERIAL_POR_NIVEL: int = 2
+
+# --- CONTROL Y LÍMITES ESTRICTOS DE DROPS POR PARTIDA (RUN) ---
+# Qué hace: Define los topes máximos y lleva el recuento de drops soltados en la partida actual.
+# Para qué sirve: Evitar saturación en pantalla y balancear la progresión durante cada run.
+# Cómo funciona:
+# - Se definen constantes para los límites máximos (2 artefactos, 4 lotes de materiales).
+# - Variables de conteo que se incrementan con cada drop registrado.
+# - Métodos para consultar si se puede soltar más (`puede_soltar_material()`, `puede_soltar_artefacto()`)
+#   y para reiniciar contadores al comenzar una nueva partida (`reiniciar_limites_partida()`).
+const LIMITE_ARTEFACTOS_POR_PARTIDA: int = 2
+const LIMITE_LOTES_MATERIALES_POR_PARTIDA: int = 4
+
+var artefactos_soltados_partida: int = 0
+var lotes_materiales_soltados_partida: int = 0
+
+
+# --- CICLO DE VIDA E INICIALIZACIÓN DIDÁCTICA ---
+
+# Función ejecutada al iniciar el juego en memoria.
+# Qué hace: Inicializa el catálogo con objetos de prueba para que el jugador pueda interactuar de inmediato.
+# Para qué sirve: Evitar arrancar con un inventario vacío durante el desarrollo y evaluación del juego.
+# Cómo funciona: Genera objetos programáticamente con distintas rarezas, niveles y efectos pasivos.
+func _ready() -> void:
+	_inicializar_items_iniciales_prueba()
+	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
+
+
+# Función privada para poblar el inventario con artefactos iniciales de muestra.
+func _inicializar_items_iniciales_prueba() -> void:
+	# 1. Objeto de Robo de Vida para Asesinos / Tiradores (ideal para Lyra)
+	var daga_toxica: Item = Item.new()
+	daga_toxica.id = "daga_vampirica"
+	daga_toxica.nombre = "Filo Vampírico Celular"
+	daga_toxica.descripcion = "Una hoja bio-orgánica que absorbe lípidos del patógeno para sanar al portador."
+	daga_toxica.rareza = Item.Rareza.RARO
+	daga_toxica.nivel = 1
+	daga_toxica.roles_permitidos = [Item.RolCelular.ASESINO, Item.RolCelular.TIRADOR]
+	daga_toxica.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
+	daga_toxica.valor_base_efecto = 12.0
+	daga_toxica.incremento_por_nivel = 2.0
+	lista_items_inventario.append(daga_toxica)
+
+	# 2. Objeto de Mitigación / Resistencia para Tanques (ideal para Phagos)
+	var coraza_quitina: Item = Item.new()
+	coraza_quitina.id = "coraza_fagocitica"
+	coraza_quitina.nombre = "Membrana Quitinizada"
+	coraza_quitina.descripcion = "Capa biológica reforzada con quitina que mitiga el daño de ataques entrantes."
+	coraza_quitina.rareza = Item.Rareza.EPICO
+	coraza_quitina.nivel = 2
+	coraza_quitina.roles_permitidos = [Item.RolCelular.TANQUE]
+	coraza_quitina.tipo_efecto = Item.TipoEfecto.MITIGACION
+	coraza_quitina.valor_base_efecto = 15.0
+	coraza_quitina.incremento_por_nivel = 3.0
+	lista_items_inventario.append(coraza_quitina)
+
+	# 3. Objeto de Vida Máxima (Universal para cualquier héroe)
+	var nucleo_vital: Item = Item.new()
+	nucleo_vital.id = "nucleo_vital"
+	nucleo_vital.nombre = "Núcleo de Vigor Mitocondrial"
+	nucleo_vital.descripcion = "Incrementa la energía de la célula elevando su vitalidad máxima total."
+	nucleo_vital.rareza = Item.Rareza.COMUN
+	nucleo_vital.nivel = 1
+	nucleo_vital.roles_permitidos = [Item.RolCelular.TODOS]
+	nucleo_vital.tipo_efecto = Item.TipoEfecto.VIDA_MAXIMA
+	nucleo_vital.valor_base_efecto = 25.0
+	nucleo_vital.incremento_por_nivel = 5.0
+	lista_items_inventario.append(nucleo_vital)
+
+	# 4. Objeto Legendario de Velocidad de Ataque y Reflejo
+	var biocatalizador: Item = Item.new()
+	biocatalizador.id = "catalizador_supremo"
+	biocatalizador.nombre = "Biocatalizador Cinético"
+	biocatalizador.descripcion = "Acelera radicalmente la respuesta metabólica permitiendo ataques fulminantes."
+	biocatalizador.rareza = Item.Rareza.LEGENDARIO
+	biocatalizador.nivel = 3
+	biocatalizador.roles_permitidos = [Item.RolCelular.TODOS]
+	biocatalizador.tipo_efecto = Item.TipoEfecto.VELOCIDAD_ATAQUE
+	biocatalizador.valor_base_efecto = 20.0
+	biocatalizador.incremento_por_nivel = 4.0
+	lista_items_inventario.append(biocatalizador)
+
+	# Auto-equipamos el Filo Vampírico en el slot 0 de Lyra para pruebas inmediatas:
+	equipar_item("lyra", 0, daga_toxica)
+
+
+# --- FUNCIONES DE GESTIÓN DE EQUIPAMIENTO ---
+
+# Función para consultar los 3 slots de un héroe.
+# Qué hace: Retorna el arreglo de 3 elementos asignado al héroe, creándolo vacío si no existiera.
+# Para qué sirve: Para que la interfaz de Equipamiento pinte las ranuras del personaje seleccionado.
+# Cómo funciona: Consulta la clave en equipamiento_heroes.
+func obtener_slots_heroe(id_heroe: String) -> Array:
+	var clave_normalizada: String = id_heroe.to_lower().strip_edges()
+	# Normalizamos nombres comunes a IDs canónicos si fuera necesario:
+	match clave_normalizada:
+		"lyra":
+			clave_normalizada = "lyra"
+		"phagos", "titán fagocito", "titan fagocito", "macrofago":
+			clave_normalizada = "macrofago"
+		"aura", "centinela dendrítica", "centinela dendritica", "dendritica":
+			clave_normalizada = "dendritica"
+		"zapador neutrófilo", "zapador neutrofilo", "neutrofilo":
+			clave_normalizada = "neutrofilo"
+
+	if not equipamiento_heroes.has(clave_normalizada):
+		equipamiento_heroes[clave_normalizada] = [null, null, null]
+	return equipamiento_heroes[clave_normalizada]
+
+
+# Alias didáctico para obtener los objetos equipados de un héroe (por nombre o id).
+func obtener_objetos_de_heroe(identificador_heroe: String) -> Array:
+	return obtener_slots_heroe(identificador_heroe)
+
+
+# Función para equipar un objeto en una ranura específica (0, 1 ó 2).
+# Qué hace: Valida las restricciones de rol del héroe, retira el objeto anterior (si lo había),
+#           lo coloca en la ranura solicitada y lo quita del inventario disponible.
+# Para qué sirve: Cambiar y gestionar el equipamiento táctico de los héroes antes de la batalla.
+# Cómo funciona:
+# 1. Valida el índice de ranura (0 a 2).
+# 2. Obtiene los roles celulares del héroe desde GestorGlobal.
+# 3. Comprueba compatibilidad mediante item.es_compatible_con_rol().
+# 4. Devuelve al inventario el objeto previamente equipado si existía.
+# 5. Coloca el nuevo objeto, lo remueve de la lista del inventario y emite las señales.
+func equipar_item(id_heroe: String, indice_ranura: int, item_a_equipar: Item) -> bool:
+	if indice_ranura < 0 or indice_ranura > 2:
+		push_error("[GlobalInventory] Índice de ranura inválido (debe ser 0, 1 o 2).")
+		return false
+
+	var slots: Array = obtener_slots_heroe(id_heroe)
+
+	# Validamos restricciones de rol celular con los datos del héroe en GestorGlobal:
+	var roles_heroe: Array = obtener_roles_de_heroe(id_heroe)
+	if not item_a_equipar.es_compatible_con_rol(roles_heroe):
+		push_warning("[GlobalInventory] El héroe '%s' no cumple las restricciones de rol para equipar '%s'." % [id_heroe, item_a_equipar.nombre])
+		return false
+
+	# Si ya había un objeto en esa ranura, lo desequipamos y lo devolvemos al inventario:
+	if slots[indice_ranura] != null:
+		var item_anterior: Item = slots[indice_ranura]
+		lista_items_inventario.append(item_anterior)
+		print("[GlobalInventory] Desequipado objeto previo: ", item_anterior.nombre)
+
+	# Retiramos el nuevo objeto de la lista general del inventario:
+	if item_a_equipar in lista_items_inventario:
+		lista_items_inventario.erase(item_a_equipar)
+
+	# Asignamos el objeto a la ranura del héroe:
+	slots[indice_ranura] = item_a_equipar
+	equipamiento_cambiado.emit(id_heroe, indice_ranura, item_a_equipar)
+	inventario_actualizado.emit()
+
+	print("[GlobalInventory] Éxito: Héroe '%s' equipó '%s' en la ranura %d." % [id_heroe, item_a_equipar.nombre, indice_ranura])
+	return true
+
+
+# Función para desequipar un objeto de una ranura sin reemplazarlo por otro.
+# Qué hace: Libera la ranura dejándola en null y devuelve el objeto a la lista de inventario.
+# Para qué sirve: Desmontar equipamiento cuando el jugador lo desee.
+# Cómo funciona: Valida existencia, reinserta en lista_items_inventario y pone slots[indice] = null.
+func desequipar_item(id_heroe: String, indice_ranura: int) -> bool:
+	if indice_ranura < 0 or indice_ranura > 2:
+		return false
+
+	var slots: Array = obtener_slots_heroe(id_heroe)
+	if slots[indice_ranura] == null:
+		return false
+
+	var item_desequipado: Item = slots[indice_ranura]
+	slots[indice_ranura] = null
+	lista_items_inventario.append(item_desequipado)
+
+	equipamiento_cambiado.emit(id_heroe, indice_ranura, null)
+	inventario_actualizado.emit()
+	print("[GlobalInventory] Desequipado '%s' de la ranura %d de '%s'." % [item_desequipado.nombre, indice_ranura, id_heroe])
+	return true
+
+
+# --- MÉTODOS DE CONTROL DE LÍMITES POR PARTIDA ---
+
+# Reinicia los contadores de drops al arrancar una nueva partida en el nivel de batalla.
+# Qué hace: Pone a cero los contadores de artefactos y lotes de materiales soltados.
+# Para qué sirve: Permitir que una nueva partida vuelva a tener su cupo de recompensas fresco.
+# Cómo funciona: Asignación directa a 0.
+func reiniciar_limites_partida() -> void:
+	artefactos_soltados_partida = 0
+	lotes_materiales_soltados_partida = 0
+	print("[GlobalInventory] Contadores de drops reiniciados para una nueva partida (Límites: %d artefactos, %d materiales)." % [
+		LIMITE_ARTEFACTOS_POR_PARTIDA,
+		LIMITE_LOTES_MATERIALES_POR_PARTIDA
+	])
+
+
+# Consulta si aún se permite soltar otro lote de materiales en la partida activa.
+# Qué hace: Compara 'lotes_materiales_soltados_partida' con 'LIMITE_LOTES_MATERIALES_POR_PARTIDA'.
+# Para qué sirve: Que Enemigo.gd sepa si puede soltar materiales o debe ignorar la tirada.
+func puede_soltar_material() -> bool:
+	return lotes_materiales_soltados_partida < LIMITE_LOTES_MATERIALES_POR_PARTIDA
+
+
+# Consulta si aún se permite soltar otro artefacto directo en la partida activa.
+# Qué hace: Compara 'artefactos_soltados_partida' con 'LIMITE_ARTEFACTOS_POR_PARTIDA'.
+# Para qué sirve: Que Enemigo.gd sepa si puede soltar un artefacto o debe ignorar la tirada.
+func puede_soltar_artefacto() -> bool:
+	return artefactos_soltados_partida < LIMITE_ARTEFACTOS_POR_PARTIDA
+
+
+# Registra la generación de un lote de materiales en la partida activa.
+# Qué hace: Incrementa en 1 el contador si no se ha alcanzado el límite.
+# Para qué sirve: Bloquear la aparición de nuevos materiales una vez alcanzado el cupo.
+# Cómo funciona: Incrementa la variable y retorna true si se pudo registrar.
+func registrar_drop_material() -> bool:
+	if not puede_soltar_material():
+		return false
+	lotes_materiales_soltados_partida += 1
+	print("[GlobalInventory] Lote de materiales soltado (%d/%d en esta partida)." % [
+		lotes_materiales_soltados_partida,
+		LIMITE_LOTES_MATERIALES_POR_PARTIDA
+	])
+	return true
+
+
+# Registra la generación de un artefacto directo en la partida activa.
+# Qué hace: Incrementa en 1 el contador si no se ha alcanzado el límite.
+# Para qué sirve: Bloquear la aparición de nuevos artefactos una vez alcanzado el cupo.
+# Cómo funciona: Incrementa la variable y retorna true si se pudo registrar.
+func registrar_drop_artefacto() -> bool:
+	if not puede_soltar_artefacto():
+		return false
+	artefactos_soltados_partida += 1
+	print("[GlobalInventory] Artefacto directo soltado (%d/%d en esta partida)." % [
+		artefactos_soltados_partida,
+		LIMITE_ARTEFACTOS_POR_PARTIDA
+	])
+	return true
+
+
+# --- CONSULTA DE ROLES EXPANDIDOS (TAREA 1 DE FASE 10) ---
+
+# Función para traducir el rol textual del héroe en GestorGlobal a roles del enum Item.RolCelular.
+# Qué hace: Permite héroes de rol simple o de doble rol (ej. Lyra: Asesino / Tirador).
+# Para qué sirve: Resolver compatibilidad con las restricciones de rol de cada Item.
+# Cómo funciona: Evalúa el ID y la cadena 'rol' del catálogo de GestorGlobal.
+func obtener_roles_de_heroe(id_heroe: String) -> Array:
+	var roles_resueltos: Array = []
+
+	# Reglas específicas de diseño para los héroes del catálogo:
+	match id_heroe:
+		"lyra":
+			# Doble rol de Lyra según diseño de Fase 10: Asesino (daga) / Tirador (ballesta)
+			roles_resueltos.append(Item.RolCelular.ASESINO)
+			roles_resueltos.append(Item.RolCelular.TIRADOR)
+		"macrofago":
+			# Rol de Phagos: Tanque de vanguardia
+			roles_resueltos.append(Item.RolCelular.TANQUE)
+		"dendritica":
+			# Rol de Aura: Soporte y Sanador
+			roles_resueltos.append(Item.RolCelular.SANADOR)
+		"neutrofilo":
+			# Rol de Zapador: Asesino / Daño Explosivo
+			roles_resueltos.append(Item.RolCelular.ASESINO)
+		_:
+			# Por defecto, si no se reconoce, se considera rol básico:
+			roles_resueltos.append(Item.RolCelular.TODOS)
+
+	return roles_resueltos
+
+
+# --- SISTEMA DE MEJORA Y MATERIALES (UPGRADE DE ITEMS 1-10) ---
+
+# Función para agregar un nuevo artefacto recolectado al inventario global disponible.
+# Qué hace: Inserta la instancia del Item en la lista general de objetos no equipados y emite inventario_actualizado.
+# Para qué sirve: Registrar drops directos de artefactos obtenidos en batalla para que aparezcan en la pantalla de Equipamiento.
+# Cómo funciona: Valida que el objeto sea una instancia válida de Item, lo anexa a 'lista_items_inventario' y dispara la señal.
+func agregar_artefacto(nuevo_item: Item) -> bool:
+	if nuevo_item == null:
+		push_error("[GlobalInventory] Intento de agregar un artefacto nulo al inventario.")
+		return false
+
+	lista_items_inventario.append(nuevo_item)
+	inventario_actualizado.emit()
+	print("[GlobalInventory] ¡Nuevo artefacto almacenado en inventario!: %s (%s, Nivel %d)" % [
+		nuevo_item.nombre,
+		nuevo_item.obtener_texto_rareza(),
+		nuevo_item.nivel
+	])
+	return true
+
+
+# Función para consultar la cantidad disponible de un material según su rareza.
+# Qué hace: Busca en el diccionario de materiales y devuelve el número entero acumulado.
+# Para qué sirve: Comprobar si el jugador puede pagar la mejora de un artefacto.
+# Cómo funciona: Devuelve la clave 'cantidad' del diccionario materiales_mejora[rareza].
+func obtener_cantidad_material(rareza: Item.Rareza) -> int:
+	if materiales_mejora.has(rareza):
+		return int(materiales_mejora[rareza]["cantidad"])
+	return 0
+
+
+# Función para agregar materiales obtenidos (por ejemplo, al caer un drop de un patógeno).
+# Qué hace: Suma la cantidad recibida a la reserva del jugador y emite la señal correspondiente.
+# Para qué sirve: Recompensar las bajas de enemigos en combate arterial (Tarea 4).
+# Cómo funciona: Incrementa la clave 'cantidad' del diccionario correspondiente con +=.
+func agregar_material(rareza: Item.Rareza, cantidad: int) -> void:
+	if cantidad <= 0:
+		return
+
+	if materiales_mejora.has(rareza):
+		materiales_mejora[rareza]["cantidad"] += cantidad
+		materiales_actualizados.emit()
+		print("[GlobalInventory] ¡Material obtenido! +%d de %s (Total: %d)" % [
+			cantidad,
+			materiales_mejora[rareza]["nombre"],
+			materiales_mejora[rareza]["cantidad"]
+		])
+
+
+# Función para calcular el costo de material para mejorar un objeto al siguiente nivel.
+# Qué hace: Retorna la cantidad de materiales requerida: 'nivel_actual * COSTO_MATERIAL_POR_NIVEL'.
+# Para qué sirve: Exigir más materiales conforme el artefacto se vuelve más poderoso (niveles 1 a 10).
+# Cómo funciona: Operación aritmética de multiplicación.
+func calcular_costo_mejora(item: Item) -> int:
+	if item == null or item.nivel >= 10:
+		return 0
+	return item.nivel * COSTO_MATERIAL_POR_NIVEL
+
+
+# Función para mejorar el nivel de un objeto consumiendo los materiales de su misma rareza.
+# Qué hace: Verifica si el objeto es menor al nivel 10, comprueba si hay materiales suficientes,
+#           los descuenta y sube el nivel del Item con item.mejorar_nivel().
+# Para qué sirve: Hacer que los materiales de combate sirvan para escalar el poder del escuadrón.
+# Cómo funciona:
+# 1. Comprueba item.nivel < 10.
+# 2. Calcula el costo con calcular_costo_mejora().
+# 3. Comprueba materiales_mejora[item.rareza]["cantidad"] >= costo.
+# 4. Resta el costo, ejecuta item.mejorar_nivel() y emite las señales de actualización.
+func mejorar_item(item: Item) -> bool:
+	if item == null:
+		return false
+
+	if item.nivel >= 10:
+		push_warning("[GlobalInventory] El artefacto ya está en su nivel máximo (10).")
+		return false
+
+	var costo: int = calcular_costo_mejora(item)
+	var rareza: Item.Rareza = item.rareza
+
+	if not materiales_mejora.has(rareza) or materiales_mejora[rareza]["cantidad"] < costo:
+		push_warning("[GlobalInventory] No hay suficientes materiales de %s (Requiere %d, tienes %d)." % [
+			item.obtener_texto_rareza(),
+			costo,
+			obtener_cantidad_material(rareza)
+		])
+		return false
+
+	# Descontamos el material:
+	materiales_mejora[rareza]["cantidad"] -= costo
+	# Subimos el nivel del recurso:
+	var exito: bool = item.mejorar_nivel()
+
+	if exito:
+		materiales_actualizados.emit()
+		inventario_actualizado.emit()
+		print("[GlobalInventory] ¡%s mejorado exitosamente! Material restante: %d" % [
+			item.nombre,
+			materiales_mejora[rareza]["cantidad"]
+		])
+		return true
+
+	return false
+
+
+# --- AGREGACIÓN DE EFECTOS PASIVOS A LAS ESTADÍSTICAS DEL HÉROE EN COMBATE ---
+
+# Función para calcular las bonificaciones acumuladas de las 3 ranuras de un héroe.
+# Qué hace: Suma los efectos pasivos de los artefactos que tenga equipados.
+# Para qué sirve: Para que Heroe.gd aplique en tiempo real las estadísticas (vida extra, mitigación, robo de vida, cadencia, etc.).
+# Cómo funciona: Itera por los 3 slots, evalúa el tipo_efecto de cada Item no nulo y suma su valor actual.
+func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
+	var bonos: Dictionary = {
+		"vida_maxima_extra": 0.0,
+		"porcentaje_mitigacion": 0.0,
+		"porcentaje_robo_vida": 0.0,
+		"porcentaje_velocidad_ataque": 0.0,
+		"porcentaje_reflejo_dano": 0.0
+	}
+
+	var slots: Array = obtener_slots_heroe(id_heroe)
+	for obj in slots:
+		if obj != null and obj is Item:
+			var item: Item = obj as Item
+			var val: float = item.obtener_valor_actual()
+			match item.tipo_efecto:
+				Item.TipoEfecto.VIDA_MAXIMA:
+					bonos["vida_maxima_extra"] += val
+				Item.TipoEfecto.MITIGACION:
+					bonos["porcentaje_mitigacion"] += val
+				Item.TipoEfecto.ROBO_DE_VIDA:
+					bonos["porcentaje_robo_vida"] += val
+				Item.TipoEfecto.VELOCIDAD_ATAQUE:
+					bonos["porcentaje_velocidad_ataque"] += val
+				Item.TipoEfecto.REFLEJO_DANO:
+					bonos["porcentaje_reflejo_dano"] += val
+
+	return bonos

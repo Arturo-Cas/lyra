@@ -1,0 +1,1484 @@
+# ==============================================================================
+# SCRIPT DEL HÉROE: Heroe.gd
+# ==============================================================================
+# Este script se encarga de controlar al personaje del jugador (héroe celular).
+# Hereda de CharacterBody2D, que es la clase especializada de Godot 4 para entidades
+# que se mueven mediante código y resuelven colisiones físicas con el entorno.
+# ==============================================================================
+extends CharacterBody2D
+
+# --- DEFINICIÓN DE SEÑALES ---
+# Qué hace: Declara eventos a los que otros nodos pueden suscribirse (patrón observador).
+# Para qué sirve: Notifica cuando el héroe realiza un ataque, recibe daño, muere o es pulsado en pantalla.
+# Cómo funciona: Se emiten con la palabra clave emit_signal() o .emit() pasando argumentos.
+signal ataque_ejecutado(dano: float, posicion_origen: Vector2)
+signal heroe_tocado(heroe_instancia: CharacterBody2D)
+signal dano_recibido(vida_restante: float, cantidad_dano: float)
+signal heroe_muerto(heroe_instancia: CharacterBody2D)
+signal habilidad_activada(nombre_habilidad: String, tiempo_recarga: float)
+signal habilidad_disponible(nombre_habilidad: String)
+
+# --- ESTADÍSTICAS BASE Y ATRIBUTOS CONFIGURABLES ---
+# Qué hace: Define variables exportadas (@export) que aparecen en el inspector de Godot.
+# Para qué sirve: Permite ajustar fácilmente los atributos de cada héroe sin modificar código.
+# Cómo funciona: Se definen tipos de datos específicos (int, float, String) para garantizar
+# seguridad de tipos y prevenir errores en tiempo de ejecución.
+
+@export_group("Datos del Héroe")
+## Identificador único del catálogo para este héroe (ej. "lyra", "macrofago", "dendritica").
+@export var id_heroe: String = "lyra"
+
+## Nombre identificador del héroe (ej. "Lyra", "Titán Fagocito").
+@export var nombre_heroe: String = "Lyra"
+
+## Rol o especialidad del héroe (ej. "Vigilante Linfocito", "Tanque Defensor").
+@export var rol_heroe: String = "Vigilante Linfocito"
+
+## Nivel actual del héroe (restringido de nivel 1 a 10 según diseño).
+@export_range(1, 10) var nivel: int = 1
+
+@export_group("Estadísticas de Combate")
+## Puntos de vida máximos que puede tener el personaje.
+@export var vida_maxima: float = 100.0
+
+## Puntos de vida actuales del héroe.
+var vida_actual: float = 100.0
+
+## Poder ofensivo base utilizado al calcular el daño infligido a enemigos.
+@export var poder_ataque: float = 18.0
+
+## Defensa base que mitiga el daño recibido.
+@export var defensa: float = 5.0
+
+## Alcance efectivo para ataque en cuerpo a cuerpo (ej. daga celular).
+@export var alcance_cuerpo_a_cuerpo: float = 40.0
+
+## Alcance efectivo para ataque a distancia (ej. ballesta celular; 0.0 si solo es melé).
+@export var alcance_distancia: float = 220.0
+
+## Velocidad de desplazamiento en píxeles por segundo.
+@export var velocidad_movimiento: float = 200.0
+
+## Cadencia de ataque: tiempo en segundos que debe esperar entre cada ataque consecutivo.
+@export var tiempo_entre_ataques: float = 1.0
+
+# --- FASE 6: VARIABLES DE ARQUITECTURA BASE PARA HABILIDADES ACTIVAS ---
+# Qué hace: Define los parámetros base y de enfriamiento (cooldown) para la habilidad activa del héroe.
+# Para qué sirve: Administrar el tiempo de recarga, el estado de disponibilidad y las propiedades configurables de la habilidad.
+# Cómo funciona: Se exportan variables configurables desde el Inspector de Godot 4 y se mantienen contadores internos
+# que se descuentan en el bucle de procesamiento según el transcurso del tiempo del motor.
+
+@export_group("Habilidad Activa")
+## Nombre legible de la habilidad insignia del héroe (ej. "Disparo Táctico", "Escudo Fagocítico", "Aura Regenerativa").
+@export var nombre_habilidad: String = "Habilidad Especial"
+
+## Tiempo total de recarga (cooldown) en segundos necesario entre usos sucesivos de la habilidad.
+@export var tiempo_recarga_habilidad: float = 8.0
+
+## Tiempo restante actual de enfriamiento en segundos para que la habilidad vuelva a estar disponible.
+var tiempo_recarga_actual: float = 0.0
+
+## Estado booleano que indica si la habilidad está lista para ser activada por el jugador o la interfaz.
+var habilidad_lista: bool = true
+
+# --- FASE 6 - TAREA 2: VARIABLES ESPECÍFICAS DE HABILIDADES INSIGNIA ---
+# Qué hace: Define parámetros y estados temporales para las habilidades de Lyra, Phagos y Aura.
+# Para qué sirve: Almacenar estadísticas de combate, potenciaciones temporales y pasivas.
+# Cómo funciona: Se usan variables de estado y contadores de tiempo descontados en el ciclo de física.
+
+# --- MECÁNICAS ESPECÍFICAS DE LYRA: COMBATE HÍBRIDO Y PASIVAS ---
+enum ModoCombate {
+	REPOSO,
+	DISTANCIA_BALLESTA,
+	CUERPO_DAGA
+}
+
+## Modo de combate activo de Lyra (determinado dinámicamente por la distancia al enemigo).
+var modo_combate_actual: ModoCombate = ModoCombate.REPOSO
+
+## Contador de ataques consecutivos a distancia (cada 3er disparo aplica retroceso y aturdimiento).
+var contador_ataques_distancia: int = 0
+
+## Contador de ataques consecutivos cuerpo a cuerpo (cada 3er golpe aplica veneno continuo).
+var contador_ataques_melee: int = 0
+
+@export_group("Habilidad Lyra - Desatada")
+## Daño perforante para el disparo táctico (habilidad legacy).
+@export var dano_proyectil_lyra: float = 40.0
+
+## Duración en segundos que permanece activo el estado Desatada.
+@export var duracion_desatada: float = 6.0
+
+## Multiplicador de daño ofensivo mientras Desatada está activa (+50% por defecto).
+@export var multiplicador_dano_desatada: float = 1.5
+
+## Multiplicador de cadencia (reduce el tiempo entre ataques para atacar más rápido, 0.6x = ~66% más veloz).
+@export var multiplicador_cadencia_desatada: float = 0.6
+
+## Multiplicador de velocidad de movimiento durante Desatada (+40% por defecto).
+@export var multiplicador_velocidad_desatada: float = 1.4
+
+## Bandera de estado que indica si Lyra está en frenesí celular (Desatada).
+var desatada_activa: bool = false
+
+## Temporizador regresivo para la duración de Desatada.
+var temporizador_desatada: float = 0.0
+
+# Copias de respaldo de atributos base de Lyra para restaurar fielmente al expirar Desatada:
+var poder_ataque_base: float = 18.0
+var tiempo_ataques_base: float = 1.0
+var velocidad_movimiento_base: float = 200.0
+
+@export_group("Pasiva Lyra - Supervivencia Celular")
+## Tiempo de recarga en segundos para que la pasiva de supervivencia vuelva a estar disponible tras activarse.
+@export var tiempo_recarga_supervivencia: float = 60.0
+
+## Duración en segundos de la inmunidad absoluta al daño otorgada por el escudo de supervivencia.
+@export var duracion_inmunidad_supervivencia: float = 3.0
+
+## Indica si la pasiva salvavidas está cargada y lista para salvar a Lyra de un golpe letal.
+var pasiva_supervivencia_disponible: bool = true
+
+## Bandera de inmunidad total al daño activo durante la ventana de protección de supervivencia.
+var es_inmune_al_dano: bool = false
+
+## Temporizador para la duración de la inmunidad protectora.
+var temporizador_inmunidad: float = 0.0
+
+## Temporizador regresivo para recargar la pasiva de supervivencia.
+var temporizador_recarga_supervivencia: float = 0.0
+
+@export_group("Habilidad Phagos - Escudo de Absorción")
+## Duración en segundos que permanece activo el escudo de absorción de daño (5.0 s para balance táctico).
+@export var duracion_escudo_phagos: float = 5.0
+
+## Porcentaje o factor de reducción de daño (ej. 0.60 reduce un 60% del daño recibido).
+@export_range(0.0, 1.0) var porcentaje_reduccion_escudo: float = 0.60
+
+## Bandera que indica si el escudo de absorción de Phagos está actualmente activo.
+var escudo_activo: bool = false
+
+## Temporizador que cuenta el tiempo restante del escudo activo antes de disiparse.
+var temporizador_escudo: float = 0.0
+
+@export_group("Habilidad Aura - Regeneración Celular")
+## Duración en segundos que perdura el área curativa en el escenario.
+@export var duracion_area_aura: float = 6.0
+
+## Radio circular en píxeles del área regenerativa de Aura.
+@export var radio_area_aura: float = 110.0
+
+## Cantidad de salud restaurada a cada aliado por pulso de curación.
+@export var curacion_por_pulso_aura: float = 8.0
+
+# --- CONTROL DEL TEMPORIZADOR DE ATAQUE Y ESTRICTA INMOVILIDAD ---
+# Qué hace: Mide el tiempo restante antes de que el héroe pueda volver a atacar.
+# Para qué sirve: Implementa el enfriamiento (cooldown) y asegura la regla táctica de combate:
+# "Nadie ataca mientras camina. Solo se descuenta el temporizador con velocidad cero y en destino".
+# Cómo funciona: Es un número flotante que se descuenta con delta en cada frame, pero ÚNICAMENTE
+# cuando se cumplen simultáneamente las condiciones de inmovilidad y llegada.
+var temporizador_ataque: float = 0.0
+
+# Bandera que indica si el héroe está listo para realizar una acción ofensiva.
+var listo_para_atacar: bool = false
+
+# --- OBJETIVO ENEMIGO EN COMBATE ---
+# Qué hace: Guarda la referencia al nodo enemigo actualmente fijado como blanco.
+# Para qué sirve: Saber hacia quién disparar o golpear cuando el héroe está quieto y en rango.
+# Cómo funciona: Se actualiza buscando periódicamente el enemigo vivo más cercano dentro del alcance.
+var enemigo_objetivo: CharacterBody2D = null
+
+# Temporizador para la búsqueda periódica de enemigos en rango.
+var temporizador_escaneo_enemigos: float = 0.0
+const INTERVALO_ESCANEO_ENEMIGOS: float = 0.2
+
+# --- VARIABLES DE SELECCIÓN Y CONTROL DE ESTADO ---
+# Qué hace: Define si este héroe específico es el seleccionado activamente por el jugador.
+# Para qué sirve: Permite que solo el héroe enfocado responda a órdenes de desplazamiento.
+# Cómo funciona: Variable booleana que se activa mediante seleccionar() o deseleccionar().
+var esta_seleccionado: bool = false
+
+# --- VARIABLES DE NAVEGACIÓN Y CONTROL DE MOVIMIENTO ---
+# Qué hace: Guarda la posición de destino a la que el héroe debe desplazarse tras un clic.
+# Para qué sirve: Permite el movimiento táctico hacia un punto específico en el mapa.
+# Cómo funciona: Vector2 almacena coordenadas bidimensionales (x, y) en el plano 2D.
+var posicion_objetivo: Vector2 = Vector2.ZERO
+
+# Bandera booleana que indica si el personaje está actualmente desplazándose hacia un destino.
+var esta_moviendose: bool = false
+
+# Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
+# Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
+const UMBRAL_LLEGADA: float = 4.0
+
+# Temporizador de seguridad para evitar que el héroe quede caminando infinitamente contra una pared
+var _tiempo_sin_avance: float = 0.0
+var _ultima_posicion_avance: Vector2 = Vector2.ZERO
+
+# --- REFERENCIAS A NODOS HIJOS (EN ESPAÑOL) ---
+# Qué hace: Obtiene accesos directos a los nodos secundarios de la escena usando get_node_or_null().
+# Para qué sirve: Evita fallos si una escena especializada (como la modular de Lyra) estructura algunos nodos de forma personalizada.
+# Cómo funciona: @onready inicializa las referencias al entrar al árbol. Si no existen, se mantienen como null sin arrojar excepciones.
+@onready var colision_circular: CollisionShape2D = get_node_or_null("ColisionCircular")
+@onready var sprite_personaje: Sprite2D = get_node_or_null("SpritePersonaje")
+@onready var pivote_arma: Node2D = get_node_or_null("PivoteArma")
+@onready var barra_vida: ProgressBar = get_node_or_null("BarraVida")
+@onready var etiqueta_texto: Label = get_node_or_null("EtiquetaTexto")
+@onready var circulo_seleccion: Line2D = get_node_or_null("CirculoSeleccion")
+@onready var escudo_visual: Line2D = get_node_or_null("EscudoVisual")
+
+# Referencias directas al brazo orgánico transformable de Lyra y sus armas:
+@onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
+@onready var mano_ballesta: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoBallesta")
+@onready var mano_daga: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoDaga")
+
+# --- FASE 5: INTEGRACIÓN DEL NODO AGENTE DE NAVEGACIÓN 2D ---
+@onready var agente_navegacion: NavigationAgent2D = get_node_or_null("AgenteNavegacion")
+
+
+# ==============================================================================
+# CICLO DE VIDA: _ready()
+# ==============================================================================
+# Qué hace: Se ejecuta una única vez cuando el nodo y sus hijos están listos en la escena.
+# Para qué sirve: Inicializa estados, ajusta la interfaz de vida y textos con los datos base,
+#                 configura las capas de colisión, se une al grupo "heroes" y habilita Y-Sort.
+# Cómo funciona:
+# 1. Configura la física en Godot 4:
+#    - collision_layer = 2 (Capa 2: Héroes).
+#    - collision_mask = 1 (Capa 1: Obstáculos). Los héroes no chocan entre sí ni con enemigos.
+# 2. Se inscribe en el grupo "heroes" de Godot para facilitar la detección por enemigos.
+# 3. Configura Y-Sort para profundidad isométrica.
+# 4. Inicializa vida y actualiza elementos visuales.
+# 5. Configura el nodo AgenteNavegacion sincronizándolo con la posición inicial.
+func _ready() -> void:
+	# --- CONFIGURACIÓN SELECTIVA DE COLISIONES FÍSICAS (CAPAS Y MÁSCARAS) ---
+	collision_layer = 2
+	collision_mask = 1
+
+	# Unimos al héroe al grupo global "heroes" para permitir consultas eficientes.
+	add_to_group("heroes")
+
+	# --- SISTEMA DE PROFUNDIDAD VISUAL Y-SORT (ESTILO KINGDOM RUSH) ---
+	y_sort_enabled = true
+	z_index = 0
+
+	# FASE 10: Aplicación de bonificaciones de equipamiento desde GlobalInventory:
+	aplicar_bonificaciones_equipamiento()
+
+	# Inicializamos la vida actual al valor máximo definido.
+	vida_actual = vida_maxima
+	
+	# Establecemos que el punto objetivo inicial sea exactamente donde spawnea el héroe.
+	posicion_objetivo = global_position
+	
+	# El héroe inicia preparado con su temporizador en cero (listo para atacar una vez quieto).
+	temporizador_ataque = 0.0
+	listo_para_atacar = true
+
+	# Almacenamos los valores base de combate para el multiplicador de la habilidad Desatada:
+	poder_ataque_base = poder_ataque
+	tiempo_ataques_base = tiempo_entre_ataques
+	velocidad_movimiento_base = velocidad_movimiento
+	
+	# Actualizamos la interfaz gráfica flotante (Barra de vida y Nombre).
+	actualizar_interfaz_visual()
+	
+	# Sincronizamos la visibilidad del círculo de selección según el estado inicial.
+	establecer_seleccionado(esta_seleccionado)
+
+	# Si es Lyra, preconfiguramos su brazo orgánico en reposo con armas guardadas:
+	if es_lyra():
+		cambiar_modo_combate(ModoCombate.REPOSO)
+
+	# --- ESPERA DE SINCRONIZACIÓN CON EL SERVIDOR DE NAVEGACIÓN ---
+	await get_tree().physics_frame
+
+	# Una vez sincronizado el servidor, asignamos la posición inicial en el agente:
+	if agente_navegacion != null:
+		agente_navegacion.target_position = global_position
+
+
+# ==============================================================================
+# DETECCIÓN DE TOQUE DIRECTO AL PERSONAJE: _input_event(viewport, event, shape_idx)
+# ==============================================================================
+func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
+	# Verificamos si se pulsó con clic izquierdo o toque táctil directamente sobre el cuerpo del héroe.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
+		heroe_tocado.emit(self)
+
+
+# ==============================================================================
+# BUCLE DE FÍSICA: _physics_process(delta)
+# ==============================================================================
+func _physics_process(delta: float) -> void:
+	# Paso 1: Procesar desplazamiento físico con move_and_slide().
+	procesar_movimiento_fisico()
+	
+	# Paso 2: Escanear enemigos periódicamente si está quieto.
+	temporizador_escaneo_enemigos -= delta
+	if temporizador_escaneo_enemigos <= 0.0:
+		temporizador_escaneo_enemigos = INTERVALO_ESCANEO_ENEMIGOS
+		actualizar_enemigo_en_rango()
+
+	# Paso 3: Procesar la condición de inmovilidad estricta y combate.
+	procesar_estado_combate(delta)
+
+	# Paso 4: Procesar el enfriamiento de la habilidad activa del héroe.
+	procesar_enfriamiento_habilidad(delta)
+
+	# Paso 5: Procesar la duración del escudo temporal (habilidad de Phagos).
+	procesar_duracion_escudo(delta)
+
+	# Paso 6: Procesar duración y efectos del estado Desatada de Lyra.
+	procesar_duracion_desatada(delta)
+
+	# Paso 7: Procesar pasiva de supervivencia e inmunidad temporal de Lyra.
+	procesar_pasiva_supervivencia(delta)
+
+
+# ==============================================================================
+# RUTINA DE MOVIMIENTO FÍSICO: procesar_movimiento_fisico()
+# ==============================================================================
+# Qué hace: Resuelve la dirección, traslación suave y parada del personaje.
+# Para qué sirve: Mantiene el código ordenado y modular dentro de _physics_process.
+# Cómo funciona:
+# 1. Si no está marcado como moviéndose, fija velocity a cero y sale.
+# 2. Si está moviéndose, mide la distancia restante al objetivo.
+# 3. Al entrar al radio de llegada (<= UMBRAL_LLEGADA), apaga el movimiento y deja velocidad en cero.
+# 4. Mientras viaje, calcula el vector director unitario hacia el objetivo y ejecuta move_and_slide().
+# ==============================================================================
+# RUTINA DE MOVIMIENTO FÍSICO CON NAVMESH: procesar_movimiento_fisico()
+# ==============================================================================
+# Qué hace:
+# Calcula la velocidad y dirección del héroe consultando los waypoints del nodo 'AgenteNavegacion'
+# y ejecuta el desplazamiento cinemático con move_and_slide().
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la Tarea 3 de la Fase 5:
+# 1. Permite que el héroe se desplace hacia las coordenadas del clic del jugador.
+# 2. En lugar de avanzar en una línea recta ciega que chocaría contra los obstáculos,
+#    sigue la ruta poligonal calculada por el NavigationServer2D sobre la malla de RegionNavegacion,
+#    bordeando con curvas suaves el coágulo, el abismo y los bordes de la arteria.
+# 3. Al alcanzar el destino (is_navigation_finished()), apaga el movimiento, cancela la velocidad
+#    y garantiza la inmovilidad estricta para que el héroe pueda atacar.
+#
+# Cómo funciona e interactúa con AgenteNavegacion:
+# 1. Validación de estado: Si 'esta_moviendose' es falso, velocity se fuerza a Vector2.ZERO.
+# 2. Detección de llegada mediante el agente:
+#    - agente_navegacion.is_navigation_finished(): Devuelve true cuando el agente ha alcanzado
+#      el punto final dentro del margen target_desired_distance.
+#    - global_position.distance_to(posicion_objetivo) <= agente_navegacion.target_desired_distance:
+#      Condición de respaldo geométrico euclidiano para mayor robustez.
+# 3. Obtención del siguiente punto de paso (waypoint):
+#    - agente_navegacion.get_next_path_position(): Consulta al servidor de navegación el próximo
+#      punto vectorial en el camino que evita los obstáculos estáticos.
+# 4. Cálculo del vector director:
+#    - global_position.direction_to(siguiente_punto_camino): Produce un vector normalizado unitario.
+#    - Se multiplica por velocidad_movimiento para obtener velocity.
+# 5. Orientación visual del sprite:
+#    - Según el signo de direccion.x, invierte horizontalmente el SpritePersonaje (flip_h).
+# 6. move_and_slide(): Resuelve la física cinemática en Godot 4.
+func procesar_movimiento_fisico() -> void:
+	# Si no tenemos orden activa de movernos, garantizamos velocidad vectorial estrictamente en cero.
+	if not esta_moviendose:
+		velocity = Vector2.ZERO
+		_tiempo_sin_avance = 0.0
+		return
+
+	# Si el agente de navegación está disponible, usamos la navegación inteligente por malla:
+	if agente_navegacion != null:
+		# Verificamos si el agente ha completado su recorrido hasta el destino o punto inalcanzable más cercano:
+		var distancia_objetivo: float = global_position.distance_to(posicion_objetivo)
+		if agente_navegacion.is_navigation_finished() or distancia_objetivo <= agente_navegacion.target_desired_distance:
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+			_tiempo_sin_avance = 0.0
+		else:
+			# Obtenemos la posición global del próximo punto de paso (waypoint) de la ruta:
+			var siguiente_punto_camino: Vector2 = agente_navegacion.get_next_path_position()
+			var dist_al_waypoint: float = global_position.distance_to(siguiente_punto_camino)
+
+			if dist_al_waypoint <= agente_navegacion.path_desired_distance:
+				# Si ya estamos prácticamente sobre el waypoint actual pero la ruta terminó:
+				if agente_navegacion.is_navigation_finished():
+					velocity = Vector2.ZERO
+					esta_moviendose = false
+					_tiempo_sin_avance = 0.0
+					return
+
+			# Obtenemos el vector director normalizado hacia el siguiente punto intermedio:
+			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
+
+			# Multiplicamos la dirección unitaria por la velocidad configurada (píxeles por segundo):
+			velocity = direccion * velocidad_movimiento
+
+			# Orientación visual del sprite según la marcha horizontal:
+			if direccion.x != 0.0:
+				orientar_personaje(direccion.x < 0.0)
+	else:
+		# Modo de respaldo directo (en caso de ausencia del nodo agente):
+		var distancia_al_objetivo: float = global_position.distance_to(posicion_objetivo)
+		if distancia_al_objetivo <= UMBRAL_LLEGADA:
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+			_tiempo_sin_avance = 0.0
+		else:
+			var direccion_directa: Vector2 = global_position.direction_to(posicion_objetivo)
+			velocity = direccion_directa * velocidad_movimiento
+			if direccion_directa.x != 0.0:
+				orientar_personaje(direccion_directa.x < 0.0)
+
+	# Aplica el movimiento cinemático resolviendo colisiones con paredes o coágulos:
+	move_and_slide()
+
+	# --- DETECCIÓN INTELIGENTE DE ATASCO / PARED INFRANQUEABLE ---
+	# Si el personaje colisiona o deja de avanzar hacia una zona intransitable:
+	if esta_moviendose:
+		var delta_avance: float = global_position.distance_to(_ultima_posicion_avance)
+		_ultima_posicion_avance = global_position
+
+		# Si avanza menos de 1 px por frame (chocó contra una pared divisoria o límite):
+		if delta_avance < 0.8:
+			_tiempo_sin_avance += get_physics_process_delta_time()
+			# Si permanece atascado por más de 0.25 segundos sin poder avanzar:
+			if _tiempo_sin_avance >= 0.25:
+				print("[Heroe] ", name, " destino inalcanzable o bloqueado por colisión. Deteniendo marcha en borde libre.")
+				velocity = Vector2.ZERO
+				esta_moviendose = false
+				_tiempo_sin_avance = 0.0
+				posicion_objetivo = global_position
+		else:
+			_tiempo_sin_avance = 0.0
+
+
+# ==============================================================================
+# ORIENTACIÓN VISUAL: orientar_personaje(mirar_izquierda)
+# ==============================================================================
+# Qué hace: Voltea horizontalmente el aspecto visual del personaje según el sentido de la marcha o combate.
+# Para qué sirve: Ofrece coherencia visual para que el héroe mire hacia su destino o hacia el objetivo atacado.
+# Cómo funciona: Ajusta la propiedad 'flip_h' del Sprite2D en la plantilla genérica, o se sobrescribe en clases hijas.
+func orientar_personaje(mirar_izquierda: bool) -> void:
+	if sprite_personaje != null:
+		sprite_personaje.flip_h = mirar_izquierda
+
+
+# ==============================================================================
+# ESCANEO DE ENEMIGOS EN RANGO: actualizar_enemigo_en_rango()
+# ==============================================================================
+# Qué hace: Busca el enemigo vivo más cercano que se encuentre dentro del alcance de ataque del héroe.
+# Para qué sirve: Fijar un blanco para ejecutar el combate periódico cuando el héroe está detenido.
+# Cómo funciona:
+# 1. Obtiene los nodos del grupo "enemigos".
+# 2. Determina el rango de combate efectivo: alcance_distancia si es > 0, o alcance_cuerpo_a_cuerpo.
+# 3. Recorre los enemigos y selecciona el más cercano que esté dentro de dicho rango.
+func actualizar_enemigo_en_rango() -> void:
+	# Determinamos el rango máximo de ataque del héroe (distancia o cuerpo a cuerpo).
+	var rango_efectivo: float = alcance_distancia if alcance_distancia > 0.0 else alcance_cuerpo_a_cuerpo
+
+	# Verificamos si el héroe está totalmente inmóvil para permitir sacar armas:
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+
+	# Si ya tenemos un objetivo válido y sigue vivo dentro del rango, lo conservamos.
+	if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+		if "vida_actual" in enemigo_objetivo and enemigo_objetivo.vida_actual > 0.0:
+			var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
+			if dist <= rango_efectivo:
+				# Si es Lyra, evaluamos si debe mutar su mano solo si está totalmente detenida:
+				if es_lyra():
+					if not esta_totalmente_inmovil:
+						cambiar_modo_combate(ModoCombate.REPOSO)
+					elif dist <= alcance_cuerpo_a_cuerpo:
+						cambiar_modo_combate(ModoCombate.CUERPO_DAGA)
+					else:
+						cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
+				return
+
+	# Si no tenemos blanco o el anterior salió de rango/murió, buscamos uno nuevo.
+	enemigo_objetivo = null
+	var distancia_minima: float = rango_efectivo
+	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+
+	for nodo in enemigos:
+		if nodo is CharacterBody2D and is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
+			# Comprobamos que el enemigo esté vivo (vida_actual > 0).
+			if "vida_actual" in nodo and nodo.vida_actual > 0.0:
+				var dist: float = global_position.distance_to(nodo.global_position)
+				if dist <= distancia_minima:
+					distancia_minima = dist
+					enemigo_objetivo = nodo
+
+	# Si es Lyra: solo saca armas si está totalmente detenida y encontró blanco vivo:
+	if es_lyra():
+		if not esta_totalmente_inmovil or enemigo_objetivo == null:
+			cambiar_modo_combate(ModoCombate.REPOSO)
+		elif distancia_minima <= alcance_cuerpo_a_cuerpo:
+			cambiar_modo_combate(ModoCombate.CUERPO_DAGA)
+		else:
+			cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
+
+
+# ==============================================================================
+# RUTINA DE COMBATE E INMOVILIDAD: procesar_estado_combate(delta)
+# ==============================================================================
+# Qué hace: Implementa la regla "Nadie ataca mientras camina" y dispara daño periódico.
+# Para qué sirve: Garantiza que un héroe solo cargue o ejecute ataques si está completamente estático en destino.
+# Cómo funciona:
+# 1. Comprueba la condición estricta:
+#    - `not esta_moviendose`: el héroe no está en ruta.
+#    - `velocity == Vector2.ZERO`: no hay inercia ni empuje externo.
+# 2. Si la condición se cumple:
+#    - Si el temporizador de ataque es mayor a 0, descuenta delta.
+#    - Cuando llega a cero (<= 0), activa `listo_para_atacar = true`.
+#    - Si tiene un enemigo en rango y listo_para_atacar es true, ejecuta el ataque e inflige daño.
+# 3. Si la condición NO se cumple (el héroe está caminando):
+#    - `listo_para_atacar = false`, bloqueando cualquier acción ofensiva durante el movimiento.
+func procesar_estado_combate(delta: float) -> void:
+	# Verificamos la regla de oro: velocidad estrictamente igual a cero y sin ruta activa.
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and (velocity == Vector2.ZERO)
+
+	if esta_totalmente_inmovil:
+		if temporizador_ataque > 0.0:
+			temporizador_ataque -= delta
+			if temporizador_ataque <= 0.0:
+				temporizador_ataque = 0.0
+				listo_para_atacar = true
+		else:
+			listo_para_atacar = true
+
+		# TAREA 3: Si está quieto, listo para atacar y tiene un enemigo en rango, ataca de forma periódica.
+		if listo_para_atacar and enemigo_objetivo != null and is_instance_valid(enemigo_objetivo):
+			ejecutar_ataque_a_objetivo(enemigo_objetivo)
+	else:
+		# REGLA ESTRICTA DE MOVIMIENTO: Mientras camina, nadie ataca.
+		listo_para_atacar = false
+
+
+# ==============================================================================
+# ACCIÓN OFENSIVA CON OBJETIVO: ejecutar_ataque_a_objetivo(objetivo)
+# ==============================================================================
+# Qué hace: Aplica daño periódico al enemigo seleccionado y gestiona el arma según distancia.
+# Para qué sirve: Implementar el sistema de combate híbrido de Lyra:
+#                 - Modo a distancia (Ballesta): dispara proyectiles orgánicos; cada 3er ataque aplica retroceso y aturdimiento.
+#                 - Modo cuerpo a cuerpo (Daga): golpe cercano; cada 3er ataque aplica veneno temporal.
+#                 - Si la habilidad "Desatada" está activa, TODOS los ataques (distancia y melee) aplican veneno.
+# Cómo funciona:
+# 1. Comprueba inmovilidad estricta y disponibilidad para atacar.
+# 2. Mide la distancia euclidiana hacia el enemigo objetivo.
+# 3. Si es Lyra, conmuta entre ballesta o daga según el umbral de alcance_cuerpo_a_cuerpo,
+#    ejecuta la animación correspondiente y evalúa los contadores de 3er golpe (módulo % 3).
+# 4. Si es otro héroe, inflige su daño base directo.
+# 5. Reinicia el temporizador de cadencia.
+func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+	# Doble validación de seguridad de inmovilidad estricta:
+	if not listo_para_atacar or esta_moviendose or velocity != Vector2.ZERO:
+		return false
+
+	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
+		return false
+
+	# Medimos la distancia vectorial hacia el enemigo objetivo:
+	var distancia: float = global_position.distance_to(objetivo.global_position)
+
+	# Orientar el sprite hacia el enemigo:
+	var dir_x: float = objetivo.global_position.x - global_position.x
+	if dir_x != 0.0:
+		orientar_personaje(dir_x < 0.0)
+
+	# Orientar el pivote del arma hacia las coordenadas del objetivo:
+	if pivote_arma != null:
+		pivote_arma.look_at(objetivo.global_position)
+
+	if es_lyra():
+		# ======================================================================
+		# SISTEMA DE COMBATE ESPECIALIZADO DE LYRA (ANTICUERPO T TRANSFORMABLE)
+		# ======================================================================
+		if distancia <= alcance_cuerpo_a_cuerpo:
+			# --- MODO CUERPO A CUERPO (DAGA ORGÁNICA) ---
+			if modo_combate_actual != ModoCombate.CUERPO_DAGA:
+				cambiar_modo_combate(ModoCombate.CUERPO_DAGA)
+
+			# Animación visual: estocada fluida con deformación celular:
+			reproducir_animacion_ataque_daga()
+
+			# Incrementamos el contador de ataques cuerpo a cuerpo de Lyra:
+			contador_ataques_melee += 1
+			# Comprobamos la condición del 3er ataque mediante la operación matemática módulo (%):
+			var es_tercer_golpe_melee: bool = (contador_ataques_melee % 3 == 0)
+
+			# Daño físico directo de impacto celular:
+			if objetivo.has_method("recibir_dano"):
+				objetivo.recibir_dano(poder_ataque)
+
+			# FASE 10: Aplicación de Robo de Vida pasivo por equipamiento:
+			aplicar_robo_de_vida(poder_ataque)
+
+			# Pasiva: Cada 3er golpe envenena al enemigo. Si "Desatada" está activa, TODOS los ataques envenenan:
+			if es_tercer_golpe_melee or desatada_activa:
+				if objetivo.has_method("aplicar_veneno"):
+					# Inflige 20 puntos de daño tóxico repartidos a lo largo de 3.5 segundos:
+					objetivo.aplicar_veneno(20.0, 3.5)
+				print("[Heroe] ¡Lyra asestó Daga Celular envenenada a ", objetivo.name, " (3er golpe: ", es_tercer_golpe_melee, ", Desatada: ", desatada_activa, ")!")
+		else:
+			# --- MODO A DISTANCIA (BALLESTA ORGÁNICA) ---
+			if modo_combate_actual != ModoCombate.DISTANCIA_BALLESTA:
+				cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
+
+			# Animación visual: retroceso elástico del arco bio-celular:
+			reproducir_animacion_disparo_ballesta()
+
+			# Incrementamos el contador de disparos a distancia:
+			contador_ataques_distancia += 1
+			# Comprobamos la condición del 3er ataque a distancia:
+			var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0)
+
+			# Instanciamos y disparamos el proyectil orgánico:
+			var escena_proyectil: PackedScene = load("res://escenas/ProyectilOrganico.tscn")
+			if escena_proyectil != null:
+				var instancia_saeta: Area2D = escena_proyectil.instantiate() as Area2D
+				if instancia_saeta != null:
+					# Añadimos la saeta al contenedor global de entidades para desacoplarla de Lyra:
+					var contenedor_padre: Node = get_parent()
+					if contenedor_padre != null:
+						contenedor_padre.add_child(instancia_saeta)
+					else:
+						get_tree().current_scene.add_child(instancia_saeta)
+
+					var punto_origen: Vector2 = pivote_arma.global_position if pivote_arma != null else (global_position + Vector2(0.0, -25.0))
+					var centro_objetivo: Vector2 = objetivo.global_position + Vector2(0.0, -16.0)
+					if objetivo.has_node("ColisionCircular"):
+						centro_objetivo = objetivo.get_node("ColisionCircular").global_position
+					var vector_direccion: Vector2 = punto_origen.direction_to(centro_objetivo)
+
+					# Disparamos pasando si es el 3er golpe (knockback + stun), si lleva veneno (Desatada activa) y la referencia a self para robo de vida:
+					if instancia_saeta.has_method("disparar"):
+						instancia_saeta.disparar(punto_origen, vector_direccion, poder_ataque, es_tercer_disparo, desatada_activa, desatada_activa, self)
+				print("[Heroe] ¡Lyra disparó Saeta Orgánica a ", objetivo.name, " (3er disparo: ", es_tercer_disparo, ", Desatada: ", desatada_activa, ")!")
+	else:
+		# Comportamiento general para otros héroes celulares:
+		if objetivo.has_method("recibir_dano"):
+			objetivo.recibir_dano(poder_ataque)
+
+		# Aplicamos robo de vida en héroes estándar al asestar daño:
+		aplicar_robo_de_vida(poder_ataque)
+
+	# Emitimos la señal de ataque ejecutado para efectos de sonido o partículas:
+	ataque_ejecutado.emit(poder_ataque, global_position)
+
+	# Reiniciamos el tiempo de espera para el próximo ataque (enfriamiento):
+	temporizador_ataque = tiempo_entre_ataques
+	listo_para_atacar = false
+
+	return true
+
+
+# ==============================================================================
+# RECEPCIÓN DE DAÑO: recibir_dano(cantidad)
+# ==============================================================================
+# Qué hace: Reduce la salud del héroe mitigada por su defensa, el escudo de Phagos o la pasiva de Lyra.
+# Para qué sirve: Integrar la nueva Pasiva de Supervivencia de Lyra:
+#                 - Si un golpe letal fuese a derrotarla, se activa un escudo protector que la deja
+#                   con exactamente 1 punto de vida y la vuelve inmune al daño por un corto periodo de tiempo.
+# Cómo funciona:
+# 1. Comprueba si 'es_inmune_al_dano' es verdadero: si lo es, anula todo el daño recibido.
+# 2. Aplica la mitigación del escudo biológico de Phagos si está activo.
+# 3. Calcula 'dano_efectivo' restando la defensa base.
+# 4. Si el daño dejaría a Lyra con vida <= 0 y su pasiva de supervivencia está disponible:
+#    invoca 'activar_escudo_supervivencia()', dejando su vida en 1.0 e iniciando la ventana de inmunidad.
+# 5. Si no aplica supervivencia, reduce vida_actual y si llega a 0, emite señal heroe_muerto y queue_free().
+func recibir_dano(cantidad: float) -> void:
+	# Si Lyra está bajo la ventana de inmunidad otorgada por su pasiva de supervivencia, ignora el daño:
+	if es_inmune_al_dano:
+		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector de supervivencia!")
+		return
+
+	var dano_a_procesar: float = cantidad
+
+	# FASE 6 - TAREA 2: Escudo de absorción temporal de Phagos:
+	if escudo_activo:
+		var factor_residual: float = max(0.0, 1.0 - porcentaje_reduccion_escudo)
+		dano_a_procesar *= factor_residual
+		print("[Heroe] ¡Escudo de ", nombre_heroe, " absorbió daño! De ", cantidad, " a ", dano_a_procesar)
+
+	# Calculamos el daño efectivo considerando la defensa del héroe (mínimo 1.0 de daño recibido):
+	var dano_efectivo: float = max(1.0, dano_a_procesar - defensa)
+
+	# FASE 10: Aplicación de Mitigación porcentual por equipamiento:
+	if bono_mitigacion_equipamiento > 0.0:
+		var factor_mitigacion: float = max(0.0, 1.0 - (bono_mitigacion_equipamiento / 100.0))
+		dano_efectivo = max(1.0, dano_efectivo * factor_mitigacion)
+
+	# FASE 10: Reflejo de daño hacia el atacante si está configurado:
+	if bono_reflejo_equipamiento > 0.0 and ultimo_atacante != null and is_instance_valid(ultimo_atacante):
+		if ultimo_atacante.has_method("recibir_dano"):
+			var dano_reflejado: float = dano_efectivo * (bono_reflejo_equipamiento / 100.0)
+			ultimo_atacante.recibir_dano(dano_reflejado)
+			print("[Heroe] ", nombre_heroe, " reflejó ", dano_reflejado, " de daño hacia ", ultimo_atacante.name)
+
+	# ==========================================================================
+	# PASIVA DE SUPERVIVENCIA DE LYRA: SALVAVIDAS ANTE GOLPE LETAL
+	# ==========================================================================
+	# Evaluamos si este golpe letal derrotaría a Lyra:
+	if es_lyra() and (vida_actual - dano_efectivo <= 0.0) and pasiva_supervivencia_disponible:
+		activar_escudo_supervivencia()
+		return
+
+	vida_actual -= dano_efectivo
+
+	# Emitimos la señal de daño recibido para retroalimentación visual o numérica en pantalla:
+	dano_recibido.emit(vida_actual, dano_efectivo)
+
+	# Refrescamos la barra de vida gráfica flotante:
+	actualizar_interfaz_visual()
+
+	# Condicional de derrota: si los puntos de vida llegan a cero o menos:
+	if vida_actual <= 0.0:
+		vida_actual = 0.0
+		heroe_muerto.emit(self)
+		# queue_free() libera de forma segura el nodo de la memoria de Godot:
+		queue_free()
+
+
+# ==============================================================================
+# RESTAURACIÓN DE SALUD: curar_vida(cantidad)
+# ==============================================================================
+# Qué hace:
+# Aumenta los puntos de salud actuales del héroe sin sobrepasar la vida máxima.
+#
+# Para qué sirve en el contexto del juego:
+# Permite que habilidades de soporte como el "Aura Regenerativa" o artefactos celulares
+# curen a los miembros del escuadrón durante o después del combate.
+#
+# Cómo funciona:
+# 1. Comprueba si el héroe está vivo ('vida_actual > 0.0').
+# 2. Suma 'cantidad' a 'vida_actual'.
+# 3. Utiliza la función 'min(vida_actual, vida_maxima)' para no exceder el tope de vida.
+# 4. Refresca la barra de salud visual invocando 'actualizar_interfaz_visual()'.
+func curar_vida(cantidad: float) -> void:
+	# Si el héroe ya ha sido destruido o no tiene vida, no puede regenerar:
+	if vida_actual <= 0.0:
+		return
+
+	# Incrementamos la vida acotando al límite máximo:
+	vida_actual = min(vida_actual + cantidad, vida_maxima)
+
+	# Refrescamos la barra de vida en pantalla:
+	actualizar_interfaz_visual()
+
+
+# ==============================================================================
+# CONFIGURACIÓN DINÁMICA: configurar_con_datos(datos)
+# ==============================================================================
+# Qué hace: Inyecta los datos de atributos y estadísticas desde un Diccionario proveniente de GestorGlobal.
+# Para qué sirve: Permite que una instancia genérica de Heroe.tscn adopte las estadísticas de Lyra,
+#                 Macrófago o cualquier otro personaje celular definido en el catálogo persistente.
+# Cómo funciona:
+# 1. Recibe un diccionario con pares clave-valor (ej. "nombre", "vida_maxima", "ataque", etc.).
+# 2. Asigna cada valor a las variables del héroe utilizando el método seguro .get() con valores por defecto.
+# 3. Restablece la vida actual al máximo y actualiza los elementos visuales de la interfaz en pantalla.
+func configurar_con_datos(datos: Dictionary) -> void:
+	# Verificamos si el diccionario contiene datos válidos antes de proceder.
+	if datos.is_empty():
+		return
+	
+	# Extraemos y asignamos las propiedades del héroe con respaldo de valores actuales.
+	id_heroe = datos.get("id", id_heroe)
+	nombre_heroe = datos.get("nombre", nombre_heroe)
+	rol_heroe = datos.get("rol", rol_heroe)
+	vida_maxima = float(datos.get("vida_maxima", vida_maxima))
+	poder_ataque = float(datos.get("ataque", poder_ataque))
+	defensa = float(datos.get("defensa", defensa))
+	alcance_cuerpo_a_cuerpo = float(datos.get("alcance_cuerpo_a_cuerpo", alcance_cuerpo_a_cuerpo))
+	alcance_distancia = float(datos.get("alcance_distancia", alcance_distancia))
+	nombre_habilidad = datos.get("nombre_habilidad", nombre_habilidad)
+	tiempo_recarga_habilidad = float(datos.get("tiempo_recarga_habilidad", tiempo_recarga_habilidad))
+	
+	# Reiniciamos la vida actual al valor de vida máxima asignado.
+	vida_actual = vida_maxima
+
+	# Actualizamos los valores base de combate para el multiplicador de Desatada:
+	poder_ataque_base = poder_ataque
+	tiempo_ataques_base = tiempo_entre_ataques
+	velocidad_movimiento_base = velocidad_movimiento
+
+	# FASE 10 & 11: Reaplicar bonificaciones de equipamiento tras actualizar id y estadísticas base:
+	aplicar_bonificaciones_equipamiento()
+
+	# Si es Lyra, configuramos el modo inicial de su brazo orgánico en reposo:
+	if es_lyra():
+		cambiar_modo_combate(ModoCombate.REPOSO)
+	else:
+		if mano_ballesta != null:
+			mano_ballesta.visible = false
+		if mano_daga != null:
+			mano_daga.visible = false
+	
+	# Refrescamos la interfaz gráfica (barra de vida y nombre en etiqueta) con los nuevos datos.
+	actualizar_interfaz_visual()
+
+
+# ==============================================================================
+# ORDEN DE MOVIMIENTO TÁCTICO: ordenar_movimiento_a(nuevo_destino)
+# ==============================================================================
+# Qué hace:
+# Asigna las coordenadas de destino al héroe, actualiza la propiedad 'target_position'
+# del AgenteNavegacion e inicia el desplazamiento cinemático.
+#
+# Para qué sirve en el contexto del juego:
+# Permite que el gestor de nivel (NivelBatalla) envíe la orden de movimiento derivada
+# del clic del jugador en el lecho vascular, activando el cálculo inteligente de rutas.
+#
+# Cómo funciona:
+# 1. Recibe un Vector2 con la posición global del clic en el escenario.
+# 2. Asigna las coordenadas a 'posicion_objetivo'.
+# 3. Asigna 'agente_navegacion.target_position = nuevo_destino' para que el NavigationServer2D
+#    actualice internamente el grafo de navegación poligonal.
+# 4. Activa 'esta_moviendose = true' para que _physics_process ejecute la traslación.
+func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	print("[Heroe] Héroe ", name, " recibiendo orden de moverse a: ", nuevo_destino)
+	posicion_objetivo = nuevo_destino
+	_tiempo_sin_avance = 0.0
+	_ultima_posicion_avance = global_position
+	
+	# Sincronizamos el agente de navegación con el nuevo destino global:
+	if agente_navegacion != null:
+		agente_navegacion.target_position = nuevo_destino
+	
+	esta_moviendose = true
+
+
+# ==============================================================================
+# GESTIÓN DE SELECCIÓN ACTIVA: establecer_seleccionado(estado)
+# ==============================================================================
+# Qué hace: Modifica el estado de selección de este héroe y actualiza su retroalimentación gráfica.
+# Para qué sirve: Resaltar al héroe activo y permitirle responder a las órdenes del jugador.
+# Cómo funciona:
+# 1. Asigna el booleano 'estado' a la variable 'esta_seleccionado'.
+# 2. Modula el color del personaje (dorado brillante si está seleccionado, blanco natural si no).
+func establecer_seleccionado(estado: bool) -> void:
+	esta_seleccionado = estado
+	
+	# Retroalimentación visual en el personaje:
+	# 1. Visibilidad del círculo de selección ubicado en la base del héroe.
+	if circulo_seleccion != null:
+		circulo_seleccion.visible = esta_seleccionado
+	
+	# 2. Modulación de brillo/tinte del personaje:
+	# Si está seleccionado, aumentamos el brillo con un tinte dorado/celestial.
+	# Si no lo está, vuelve a su coloración normal sin modulación (Color.WHITE).
+	if esta_seleccionado:
+		modulate = Color(1.25, 1.25, 0.7, 1.0)
+	else:
+		modulate = Color.WHITE
+
+
+# ==============================================================================
+# FUNCIÓN AUXILIAR: actualizar_interfaz_visual()
+# ==============================================================================
+# Qué hace: Refresca los valores visuales de la barra de vida y la etiqueta de texto flotante.
+# Para qué sirve: Mantiene la retroalimentación visual sincronizada con los datos del héroe.
+# Cómo funciona: Modifica las propiedades max_value, value y text de los nodos de interfaz (UI).
+func actualizar_interfaz_visual() -> void:
+	# Configuramos el valor máximo y actual de la ProgressBar.
+	if barra_vida:
+		barra_vida.max_value = vida_maxima
+		barra_vida.value = vida_actual
+	
+	# Mostramos el nombre del héroe y su nivel formateados en el Label.
+	if etiqueta_texto:
+		etiqueta_texto.text = "%s (Nv. %d)" % [nombre_heroe, nivel]
+
+
+# ==============================================================================
+# FASE 6 - TAREA 1: SISTEMA BASE DE HABILIDADES ACTIVAS
+# ==============================================================================
+
+# ==============================================================================
+# CONTROL DE ENFRIAMIENTO: procesar_enfriamiento_habilidad(delta)
+# ==============================================================================
+# Qué hace:
+# Actualiza el temporizador de recarga de la habilidad en cada fotograma físico.
+#
+# Para qué sirve en el contexto del juego:
+# Permite que la habilidad recupere su disponibilidad gradualmente tras haber sido ejecutada,
+# notificando a los sistemas externos (como la interfaz de usuario) cuando vuelve a estar lista.
+#
+# Cómo funciona:
+# 1. Comprueba si la habilidad está en recarga (habilidad_lista == false).
+# 2. Si está en recarga, resta el tiempo transcurrido (delta) a 'tiempo_recarga_actual'.
+# 3. Al llegar a cero o menos (tiempo_recarga_actual <= 0.0), restablece el contador a 0.0,
+#    marca 'habilidad_lista = true' y emite la señal 'habilidad_disponible'.
+func procesar_enfriamiento_habilidad(delta: float) -> void:
+	# Verificamos si la habilidad está actualmente en periodo de enfriamiento:
+	if not habilidad_lista:
+		# Restamos el delta del fotograma al contador de enfriamiento:
+		tiempo_recarga_actual -= delta
+		
+		# Comprobamos si el tiempo de recarga ha finalizado:
+		if tiempo_recarga_actual <= 0.0:
+			tiempo_recarga_actual = 0.0
+			habilidad_lista = true
+			# Emitimos la señal para informar a la interfaz o sistemas interesados que la habilidad está lista:
+			habilidad_disponible.emit(nombre_habilidad)
+
+
+# ==============================================================================
+# FUNCIÓN BASE DE ACTIVACIÓN: activar_habilidad()
+# ==============================================================================
+# Qué hace:
+# Valida la disponibilidad e inicia el ciclo de ejecución de la habilidad activa del héroe.
+#
+# Para qué sirve en el contexto del juego:
+# Proporciona el punto de entrada unificado y seguro para que botones de la UI, atajos de teclado
+# o sistemas de juego disparen la habilidad del personaje, garantizando que se respeten los enfriamientos.
+#
+# Cómo funciona:
+# 1. Evalúa si la habilidad está lista ('habilidad_lista == true') y si el héroe está vivo.
+# 2. Si no está disponible, retorna falso inmediatamente impidiendo su uso prematuro.
+# 3. Si está disponible, cambia 'habilidad_lista = false' e inicia 'tiempo_recarga_actual = tiempo_recarga_habilidad'.
+# 4. Emite la señal 'habilidad_activada' transmitiendo el nombre y tiempo de enfriamiento.
+# 5. Invoca la función virtual 'ejecutar_efecto_habilidad()', la cual será sobreescrita o especializada
+#    por cada héroe (Lyra, Phagos, Aura) en las siguientes tareas.
+# 6. Devuelve 'true' confirmando que la habilidad fue disparada con éxito.
+func activar_habilidad() -> bool:
+	# Verificamos que el héroe esté con vida y la habilidad esté lista para usarse:
+	if vida_actual <= 0.0 or not habilidad_lista:
+		return false
+
+	# Marcamos la habilidad como no disponible e inicializamos su tiempo de recarga:
+	habilidad_lista = false
+	tiempo_recarga_actual = tiempo_recarga_habilidad
+
+	# Emitimos la señal avisando a la interfaz y observadores:
+	habilidad_activada.emit(nombre_habilidad, tiempo_recarga_habilidad)
+
+	# Invocamos la lógica específica del efecto de la habilidad:
+	ejecutar_efecto_habilidad()
+
+	return true
+
+
+# ==============================================================================
+# PROCESAMIENTO DEL ESCUDO DE PHAGOS: procesar_duracion_escudo(delta)
+# ==============================================================================
+# Qué hace:
+# Descuenta el temporizador de duración del escudo de absorción de Phagos y lo desactiva al terminar.
+#
+# Para qué sirve en el contexto del juego:
+# Limitar temporalmente la mitigación de daño y restaurar el estado normal del héroe tanque.
+#
+# Cómo funciona:
+# 1. Comprueba si 'escudo_activo' es verdadero.
+# 2. Descuenta delta de 'temporizador_escudo'.
+# 3. Al llegar a cero, desactiva el escudo, oculta el nodo 'EscudoVisual' y restablece la modulación de color.
+func procesar_duracion_escudo(delta: float) -> void:
+	if escudo_activo:
+		temporizador_escudo -= delta
+		if temporizador_escudo <= 0.0:
+			desactivar_escudo_phagos()
+
+
+# ==============================================================================
+# DESACTIVACIÓN DE ESCUDO: desactivar_escudo_phagos()
+# ==============================================================================
+# Qué hace:
+# Apaga el estado de escudo y su representación visual en pantalla.
+#
+# Para qué sirve en el contexto del juego:
+# Finalizar limpiamente el efecto defensivo tras cumplirse su tiempo de duración.
+#
+# Cómo funciona:
+# 1. Asigna 'escudo_activo = false' y 'temporizador_escudo = 0.0'.
+# 2. Oculta el nodo '$EscudoVisual'.
+# 3. Restaura la modulación del personaje a blanco (o dorado si sigue seleccionado).
+func desactivar_escudo_phagos() -> void:
+	escudo_activo = false
+	temporizador_escudo = 0.0
+
+	# Ocultamos el efecto visual del escudo circular:
+	if escudo_visual != null:
+		escudo_visual.visible = false
+
+	# Restablecemos la apariencia de selección o color natural:
+	establecer_seleccionado(esta_seleccionado)
+	print("[Heroe] El escudo de absorción de ", nombre_heroe, " ha expirado.")
+
+
+# ==============================================================================
+# FASE 6 - TAREA 2: IMPLEMENTACIÓN DE HABILIDADES INSIGNIA (LYRA Y PHAGOS)
+# ==============================================================================
+
+# ==============================================================================
+# DISPARO TÁCTICO DE LYRA: ejecutar_habilidad_lyra()
+# ==============================================================================
+# Qué hace:
+# Instancia y dispara un proyectil directo con daño perforante hacia el enemigo más cercano o la orientación de Lyra.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la Tarea 2 de la Fase 6: Habilidad insignia de Lyra (disparo táctico de proyectil directo con daño perforante).
+# Atraviesa y daña a todos los patógenos alineados en su trayectoria sin detenerse en el primero.
+#
+# Cómo funciona:
+# 1. Determina la dirección de disparo: si hay un enemigo en rango, apunta hacia él; si no, hacia donde mira el sprite.
+# 2. Carga e instancia la escena 'res://escenas/ProyectilPerforante.tscn'.
+# 3. Añade la instancia al árbol (al contenedor de entidades o al padre del héroe para que se mueva en coordenadas globales).
+# 4. Invoca 'disparar(origen, direccion, dano)' pasando la posición global del pivote de arma, vector unitario y daño perforante.
+func ejecutar_habilidad_lyra() -> void:
+	# 1. Determinamos el vector de orientación para el disparo táctico:
+	var direccion_disparo: Vector2 = Vector2.RIGHT
+	if sprite_personaje != null and sprite_personaje.flip_h:
+		direccion_disparo = Vector2.LEFT
+
+	# 2. Posición de origen del disparo (desde el pivote del arma o posición global del héroe):
+	var posicion_disparo: Vector2 = pivote_arma.global_position if pivote_arma != null else (global_position + Vector2(0.0, -25.0))
+
+	# Si tenemos un enemigo fijado como objetivo o escaneado en rango, apuntamos directamente a sus coordenadas:
+	if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
+		var centro_enemigo: Vector2 = enemigo_objetivo.global_position + Vector2(0.0, -16.0)
+		if enemigo_objetivo.has_node("ColisionCircular"):
+			centro_enemigo = enemigo_objetivo.get_node("ColisionCircular").global_position
+		direccion_disparo = posicion_disparo.direction_to(centro_enemigo)
+
+	# 3. Cargar e instanciar la escena del proyectil perforante:
+	var escena_proyectil: PackedScene = load("res://escenas/ProyectilPerforante.tscn")
+	if escena_proyectil != null:
+		var instancia_proyectil: Area2D = escena_proyectil.instantiate() as Area2D
+		if instancia_proyectil != null:
+			# Añadimos el proyectil al nodo padre del héroe (ej. ContenedorEscuadron o Entidades) para desacoplarlo del movimiento local:
+			var padre_destino: Node = get_parent()
+			if padre_destino != null:
+				padre_destino.add_child(instancia_proyectil)
+			else:
+				get_tree().current_scene.add_child(instancia_proyectil)
+
+			# Inicializamos la trayectoria y daño perforante del proyectil:
+			if instancia_proyectil.has_method("disparar"):
+				instancia_proyectil.disparar(posicion_disparo, direccion_disparo, dano_proyectil_lyra)
+
+			print("[Heroe] ¡Lyra ha disparado su Disparo Táctico Perforante hacia: ", direccion_disparo, "!")
+
+
+# ==============================================================================
+# ESCUDO FAGOCÍTICO DE PHAGOS: ejecutar_habilidad_phagos()
+# ==============================================================================
+# Qué hace:
+# Activa un escudo biológico temporal de absorción que reduce en un 60% todo el daño recibido durante 5 segundos.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la Tarea 2 de la Fase 6: Habilidad insignia de Phagos (escudo de absorción temporal que reduce el daño recibido).
+# Permite que el tanque resista agresiones masivas de hordas de patógenos.
+#
+# Cómo funciona:
+# 1. Establece 'escudo_activo = true' y 'temporizador_escudo = duracion_escudo_phagos'.
+# 2. Activa la visibilidad del nodo '$EscudoVisual' (anillo bio-energético protector).
+# 3. Aplica un tinte cian/celestial a la modulación del héroe para retroalimentación visual clara.
+func ejecutar_habilidad_phagos() -> void:
+	escudo_activo = true
+	temporizador_escudo = duracion_escudo_phagos
+
+	# Habilitamos la visualización del escudo bio-protector:
+	if escudo_visual != null:
+		escudo_visual.visible = true
+
+	# Retroalimentación visual: modulación bio-protectora azul/cian brillante:
+	modulate = Color(0.6, 1.1, 1.4, 1.0)
+
+	print("[Heroe] ¡Phagos ha activado su Escudo Fagocítico! Reducción: ", int(porcentaje_reduccion_escudo * 100), "% por ", duracion_escudo_phagos, " s.")
+
+
+# ==============================================================================
+# FASE 6 - TAREA 3: ÁREA REGENERATIVA DE AURA: ejecutar_habilidad_aura()
+# ==============================================================================
+# Qué hace:
+# Despliega un campo bio-celular circular de regeneración en la posición del héroe
+# que cura a los aliados dentro de su radio durante unos segundos.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con la Tarea 3 de la Fase 6: Habilidad insignia de Aura.
+# Ofrece soporte vital al escuadrón restaurando su salud ante ataques de oleadas patógenas.
+#
+# Cómo funciona:
+# 1. Carga la escena empaquetada 'res://escenas/AreaRegeneracion.tscn'.
+# 2. Instancia el nodo y lo añade al contenedor de entidades o padre de los héroes en el mapa.
+# 3. Invoca 'configurar_area(origen, duracion, radio, curacion)' pasando la posición actual,
+#    tiempo de vida (6 s), radio de acción (110 px) y regeneración por pulso (8 PV).
+func ejecutar_habilidad_aura() -> void:
+	# Cargar e instanciar la escena del área de regeneración:
+	var escena_area: PackedScene = load("res://escenas/AreaRegeneracion.tscn")
+	if escena_area != null:
+		var instancia_area: Area2D = escena_area.instantiate() as Area2D
+		if instancia_area != null:
+			# Añadimos el área curativa al contenedor padre o escena global:
+			var padre_destino: Node = get_parent()
+			if padre_destino != null:
+				padre_destino.add_child(instancia_area)
+			else:
+				get_tree().current_scene.add_child(instancia_area)
+
+			# Configuramos sus parámetros con los valores de Aura:
+			if instancia_area.has_method("configurar_area"):
+				instancia_area.configurar_area(global_position, duracion_area_aura, radio_area_aura, curacion_por_pulso_aura)
+
+			print("[Heroe] ¡Aura ha desplegado su Área Regenerativa en: ", global_position, "!")
+
+
+# ==============================================================================
+# IDENTIFICADOR DE LYRA: es_lyra() -> bool
+# ==============================================================================
+# Qué hace: Verifica si esta instancia corresponde a la heroína Lyra.
+# Para qué sirve: Modularizar la ejecución de las mecánicas exclusivas de Lyra.
+func es_lyra() -> bool:
+	return id_heroe == "lyra" or nombre_heroe.to_lower() == "lyra"
+
+
+# ==============================================================================
+# SISTEMA DE ANIMACIÓN Y MUTACIÓN CELULAR DE LYRA
+# ==============================================================================
+
+# ==============================================================================
+# MUTACIÓN DE MODO DE COMBATE: cambiar_modo_combate(nuevo_modo)
+# ==============================================================================
+# Qué hace:
+# Conmuta el modo de combate activo de Lyra y dispara la animación de mutación orgánica del brazo.
+#
+# Para qué sirve en el contexto del juego:
+# Cumple con el requerimiento: Lyra cuenta con un cuerpo gelatinoso y un brazo orgánico transformable.
+# Conmuta dinámicamente entre Ballesta (distancia) y Daga (cuerpo a cuerpo), reflejando visualmente
+# la transformación de su mano en la escena.
+#
+# Cómo funciona:
+# 1. Si el nuevo modo es idéntico al actual, retorna sin repetir la animación.
+# 2. Actualiza 'modo_combate_actual = nuevo_modo'.
+# 3. Altera la visibilidad de los nodos 'ManoBallesta' y 'ManoDaga' bajo 'PivoteArma/BrazoOrganico'.
+# 4. Dispara un Tween en Godot 4 que deforma elásticamente la escala del brazo orgánico
+#    (squash & stretch celular) y emite un destello de brillo bio-energético.
+func cambiar_modo_combate(nuevo_modo: ModoCombate) -> void:
+	if modo_combate_actual == nuevo_modo:
+		return
+
+	modo_combate_actual = nuevo_modo
+
+	# Sincronizamos la visibilidad de las armas orgánicas:
+	if mano_ballesta != null:
+		mano_ballesta.visible = (modo_combate_actual == ModoCombate.DISTANCIA_BALLESTA)
+	if mano_daga != null:
+		mano_daga.visible = (modo_combate_actual == ModoCombate.CUERPO_DAGA)
+
+	# Animación de transformación gelatinosa (squash and stretch bio-celular):
+	if brazo_organico != null:
+		var animador_mutacion: Tween = create_tween()
+		# Fase 1: Aplastamiento horizontal elástico del protoplasma (squash):
+		animador_mutacion.tween_property(brazo_organico, "scale", Vector2(1.35, 0.65), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		# Fase 2: Estiramiento compensatorio de masa líquida (stretch):
+		animador_mutacion.tween_property(brazo_organico, "scale", Vector2(0.85, 1.25), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		# Fase 3: Retorno a escala natural con elasticidad biológica:
+		animador_mutacion.tween_property(brazo_organico, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+		# Destello de brillo protoplasmático de mutación:
+		var animador_brillo: Tween = create_tween()
+		brazo_organico.modulate = Color(1.8, 1.6, 0.5, 1.0)
+		animador_brillo.tween_property(brazo_organico, "modulate", Color.WHITE, 0.25)
+
+	var nombre_modo: String = "Ballesta Orgánica" if modo_combate_actual == ModoCombate.DISTANCIA_BALLESTA else "Daga Orgánica"
+	print("[Heroe] ¡Lyra transformó su brazo orgánico en: ", nombre_modo, "!")
+
+
+# ==============================================================================
+# ANIMACIÓN DE DISPARO DE BALLESTA: reproducir_animacion_disparo_ballesta()
+# ==============================================================================
+# Qué hace: Genera un efecto cinemático de retroceso (recoil) y tensión en el brazo orgánico.
+func reproducir_animacion_disparo_ballesta() -> void:
+	if brazo_organico == null:
+		return
+	var tween_disparo: Tween = create_tween()
+	# Retroceso elástico hacia atrás:
+	tween_disparo.tween_property(brazo_organico, "position:x", -5.0, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Retorno rápido a su posición de reposo:
+	tween_disparo.tween_property(brazo_organico, "position:x", 0.0, 0.15).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+# ==============================================================================
+# ANIMACIÓN DE ESTOCADA DE DAGA: reproducir_animacion_ataque_daga()
+# ==============================================================================
+# Qué hace: Proyecta rápidamente la cuchilla celular hacia adelante simulando una estocada letal.
+func reproducir_animacion_ataque_daga() -> void:
+	if brazo_organico == null:
+		return
+	var tween_daga: Tween = create_tween()
+	# Extensión punzante hacia el frente:
+	tween_daga.tween_property(brazo_organico, "position:x", 12.0, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Recuperación elástica:
+	tween_daga.tween_property(brazo_organico, "position:x", 0.0, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+# ==============================================================================
+# HABILIDAD ACTIVA: "DESATADA" DE LYRA
+# ==============================================================================
+
+# ==============================================================================
+# ACTIVACIÓN DE ESTADO DESATADA: ejecutar_habilidad_desatada()
+# ==============================================================================
+# Qué hace:
+# Potencia temporalmente las estadísticas de Lyra y modifica sus pasivas de ataque:
+# - Aumenta su daño ofensivo (+50%).
+# - Aumenta su cadencia/velocidad de ataque (reduciendo en un 40% el tiempo de espera).
+# - Aumenta su velocidad de desplazamiento (+40%).
+# - Modifica pasivas: mientras "Desatada" esté activa, TODOS sus ataques (ballesta y daga) aplican veneno.
+#
+# Cómo funciona:
+# 1. Almacena los valores base actuales.
+# 2. Multiplica daño, velocidad de movimiento y velocidad de ataque.
+# 3. Activa 'desatada_activa = true' e inicia 'temporizador_desatada = duracion_desatada'.
+# 4. Modula el color de Lyra con un aura carmesí/magenta bio-letal vibrante.
+func ejecutar_habilidad_desatada() -> void:
+	desatada_activa = true
+	temporizador_desatada = duracion_desatada
+
+	# Aplicamos los multiplicadores estadísticos temporales:
+	poder_ataque = poder_ataque_base * multiplicador_dano_desatada
+	tiempo_entre_ataques = tiempo_ataques_base * multiplicador_cadencia_desatada
+	velocidad_movimiento = velocidad_movimiento_base * multiplicador_velocidad_desatada
+
+	# Retroalimentación visual: resplandor violento magenta/carmesí de frenesí celular:
+	modulate = Color(1.6, 0.5, 1.3, 1.0)
+
+	print("[Heroe] ¡Lyra ha entrado en estado DESATADA! Daño: ", poder_ataque, ", Cadencia: ", tiempo_entre_ataques, "s, Vel: ", velocidad_movimiento, ". ¡TODOS sus ataques aplican veneno durante ", duracion_desatada, " s!")
+
+
+# ==============================================================================
+# FINALIZACIÓN DE DESATADA: desactivar_desatada()
+# ==============================================================================
+# Qué hace: Restablece fielmente los atributos y apariencia de Lyra tras vencer el temporizador.
+func desactivar_desatada() -> void:
+	desatada_activa = false
+	temporizador_desatada = 0.0
+
+	# Restauración matemática a los valores base predeterminados:
+	poder_ataque = poder_ataque_base
+	tiempo_entre_ataques = tiempo_ataques_base
+	velocidad_movimiento = velocidad_movimiento_base
+
+	# Restauramos la modulación cromática estándar:
+	establecer_seleccionado(esta_seleccionado)
+	print("[Heroe] El estado Desatada de Lyra ha expirado. Estadísticas normalizadas.")
+
+
+# ==============================================================================
+# PROCESAMIENTO DE DESATADA: procesar_duracion_desatada(delta)
+# ==============================================================================
+# Qué hace: Descuenta el tiempo restante de Desatada en cada fotograma físico.
+func procesar_duracion_desatada(delta: float) -> void:
+	if desatada_activa:
+		temporizador_desatada -= delta
+		if temporizador_desatada <= 0.0:
+			desactivar_desatada()
+
+
+# ==============================================================================
+# PASIVA DE SUPERVIVENCIA: ESCUDO SALVAVIDAS ANTE GOLPE LETAL
+# ==============================================================================
+
+# ==============================================================================
+# ACTIVACIÓN DE SUPERVIVENCIA: activar_escudo_supervivencia()
+# ==============================================================================
+# Qué hace:
+# Salva a Lyra ante un golpe letal que la fuera a destruir:
+# - Fija instantáneamente su salud en 1 punto de vida.
+# - Activa un escudo bio-celular protector que la vuelve completamente inmune al daño por 3 segundos.
+# - Inicia el enfriamiento de la pasiva de supervivencia.
+func activar_escudo_supervivencia() -> void:
+	# Dejamos a Lyra exactamente con 1 punto de vida:
+	vida_actual = 1.0
+
+	# Activamos la ventana de inmunidad total:
+	es_inmune_al_dano = true
+	temporizador_inmunidad = duracion_inmunidad_supervivencia
+
+	# Consumimos la disponibilidad de la pasiva y arrancamos su recarga:
+	pasiva_supervivencia_disponible = false
+	temporizador_recarga_supervivencia = tiempo_recarga_supervivencia
+
+	# Encendemos la visualización del escudo bio-protector dorado/celeste:
+	if escudo_visual != null:
+		escudo_visual.visible = true
+		escudo_visual.default_color = Color(1.0, 0.88, 0.2, 0.95)
+
+	# Modulación áurea de emergencia celular:
+	modulate = Color(1.8, 1.6, 0.5, 1.0)
+
+	# Refrescamos de inmediato la interfaz de vida en pantalla:
+	actualizar_interfaz_visual()
+
+	print("[Heroe] ¡PASIVA DE SUPERVIVENCIA ACTIVADA! Lyra resistió un golpe fatal, queda con 1 PV y es inmune al daño por ", duracion_inmunidad_supervivencia, " s!")
+
+
+# ==============================================================================
+# PROCESAMIENTO DE SUPERVIVENCIA: procesar_pasiva_supervivencia(delta)
+# ==============================================================================
+# Qué hace: Controla la expiración de la inmunidad temporal y la recarga de la pasiva.
+func procesar_pasiva_supervivencia(delta: float) -> void:
+	# 1. Descuento de la ventana de inmunidad activa:
+	if es_inmune_al_dano:
+		temporizador_inmunidad -= delta
+		if temporizador_inmunidad <= 0.0:
+			es_inmune_al_dano = false
+			temporizador_inmunidad = 0.0
+			if not escudo_activo and escudo_visual != null:
+				escudo_visual.visible = false
+			establecer_seleccionado(esta_seleccionado)
+			print("[Heroe] La inmunidad de supervivencia de Lyra ha finalizado.")
+
+	# 2. Descuento de la recarga de la pasiva:
+	if not pasiva_supervivencia_disponible:
+		temporizador_recarga_supervivencia -= delta
+		if temporizador_recarga_supervivencia <= 0.0:
+			temporizador_recarga_supervivencia = 0.0
+			pasiva_supervivencia_disponible = true
+			print("[Heroe] ¡La pasiva de supervivencia celular de Lyra está lista nuevamente!")
+
+
+# ==============================================================================
+# FUNCIÓN VIRTUAL DE EFECTO: ejecutar_efecto_habilidad()
+# ==============================================================================
+# Qué hace:
+# Enruta la ejecución de la habilidad correspondiente según el identificador único 'id_heroe' o 'nombre_heroe'.
+#
+# Para qué sirve en el contexto del juego:
+# Despachar polimórficamente la habilidad "Desatada" de Lyra, el "Escudo Fagocítico" de Phagos
+# o el "Área Regenerativa" de Aura.
+func ejecutar_efecto_habilidad() -> void:
+	# Enrutamiento según el héroe que ejecuta la acción:
+	if id_heroe == "lyra" or nombre_heroe == "Lyra":
+		ejecutar_habilidad_desatada()
+	elif id_heroe == "macrofago" or id_heroe == "phagos" or nombre_heroe == "Phagos" or nombre_heroe == "Titán Fagocito":
+		ejecutar_habilidad_phagos()
+	elif id_heroe == "dendritica" or id_heroe == "aura" or nombre_heroe == "Aura" or nombre_heroe == "Centinela Dendrítica":
+		ejecutar_habilidad_aura()
+	else:
+		print("[Heroe] ", nombre_heroe, " ha ejecutado su habilidad base: ", nombre_habilidad)
+
+
+# ==============================================================================
+# SISTEMA DE EQUIPAMIENTO Y PASIVAS CELULARES (FASE 10)
+# ==============================================================================
+
+# Variables de almacenamiento de bonificaciones de equipamiento:
+var bono_mitigacion_equipamiento: float = 0.0
+var bono_robo_vida_equipamiento: float = 0.0
+var bono_velocidad_ataque_equipamiento: float = 0.0
+var bono_reflejo_equipamiento: float = 0.0
+var ultimo_atacante: Node2D = null
+
+var porcentaje_mitigacion: float:
+	get:
+		return bono_mitigacion_equipamiento
+	set(valor):
+		bono_mitigacion_equipamiento = valor
+
+var porcentaje_robo_vida: float:
+	get:
+		return bono_robo_vida_equipamiento
+	set(valor):
+		bono_robo_vida_equipamiento = valor
+
+var velocidad_ataque_multiplicador: float:
+	get:
+		return 1.0 + (bono_velocidad_ataque_equipamiento / 100.0)
+	set(valor):
+		# Convierte un multiplicador (ej. 1.20) en bono porcentual (+20%):
+		bono_velocidad_ataque_equipamiento = (valor - 1.0) * 100.0
+		if tiempo_ataques_base > 0.0 and valor > 0.0:
+			tiempo_entre_ataques = max(0.2, tiempo_ataques_base / valor)
+
+var porcentaje_reflejo: float:
+	get:
+		return bono_reflejo_equipamiento
+	set(valor):
+		bono_reflejo_equipamiento = valor
+
+# Función para consultar y aplicar bonificaciones de las 3 ranuras del héroe.
+# Qué hace: Consulta al Singleton GlobalInventory las bonificaciones agregadas de artefactos.
+# Para qué sirve: Elevar la vida máxima, acelerar cadencia y registrar mitigación / robo de vida.
+# Cómo funciona: Invoca GlobalInventory.calcular_bonificaciones_heroe(id_heroe) y ajusta atributos.
+func aplicar_bonificaciones_equipamiento() -> void:
+	var inventario_global: Node = null
+	if Engine.has_singleton("GlobalInventory"):
+		inventario_global = Engine.get_singleton("GlobalInventory")
+	elif is_inside_tree():
+		inventario_global = get_node_or_null("/root/GlobalInventory")
+		if inventario_global == null and get_tree() != null and get_tree().root != null:
+			inventario_global = get_tree().root.get_node_or_null("GlobalInventory")
+	
+	if inventario_global == null:
+		# Búsqueda en el padre o ancestros si aún no se ha integrado al árbol principal:
+		var actual: Node = get_parent()
+		while actual != null:
+			if actual.name == "GlobalInventory":
+				inventario_global = actual
+				break
+			var hijo_inv = actual.find_child("GlobalInventory", true, false)
+			if hijo_inv != null:
+				inventario_global = hijo_inv
+				break
+			actual = actual.get_parent()
+
+	if inventario_global == null:
+		print("[Heroe] No se pudo encontrar GlobalInventory para aplicar bonificaciones a ", nombre_heroe)
+		return
+
+	# Consultamos bonificaciones usando id_heroe o nombre_heroe para máxima compatibilidad:
+	var id_consulta: String = id_heroe if not id_heroe.is_empty() else nombre_heroe
+	var bonos: Dictionary = inventario_global.calcular_bonificaciones_heroe(id_consulta)
+	
+	# 1. Bono de Vida Máxima:
+	var vida_extra: float = float(bonos.get("vida_maxima_extra", 0.0))
+	vida_maxima += vida_extra
+	
+	# 2. Bonos porcentuales:
+	bono_mitigacion_equipamiento = float(bonos.get("porcentaje_mitigacion", 0.0))
+	bono_robo_vida_equipamiento = float(bonos.get("porcentaje_robo_vida", 0.0))
+	bono_velocidad_ataque_equipamiento = float(bonos.get("porcentaje_velocidad_ataque", 0.0))
+	bono_reflejo_equipamiento = float(bonos.get("porcentaje_reflejo_dano", 0.0))
+
+	# 3. Ajuste de cadencia de ataque según velocidad de ataque:
+	if bono_velocidad_ataque_equipamiento > 0.0:
+		var factor_cadencia: float = 1.0 + (bono_velocidad_ataque_equipamiento / 100.0)
+		tiempo_entre_ataques = max(0.2, tiempo_entre_ataques / factor_cadencia)
+
+	print("[Heroe] Bonificaciones de equipamiento aplicadas a %s (%s): Vida +%d, Mitigación +%.1f%%, Robo Vida +%.1f%%, Vel Ataque +%.1f%%" % [
+		nombre_heroe,
+		id_consulta,
+		int(vida_extra),
+		bono_mitigacion_equipamiento,
+		bono_robo_vida_equipamiento,
+		bono_velocidad_ataque_equipamiento
+	])
+
+
+# Función para aplicar Robo de Vida tras un ataque físico exitoso.
+# Qué hace: Recupera una fracción porcentual del daño infligido.
+# Para qué sirve: Cumplir con el efecto pasivo ROBO_DE_VIDA de artefactos (ej. Filo Vampírico).
+# Cómo funciona: Calcula la curación = dano_asestado * (porcentaje / 100) y suma a vida_actual.
+func aplicar_robo_de_vida(dano_asestado: float) -> void:
+	if bono_robo_vida_equipamiento <= 0.0:
+		return
+
+	if vida_actual >= vida_maxima:
+		print("[Heroe RoboVida] %s tiene salud completa (%.1f/%.1f). Bono activo: %.1f%%" % [
+			nombre_heroe, vida_actual, vida_maxima, bono_robo_vida_equipamiento
+		])
+		return
+
+	var curacion: float = dano_asestado * (bono_robo_vida_equipamiento / 100.0)
+	var vida_previa: float = vida_actual
+	vida_actual = min(vida_maxima, vida_actual + curacion)
+	actualizar_interfaz_visual()
+	print("[Heroe RoboVida] ¡ÉXITO! %s aplicó Robo de Vida (%.1f%% sobre %.1f daño): +%.2f PV (Salud: %.1f -> %.1f / %.1f)" % [
+		nombre_heroe,
+		bono_robo_vida_equipamiento,
+		dano_asestado,
+		curacion,
+		vida_previa,
+		vida_actual,
+		vida_maxima
+	])
+

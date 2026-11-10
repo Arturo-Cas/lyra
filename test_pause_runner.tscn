@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://test_pause_runner.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://escenas/InterfazBatalla.tscn" id="2_interfaz"]
+
+[node name="TestPauseRunner" type="Node2D"]
+script = ExtResource("1_test")
+
+[node name="InterfazBatalla" parent="." instance=ExtResource("2_interfaz")]
+
