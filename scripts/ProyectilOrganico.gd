@@ -152,7 +152,7 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 	if cuerpo is CharacterBody2D and cuerpo.is_in_group("enemigos"):
 		# 1. Aplicamos el daño ofensivo directo al patógeno:
 		if cuerpo.has_method("recibir_dano"):
-			cuerpo.recibir_dano(dano_impacto)
+			cuerpo.recibir_dano(dano_impacto, heroe_emisor)
 
 		# 2. Robo de vida pasivo por impacto exitoso del proyectil:
 		if heroe_emisor != null and is_instance_valid(heroe_emisor):

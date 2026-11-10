@@ -229,7 +229,11 @@ var _ultima_posicion_avance: Vector2 = Vector2.ZERO
 var sombra_suelo: Sprite2D = null
 var _tween_destello_barra_vida: Tween = null
 
-# Referencias directas al brazo orgánico transformable de Lyra y sus armas:
+# --- PASIVA DE AURA: RESONANCIA VITAL (ESCUDO DE EMERGENCIA Y VELOCIDAD) ---
+var temporizador_escudo_emergencia: float = 0.0
+var temporizador_buff_velocidad: float = 0.0
+var tiene_escudo_emergencia: bool = false
+var bono_velocidad_resonancia: float = 0.0
 @onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
 @onready var mano_ballesta: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoBallesta")
 @onready var mano_daga: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoDaga")
@@ -290,6 +294,9 @@ func _ready() -> void:
 
 	# Inicializamos o configuramos el círculo de selección elíptico en perspectiva isométrica
 	_inicializar_circulo_seleccion()
+
+	# Inicializamos el escudo visual protector ovalado con transparencia sólida
+	_inicializar_escudo_visual()
 
 	# Sincronizamos la visibilidad del círculo de selección según el estado inicial.
 	establecer_seleccionado(esta_seleccionado)
@@ -380,6 +387,50 @@ func _inicializar_circulo_seleccion() -> void:
 	circulo_seleccion.visible = esta_seleccionado
 
 
+## Inicializa el escudo visual de emergencia/habilidad como un círculo bioenergético envolvente, sólido pero translúcido, sin contorno
+func _inicializar_escudo_visual() -> void:
+	if escudo_visual == null:
+		return
+
+	# Radio circular ampliado con margen holgado para que los personajes se vean bien dentro de la burbuja
+	var radio: float = 34.0
+	var centro_y: float = -20.0
+
+	if id_heroe == "macrofago" or id_heroe == "phagos":
+		radio = 38.0
+		centro_y = -22.0
+	elif id_heroe == "dendritica" or id_heroe == "aura":
+		radio = 34.0
+		centro_y = -20.0
+
+	escudo_visual.position = Vector2(0.0, centro_y)
+	escudo_visual.z_index = 2 # Por encima de sprites para dar efecto envolvente 3D
+
+	# Al no querer contorno visible, dejamos el ancho en 0 o transparente
+	escudo_visual.width = 0.0
+	escudo_visual.default_color = Color(0.0, 0.0, 0.0, 0.0)
+
+	# Generamos los vértices del círculo completo
+	var puntos_circulo: PackedVector2Array = PackedVector2Array()
+	var segmentos: int = 36
+	for i in range(segmentos + 1):
+		var angulo: float = float(i) * (TAU / float(segmentos))
+		puntos_circulo.append(Vector2(cos(angulo) * radio, sin(angulo) * radio))
+
+	escudo_visual.points = puntos_circulo
+
+	# Creamos o actualizamos el relleno sólido translúcido interior (Polygon2D)
+	var relleno_escudo: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+	if relleno_escudo == null:
+		relleno_escudo = Polygon2D.new()
+		relleno_escudo.name = "RellenoEscudo"
+		escudo_visual.add_child(relleno_escudo)
+
+	# El relleno es un círculo uniforme suavemente bioluminiscente y translúcido
+	relleno_escudo.polygon = puntos_circulo
+	relleno_escudo.color = Color(0.22, 0.72, 1.0, 0.32)
+
+
 # ==============================================================================
 # DETECCIÓN DE TOQUE DIRECTO AL PERSONAJE: _input_event(viewport, event, shape_idx)
 # ==============================================================================
@@ -416,6 +467,9 @@ func _physics_process(delta: float) -> void:
 
 	# Paso 7: Procesar pasiva de supervivencia e inmunidad temporal de Lyra.
 	procesar_pasiva_supervivencia(delta)
+
+	# Paso 8: Procesar escudo de emergencia y buff de velocidad de Resonancia Vital (Aura)
+	procesar_resonancia_vital_buffs(delta)
 
 
 # ==============================================================================
@@ -492,7 +546,8 @@ func procesar_movimiento_fisico() -> void:
 			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
 
 			# Multiplicamos la dirección unitaria por la velocidad configurada (píxeles por segundo):
-			velocity = direccion * velocidad_movimiento
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia)
+			velocity = direccion * vel_final
 
 			# Orientación visual del sprite según la marcha horizontal:
 			if direccion.x != 0.0:
@@ -506,7 +561,8 @@ func procesar_movimiento_fisico() -> void:
 			_tiempo_sin_avance = 0.0
 		else:
 			var direccion_directa: Vector2 = global_position.direction_to(posicion_objetivo)
-			velocity = direccion_directa * velocidad_movimiento
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia)
+			velocity = direccion_directa * vel_final
 			if direccion_directa.x != 0.0:
 				orientar_personaje(direccion_directa.x < 0.0)
 
@@ -761,8 +817,8 @@ func recibir_dano(cantidad: float) -> void:
 
 	var dano_a_procesar: float = cantidad
 
-	# FASE 6 - TAREA 2: Escudo de absorción temporal de Phagos:
-	if escudo_activo:
+	# FASE 6 - TAREA 2: Escudo de absorción temporal de Phagos o Escudo de Emergencia (Resonancia Vital de Aura):
+	if escudo_activo or tiene_escudo_emergencia:
 		var factor_residual: float = max(0.0, 1.0 - porcentaje_reduccion_escudo)
 		dano_a_procesar *= factor_residual
 		print("[Heroe] ¡Escudo de ", nombre_heroe, " absorbió daño! De ", cantidad, " a ", dano_a_procesar)
@@ -834,6 +890,65 @@ func curar_vida(cantidad: float) -> void:
 
 	# Refrescamos la barra de vida en pantalla:
 	actualizar_interfaz_visual()
+
+	# Emitimos número verde flotante de curación sobre el personaje
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_numero"):
+			var contenedor = escena_raiz.get_node_or_null("Entidades")
+			if contenedor == null:
+				contenedor = escena_raiz
+			script_num.crear_numero(contenedor, global_position + Vector2(0.0, -22.0), cantidad, Color(0.3, 1.4, 0.45, 1.0))
+
+
+## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura
+func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15) -> void:
+	tiene_escudo_emergencia = true
+	temporizador_escudo_emergencia = duracion
+	temporizador_buff_velocidad = duracion
+	bono_velocidad_resonancia = bono_vel
+
+	if escudo_visual != null:
+		escudo_visual.visible = true
+
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -28.0), "¡RESONANCIA VITAL!", Color(0.4, 1.4, 0.9), 11)
+
+
+func procesar_resonancia_vital_buffs(delta: float) -> void:
+	if tiene_escudo_emergencia:
+		temporizador_escudo_emergencia -= delta
+		if temporizador_escudo_emergencia <= 0.0:
+			temporizador_escudo_emergencia = 0.0
+			tiene_escudo_emergencia = false
+			if not escudo_activo and escudo_visual != null and not es_inmune_al_dano:
+				escudo_visual.visible = false
+				escudo_visual.scale = Vector2.ONE
+		else:
+			# Animación visual: palpitación suave constante y parpadeo de alerta antes de expirar (< 1.2s)
+			if escudo_visual != null and escudo_visual.visible:
+				var tiempo_msec = Time.get_ticks_msec()
+				# Palpitación rítmica del tamaño del círculo (entre 0.96 y 1.05)
+				var factor_pulso: float = 1.0 + sin(tiempo_msec * 0.006) * 0.05
+				escudo_visual.scale = Vector2(factor_pulso, factor_pulso)
+
+				# Si le queda poco tiempo (menos de 1.2 segundos), parpadea
+				if temporizador_escudo_emergencia < 1.2:
+					# Oscilación rápida entre visible/oculto o alfa (parpadeo a ~8 Hz)
+					var parpadeo_on: bool = int(tiempo_msec * 0.016) % 2 == 0
+					escudo_visual.modulate.a = 1.0 if parpadeo_on else 0.2
+				else:
+					escudo_visual.modulate.a = 1.0
+
+	if bono_velocidad_resonancia > 0.0:
+		temporizador_buff_velocidad -= delta
+		if temporizador_buff_velocidad <= 0.0:
+			temporizador_buff_velocidad = 0.0
+			bono_velocidad_resonancia = 0.0
 
 
 # ==============================================================================
@@ -1063,6 +1178,14 @@ func procesar_duracion_escudo(delta: float) -> void:
 		temporizador_escudo -= delta
 		if temporizador_escudo <= 0.0:
 			desactivar_escudo_phagos()
+		else:
+			# Si le queda poco tiempo (menos de 1.2 segundos), parpadea el escudo de respaldo
+			if escudo_visual != null and escudo_visual.visible:
+				if temporizador_escudo < 1.2:
+					var parpadeo_on: bool = int(Time.get_ticks_msec() * 0.016) % 2 == 0
+					escudo_visual.modulate.a = 1.0 if parpadeo_on else 0.2
+				else:
+					escudo_visual.modulate.a = 1.0
 
 
 # ==============================================================================

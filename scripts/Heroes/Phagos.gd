@@ -49,6 +49,14 @@ var atacando: bool = false
 var _tween_escudo: Tween = null
 var dano_aplicado_en_este_ataque: bool = false
 
+# --- PASIVA 1: REGENERACIÓN POR BLOQUEOS EXITOSOS ---
+var bloqueos_exitosos_acumulados: int = 0
+const CANTIDAD_CURACION_POR_BLOQUEOS: float = 8.0 # Salud restaurada por cada bloqueo exitoso con escudo o defensa
+
+# --- PASIVA 2: CONTRAATAQUE ENZIMÁTICO ---
+const PORCENTAJE_REFLEJO_ACIDO: float = 0.35 # Devuelve el 35% del daño recibido
+const FACTOR_RALENTIZACION_ACIDA: float = 0.65 # Reduce velocidad un 35% (velocidad al 65%)
+
 
 func _ready() -> void:
 	id_heroe = "macrofago"
@@ -100,7 +108,16 @@ func _physics_process(delta: float) -> void:
 		if escudo_nodo != null and escudo_sprite != null:
 			var pulso: float = 1.15 + sin(Time.get_ticks_msec() * 0.007) * 0.04
 			escudo_nodo.scale = Vector2(pulso, pulso)
-			escudo_sprite.modulate.a = 0.35 + sin(Time.get_ticks_msec() * 0.005) * 0.04
+
+			# Modulación base de transparencia con fluctuación rítmica
+			var alfa_base: float = 0.35 + sin(Time.get_ticks_msec() * 0.005) * 0.04
+
+			# Parpadeo de advertencia cuando el escudo está a punto de expirar (< 1.2 segundos)
+			if temporizador_escudo < 1.2:
+				var parpadeo_on: bool = int(Time.get_ticks_msec() * 0.016) % 2 == 0
+				escudo_sprite.modulate.a = alfa_base if parpadeo_on else 0.06
+			else:
+				escudo_sprite.modulate.a = alfa_base
 	elif not escudo_activo:
 		if escudo_nodo != null and escudo_nodo.visible and (_tween_escudo == null or not _tween_escudo.is_valid()):
 			escudo_nodo.visible = false
@@ -179,7 +196,7 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 	temporizador_impacto.timeout.connect(func():
 		if atacando and not dano_aplicado_en_este_ataque and objetivo_ref != null and is_instance_valid(objetivo_ref) and not objetivo_ref.is_queued_for_deletion():
 			if objetivo_ref.has_method("recibir_dano"):
-				objetivo_ref.recibir_dano(poder_ataque)
+				objetivo_ref.recibir_dano(poder_ataque, self)
 				dano_aplicado_en_este_ataque = true
 				aplicar_robo_de_vida(poder_ataque)
 				ataque_ejecutado.emit(poder_ataque, global_position)
@@ -224,7 +241,80 @@ func ejecutar_habilidad_phagos() -> void:
 	tiempo_recarga_actual = duracion_escudo_phagos + tiempo_recarga_habilidad
 
 	_desplegar_efecto_visual_escudo()
+	_rechazar_enemigos_cercanos()
 	print("[Phagos] ¡Escudo Fagocítico desplegado! Protección activa por %.1fs" % duracion_escudo_phagos)
+
+
+## Rechaza / empuja a los enemigos cercanos al activar el Escudo Fagocítico
+func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190.0) -> void:
+	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	for enemigo in enemigos:
+		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
+			var dist: float = global_position.distance_to(enemigo.global_position)
+			if dist <= radio:
+				var dir: Vector2 = global_position.direction_to(enemigo.global_position)
+				if dir == Vector2.ZERO:
+					dir = Vector2.RIGHT
+				if enemigo.has_method("aplicar_retroceso"):
+					enemigo.aplicar_retroceso(dir * fuerza_empuje)
+
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡RECHAZO FAGOCÍTICO!", Color(0.3, 0.9, 1.4), 12)
+
+
+## Sobrescritura de recibir_dano para implementar Pasiva 1 (Regeneración por Bloqueos) y Pasiva 2 (Contraataque Enzimático)
+func recibir_dano(cantidad: float) -> void:
+	var vida_previa: float = vida_actual
+	var estaba_escudo_activo: bool = escudo_activo
+
+	# Procesamiento de mitigación base de Heroe.gd
+	super.recibir_dano(cantidad)
+
+	# Si Phagos sigue con vida tras recibir el impacto:
+	if vida_actual > 0.0:
+		# Pasiva 1 "Regeneración por Bloqueos Exitosos":
+		# Si el escudo fagocítico mitigó el golpe o la defensa bloqueó parte sustancial del daño:
+		if estaba_escudo_activo or defensa >= 5.0:
+			bloqueos_exitosos_acumulados += 1
+			# Cada 2 bloqueos exitosos (o cada bloqueo bajo escudo activo) activa una regeneración pasiva
+			if estaba_escudo_activo or (bloqueos_exitosos_acumulados % 2 == 0):
+				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
+				print("[Phagos] ¡Bloqueo celular exitoso! (#%d) Regenerando +%.1f HP" % [bloqueos_exitosos_acumulados, CANTIDAD_CURACION_POR_BLOQUEOS])
+
+		# Pasiva 2 "Contraataque Enzimático":
+		# Cuando recibe un ataque cuerpo a cuerpo, libera una onda ácida contra el atacante
+		if ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
+			var dist: float = global_position.distance_to(ultimo_atacante.global_position)
+			# Distancia cuerpo a cuerpo (<= 65px):
+			if dist <= 65.0:
+				var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
+				var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
+
+				if ultimo_atacante.has_method("recibir_dano"):
+					ultimo_atacante.recibir_dano(dano_onda_acida, self)
+
+				if ultimo_atacante.has_method("aplicar_ralentizacion"):
+					ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
+
+				# Efecto visual de onda de choque ácida
+				_generar_onda_choque_acida(ultimo_atacante.global_position)
+
+
+func _generar_onda_choque_acida(pos_atacante: Vector2) -> void:
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -26.0), "¡ONDA ÁCIDA!", Color(1.2, 1.4, 0.2), 11)
+
+	# Breve destello verdoso ácido en el sprite de Phagos
+	if sprite != null:
+		var tween_destello = create_tween()
+		tween_destello.tween_property(sprite, "modulate", Color(0.8, 1.5, 0.4, 1.0), 0.08)
+		tween_destello.tween_property(sprite, "modulate", Color.WHITE, 0.18)
 
 
 func _desplegar_efecto_visual_escudo() -> void:

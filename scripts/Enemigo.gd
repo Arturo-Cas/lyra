@@ -39,13 +39,13 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 
 @export_group("Estadísticas de Combate")
 ## Puntos de vida máximos que posee la entidad patógena.
-@export var vida_maxima: float = 60.0
+@export var vida_maxima: float = 140.0
 
 ## Puntos de vida actuales del enemigo.
-var vida_actual: float = 60.0
+var vida_actual: float = 140.0
 
 ## Cantidad de daño ofensivo que inflige al golpear a un héroe.
-@export var poder_ataque: float = 12.0
+@export var poder_ataque: float = 24.0
 
 ## Defensa base que mitiga el daño entrante.
 @export var defensa: float = 2.0
@@ -89,6 +89,15 @@ var temporizador_tick_veneno: float = 0.0
 
 ## Bandera que indica si el enemigo está sufriendo intoxicación celular.
 var esta_envenenado: bool = false
+
+# --- PASIVA DE AURA: CATÁLISIS ACELERADA / VULNERABILIDAD ENZIMÁTICA ---
+var esta_vulnerable_enzimatico: bool = false
+var temporizador_vulnerabilidad: float = 0.0
+
+# --- PASIVA DE PHAGOS: CONTRAATAQUE ENZIMÁTICO (RALENTIZACIÓN) ---
+var esta_ralentizado: bool = false
+var temporizador_ralentizacion: float = 0.0
+var factor_ralentizacion: float = 1.0
 
 # --- CONTROL DEL TEMPORIZADOR DE ATAQUE Y REGLA DE INMOVILIDAD ESTRICTA ---
 # Qué hace: Controla el tiempo de enfriamiento (cooldown) y el bloqueo ofensivo.
@@ -244,6 +253,22 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# Paso 1: Procesar efecto de intoxicación celular (Veneno persistente en el tiempo):
 	procesar_veneno(delta)
+
+	# Procesar temporizador de Vulnerabilidad Enzimática (Pasiva de Aura):
+	if temporizador_vulnerabilidad > 0.0:
+		temporizador_vulnerabilidad -= delta
+		if temporizador_vulnerabilidad <= 0.0:
+			temporizador_vulnerabilidad = 0.0
+			esta_vulnerable_enzimatico = false
+			actualizar_modulacion_estados()
+
+	# Procesar temporizador de Ralentización (Pasiva de Phagos):
+	if temporizador_ralentizacion > 0.0:
+		temporizador_ralentizacion -= delta
+		if temporizador_ralentizacion <= 0.0:
+			temporizador_ralentizacion = 0.0
+			esta_ralentizado = false
+			factor_ralentizacion = 1.0
 
 	# Paso 2: Procesar estado de aturdimiento (incapacitación física):
 	if temporizador_aturdimiento > 0.0:
@@ -416,8 +441,9 @@ func procesar_movimiento_hacia_objetivo() -> void:
 			# Calculamos la dirección unitaria hacia el waypoint intermedio:
 			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
 
-			# Asignamos la velocidad cinemática de persecución:
-			velocity = direccion * velocidad_movimiento
+			# Asignamos la velocidad cinemática de persecución (afectada por ralentización si aplica):
+			var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
+			velocity = direccion * vel_efectiva
 			esta_moviendose = true
 
 			# Orientación gráfica del sprite del patógeno según el sentido de la marcha:
@@ -425,8 +451,9 @@ func procesar_movimiento_hacia_objetivo() -> void:
 				sprite_enemigo.flip_h = direccion.x < 0.0
 	else:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente de navegación):
+		var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
 		var direccion_directa: Vector2 = global_position.direction_to(objetivo_actual.global_position)
-		velocity = direccion_directa * velocidad_movimiento
+		velocity = direccion_directa * vel_efectiva
 		esta_moviendose = true
 
 		if sprite_enemigo != null and direccion_directa.x != 0.0:
@@ -513,8 +540,24 @@ func ejecutar_ataque() -> bool:
 # 1. Aplica mitigación de defensa matemática básica (mínimo 1 punto de daño para evitar inmunidad total).
 # 2. Resta el daño a vida_actual y actualiza la barra gráfica de vida ($BarraVida).
 # 3. Si la vida llega a cero o menos, emite enemigo_muerto y llama a queue_free() para eliminar la entidad.
-func recibir_dano(cantidad: float) -> void:
-	var dano_efectivo: float = max(1.0, cantidad - defensa)
+func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
+	var dano_base: float = cantidad
+	var es_critico_vulnerabilidad: bool = false
+
+	# Pasiva de Aura "Catálisis Acelerada":
+	# Si el enemigo está marcado con Vulnerabilidad Enzimática y el atacante es Lyra o Phagos:
+	if esta_vulnerable_enzimatico and atacante_heroe != null:
+		var nombre_atacante: String = ""
+		if "nombre_heroe" in atacante_heroe:
+			nombre_atacante = str(atacante_heroe.get("nombre_heroe")).to_lower()
+		elif "name" in atacante_heroe:
+			nombre_atacante = str(atacante_heroe.name).to_lower()
+
+		if ("lyra" in nombre_atacante) or ("phagos" in nombre_atacante):
+			dano_base *= 1.15 # +15% de daño crítico
+			es_critico_vulnerabilidad = true
+
+	var dano_efectivo: float = max(1.0, dano_base - defensa)
 	vida_actual -= dano_efectivo
 
 	# Emitimos la señal de daño recibido para retroalimentación visual o numérica.
@@ -524,10 +567,10 @@ func recibir_dano(cantidad: float) -> void:
 	actualizar_interfaz_visual()
 
 	# Ejecutamos el Destello de Impacto (Hit Flash)
-	ejecutar_destello_impacto()
+	ejecutar_destello_impacto(Color(1.8, 1.2, 0.4) if es_critico_vulnerabilidad else Color.WHITE)
 
-	# Ejecutamos el Número Flotante de Daño
-	mostrar_numero_dano_flotante(dano_efectivo)
+	# Ejecutamos el Número Flotante de Daño (dorado brillante para crítico)
+	mostrar_numero_dano_flotante(dano_efectivo, Color(1.3, 0.9, 0.2) if es_critico_vulnerabilidad else Color(1.0, 0.95, 0.9))
 
 	# Condicional de muerte: si la salud se agota por completo.
 	if vida_actual <= 0.0:
@@ -578,7 +621,7 @@ func ejecutar_destello_impacto(color_destello: Color = Color.WHITE, duracion: fl
 
 
 ## Genera un número flotante emergente sobre la cabeza del enemigo indicando el daño recibido
-func mostrar_numero_dano_flotante(cantidad: float) -> void:
+func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1.0, 0.95, 0.9)) -> void:
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz == null:
 		return
@@ -591,7 +634,7 @@ func mostrar_numero_dano_flotante(cantidad: float) -> void:
 	if script_numero != null and script_numero.has_method("crear_numero"):
 		# Posición sobre la cabeza del enemigo (global_position + offset Y)
 		var pos_cabeza: Vector2 = global_position + Vector2(0.0, -22.0)
-		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, Color(1.0, 0.95, 0.9))
+		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, color_numero)
 
 
 # ==============================================================================
@@ -903,9 +946,32 @@ func actualizar_modulacion_estados() -> void:
 	elif esta_envenenado:
 		# Tinte verde claro suave translúcido/celular sin opacar ni perder el color original:
 		sprite_enemigo.modulate = Color(0.72, 1.18, 0.75, 1.0)
+	elif esta_vulnerable_enzimatico:
+		# Tinte violeta / magenta bioluminiscente distintivo que denota la Vulnerabilidad Enzimática:
+		sprite_enemigo.modulate = Color(1.35, 0.65, 1.45, 1.0)
 	else:
 		# Restauración a su color original natural:
 		sprite_enemigo.modulate = Color.WHITE
+
+
+## Aplica la marca de Vulnerabilidad Enzimática (Catálisis Acelerada de Aura)
+func aplicar_vulnerabilidad_enzimatica(duracion: float = 4.0) -> void:
+	esta_vulnerable_enzimatico = true
+	temporizador_vulnerabilidad = duracion
+	actualizar_modulacion_estados()
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -28.0), "¡VULNERABLE!", Color(1.4, 0.7, 1.5), 11)
+
+
+## Aplica la ralentización por onda ácida (Contraataque Enzimático de Phagos)
+func aplicar_ralentizacion(factor: float = 0.70, duracion: float = 2.0) -> void:
+	esta_ralentizado = true
+	factor_ralentizacion = clampf(factor, 0.2, 0.95)
+	temporizador_ralentizacion = duracion
+	print("[Enemigo] %s ralentizado un %d%% durante %.1fs" % [name, int((1.0 - factor_ralentizacion) * 100), duracion])
 
 
 ## Inicializa el generador de burbujas verdes translúcidas que ascienden del cuerpo del enemigo

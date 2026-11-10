@@ -249,7 +249,7 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		var debe_envenenar: bool = es_primer_golpe or es_tercer_golpe or desatada_activa
 
 		if objetivo.has_method("recibir_dano"):
-			objetivo.recibir_dano(poder_ataque)
+			objetivo.recibir_dano(poder_ataque, self)
 
 		aplicar_robo_de_vida(poder_ataque)
 

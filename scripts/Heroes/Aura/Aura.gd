@@ -62,6 +62,13 @@ var area_curacion_visual: Node2D = null
 var particulas_curacion: CPUParticles2D = null
 var circulo_halo_curacion: Node2D = null
 var _tween_curacion: Tween = null
+var _temporizador_pulsos_curacion: float = 0.0
+var _tiempo_curacion_restante: float = 0.0
+const RADIO_CURACION: float = 95.0
+
+# --- PASIVA 1: RESONANCIA VITAL ---
+var cooldown_resonancia_vital: float = 0.0
+const TIEMPO_RECARGA_RESONANCIA: float = 20.0
 
 # --- VARIABLES DE CONTROL INTERNO ---
 var texturas_cargadas: Dictionary = {}
@@ -142,6 +149,20 @@ func _physics_process(delta: float) -> void:
 					orientar_personaje(dir_x < 0.0)
 			reproducir_idle()
 
+	# Procesar pulsos de curación activa en el tiempo
+	if _tiempo_curacion_restante > 0.0:
+		_tiempo_curacion_restante -= delta
+		_temporizador_pulsos_curacion -= delta
+		if _temporizador_pulsos_curacion <= 0.0:
+			_temporizador_pulsos_curacion = 0.5 # Pulso cada 0.5s
+			_aplicar_pulso_curativo_en_area()
+
+	# Procesar enfriamiento de la Pasiva 1: Resonancia Vital
+	if cooldown_resonancia_vital > 0.0:
+		cooldown_resonancia_vital -= delta
+	else:
+		_verificar_resonancia_vital()
+
 	super._physics_process(delta)
 
 
@@ -198,10 +219,15 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 			_disparar_rayo()
 			if not dano_aplicado_en_este_ataque and objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
 				if objetivo_ataque_actual.has_method("recibir_dano"):
-					objetivo_ataque_actual.recibir_dano(poder_ataque)
+					objetivo_ataque_actual.recibir_dano(poder_ataque, self)
 					dano_aplicado_en_este_ataque = true
 					aplicar_robo_de_vida(poder_ataque)
 					ataque_ejecutado.emit(poder_ataque, global_position)
+
+					# Pasiva "Catálisis Acelerada":
+					# Probabilidad (45%) de aplicar Vulnerabilidad Enzimática al objetivo:
+					if randf() < 0.45 and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
+						objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
 	)
 
 	# Se consume el tiempo de cadencia/enfriamiento del ataque
@@ -231,17 +257,63 @@ func ejecutar_habilidad_aura() -> void:
 	_ocultar_rayo()
 	_cambiar_estado_sprite("curar")
 
-	# Curar a los aliados del escuadrón presentes en el mapa
+	# Inicia el área que cura poco a poco a lo largo de duracion_area_curacion (3.5s)
+	_tiempo_curacion_restante = duracion_area_curacion
+	_temporizador_pulsos_curacion = 0.0 # Primer pulso inmediato
+	_aplicar_pulso_curativo_en_area()
+
+	_disparar_efecto_visual_curacion()
+
+
+## Aplica curación a todos los héroes (incluyendo a Aura) que estén dentro del radio del área
+func _aplicar_pulso_curativo_en_area() -> void:
+	var curacion_por_pulso: float = cantidad_curacion / (duracion_area_curacion / 0.5)
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
-			if "vida_actual" in aliado and "vida_maxima" in aliado:
-				aliado.vida_actual = minf(aliado.vida_maxima, aliado.vida_actual + cantidad_curacion)
-				if aliado.has_method("actualizar_interfaz_vida"):
-					aliado.actualizar_interfaz_vida()
-				print("[Aura] Aliado %s sanado +%.1f HP (Vida: %.1f/%.1f)" % [aliado.name, cantidad_curacion, aliado.vida_actual, aliado.vida_maxima])
+			# Verificamos si está dentro del área de regeneración creada bajo Aura
+			var dist: float = global_position.distance_to(aliado.global_position)
+			if dist <= RADIO_CURACION:
+				if aliado.has_method("curar_vida"):
+					aliado.curar_vida(curacion_por_pulso)
+				elif "vida_actual" in aliado and "vida_maxima" in aliado:
+					aliado.vida_actual = minf(aliado.vida_maxima, aliado.vida_actual + curacion_por_pulso)
+					if aliado.has_method("actualizar_interfaz_visual"):
+						aliado.actualizar_interfaz_visual()
 
-	_disparar_efecto_visual_curacion()
+
+## Pasiva 1 "Resonancia Vital":
+## Si la salud de Lyra o Phagos cae por debajo del 30%, Aura emite una descarga que les otorga escudo de emergencia y +15% velocidad
+func _verificar_resonancia_vital() -> void:
+	if cooldown_resonancia_vital > 0.0 or vida_actual <= 0.0:
+		return
+
+	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	for aliado in aliados:
+		if aliado != self and aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
+			if "vida_actual" in aliado and "vida_maxima" in aliado and aliado.vida_maxima > 0.0:
+				var porcentaje_hp: float = (aliado.vida_actual / aliado.vida_maxima)
+				if porcentaje_hp > 0.0 and porcentaje_hp < 0.30:
+					# Activa la pasiva Resonancia Vital
+					cooldown_resonancia_vital = TIEMPO_RECARGA_RESONANCIA
+
+					# Animación visual de Aura (postura de báculo)
+					if not atacando:
+						_cambiar_estado_sprite("curar")
+						get_tree().create_timer(0.6).timeout.connect(func():
+							if not atacando:
+								reproducir_idle()
+						)
+
+					if aliado.has_method("aplicar_resonancia_vital"):
+						aliado.aplicar_resonancia_vital(4.0, 0.15)
+
+					var escena_raiz = get_tree().current_scene
+					if escena_raiz != null:
+						var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+						if script_num != null and script_num.has_method("crear_texto"):
+							script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡RESONANCIA VITAL!", Color(0.4, 1.4, 0.9), 12)
+					break
 
 
 func _crear_efecto_visual_curacion() -> void:
