@@ -469,30 +469,44 @@ func _activar_inercia_hematica(origen_impacto: String, posicion_choque: Vector2)
 
 	ya_se_ha_dividido = true
 	velocity = Vector2.ZERO
+	# Desactivamos colisiones y lo removemos del grupo de enemigos de inmediato
+	collision_layer = 0
+	collision_mask = 0
+	if is_in_group("enemigos"):
+		remove_from_group("enemigos")
+	if area_impacto_embestida != null:
+		area_impacto_embestida.set_deferred("monitoring", false)
+		area_impacto_embestida.set_deferred("monitorable", false)
 
 	# Efecto visual de sangre / fragmentación celular
 	_emitir_efecto_fragmentacion(posicion_choque)
 
 	print("[TromboVastago] Inercia Hemática activada por choque con: ", origen_impacto, " (Generación: ", nivel_division, ")")
 
-	# Notificar al nivel para que remueva a este progenitor de la lista de enemigos activos
-	var nodo_nivel = _obtener_nodo_nivel()
-	if nodo_nivel != null and nodo_nivel.has_method("_al_morir_enemigo"):
-		nodo_nivel._al_morir_enemigo(self)
-	else:
-		enemigo_muerto.emit(self)
-
 	# REGLA:
 	# Si está en su última división (nivel_division >= 2), como ya no se pueden dividir,
 	# si chocan con el héroe o con una pared ¡mueren!
 	if nivel_division >= 2:
 		print("[TromboVastago] Última división alcanzada (Gen 2). La masa colapsa y muere tras el impacto.")
+		# Notificar al nivel para que remueva a este enemigo final de la lista de activos
+		var nodo_nivel_fin = _obtener_nodo_nivel()
+		if nodo_nivel_fin != null and nodo_nivel_fin.has_method("_al_morir_enemigo"):
+			nodo_nivel_fin._al_morir_enemigo(self)
+		else:
+			enemigo_muerto.emit(self)
 		queue_free()
 		return
 
 	# Si es nivel_division 0 o 1, se fragmenta y engendra 2 copias de la siguiente generación
-	# Usamos call_deferred para evitar errores de físicas mientras se resuelven queries
-	call_deferred("_generar_subdivisiones")
+	# Primero generamos síncronamente las subdivisiones para que el nivel registre a las copias vivas
+	_generar_subdivisiones()
+
+	# Y luego notificamos la baja del progenitor al nivel (evita ventana vacía de 0 enemigos)
+	var nodo_nivel = _obtener_nodo_nivel()
+	if nodo_nivel != null and nodo_nivel.has_method("_al_morir_enemigo"):
+		nodo_nivel._al_morir_enemigo(self)
+	else:
+		enemigo_muerto.emit(self)
 
 	# El progenitor original desaparece al dividirse en las nuevas masas
 	queue_free()
@@ -548,9 +562,15 @@ func _generar_subdivisiones() -> void:
 		if nodo_nivel != null and nodo_nivel.has_method("_al_morir_enemigo"):
 			copia.enemigo_muerto.connect(nodo_nivel._al_morir_enemigo)
 			if "enemigos_en_batalla" in nodo_nivel:
-				nodo_nivel.enemigos_en_batalla.append(copia)
+				if copia not in nodo_nivel.enemigos_en_batalla:
+					nodo_nivel.enemigos_en_batalla.append(copia)
 
 		print("[TromboVastago] Instanciada copia ", copia.name, " con ", copia.vida_actual, "/", copia.vida_maxima, " HP.")
+
+	# Tras instanciar todas las copias en este turno de subdivisión, verificamos estado del nivel
+	var nivel_ref = _obtener_nodo_nivel()
+	if nivel_ref != null and nivel_ref.has_method("verificar_condicion_victoria"):
+		nivel_ref.call_deferred("verificar_condicion_victoria")
 
 
 ## Emite partículas rojas/oscuras de impacto hemático

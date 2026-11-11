@@ -575,6 +575,11 @@ func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
 	# Condicional de muerte: si la salud se agota por completo.
 	if vida_actual <= 0.0:
 		vida_actual = 0.0
+		# Desactivamos colisión inmediatamente y retiramos del grupo para evitar detección residual
+		collision_layer = 0
+		collision_mask = 0
+		if is_in_group("enemigos"):
+			remove_from_group("enemigos")
 		# Tarea 4 (Fase 10): Procesamiento de Drops de Materiales según Rareza al morir:
 		procesar_drop_materiales()
 		enemigo_muerto.emit(self)

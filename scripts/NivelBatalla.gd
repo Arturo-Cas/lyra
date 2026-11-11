@@ -457,8 +457,11 @@ func _al_morir_enemigo(enemigo_instancia: CharacterBody2D) -> void:
 		enemigos_en_batalla.erase(enemigo_instancia)
 		print("[NivelBatalla] Patógeno eliminado del lecho arterial: ", enemigo_instancia.name, " | Restantes: ", enemigos_en_batalla.size())
 
-	# Detección de Fin de Enemigos: Si no quedan enemigos activos, detenemos oleadas y activamos Victoria:
+	# Comprobamos de inmediato la victoria
 	verificar_condicion_victoria()
+
+	# Y programamos una verificación diferida en el siguiente frame tras completarse queue_free() y subdivisiones
+	call_deferred("verificar_condicion_victoria")
 
 
 # ==============================================================================
