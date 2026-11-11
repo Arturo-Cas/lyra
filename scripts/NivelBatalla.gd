@@ -70,6 +70,9 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Escena del enemigo a instanciar en las oleadas.
 @export var escena_enemigo: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
 
+## Escena del enemigo especial Trombo Vástago para incluir en las oleadas.
+@export var escena_trombo_vastago: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
+
 ## Intervalo en segundos entre cada oleada de patógenos.
 @export var intervalo_oleada: float = 6.0
 
@@ -234,19 +237,26 @@ func _al_disparar_oleada() -> void:
 	print("[NivelBatalla] Generando Oleada #", numero_oleada_actual, " con ", enemigos_por_oleada, " patógenos...")
 
 	for i in range(enemigos_por_oleada):
-		# Instanciamos la plantilla empaquetada de Enemigo:
-		var plantilla_enemigo: PackedScene = escena_enemigo if escena_enemigo != null else ESCENA_ENEMIGO
+		# Alternar o incluir Trombo Vástago en la oleada si la escena está disponible:
+		var es_trombo: bool = (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
+		var plantilla_enemigo: PackedScene = (escena_trombo_vastago if es_trombo else escena_enemigo) if escena_enemigo != null else ESCENA_ENEMIGO
 		var nuevo_enemigo: CharacterBody2D = plantilla_enemigo.instantiate() as CharacterBody2D
 		if nuevo_enemigo == null:
 			continue
 
 		# Asignamos un nombre único y descriptivo en español:
-		nuevo_enemigo.name = "Enemigo_O%d_P%d" % [numero_oleada_actual, i + 1]
+		var prefijo: String = "TromboVastago" if es_trombo else "Enemigo"
+		nuevo_enemigo.name = "%s_O%d_P%d" % [prefijo, numero_oleada_actual, i + 1]
 
-		# Seleccionamos un punto de spawn de los extremos del mapa:
-		var lista_spawns: Array[Vector2] = PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS
-		var indice_spawn: int = (numero_oleada_actual + i) % lista_spawns.size()
-		var punto_spawn: Vector2 = lista_spawns[indice_spawn]
+		# Seleccionamos el punto de spawn:
+		# Si es Trombo Vástago, nacerá en el coágulo más alejado de los héroes
+		var punto_spawn: Vector2
+		if es_trombo:
+			punto_spawn = obtener_coagulo_mas_alejado_de_heroes()
+		else:
+			var lista_spawns: Array[Vector2] = PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS
+			var indice_spawn: int = (numero_oleada_actual + i) % lista_spawns.size()
+			punto_spawn = lista_spawns[indice_spawn]
 
 		# Añadimos el nuevo patógeno al contenedor de enemigos con Y-Sort:
 		contenedor_enemigos.add_child(nuevo_enemigo)
@@ -269,6 +279,48 @@ func _al_disparar_oleada() -> void:
 		if temporizador_oleadas != null:
 			temporizador_oleadas.stop()
 			print("[NivelBatalla] Última oleada generada. Esperando eliminación total de enemigos...")
+
+
+# ==============================================================================
+# LOCALIZACIÓN DEL COÁGULO MÁS ALEJADO DE LOS HÉROES
+# ==============================================================================
+## Encuentra el punto de generación del coágulo que esté a mayor distancia de los héroes vivos.
+func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
+	var lista_posiciones_coagulos: Array[Vector2] = [
+		POSICION_COAGULO_IZQUIERDO,
+		POSICION_COAGULO_DERECHO
+	]
+
+	# Obtener todos los héroes vivos en el escuadrón
+	var heroes_vivos: Array[Node2D] = []
+	if contenedor_escuadron != null:
+		for hijo in contenedor_escuadron.get_children():
+			if hijo is CharacterBody2D and is_instance_valid(hijo):
+				if not hijo.is_queued_for_deletion():
+					if "vida_actual" in hijo and hijo.get("vida_actual") > 0.0:
+						heroes_vivos.append(hijo)
+
+	# Si no hay héroes identificados, devolvemos el coágulo derecho por defecto
+	if heroes_vivos.is_empty():
+		return POSICION_COAGULO_DERECHO
+
+	# Calcular centroide (posición promedio) de los héroes
+	var acumulado_pos = Vector2.ZERO
+	for h in heroes_vivos:
+		acumulado_pos += h.global_position
+	var centro_heroes = acumulado_pos / float(heroes_vivos.size())
+
+	# Hallar cuál de los dos coágulos está más lejos del centroide del escuadrón
+	var coagulo_mas_lejano: Vector2 = POSICION_COAGULO_DERECHO
+	var mayor_distancia: float = -1.0
+
+	for pos_coagulo in lista_posiciones_coagulos:
+		var dist = pos_coagulo.distance_to(centro_heroes)
+		if dist > mayor_distancia:
+			mayor_distancia = dist
+			coagulo_mas_lejano = pos_coagulo
+
+	return coagulo_mas_lejano
 
 
 # ==============================================================================
@@ -301,12 +353,13 @@ func _animar_eclosion_coagulo(posicion_spawn: Vector2, enemigo: CharacterBody2D)
 
 	# Animamos al enemigo emergiendo suavemente:
 	if enemigo != null and is_instance_valid(enemigo):
-		enemigo.scale = Vector2(0.65, 0.65)
+		var escala_final: Vector2 = enemigo.scale
+		enemigo.scale = escala_final * 0.65
 		enemigo.modulate.a = 0.35
 		var tween_enemigo = create_tween()
 		tween_enemigo.set_trans(Tween.TRANS_SINE)
 		tween_enemigo.set_ease(Tween.EASE_OUT)
-		tween_enemigo.parallel().tween_property(enemigo, "scale", Vector2(1.0, 1.0), 0.30)
+		tween_enemigo.parallel().tween_property(enemigo, "scale", escala_final, 0.30)
 		tween_enemigo.parallel().tween_property(enemigo, "modulate:a", 1.0, 0.25)
 
 func _al_morir_enemigo(enemigo_instancia: CharacterBody2D) -> void:
@@ -329,7 +382,15 @@ func verificar_condicion_victoria() -> void:
 	if victoria_activada:
 		return
 
-	# Si quedan enemigos registrados o nodos del grupo "enemigos" vivos, no se activa:
+	# Limpiar de la lista enemigos_en_batalla instancias que hayan sido liberadas o estén en cola de destrucción
+	var lista_depurada: Array[CharacterBody2D] = []
+	for e in enemigos_en_batalla:
+		if e != null and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if "vida_actual" in e and e.vida_actual > 0.0:
+				lista_depurada.append(e)
+	enemigos_en_batalla = lista_depurada
+
+	# Si quedan enemigos vivos en la lista depurada, no se activa:
 	if enemigos_en_batalla.size() > 0:
 		return
 

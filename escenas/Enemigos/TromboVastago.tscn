@@ -1,0 +1,103 @@
+[gd_scene format=3 uid="uid://bv8k2nax4e7p1"]
+
+[ext_resource type="Script" uid="uid://dwvtdno3nu15n" path="res://scripts/Enemigos/TromboVastago.gd" id="1_script_trombo"]
+[ext_resource type="Texture2D" uid="uid://ci6vv4rk15njo" path="res://Assets/Enemigos/TromboVastago/spritesheet.png" id="2_sheet_trombo"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_trombo"]
+radius = 16.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_caminar"]
+resource_name = "caminar"
+length = 1.2
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_trombo"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"caminar": SubResource("Animation_caminar"),
+&"walk": SubResource("Animation_caminar")
+}
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_deteccion"]
+radius = 380.0
+
+[node name="TromboVastago" type="CharacterBody2D" unique_id=208391823]
+y_sort_enabled = true
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script_trombo")
+
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=1858248850]
+position = Vector2(0, -16)
+shape = SubResource("CircleShape2D_trombo")
+
+[node name="SpriteEnemigo" type="Sprite2D" parent="." unique_id=844983308]
+texture_filter = 1
+position = Vector2(0, -16)
+texture = ExtResource("2_sheet_trombo")
+hframes = 12
+vframes = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=987123456]
+libraries = {
+&"": SubResource("AnimationLibrary_trombo")
+}
+autoplay = "caminar"
+
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=1779652229]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -44.0
+offset_right = 22.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="AreaDeteccion" type="Area2D" parent="." unique_id=232341051]
+position = Vector2(0, -16)
+collision_layer = 0
+collision_mask = 2
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="AreaDeteccion" unique_id=855807388]
+shape = SubResource("CircleShape2D_deteccion")
+
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=198273645]
+path_desired_distance = 12.0
+target_desired_distance = 28.0
+radius = 16.0
