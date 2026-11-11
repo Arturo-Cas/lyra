@@ -354,7 +354,7 @@ func _aplicar_ralentizacion_enemigos_en_area() -> void:
 ## Pasiva 1 "Resonancia Vital":
 ## Si la salud de Lyra, Phagos o la propia Aura cae por debajo del 30%, Aura despliega el escudo proyector
 func _verificar_resonancia_vital() -> void:
-	if cooldown_resonancia_vital > 0.0 or vida_actual <= 0.0:
+	if cooldown_resonancia_vital > 0.0 or vida_actual <= 0.0 or is_queued_for_deletion():
 		return
 
 	# Solo funciona si la pasiva 1 está desbloqueada (2 pts)
@@ -575,6 +575,24 @@ func reproducir_caminata() -> void:
 		return
 	if animation_player.current_animation != "move":
 		_cambiar_estado_sprite("move")
+
+func _exit_tree() -> void:
+	# Si Aura sale del árbol o muere, cancelamos inmediatamente cualquier escudo de emergencia
+	# que haya proyectado sobre sus aliados y apagamos sus efectos
+	_cancelar_escudos_emergencia_en_aliados()
+	if area_curacion_visual != null and is_instance_valid(area_curacion_visual):
+		area_curacion_visual.visible = false
+
+
+func _cancelar_escudos_emergencia_en_aliados() -> void:
+	var arbol = get_tree()
+	if arbol == null:
+		return
+	var aliados: Array[Node] = arbol.get_nodes_in_group("heroes")
+	for aliado in aliados:
+		if is_instance_valid(aliado) and aliado.has_method("remover_escudo_emergencia"):
+			aliado.remover_escudo_emergencia()
+
 
 func _cambiar_estado_sprite(nuevo_estado: String) -> void:
 	if estado_actual_anim == nuevo_estado and animation_player != null and animation_player.is_playing():

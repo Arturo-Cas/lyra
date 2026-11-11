@@ -148,11 +148,11 @@ func _aplicar_estadisticas_por_division() -> void:
 			experiencia_al_morir = 0 # Las copias intermedias no dan XP individual
 		2:
 			# Segunda división: 50% de la vida máxima original (Mueren definitivamente)
-			# Como se generan 4 copias finales de Gen 2, cada una da 10 XP para un total de 40 XP por todo el Trombo
+			# Como se generan 4 copias finales de Gen 2, cada una da 3 XP para un total de 12 XP por todo el Trombo
 			vida_maxima = vida_maxima_original * 0.50
 			vida_actual = vida_maxima
 			poder_ataque = 28.0
-			experiencia_al_morir = 10
+			experiencia_al_morir = 3
 
 	_ajustar_escala_visual_y_fisica()
 

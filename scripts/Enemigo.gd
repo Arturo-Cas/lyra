@@ -34,8 +34,8 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 ## Identificador único de la especie del enemigo (ej. "bacteria_basica", "virus_veloz").
 @export var id_enemigo: String = "bacteria_basica"
 
-## Cantidad de experiencia otorgada al héroe que lo derrote
-@export var experiencia_al_morir: int = 15
+## Cantidad de experiencia otorgada al héroe que lo derrote (balanceado para campaña de 15 niveles)
+@export var experiencia_al_morir: int = 5
 
 ## Último héroe que impactó o asestó daño a este enemigo (para otorgar XP al morir)
 var ultimo_heroe_atacante: Node = null

@@ -142,31 +142,41 @@ const COSTO_PUNTOS_MEJORA_ACTIVABLE: int = 3
 const COSTO_PUNTOS_SEGUNDA_ACTIVABLE: int = 3
 
 # Tabla de experiencia requerida para pasar de (Nivel N) a (Nivel N + 1). Nivel máximo = 10.
-# Nivel 1 -> 2: 100 XP
-# Nivel 2 -> 3: 200 XP
-# Nivel 3 -> 4: 350 XP
-# Nivel 4 -> 5: 550 XP
-# Nivel 5 -> 6: 800 XP
-# Nivel 6 -> 7: 1100 XP
-# Nivel 7 -> 8: 1500 XP
-# Nivel 8 -> 9: 2000 XP
-# Nivel 9 -> 10: 2600 XP
+# Calibrado para campaña de 15 niveles (alcanzando nivel 10 en los últimos niveles del juego):
+# Nivel 1 -> 2: 120 XP
+# Nivel 2 -> 3: 250 XP
+# Nivel 3 -> 4: 420 XP
+# Nivel 4 -> 5: 650 XP
+# Nivel 5 -> 6: 950 XP
+# Nivel 6 -> 7: 1350 XP
+# Nivel 7 -> 8: 1850 XP
+# Nivel 8 -> 9: 2500 XP
+# Nivel 9 -> 10: 3300 XP
 const TABLA_XP_NIVELES: Array[int] = [
 	0,    # Nivel 0 (no usado)
-	100,  # Nivel 1 a 2
-	200,  # Nivel 2 a 3
-	350,  # Nivel 3 a 4
-	550,  # Nivel 4 a 5
-	800,  # Nivel 5 a 6
-	1100, # Nivel 6 a 7
-	1500, # Nivel 7 a 8
-	2000, # Nivel 8 a 9
-	2600  # Nivel 9 a 10
+	120,  # Nivel 1 a 2
+	250,  # Nivel 2 a 3
+	420,  # Nivel 3 a 4
+	650,  # Nivel 4 a 5
+	950,  # Nivel 5 a 6
+	1350, # Nivel 6 a 7
+	1850, # Nivel 7 a 8
+	2500, # Nivel 8 a 9
+	3300  # Nivel 9 a 10
 ]
 
 signal heroe_subio_nivel(id_heroe: String, nuevo_nivel: int)
 signal heroe_experiencia_actualizada(id_heroe: String, exp_actual: int, exp_requerida: int)
 signal habilidades_heroe_actualizadas(id_heroe: String)
+
+
+# --- ESTADO VOLÁTIL DE LA PARTIDA EN CURSO ---
+# Guarda el estado de salud de los héroes entre niveles durante una partida corrida.
+# Si el héroe murió (vida <= 0.0), no volverá a aparecer en el siguiente nivel.
+var estado_vida_escuadron: Dictionary = {}
+
+# Guarda la mejora de estadística/perk seleccionada por nivel para que no se vuelva a pedir al reiniciar nivel
+var mejoras_seleccionadas_por_nivel: Dictionary = {}
 
 
 # --- MÉTODOS DE CICLO DE VIDA ---
@@ -446,6 +456,14 @@ func obtener_estadisticas_escaladas(id_h: String) -> Dictionary:
 		"defensa": defensa_escalada,
 		"multiplicador_tiempo_ataque": cadencia_mult
 	}
+
+
+## Reinicia el estado transitorio de la partida (salud de héroes y mejoras de nivel elegidas)
+## Se invoca al iniciar una partida nueva o al salir al Menú Principal.
+func reiniciar_estado_partida() -> void:
+	estado_vida_escuadron.clear()
+	mejoras_seleccionadas_por_nivel.clear()
+	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
 
 
 # ==============================================================================

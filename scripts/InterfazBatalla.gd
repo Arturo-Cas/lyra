@@ -622,6 +622,9 @@ func reiniciar_partida() -> void:
 func salir_al_menu_principal() -> void:
 	# Despausamos y regresamos al menú principal descartando el progreso del combate actual:
 	get_tree().paused = false
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reiniciar_estado_partida"):
+		gestor.reiniciar_estado_partida()
 	print("[InterfazBatalla] Saliendo al Menú Principal descartando progreso...")
 	get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
 

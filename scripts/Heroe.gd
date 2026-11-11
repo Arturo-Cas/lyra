@@ -863,6 +863,10 @@ func recibir_dano(cantidad: float) -> void:
 	# Condicional de derrota: si los puntos de vida llegan a cero o menos:
 	if vida_actual <= 0.0:
 		vida_actual = 0.0
+		# Si el héroe derrotado es Aura o tenía escudos proyectados, asegurar limpieza
+		if has_method("_cancelar_escudos_emergencia_en_aliados"):
+			call("_cancelar_escudos_emergencia_en_aliados")
+		remover_escudo_emergencia()
 		heroe_muerto.emit(self)
 		# queue_free() libera de forma segura el nodo de la memoria de Godot:
 		queue_free()
@@ -903,6 +907,17 @@ func curar_vida(cantidad: float) -> void:
 			if contenedor == null:
 				contenedor = escena_raiz
 			script_num.crear_numero(contenedor, global_position + Vector2(0.0, -22.0), cantidad, Color(0.3, 1.4, 0.45, 1.0))
+
+
+func remover_escudo_emergencia() -> void:
+	tiene_escudo_emergencia = false
+	temporizador_escudo_emergencia = 0.0
+	bono_velocidad_resonancia = 0.0
+	temporizador_buff_velocidad = 0.0
+	if not escudo_activo and escudo_visual != null and not es_inmune_al_dano:
+		escudo_visual.visible = false
+		escudo_visual.scale = Vector2.ONE
+		escudo_visual.modulate.a = 1.0
 
 
 ## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura

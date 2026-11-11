@@ -180,6 +180,16 @@ func _ready() -> void:
 # SISTEMA DE MEJORAS DE INICIO DE NIVEL
 # ==============================================================================
 func _mostrar_seleccion_mejoras_inicial() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	# Si ya se eligió una mejora para este nivel en la partida actual (por ejemplo si el jugador reinició el nivel):
+	if gestor != null and "mejoras_seleccionadas_por_nivel" in gestor:
+		if gestor.mejoras_seleccionadas_por_nivel.has(numero_nivel_actual):
+			var mejora_previa: Dictionary = gestor.mejoras_seleccionadas_por_nivel[numero_nivel_actual]
+			print("[NivelBatalla] Nivel reiniciado: aplicando mejora ya seleccionada previamente sin volver a mostrar ventana: ", mejora_previa.get("titulo", ""))
+			_aplicar_efecto_mejora_a_escuadron(mejora_previa)
+			_iniciar_generador_oleadas()
+			return
+
 	# Pausamos el árbol de escena para que el juego espere la elección del jugador
 	get_tree().paused = true
 
@@ -202,6 +212,11 @@ func _al_seleccionar_mejora_nivel(datos_mejora: Dictionary) -> void:
 	# Reanudamos el juego
 	get_tree().paused = false
 	print("[NivelBatalla] Mejora seleccionada: ", datos_mejora.get("titulo", ""), " (", datos_mejora.get("valor", ""), ")")
+
+	# Guardamos la mejora en GestorGlobal para que persista ante reinicios de este nivel:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "mejoras_seleccionadas_por_nivel" in gestor:
+		gestor.mejoras_seleccionadas_por_nivel[numero_nivel_actual] = datos_mejora
 
 	_aplicar_efecto_mejora_a_escuadron(datos_mejora)
 
@@ -524,6 +539,12 @@ func _al_morir_heroe(heroe_instancia: CharacterBody2D) -> void:
 	if heroe_instancia == heroe_seleccionado:
 		deseleccionar_heroe_actual()
 
+	# Si murió Aura, cancelamos cualquier escudo de emergencia remanente en el escuadrón:
+	if heroe_instancia.has_method("_cancelar_escudos_emergencia_en_aliados") or (heroe_instancia != null and "dendritica" in heroe_instancia.name.to_lower() or "aura" in heroe_instancia.name.to_lower()):
+		for h in heroes_en_batalla:
+			if is_instance_valid(h) and h.has_method("remover_escudo_emergencia"):
+				h.remover_escudo_emergencia()
+
 	# Vaciamos su ranura fija sin alterar los índices de los demás héroes:
 	for ranura in range(ranuras_escuadron.size()):
 		if ranuras_escuadron[ranura] == heroe_instancia:
@@ -649,6 +670,14 @@ func _instanciar_escuadron() -> void:
 		var datos_heroe: Dictionary = datos_escuadron[indice]
 		var id_heroe: String = datos_heroe.get("id", "")
 		
+		# --- VERIFICACIÓN DE SUPERVIVENCIA DESDE EL NIVEL ANTERIOR ---
+		# Si el héroe murió en el nivel anterior (vida guardada <= 0), no se instancia en el siguiente nivel:
+		if gestor != null and "estado_vida_escuadron" in gestor and gestor.estado_vida_escuadron.has(id_heroe):
+			var vida_previa: float = float(gestor.estado_vida_escuadron[id_heroe])
+			if vida_previa <= 0.0:
+				print("[NivelBatalla] Héroe '", id_heroe, "' murió en el nivel anterior. Ranura ", indice, " queda vacía.")
+				continue
+
 		# --- SELECCIÓN DINÁMICA DE ESCENA DEL HÉROE ---
 		# Qué hace: Determina si el héroe cuenta con una escena especializada (.tscn) o usa la plantilla genérica.
 		# Para qué sirve: Permite que Lyra cargue su escena modular y animada (res://escenas/Heroes/Lyra/Lyra.tscn)
@@ -687,6 +716,15 @@ func _instanciar_escuadron() -> void:
 		
 		if nuevo_heroe.has_method("configurar_con_datos"):
 			nuevo_heroe.configurar_con_datos(datos_heroe)
+
+		# Si el héroe tenía vida reducida guardada desde el nivel anterior, respetarla:
+		if gestor != null and "estado_vida_escuadron" in gestor and gestor.estado_vida_escuadron.has(id_heroe):
+			var vida_remanente: float = float(gestor.estado_vida_escuadron[id_heroe])
+			if vida_remanente > 0.0:
+				nuevo_heroe.vida_actual = clampf(vida_remanente, 1.0, nuevo_heroe.vida_maxima)
+				if nuevo_heroe.has_method("actualizar_interfaz_visual"):
+					nuevo_heroe.actualizar_interfaz_visual()
+				print("[NivelBatalla] Héroe '", id_heroe, "' restaurado con vida de nivel anterior: ", nuevo_heroe.vida_actual, " / ", nuevo_heroe.vida_maxima)
 		
 		if nuevo_heroe.has_signal("heroe_tocado"):
 			nuevo_heroe.heroe_tocado.connect(_al_tocar_directamente_heroe)
@@ -958,8 +996,8 @@ func _transicionar_a_siguiente_nivel() -> void:
 	var gestor: Node = get_node_or_null("/root/GestorGlobal")
 	if gestor != null:
 		# Otorgamos experiencia colectiva al escuadrón completo según el nivel completado:
-		# Nivel 1: 100 XP, Nivel 2: 200 XP, etc.
-		var xp_nivel: int = numero_nivel_actual * 100
+		# Calibrado a 35 XP por nivel (Nivel 1: 35 XP, Nivel 2: 70 XP, Nivel 15: 525 XP)
+		var xp_nivel: int = numero_nivel_actual * 35
 		if gestor.has_method("otorgar_experiencia_escuadron"):
 			gestor.otorgar_experiencia_escuadron(xp_nivel)
 
@@ -968,6 +1006,19 @@ func _transicionar_a_siguiente_nivel() -> void:
 				gestor.progreso_jugador["misiones_completadas"] += 1
 			if gestor.progreso_jugador.has("nivel_maximo_desbloqueado"):
 				gestor.progreso_jugador["nivel_maximo_desbloqueado"] = max(gestor.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
+
+	# Guardamos el estado de salud de los héroes en GestorGlobal antes del cambio de escena:
+	# Los héroes vivos conservan su vida actual, y si murieron o tienen <= 0 HP, se registran como muertos (0.0 HP)
+	if gestor != null and "estado_vida_escuadron" in gestor:
+		for indice in range(ranuras_escuadron.size()):
+			var h = ranuras_escuadron[indice]
+			var datos_h = gestor.escuadron_seleccionado[indice] if (indice < gestor.escuadron_seleccionado.size()) else ""
+			if not datos_h.is_empty():
+				if h != null and is_instance_valid(h) and not h.is_queued_for_deletion() and h.vida_actual > 0.0:
+					gestor.estado_vida_escuadron[datos_h] = h.vida_actual
+				else:
+					gestor.estado_vida_escuadron[datos_h] = 0.0
+		print("[NivelBatalla] Vidas persistentes guardadas para siguiente nivel: ", gestor.estado_vida_escuadron)
 
 	if ResourceLoader.exists(ruta_siguiente_nivel):
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)

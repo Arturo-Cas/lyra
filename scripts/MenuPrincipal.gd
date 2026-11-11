@@ -76,7 +76,9 @@ func _actualizar_informacion_escuadron() -> void:
 # Si es correcto, usa '_cambiar_escena()' para invocar 'get_tree().change_scene_to_file()'.
 func _al_pulsar_iniciar_mision() -> void:
 	if GestorGlobal.escuadron_seleccionado.size() == 3:
-		print("[MenuPrincipal] Escuadrón validado. Iniciando batalla...")
+		print("[MenuPrincipal] Escuadrón validado. Reiniciando estado volátil de partida e iniciando batalla...")
+		if GestorGlobal.has_method("reiniciar_estado_partida"):
+			GestorGlobal.reiniciar_estado_partida()
 		_cambiar_escena(RUTA_NIVEL_BATALLA)
 	else:
 		push_warning("[MenuPrincipal] No se puede iniciar: Se requieren exactamente 3 héroes seleccionados.")
