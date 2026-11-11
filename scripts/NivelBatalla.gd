@@ -91,6 +91,14 @@ var numero_oleada_actual: int = 0
 ## Temporizador para la instanciación periódica de oleadas.
 var temporizador_oleadas: Timer = null
 
+# --- CONFIGURACIÓN DE DESPLIEGUE Y PROGRESIÓN ---
+@export_group("Configuración de Despliegue")
+## Si es verdadero, indica que este es el Nivel 1 (sin pantalla de mejoras previas al combate).
+@export var es_primer_nivel: bool = false
+
+## Posiciones personalizadas para los héroes del escuadrón (si está vacío, usa POSICIONES_INICIALES_ESCUADRON).
+@export var posiciones_iniciales_personalizadas: Array[Vector2] = []
+
 # --- SECUENCIA DE VICTORIA Y TRANSICIÓN ---
 @export_group("Secuencia de Victoria")
 ## Ruta de la escena del siguiente nivel al lograr la victoria.
@@ -157,8 +165,90 @@ func _ready() -> void:
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
 
-	# TAREA 4: Inicializar y arrancar el generador de oleadas con temporizador Timer.
+	# Sistema de selección de mejoras al inicio de cada nivel (excepto en el Nivel 1):
+	if not es_primer_nivel:
+		_mostrar_seleccion_mejoras_inicial()
+	else:
+		# En el primer nivel, iniciamos el combate de inmediato:
+		_iniciar_generador_oleadas()
+
+
+# ==============================================================================
+# SISTEMA DE MEJORAS DE INICIO DE NIVEL
+# ==============================================================================
+func _mostrar_seleccion_mejoras_inicial() -> void:
+	# Pausamos el árbol de escena para que el juego espere la elección del jugador
+	get_tree().paused = true
+
+	var script_pantalla = load("res://scripts/UI/PantallaSeleccionMejoras.gd")
+	if script_pantalla == null:
+		push_error("[NivelBatalla] No se pudo cargar el script de PantallaSeleccionMejoras.")
+		get_tree().paused = false
+		_iniciar_generador_oleadas()
+		return
+
+	var pantalla_mejoras = CanvasLayer.new()
+	pantalla_mejoras.set_script(script_pantalla)
+	pantalla_mejoras.name = "PantallaSeleccionMejoras"
+	pantalla_mejoras.connect("mejora_seleccionada", _al_seleccionar_mejora_nivel)
+	add_child(pantalla_mejoras)
+	print("[NivelBatalla] Pantalla de selección de mejoras desplegada al inicio del nivel.")
+
+
+func _al_seleccionar_mejora_nivel(datos_mejora: Dictionary) -> void:
+	# Reanudamos el juego
+	get_tree().paused = false
+	print("[NivelBatalla] Mejora seleccionada: ", datos_mejora.get("titulo", ""), " (", datos_mejora.get("valor", ""), ")")
+
+	_aplicar_efecto_mejora_a_escuadron(datos_mejora)
+
+	# Iniciamos ahora las oleadas de enemigos tras elegir la estadística
 	_iniciar_generador_oleadas()
+
+
+func _aplicar_efecto_mejora_a_escuadron(datos_mejora: Dictionary) -> void:
+	var tipo: String = datos_mejora.get("tipo", "")
+	var magnitud: float = float(datos_mejora.get("magnitud", 0.0))
+
+	for heroe in heroes_en_batalla:
+		if heroe == null or not is_instance_valid(heroe):
+			continue
+
+		match tipo:
+			"dano":
+				# +5% de poder de ataque
+				if "poder_ataque" in heroe:
+					heroe.poder_ataque = snapped(heroe.poder_ataque * (1.0 + magnitud), 0.1)
+					print("[NivelBatalla] ", heroe.name, " nuevo poder_ataque: ", heroe.poder_ataque)
+
+			"curacion":
+				# Recuperar 20% de vida máxima
+				if heroe.has_method("curar_vida") and "vida_maxima" in heroe:
+					var cantidad_cura: float = heroe.vida_maxima * magnitud
+					heroe.curar_vida(cantidad_cura)
+					print("[NivelBatalla] ", heroe.name, " curado por: ", cantidad_cura)
+
+			"cadencia":
+				# +5% velocidad de ataque (reduce el tiempo entre ataques)
+				if "tiempo_entre_ataques" in heroe:
+					heroe.tiempo_entre_ataques = max(0.2, heroe.tiempo_entre_ataques / (1.0 + magnitud))
+					print("[NivelBatalla] ", heroe.name, " nuevo tiempo_entre_ataques: ", heroe.tiempo_entre_ataques)
+
+			"vida_maxima":
+				# +10% de vida máxima y suma la diferencia
+				if "vida_maxima" in heroe and "vida_actual" in heroe:
+					var incremento: float = heroe.vida_maxima * magnitud
+					heroe.vida_maxima = snapped(heroe.vida_maxima + incremento, 1.0)
+					heroe.vida_actual = snapped(heroe.vida_actual + incremento, 1.0)
+					if heroe.has_method("actualizar_interfaz_visual"):
+						heroe.actualizar_interfaz_visual()
+					print("[NivelBatalla] ", heroe.name, " nueva vida_maxima: ", heroe.vida_maxima)
+
+			"robo_vida":
+				# +5% de robo de vida en equipamiento
+				if "bono_robo_vida_equipamiento" in heroe:
+					heroe.bono_robo_vida_equipamiento += magnitud
+					print("[NivelBatalla] ", heroe.name, " nuevo bono_robo_vida: ", heroe.bono_robo_vida_equipamiento)
 
 
 # ==============================================================================
@@ -581,7 +671,10 @@ func _instanciar_escuadron() -> void:
 		
 		contenedor_escuadron.add_child(nuevo_heroe)
 		
-		if indice < POSICIONES_INICIALES_ESCUADRON.size():
+		# Determinamos la posición inicial respetando personalizaciones del nivel (ej. centro en Nivel 2)
+		if posiciones_iniciales_personalizadas.size() > indice:
+			nuevo_heroe.position = posiciones_iniciales_personalizadas[indice]
+		elif indice < POSICIONES_INICIALES_ESCUADRON.size():
 			nuevo_heroe.position = POSICIONES_INICIALES_ESCUADRON[indice]
 		else:
 			nuevo_heroe.position = Vector2(100.0, 100.0 + (indice * 80.0))

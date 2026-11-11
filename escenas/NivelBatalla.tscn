@@ -68,6 +68,7 @@ size = Vector2(282, 126)
 
 [node name="NivelBatalla" type="Node2D" unique_id=32621563]
 script = ExtResource("1_script_nivel")
+es_primer_nivel = true
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=289693439]
 

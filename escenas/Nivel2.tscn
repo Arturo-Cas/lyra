@@ -15,15 +15,11 @@ polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
 outlines = Array[PackedVector2Array]([PackedVector2Array(32, 32, 1120, 32, 1120, 616, 32, 616)])
 parsed_collision_mask = 1
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_coagulo"]
-radius = 48.0
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_abismo"]
-size = Vector2(110, 80)
-
 [node name="Nivel2" type="Node2D" unique_id=584108071]
 script = ExtResource("1_script_nivel")
 solo_spawn_derecho = false
+es_primer_nivel = false
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(520, 324), Vector2(576, 365), Vector2(632, 324)])
 ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=513672082]
@@ -91,37 +87,6 @@ navigation_polygon = SubResource("NavigationPolygon_arteria")
 
 [node name="Entidades" type="Node2D" parent="." unique_id=129847192]
 y_sort_enabled = true
-
-[node name="ObstaculosEstaticos" type="Node2D" parent="Entidades" unique_id=841645669]
-y_sort_enabled = true
-
-[node name="ObstaculoCoagulo" type="StaticBody2D" parent="Entidades/ObstaculosEstaticos" unique_id=1126083990]
-position = Vector2(426, 450)
-
-[node name="VisualCoagulo" type="ColorRect" parent="Entidades/ObstaculosEstaticos/ObstaculoCoagulo" unique_id=974216251]
-offset_left = -48.0
-offset_top = -48.0
-offset_right = 48.0
-offset_bottom = 48.0
-mouse_filter = 2
-color = Color(0.55, 0.03, 0.05, 1)
-
-[node name="ColisionCoagulo" type="CollisionShape2D" parent="Entidades/ObstaculosEstaticos/ObstaculoCoagulo" unique_id=1847628944]
-shape = SubResource("CircleShape2D_coagulo")
-
-[node name="ObstaculoAbismo" type="StaticBody2D" parent="Entidades/ObstaculosEstaticos" unique_id=1165341381]
-position = Vector2(880, 181)
-
-[node name="VisualAbismo" type="ColorRect" parent="Entidades/ObstaculosEstaticos/ObstaculoAbismo" unique_id=876421654]
-offset_left = -55.0
-offset_top = -40.0
-offset_right = 55.0
-offset_bottom = 40.0
-mouse_filter = 2
-color = Color(0.04, 0.02, 0.03, 1)
-
-[node name="ColisionAbismo" type="CollisionShape2D" parent="Entidades/ObstaculosEstaticos/ObstaculoAbismo" unique_id=656700206]
-shape = SubResource("RectangleShape2D_abismo")
 
 [node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=98124891]
 y_sort_enabled = true
