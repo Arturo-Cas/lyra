@@ -48,6 +48,11 @@ const TEXTURAS: Dictionary = {
 @export var cantidad_curacion: float = 40.0
 @export var duracion_area_curacion: float = 3.5
 
+# Control de la segunda activable de Aura: Expansión de Área (+150%)
+var expansion_area_activa: bool = false
+var cooldown_expansion_restante: float = 0.0
+const COOLDOWN_EXPANSION_AURA: float = 6.0
+
 # --- REFERENCIAS A NODOS ---
 @onready var visual: Node2D = get_node_or_null("Visual")
 @onready var sprite: Sprite2D = get_node_or_null("Visual/Sprite2D")
@@ -157,6 +162,16 @@ func _physics_process(delta: float) -> void:
 			_temporizador_pulsos_curacion = 0.5 # Pulso cada 0.5s
 			_aplicar_pulso_curativo_en_area()
 
+		# Mejora de habilidad: ralentiza a los enemigos que entren en el área
+		if _tiene_mejora("mejora_activable"):
+			_aplicar_ralentizacion_enemigos_en_area()
+
+	# Cooldown de segunda activable (Expansión)
+	if cooldown_expansion_restante > 0.0:
+		cooldown_expansion_restante -= delta
+		if cooldown_expansion_restante < 0.0:
+			cooldown_expansion_restante = 0.0
+
 	# Procesar enfriamiento de la Pasiva 1: Resonancia Vital
 	if cooldown_resonancia_vital > 0.0:
 		cooldown_resonancia_vital -= delta
@@ -224,10 +239,11 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 					aplicar_robo_de_vida(poder_ataque)
 					ataque_ejecutado.emit(poder_ataque, global_position)
 
-					# Pasiva "Catálisis Acelerada":
-					# Probabilidad (45%) de aplicar Vulnerabilidad Enzimática al objetivo:
-					if randf() < 0.45 and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
+					# Pasiva 2 "Catálisis Acelerada":
+					# Probabilidad reducida (20%, desbloqueable con 2 pts) de aplicar Vulnerabilidad Enzimática:
+					if _tiene_mejora("pasiva_2") and randf() < 0.20 and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
 						objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
+						print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
 	)
 
 	# Se consume el tiempo de cadencia/enfriamiento del ataque
@@ -242,17 +258,33 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 func activar_habilidad() -> bool:
 	if vida_actual <= 0.0:
 		return false
-	if not habilidad_lista:
-		return false
 
-	habilidad_lista = false
-	ejecutar_habilidad_aura()
-	habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
-	return true
+	if not canalizando_curacion:
+		# Activación primaria: desplegar Aura Regenerativa
+		if not habilidad_lista:
+			return false
+
+		habilidad_lista = false
+		ejecutar_habilidad_aura()
+		habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
+		return true
+	else:
+		# Segunda habilidad activable: hacer crecer el área un 150% (radio 2.5x)
+		# Solo se activa cuando su primera habilidad está activa y se desbloquea con 3 pts:
+		if not _tiene_mejora("segunda_activable"):
+			print("[Aura] Segunda activable (Expansión) no desbloqueada aún.")
+			return false
+
+		if cooldown_expansion_restante > 0.0 or expansion_area_activa:
+			return false
+
+		ejecutar_expansion_area_curacion()
+		return true
 
 
 func ejecutar_habilidad_aura() -> void:
 	canalizando_curacion = true
+	expansion_area_activa = false
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	_ocultar_rayo()
 	_cambiar_estado_sprite("curar")
@@ -265,15 +297,39 @@ func ejecutar_habilidad_aura() -> void:
 	_disparar_efecto_visual_curacion()
 
 
+## Segunda activable: hace crecer el área de regeneración un 150%
+func ejecutar_expansion_area_curacion() -> void:
+	expansion_area_activa = true
+	cooldown_expansion_restante = COOLDOWN_EXPANSION_AURA
+	print("[Aura] ¡SEGUNDA ACTIVABLE ACTIVADA! Área de curación expandida un +150%.")
+
+	# Tween de escala del efecto visual hacia 2.5x (100% base + 150% extra)
+	if area_curacion_visual != null:
+		var tw = create_tween()
+		tw.tween_property(area_curacion_visual, "scale", Vector2(2.5, 2.5), 0.35)\
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# Pulso inmediato adicional tras la expansión
+	_aplicar_pulso_curativo_en_area()
+	if _tiene_mejora("mejora_activable"):
+		_aplicar_ralentizacion_enemigos_en_area()
+
+
+## Obtiene el radio efectivo de curación según si la expansión está activa
+func _obtener_radio_curacion_efectivo() -> float:
+	return RADIO_CURACION * (2.5 if expansion_area_activa else 1.0)
+
+
 ## Aplica curación a todos los héroes (incluyendo a Aura) que estén dentro del radio del área
 func _aplicar_pulso_curativo_en_area() -> void:
 	var curacion_por_pulso: float = cantidad_curacion / (duracion_area_curacion / 0.5)
+	var radio_efectivo: float = _obtener_radio_curacion_efectivo()
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			# Verificamos si está dentro del área de regeneración creada bajo Aura
 			var dist: float = global_position.distance_to(aliado.global_position)
-			if dist <= RADIO_CURACION:
+			if dist <= radio_efectivo:
 				if aliado.has_method("curar_vida"):
 					aliado.curar_vida(curacion_por_pulso)
 				elif "vida_actual" in aliado and "vida_maxima" in aliado:
@@ -282,15 +338,32 @@ func _aplicar_pulso_curativo_en_area() -> void:
 						aliado.actualizar_interfaz_visual()
 
 
+## Mejora de habilidad: Ralentiza a todos los patógenos dentro del área de curación
+func _aplicar_ralentizacion_enemigos_en_area() -> void:
+	var radio_efectivo: float = _obtener_radio_curacion_efectivo()
+	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	for enemigo in enemigos:
+		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
+			var dist: float = global_position.distance_to(enemigo.global_position)
+			if dist <= radio_efectivo:
+				if enemigo.has_method("aplicar_ralentizacion"):
+					# Ralentiza un 45% (factor 0.55) durante 1.2s continuo
+					enemigo.aplicar_ralentizacion(0.55, 1.2)
+
+
 ## Pasiva 1 "Resonancia Vital":
-## Si la salud de Lyra o Phagos cae por debajo del 30%, Aura emite una descarga que les otorga escudo de emergencia y +15% velocidad
+## Si la salud de Lyra, Phagos o la propia Aura cae por debajo del 30%, Aura despliega el escudo proyector
 func _verificar_resonancia_vital() -> void:
 	if cooldown_resonancia_vital > 0.0 or vida_actual <= 0.0:
 		return
 
+	# Solo funciona si la pasiva 1 está desbloqueada (2 pts)
+	if not _tiene_mejora("pasiva_1"):
+		return
+
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
-		if aliado != self and aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
+		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if "vida_actual" in aliado and "vida_maxima" in aliado and aliado.vida_maxima > 0.0:
 				var porcentaje_hp: float = (aliado.vida_actual / aliado.vida_maxima)
 				if porcentaje_hp > 0.0 and porcentaje_hp < 0.30:
@@ -312,7 +385,8 @@ func _verificar_resonancia_vital() -> void:
 					if escena_raiz != null:
 						var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 						if script_num != null and script_num.has_method("crear_texto"):
-							script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡RESONANCIA VITAL!", Color(0.4, 1.4, 0.9), 12)
+							var msg: String = "¡RESONANCIA EN AURA!" if aliado == self else "¡RESONANCIA VITAL!"
+							script_num.crear_texto(escena_raiz, aliado.global_position + Vector2(0.0, -32.0), msg, Color(0.4, 1.4, 0.9), 12)
 					break
 
 
@@ -550,3 +624,21 @@ func _precargar_texturas() -> void:
 		var ruta: String = TEXTURAS[nombre]["ruta"]
 		if ResourceLoader.exists(ruta):
 			texturas_cargadas[nombre] = load(ruta)
+
+
+## Consulta al GestorGlobal si Aura tiene una habilidad o pasiva desbloqueada
+func _tiene_mejora(clave: String) -> bool:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor == null:
+		return true
+	var datos: Dictionary = gestor.asegurar_datos_progreso_heroe("dendritica")
+	match clave:
+		"pasiva_1":
+			return bool(datos.get("pasiva_1_desbloqueada", false))
+		"pasiva_2":
+			return bool(datos.get("pasiva_2_desbloqueada", false))
+		"mejora_activable":
+			return bool(datos.get("mejora_activable_desbloqueada", false))
+		"segunda_activable":
+			return bool(datos.get("segunda_activable_desbloqueada", false))
+	return false

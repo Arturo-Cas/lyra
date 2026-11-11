@@ -57,6 +57,15 @@ const CANTIDAD_CURACION_POR_BLOQUEOS: float = 8.0 # Salud restaurada por cada bl
 const PORCENTAJE_REFLEJO_ACIDO: float = 0.35 # Devuelve el 35% del daño recibido
 const FACTOR_RALENTIZACION_ACIDA: float = 0.65 # Reduce velocidad un 35% (velocidad al 65%)
 
+# --- MEJORA DE HABILIDAD: REPULSIÓN PERIÓDICA CON ESCUDO ACTIVO ---
+var temporizador_repulsion_periodica: float = 0.0
+const INTERVALO_REPULSION_ESCUDO: float = 1.6 # Pulso de repulsión cada 1.6s
+
+# --- SEGUNDA ACTIVABLE: PROVOCACIÓN CELULAR / TAUNT EN ÁREA GRANDE ---
+var cooldown_provocacion_restante: float = 0.0
+const COOLDOWN_PROVOCACION: float = 6.0
+const RADIO_PROVOCACION: float = 240.0 # Área grande de atracción de enemigos
+
 
 func _ready() -> void:
 	id_heroe = "macrofago"
@@ -101,8 +110,21 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 
+	# Descontar cooldown de la segunda activable (Provocación / Taunt)
+	if cooldown_provocacion_restante > 0.0:
+		cooldown_provocacion_restante -= delta
+		if cooldown_provocacion_restante < 0.0:
+			cooldown_provocacion_restante = 0.0
+
 	# Sincronización continua de la bio-burbuja del Escudo Fagocítico
 	if escudo_activo and temporizador_escudo > 0.0:
+		# Mejora de habilidad: repeler enemigos periódicamente mientras el escudo esté activo
+		if _tiene_mejora("mejora_activable"):
+			temporizador_repulsion_periodica -= delta
+			if temporizador_repulsion_periodica <= 0.0:
+				temporizador_repulsion_periodica = INTERVALO_REPULSION_ESCUDO
+				_rechazar_enemigos_cercanos(85.0, 160.0)
+
 		if escudo_nodo != null and not escudo_nodo.visible:
 			escudo_nodo.visible = true
 		if escudo_nodo != null and escudo_sprite != null:
@@ -226,23 +248,69 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 func activar_habilidad() -> bool:
 	if vida_actual <= 0.0:
 		return false
-	if not habilidad_lista:
-		return false
 
-	habilidad_lista = false
-	ejecutar_habilidad_phagos()
-	habilidad_activada.emit("Escudo Fagocítico", duracion_escudo_phagos)
-	return true
+	if not escudo_activo:
+		# Activación primaria: desplegar Escudo Fagocítico
+		if not habilidad_lista:
+			return false
+
+		habilidad_lista = false
+		ejecutar_habilidad_phagos()
+		habilidad_activada.emit("Escudo Fagocítico", duracion_escudo_phagos)
+		return true
+	else:
+		# Segunda habilidad activable: solo se puede activar cuando el escudo azul esté activo
+		# Requiere tener desbloqueada la segunda activable (3 puntos)
+		if not _tiene_mejora("segunda_activable"):
+			print("[Phagos] Segunda activable (Provocación) no desbloqueada aún.")
+			return false
+
+		if cooldown_provocacion_restante > 0.0:
+			print("[Phagos] Provocación en recarga: %.1fs restantes." % cooldown_provocacion_restante)
+			return false
+
+		ejecutar_provocacion_masiva()
+		return true
 
 
 func ejecutar_habilidad_phagos() -> void:
 	escudo_activo = true
 	temporizador_escudo = duracion_escudo_phagos
 	tiempo_recarga_actual = duracion_escudo_phagos + tiempo_recarga_habilidad
+	temporizador_repulsion_periodica = INTERVALO_REPULSION_ESCUDO
 
 	_desplegar_efecto_visual_escudo()
 	_rechazar_enemigos_cercanos()
 	print("[Phagos] ¡Escudo Fagocítico desplegado! Protección activa por %.1fs" % duracion_escudo_phagos)
+
+
+## Segunda activable de Phagos: Provoca a todos los enemigos en un área grande para que lo tomen como objetivo
+func ejecutar_provocacion_masiva() -> void:
+	cooldown_provocacion_restante = COOLDOWN_PROVOCACION
+	print("[Phagos] ¡PROVOCACIÓN CELULAR ACTIVADA! Los patógenos fijan a Phagos como objetivo.")
+
+	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var cantidad_atraidos: int = 0
+	for enemigo in enemigos:
+		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
+			var dist: float = global_position.distance_to(enemigo.global_position)
+			if dist <= RADIO_PROVOCACION:
+				if "objetivo_actual" in enemigo:
+					enemigo.objetivo_actual = self
+					cantidad_atraidos += 1
+				if enemigo.has_method("forzar_objetivo"):
+					enemigo.forzar_objetivo(self)
+
+	# Efecto visual y texto de provocación
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "¡PROVOCACIÓN DEFENSIVA!", Color(1.3, 0.8, 0.2), 12)
+
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("generar_particulas_impacto"):
+		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
 
 
 ## Rechaza / empuja a los enemigos cercanos al activar el Escudo Fagocítico
@@ -265,7 +333,7 @@ func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190
 			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡RECHAZO FAGOCÍTICO!", Color(0.3, 0.9, 1.4), 12)
 
 
-## Sobrescritura de recibir_dano para implementar Pasiva 1 (Regeneración por Bloqueos) y Pasiva 2 (Contraataque Enzimático)
+## Sobrescritura de recibir_dano para implementar Pasiva 1 (Regeneración pasiva sin necesidad de escudo) y Pasiva 2 (Reflejo solo con escudo)
 func recibir_dano(cantidad: float) -> void:
 	var vida_previa: float = vida_actual
 	var estaba_escudo_activo: bool = escudo_activo
@@ -275,29 +343,27 @@ func recibir_dano(cantidad: float) -> void:
 
 	# Si Phagos sigue con vida tras recibir el impacto:
 	if vida_actual > 0.0:
-		# Pasiva 1 "Regeneración por Bloqueos Exitosos":
-		# Si el escudo fagocítico mitigó el golpe o la defensa bloqueó parte sustancial del daño:
-		if estaba_escudo_activo or defensa >= 5.0:
-			bloqueos_exitosos_acumulados += 1
-			# Cada 2 bloqueos exitosos (o cada bloqueo bajo escudo activo) activa una regeneración pasiva
-			if estaba_escudo_activo or (bloqueos_exitosos_acumulados % 2 == 0):
+		# Pasiva 1: Probabilidad de curarse siempre activa (probabilidad moderada 22%, sin necesidad de escudo)
+		if _tiene_mejora("pasiva_1"):
+			if randf() < 0.22:
 				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
-				print("[Phagos] ¡Bloqueo celular exitoso! (#%d) Regenerando +%.1f HP" % [bloqueos_exitosos_acumulados, CANTIDAD_CURACION_POR_BLOQUEOS])
+				print("[Phagos] ¡Pasiva 1 activada! Regeneración celular autónoma: +%.1f HP" % CANTIDAD_CURACION_POR_BLOQUEOS)
 
-		# Pasiva 2 "Contraataque Enzimático":
-		# Cuando recibe un ataque cuerpo a cuerpo, libera una onda ácida contra el atacante
-		if ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
-			var dist: float = global_position.distance_to(ultimo_atacante.global_position)
-			# Distancia cuerpo a cuerpo (<= 65px):
-			if dist <= 65.0:
-				var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
-				var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
+		# Pasiva 2: Reflejar daño SOLO cuando su escudo esté activo (desbloqueable por 2 pts)
+		if _tiene_mejora("pasiva_2") and estaba_escudo_activo:
+			if ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
+				var dist: float = global_position.distance_to(ultimo_atacante.global_position)
+				if dist <= 75.0:
+					var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
+					var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
 
-				if ultimo_atacante.has_method("recibir_dano"):
-					ultimo_atacante.recibir_dano(dano_onda_acida, self)
+					if ultimo_atacante.has_method("recibir_dano"):
+						ultimo_atacante.recibir_dano(dano_onda_acida, self)
 
-				if ultimo_atacante.has_method("aplicar_ralentizacion"):
-					ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
+					if ultimo_atacante.has_method("aplicar_ralentizacion"):
+						ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
+
+					_generar_onda_choque_acida(ultimo_atacante.global_position)
 
 				# Efecto visual de onda de choque ácida
 				_generar_onda_choque_acida(ultimo_atacante.global_position)
@@ -413,3 +479,21 @@ func _precargar_texturas() -> void:
 		var ruta: String = TEXTURAS[nombre]["ruta"]
 		if ResourceLoader.exists(ruta):
 			texturas_cargadas[nombre] = load(ruta)
+
+
+## Consulta al GestorGlobal si Phagos tiene una habilidad o pasiva desbloqueada
+func _tiene_mejora(clave: String) -> bool:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor == null:
+		return true
+	var datos: Dictionary = gestor.asegurar_datos_progreso_heroe("macrofago")
+	match clave:
+		"pasiva_1":
+			return bool(datos.get("pasiva_1_desbloqueada", false))
+		"pasiva_2":
+			return bool(datos.get("pasiva_2_desbloqueada", false))
+		"mejora_activable":
+			return bool(datos.get("mejora_activable_desbloqueada", false))
+		"segunda_activable":
+			return bool(datos.get("segunda_activable_desbloqueada", false))
+	return false

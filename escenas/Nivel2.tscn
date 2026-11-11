@@ -17,6 +17,7 @@ parsed_collision_mask = 1
 
 [node name="Nivel2" type="Node2D" unique_id=584108071]
 script = ExtResource("1_script_nivel")
+numero_nivel_actual = 2
 solo_spawn_derecho = false
 es_primer_nivel = false
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(520, 324), Vector2(576, 365), Vector2(632, 324)])

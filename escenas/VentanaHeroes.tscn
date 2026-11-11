@@ -1,0 +1,408 @@
+[gd_scene format=3 uid="uid://bwh7p8qx6m31r"]
+
+[ext_resource type="Script" uid="uid://dlp6b7q8r9s01" path="res://scripts/VentanaHeroes.gd" id="1_script_heroes"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fondo_panel"]
+bg_color = Color(0.1, 0.12, 0.18, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.45, 0.75, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco_busto"]
+bg_color = Color(0.04, 0.05, 0.08, 0.9)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.3, 0.7, 1.2, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tarjeta_habilidad"]
+bg_color = Color(0.06, 0.08, 0.12, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.35, 0.55, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="VentanaHeroes" type="Control" unique_id=987123456]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script_heroes")
+
+[node name="FondoOscuro" type="ColorRect" parent="." unique_id=987123457]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.06, 0.09, 1)
+
+[node name="ContenedorMargen" type="MarginContainer" parent="." unique_id=987123458]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 20
+
+[node name="ContenedorVerticalPrincipal" type="VBoxContainer" parent="ContenedorMargen" unique_id=987123459]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BarraSuperior" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal" unique_id=987123460]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="BotonVolver" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior" unique_id=987123461]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+text = "◀ VOLVER"
+
+[node name="TituloVentana" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior" unique_id=987123462]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "GESTIÓN DE HÉROES Y HABILIDADES"
+vertical_alignment = 1
+
+[node name="ContenedorPestanasHeroes" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior" unique_id=987123463]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ContenedorCuerpo" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal" unique_id=987123464]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="PanelPerfilIzquierdo" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo" unique_id=987123465]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_fondo_panel")
+
+[node name="MargenPerfil" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo" unique_id=987123466]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxPerfil" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil" unique_id=987123467]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EtiquetaNombreHeroe" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123468]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Lyra"
+horizontal_alignment = 1
+
+[node name="EtiquetaRolHeroe" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123469]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Vigilante Linfocito"
+horizontal_alignment = 1
+
+[node name="MarcoBusto" type="Panel" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123470]
+clip_children = 2
+custom_minimum_size = Vector2(170, 150)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_busto")
+
+[node name="CentroBusto" type="Control" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/MarcoBusto" unique_id=987123471]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SpriteBustoHeroe" type="Sprite2D" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/MarcoBusto/CentroBusto" unique_id=987123472]
+unique_name_in_owner = true
+scale = Vector2(4.5, 4.5)
+
+[node name="EtiquetaNivel" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123473]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 16
+text = "NIVEL 1 / 10"
+horizontal_alignment = 1
+
+[node name="BarraExperiencia" type="ProgressBar" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123474]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+step = 1.0
+value = 25.0
+show_percentage = false
+
+[node name="EtiquetaXPTexto" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123475]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0 / 100 XP"
+horizontal_alignment = 1
+
+[node name="SeparadorStats" type="HSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123476]
+layout_mode = 2
+
+[node name="VBoxStats" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123477]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EtiquetaHP" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/VBoxStats" unique_id=987123478]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "❤️ Vida Máx: 100"
+
+[node name="EtiquetaAtaque" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/VBoxStats" unique_id=987123479]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "⚔️ Poder Ataque: 18.0"
+
+[node name="EtiquetaDefensa" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/VBoxStats" unique_id=987123480]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "🛡️ Defensa: 5"
+
+[node name="EtiquetaCadencia" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/VBoxStats" unique_id=987123481]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "⚡ Cadencia: 1.00s"
+
+[node name="PanelHabilidadesDerecho" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo" unique_id=987123482]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_fondo_panel")
+
+[node name="MargenHabilidades" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho" unique_id=987123483]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxHabilidades" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades" unique_id=987123484]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FilaCabeceraPuntos" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades" unique_id=987123485]
+layout_mode = 2
+
+[node name="EtiquetaPuntosDisponibles" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/FilaCabeceraPuntos" unique_id=987123486]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "PUNTOS DISPONIBLES: 1"
+
+[node name="BotonResetearPuntos" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/FilaCabeceraPuntos" unique_id=987123487]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 32)
+layout_mode = 2
+text = "🔄 Restablecer Puntos"
+
+[node name="DesplazamientoHabilidades" type="ScrollContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades" unique_id=987123488]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ContenedorListaTarjetas" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades" unique_id=987123489]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="TarjetaPasiva1" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas" unique_id=987123490]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_habilidad")
+
+[node name="MargenT1" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1" unique_id=987123491]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HBoxT1" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1" unique_id=987123492]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxInfoT1" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1" unique_id=987123493]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPasiva1Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1/VBoxInfoT1" unique_id=987123494]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Pasiva 1: ..."
+
+[node name="EtiquetaPasiva1Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1/VBoxInfoT1" unique_id=987123495]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Descripción de la pasiva 1"
+autowrap_mode = 2
+
+[node name="BotonComprarPasiva1" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1" unique_id=987123496]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Desbloquear (2 pts)"
+
+[node name="TarjetaPasiva2" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas" unique_id=987123497]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_habilidad")
+
+[node name="MargenT2" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2" unique_id=987123498]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HBoxT2" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2" unique_id=987123499]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxInfoT2" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2" unique_id=987123500]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaPasiva2Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2/VBoxInfoT2" unique_id=987123501]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Pasiva 2: ..."
+
+[node name="EtiquetaPasiva2Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2/VBoxInfoT2" unique_id=987123502]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Descripción de la pasiva 2"
+autowrap_mode = 2
+
+[node name="BotonComprarPasiva2" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2" unique_id=987123503]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Desbloquear (2 pts)"
+
+[node name="TarjetaActivable1" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas" unique_id=987123504]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_habilidad")
+
+[node name="MargenT3" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1" unique_id=987123505]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HBoxT3" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3" unique_id=987123506]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxInfoT3" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3" unique_id=987123507]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaAct1Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3/VBoxInfoT3" unique_id=987123508]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "Activable: ... + Mejora"
+
+[node name="EtiquetaAct1Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3/VBoxInfoT3" unique_id=987123509]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Descripción de la mejora activable"
+autowrap_mode = 2
+
+[node name="BotonComprarMejoraActivable" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3" unique_id=987123510]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Desbloquear (3 pts)"
+
+[node name="TarjetaActivable2" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas" unique_id=987123511]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_habilidad")
+
+[node name="MargenT4" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2" unique_id=987123512]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="HBoxT4" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4" unique_id=987123513]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VBoxInfoT4" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4" unique_id=987123514]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EtiquetaAct2Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4/VBoxInfoT4" unique_id=987123515]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.4, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Segunda Activable: ..."
+
+[node name="EtiquetaAct2Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4/VBoxInfoT4" unique_id=987123516]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Descripción de la segunda activable"
+autowrap_mode = 2
+
+[node name="BotonComprarSegundaActivable" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4" unique_id=987123517]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 42)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Desbloquear (3 pts)"

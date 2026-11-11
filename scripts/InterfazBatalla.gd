@@ -239,8 +239,26 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 
 	# Caso especial Lyra en estado Desatada (sub-habilidad Ráfaga de Flechas):
 	if ranura == 0 and heroe.has_method("es_lyra") and heroe.es_lyra() and heroe.get("desatada_activa") == true:
+		var tiene_segunda_act: bool = true
+		if heroe.has_method("_tiene_mejora"):
+			tiene_segunda_act = heroe._tiene_mejora("segunda_activable")
+
+		if not tiene_segunda_act:
+			# No la tiene desbloqueada aún
+			if boton_hab != null:
+				boton_hab.text = "⚡ [Q]\nDesatada"
+				boton_hab.disabled = true
+				boton_hab.modulate = Color(0.7, 0.4, 0.9, 0.6)
+			if sombra != null:
+				sombra.visible = false
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = false
+			return
+
 		var cd_rafaga: float = heroe.get("cooldown_rafaga_restante") if heroe.get("cooldown_rafaga_restante") != null else 0.0
-		var cd_total_rafaga: float = heroe.get("COOLDOWN_RAFAGA") if heroe.get("COOLDOWN_RAFAGA") != null else 3.0
+		var cd_total_rafaga: float = heroe.get("COOLDOWN_RAFAGA") if heroe.get("COOLDOWN_RAFAGA") != null else 6.0
 		var en_rafaga: bool = heroe.get("ejecutando_rafaga") if heroe.get("ejecutando_rafaga") != null else false
 
 		if boton_hab != null:
@@ -272,6 +290,108 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		return
 	elif ranura == 0 and heroe.has_method("es_lyra") and heroe.es_lyra() and boton_hab != null and boton_hab.text.contains("Ráfaga"):
 		boton_hab.text = "⚡ [Q]\nDesatada"
+
+	# Caso especial Phagos con escudo activo (segunda activable: Provocación Masiva):
+	if ranura == 1 and heroe.get("escudo_activo") == true:
+		var tiene_segunda_act_phagos: bool = true
+		if heroe.has_method("_tiene_mejora"):
+			tiene_segunda_act_phagos = heroe._tiene_mejora("segunda_activable")
+
+		if not tiene_segunda_act_phagos:
+			if boton_hab != null:
+				boton_hab.text = "🛡️ [W]\nEscudo"
+				boton_hab.disabled = true
+				boton_hab.modulate = Color(0.4, 0.7, 1.0, 0.6)
+			if sombra != null:
+				sombra.visible = false
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = false
+			return
+
+		var cd_taunt: float = heroe.get("cooldown_provocacion_restante") if heroe.get("cooldown_provocacion_restante") != null else 0.0
+		var cd_total_taunt: float = heroe.get("COOLDOWN_PROVOCACION") if heroe.get("COOLDOWN_PROVOCACION") != null else 6.0
+
+		if boton_hab != null:
+			boton_hab.text = "📢 [W]\nProvocar"
+
+		if cd_taunt > 0.0:
+			if boton_hab != null:
+				boton_hab.disabled = true
+				boton_hab.modulate = Color(0.9, 0.7, 0.3, 0.7)
+			if sombra != null:
+				sombra.visible = true
+			if barra != null:
+				barra.visible = true
+				barra.max_value = cd_total_taunt
+				barra.value = cd_taunt
+			if etiqueta != null:
+				etiqueta.visible = true
+				etiqueta.text = "%.1fs" % cd_taunt
+		else:
+			if boton_hab != null:
+				boton_hab.disabled = false
+				boton_hab.modulate = Color(1.3, 0.95, 0.3, 1.0)
+			if sombra != null:
+				sombra.visible = false
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = false
+		return
+	elif ranura == 1 and boton_hab != null and boton_hab.text.contains("Provocar"):
+		boton_hab.text = "🛡️ [W]\nEscudo"
+
+	# Caso especial Aura con curación activa (segunda activable: Expansión +150%):
+	if ranura == 2 and heroe.get("canalizando_curacion") == true:
+		var tiene_segunda_act_aura: bool = true
+		if heroe.has_method("_tiene_mejora"):
+			tiene_segunda_act_aura = heroe._tiene_mejora("segunda_activable")
+
+		if not tiene_segunda_act_aura:
+			if boton_hab != null:
+				boton_hab.text = "✨ [E]\nCuración"
+				boton_hab.disabled = true
+				boton_hab.modulate = Color(0.4, 1.0, 0.6, 0.6)
+			if sombra != null:
+				sombra.visible = false
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = false
+			return
+
+		var expandida: bool = heroe.get("expansion_area_activa") if heroe.get("expansion_area_activa") != null else false
+		var cd_exp: float = heroe.get("cooldown_expansion_restante") if heroe.get("cooldown_expansion_restante") != null else 0.0
+
+		if boton_hab != null:
+			boton_hab.text = "🌟 [E]\nExpandir"
+
+		if expandida or cd_exp > 0.0:
+			if boton_hab != null:
+				boton_hab.disabled = true
+				boton_hab.modulate = Color(0.3, 0.8, 0.5, 0.7)
+			if sombra != null:
+				sombra.visible = true
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = true
+				etiqueta.text = "MAX" if expandida else "..."
+		else:
+			if boton_hab != null:
+				boton_hab.disabled = false
+				boton_hab.modulate = Color(0.4, 1.4, 0.8, 1.0)
+			if sombra != null:
+				sombra.visible = false
+			if barra != null:
+				barra.visible = false
+			if etiqueta != null:
+				etiqueta.visible = false
+		return
+	elif ranura == 2 and boton_hab != null and boton_hab.text.contains("Expandir"):
+		boton_hab.text = "✨ [E]\nCuración"
 
 	if esta_lista or tiempo_restante <= 0.0:
 		if sombra != null:

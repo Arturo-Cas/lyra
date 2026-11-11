@@ -77,7 +77,7 @@ text = "INICIAR MISIÓN"
 [node name="BotonSeleccionHeroes" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1359743818]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "SELECCIONAR HÉROES"
+text = "HÉROES"
 
 [node name="BotonEquipamiento" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1672415603]
 custom_minimum_size = Vector2(0, 44)

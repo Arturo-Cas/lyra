@@ -99,6 +99,9 @@ const TOTAL_FLECHAS_RAFAGA: int = 5
 const COOLDOWN_RAFAGA: float = 6.0
 var cooldown_rafaga_restante: float = 0.0
 
+## Control de teletransportación para mejora de Desatada
+var teletransportando: bool = false
+
 
 func _ready() -> void:
 	# Ajustamos los rangos exactos de combate de Lyra:
@@ -243,10 +246,11 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		reproducir_animacion_ataque_daga()
 
 		contador_ataques_melee += 1
-		# Pasiva melee: El primer golpe Y cada 3er golpe envenenan al enemigo:
+		# Pasiva 2: Envenenar al objetivo (desbloqueable por 2 puntos de habilidad):
+		var tiene_pasiva_veneno: bool = _tiene_mejora("pasiva_2")
 		var es_primer_golpe: bool = (contador_ataques_melee == 1)
 		var es_tercer_golpe: bool = (contador_ataques_melee % 3 == 0)
-		var debe_envenenar: bool = es_primer_golpe or es_tercer_golpe or desatada_activa
+		var debe_envenenar: bool = (tiene_pasiva_veneno and (es_primer_golpe or es_tercer_golpe)) or (tiene_pasiva_veneno and desatada_activa)
 
 		if objetivo.has_method("recibir_dano"):
 			objetivo.recibir_dano(poder_ataque, self)
@@ -264,8 +268,9 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		reproducir_animacion_disparo_ballesta()
 
 		contador_ataques_distancia += 1
-		# Pasiva a distancia: Cada 3er ataque hace retroceder al enemigo y lo aturde brevemente:
-		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0)
+		# Pasiva 1: Retroceso y aturdimiento en cada 3er ataque (desbloqueable por 2 puntos de habilidad):
+		var tiene_pasiva_retroceso: bool = _tiene_mejora("pasiva_1")
+		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0) and tiene_pasiva_retroceso
 
 		# Disparo del proyectil orgánico hacia el enemigo
 		_disparar_proyectil_hacia(objetivo, poder_ataque, es_tercer_disparo, desatada_activa)
@@ -334,6 +339,11 @@ func activar_habilidad() -> bool:
 		return true
 	else:
 		# Sub-habilidad activa: disparar la ráfaga de flechas
+		# Requiere tener desbloqueada la segunda activable (3 pts):
+		if not _tiene_mejora("segunda_activable"):
+			print("[Lyra] La sub-habilidad Ráfaga de Flechas no está desbloqueada aún.")
+			return false
+
 		# Si está en cooldown o ya ejecutando, no hace nada
 		if ejecutando_rafaga or cooldown_rafaga_restante > 0.0:
 			return false
@@ -596,3 +606,90 @@ func _actualizar_aura_material() -> void:
 	else:
 		if sprite.material != null:
 			sprite.material = null
+
+
+## Consulta al GestorGlobal si Lyra tiene una habilidad o pasiva desbloqueada
+func _tiene_mejora(clave: String) -> bool:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor == null:
+		return true # Respaldo si no hay gestor cargado
+	var datos: Dictionary = gestor.asegurar_datos_progreso_heroe("lyra")
+	match clave:
+		"pasiva_1":
+			return bool(datos.get("pasiva_1_desbloqueada", false))
+		"pasiva_2":
+			return bool(datos.get("pasiva_2_desbloqueada", false))
+		"mejora_activable":
+			return bool(datos.get("mejora_activable_desbloqueada", false))
+		"segunda_activable":
+			return bool(datos.get("segunda_activable_desbloqueada", false))
+	return false
+
+
+## Sobrescritura de ordenar_movimiento_a para soportar teletransportación en modo Desatada
+func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	if teletransportando:
+		return
+
+	# Si la sub-habilidad de ráfaga estaba en curso, se cancela por orden de marcha
+	if ejecutando_rafaga:
+		ejecutando_rafaga = false
+		if animation_player != null:
+			animation_player.speed_scale = 1.0
+
+	var distancia_a_destino: float = global_position.distance_to(nuevo_destino)
+	var tiene_mejora_teleport: bool = _tiene_mejora("mejora_activable")
+
+	# Condición: Solo se teletransporta si está en estado Desatada, tiene la mejora comprada (3 pts)
+	# y la distancia supera su rango de ataque a distancia (> alcance_distancia = 200px):
+	if desatada_activa and tiene_mejora_teleport and distancia_a_destino > alcance_distancia:
+		_ejecutar_teletransportacion_desatada(nuevo_destino)
+	else:
+		super.ordenar_movimiento_a(nuevo_destino)
+
+
+## Realiza la teletransportación con ilusión visual de desaparecer y aparecer
+func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
+	teletransportando = true
+	esta_moviendose = false
+	velocity = Vector2.ZERO
+
+	# Efecto de partículas de desaparición en el punto de partida
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("generar_particulas_impacto"):
+		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.6, 0.2, 0.9, 1.0), 22)
+
+	# Animación de desvanecimiento / compresión rápida
+	var tween_desaparecer = create_tween()
+	if visual != null:
+		tween_desaparecer.set_parallel(true)
+		tween_desaparecer.tween_property(visual, "scale:y", 0.1, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tween_desaparecer.tween_property(visual, "modulate:a", 0.0, 0.12)
+
+	await tween_desaparecer.finished
+
+	# Teletransporte instantáneo al destino
+	global_position = destino_final
+	posicion_objetivo = destino_final
+	if agente_navegacion != null:
+		agente_navegacion.target_position = destino_final
+
+	# Efecto de partículas de aparición en el punto de llegada
+	if gestor != null and gestor.has_method("generar_particulas_impacto"):
+		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(0.8, 0.3, 1.8, 1.0), 25)
+
+	# Animación de expansión / reaparición
+	var tween_aparecer = create_tween()
+	if visual != null:
+		visual.scale.y = 0.1
+		visual.modulate.a = 0.0
+		var escala_final_x: float = visual.scale.x
+		tween_aparecer.set_parallel(true)
+		tween_aparecer.tween_property(visual, "scale", Vector2(escala_final_x, 1.5), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween_aparecer.tween_property(visual, "modulate:a", 1.0, 0.15)
+
+	await tween_aparecer.finished
+
+	teletransportando = false
+	reproducir_idle()
+	print("[Lyra] ¡Teletransportación desatada completada a: ", destino_final)

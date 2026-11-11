@@ -271,6 +271,9 @@ func _ready() -> void:
 	# FASE 10: Aplicación de bonificaciones de equipamiento desde GlobalInventory:
 	aplicar_bonificaciones_equipamiento()
 
+	# Aplicar escalado por nivel y puntos de habilidad desde GestorGlobal:
+	aplicar_progresion_de_nivel()
+
 	# Inicializamos la vida actual al valor máximo definido.
 	vida_actual = vida_maxima
 	
@@ -1692,4 +1695,38 @@ func aplicar_robo_de_vida(dano_asestado: float) -> void:
 		vida_actual,
 		vida_maxima
 	])
+
+
+# ==============================================================================
+# ESCALADO DE ESTADÍSTICAS POR PROGRESIÓN DE NIVEL (NIVELES 1 A 10)
+# ==============================================================================
+
+## Lee el nivel y las estadísticas escaladas desde GestorGlobal
+func aplicar_progresion_de_nivel() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor == null:
+		return
+
+	var id_consulta: String = id_heroe
+	if id_consulta == "phagos":
+		id_consulta = "macrofago"
+	elif id_consulta == "aura":
+		id_consulta = "dendritica"
+
+	if gestor.has_method("obtener_estadisticas_escaladas"):
+		var stats: Dictionary = gestor.obtener_estadisticas_escaladas(id_consulta)
+		nivel = clampi(int(stats.get("nivel", 1)), 1, 10)
+		vida_maxima = float(stats.get("vida_maxima", vida_maxima))
+		poder_ataque = float(stats.get("ataque", poder_ataque))
+		defensa = float(stats.get("defensa", defensa))
+
+		var cadencia_mult: float = float(stats.get("multiplicador_tiempo_ataque", 1.0))
+		tiempo_entre_ataques *= cadencia_mult
+
+		poder_ataque_base = poder_ataque
+		tiempo_ataques_base = tiempo_entre_ataques
+
+		print("[Heroe] Progresión aplicada a %s: Nivel %d | HP Max: %.1f | Atq: %.1f | Def: %.1f | Cadencia: %.2fs" % [
+			nombre_heroe, nivel, vida_maxima, poder_ataque, defensa, tiempo_entre_ataques
+		])
 

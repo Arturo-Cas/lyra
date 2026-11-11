@@ -34,6 +34,12 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 ## Identificador único de la especie del enemigo (ej. "bacteria_basica", "virus_veloz").
 @export var id_enemigo: String = "bacteria_basica"
 
+## Cantidad de experiencia otorgada al héroe que lo derrote
+@export var experiencia_al_morir: int = 15
+
+## Último héroe que impactó o asestó daño a este enemigo (para otorgar XP al morir)
+var ultimo_heroe_atacante: Node = null
+
 ## Nombre en pantalla para mostrar en la interfaz o depuración.
 @export var nombre_enemigo: String = "Bacteria Patógena"
 
@@ -541,6 +547,9 @@ func ejecutar_ataque() -> bool:
 # 2. Resta el daño a vida_actual y actualiza la barra gráfica de vida ($BarraVida).
 # 3. Si la vida llega a cero o menos, emite enemigo_muerto y llama a queue_free() para eliminar la entidad.
 func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
+	if atacante_heroe != null:
+		ultimo_heroe_atacante = atacante_heroe
+
 	var dano_base: float = cantidad
 	var es_critico_vulnerabilidad: bool = false
 
@@ -582,6 +591,10 @@ func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
 			remove_from_group("enemigos")
 		# Tarea 4 (Fase 10): Procesamiento de Drops de Materiales según Rareza al morir:
 		procesar_drop_materiales()
+
+		# Otorgar experiencia al héroe que eliminó a este enemigo:
+		_otorgar_experiencia_a_asesino()
+
 		enemigo_muerto.emit(self)
 		# queue_free() solicita a Godot liberar y destruir este nodo de la memoria de forma segura.
 		queue_free()
@@ -640,6 +653,35 @@ func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1
 		# Posición sobre la cabeza del enemigo (global_position + offset Y)
 		var pos_cabeza: Vector2 = global_position + Vector2(0.0, -22.0)
 		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, color_numero)
+
+
+## Otorga experiencia por eliminación de este patógeno
+func _otorgar_experiencia_a_asesino() -> void:
+	if experiencia_al_morir <= 0:
+		return
+
+	var id_heroe_asesino: String = ""
+	if ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
+		if "id_heroe" in ultimo_heroe_atacante:
+			id_heroe_asesino = str(ultimo_heroe_atacante.id_heroe)
+		elif "nombre_heroe" in ultimo_heroe_atacante:
+			var n: String = str(ultimo_heroe_atacante.nombre_heroe).to_lower()
+			if n.contains("lyra"):
+				id_heroe_asesino = "lyra"
+			elif n.contains("phagos"):
+				id_heroe_asesino = "macrofago"
+			elif n.contains("aura"):
+				id_heroe_asesino = "dendritica"
+
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("otorgar_experiencia_a_heroe"):
+		if id_heroe_asesino != "":
+			gestor.otorgar_experiencia_a_heroe(id_heroe_asesino, experiencia_al_morir)
+			print("[Enemigo] %s eliminado por '%s'. Otorgando %d XP." % [name, id_heroe_asesino, experiencia_al_morir])
+		elif gestor.has_method("otorgar_experiencia_escuadron"):
+			# Si murió por veneno ambiental o no se identificó atacante directo, repartir
+			var xp_repartida: int = max(1, int(round(float(experiencia_al_morir) / 3.0)))
+			gestor.otorgar_experiencia_escuadron(xp_repartida)
 
 
 # ==============================================================================

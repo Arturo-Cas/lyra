@@ -88,6 +88,7 @@ var lotes_materiales_soltados_partida: int = 0
 # Cómo funciona: Genera objetos programáticamente con distintas rarezas, niveles y efectos pasivos.
 func _ready() -> void:
 	_inicializar_items_iniciales_prueba()
+	cargar_inventario_desde_disco()
 	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
 
 
@@ -215,6 +216,7 @@ func equipar_item(id_heroe: String, indice_ranura: int, item_a_equipar: Item) ->
 	slots[indice_ranura] = item_a_equipar
 	equipamiento_cambiado.emit(id_heroe, indice_ranura, item_a_equipar)
 	inventario_actualizado.emit()
+	guardar_inventario_en_disco()
 
 	print("[GlobalInventory] Éxito: Héroe '%s' equipó '%s' en la ranura %d." % [id_heroe, item_a_equipar.nombre, indice_ranura])
 	return true
@@ -238,6 +240,7 @@ func desequipar_item(id_heroe: String, indice_ranura: int) -> bool:
 
 	equipamiento_cambiado.emit(id_heroe, indice_ranura, null)
 	inventario_actualizado.emit()
+	guardar_inventario_en_disco()
 	print("[GlobalInventory] Desequipado '%s' de la ranura %d de '%s'." % [item_desequipado.nombre, indice_ranura, id_heroe])
 	return true
 
@@ -427,6 +430,7 @@ func mejorar_item(item: Item) -> bool:
 	if exito:
 		materiales_actualizados.emit()
 		inventario_actualizado.emit()
+		guardar_inventario_en_disco()
 		print("[GlobalInventory] ¡%s mejorado exitosamente! Material restante: %d" % [
 			item.nombre,
 			materiales_mejora[rareza]["cantidad"]
@@ -469,3 +473,115 @@ func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
 					bonos["porcentaje_reflejo_dano"] += val
 
 	return bonos
+
+
+# ==============================================================================
+# PERSISTENCIA EN DISCO DE INVENTARIO Y EQUIPAMIENTO
+# ==============================================================================
+const RUTA_GUARDADO_INVENTARIO: String = "user://inventario_equipamiento_celular.json"
+
+func _serializar_item(item: Item) -> Dictionary:
+	if item == null:
+		return {}
+	return {
+		"id": item.id,
+		"nombre": item.nombre,
+		"descripcion": item.descripcion,
+		"rareza": int(item.rareza),
+		"nivel": item.nivel,
+		"roles_permitidos": item.roles_permitidos,
+		"tipo_efecto": int(item.tipo_efecto),
+		"valor_base_efecto": item.valor_base_efecto,
+		"incremento_por_nivel": item.incremento_por_nivel
+	}
+
+
+func _deserializar_item(d: Dictionary) -> Item:
+	if d.is_empty():
+		return null
+	var item = Item.new()
+	item.id = d.get("id", "item_cargado")
+	item.nombre = d.get("nombre", "Artefacto")
+	item.descripcion = d.get("descripcion", "")
+	item.rareza = d.get("rareza", 0) as Item.Rareza
+	item.nivel = int(d.get("nivel", 1))
+	item.roles_permitidos = d.get("roles_permitidos", [Item.RolCelular.TODOS])
+	item.tipo_efecto = d.get("tipo_efecto", 0) as Item.TipoEfecto
+	item.valor_base_efecto = float(d.get("valor_base_efecto", 10.0))
+	item.incremento_por_nivel = float(d.get("incremento_por_nivel", 2.0))
+	return item
+
+
+func guardar_inventario_en_disco() -> void:
+	var items_inv_serializados: Array = []
+	for it in lista_items_inventario:
+		if it != null:
+			items_inv_serializados.append(_serializar_item(it))
+
+	var equip_serializado: Dictionary = {}
+	for hid in equipamiento_heroes:
+		var arr: Array = equipamiento_heroes[hid]
+		var slots_serializados: Array = []
+		for it in arr:
+			if it != null:
+				slots_serializados.append(_serializar_item(it))
+			else:
+				slots_serializados.append({})
+		equip_serializado[hid] = slots_serializados
+
+	var materiales_serializados: Dictionary = {}
+	for r in materiales_mejora:
+		materiales_serializados[str(int(r))] = int(materiales_mejora[r].get("cantidad", 0))
+
+	var payload: Dictionary = {
+		"inventario": items_inv_serializados,
+		"equipamiento": equip_serializado,
+		"materiales": materiales_serializados
+	}
+
+	var json_str = JSON.stringify(payload, "\t")
+	var archivo = FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.WRITE)
+	if archivo != null:
+		archivo.store_string(json_str)
+		archivo.close()
+
+
+func cargar_inventario_desde_disco() -> void:
+	if not FileAccess.file_exists(RUTA_GUARDADO_INVENTARIO):
+		return
+
+	var archivo = FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.READ)
+	if archivo == null:
+		return
+	var json_str = archivo.get_as_text()
+	archivo.close()
+
+	var json = JSON.new()
+	if json.parse(json_str) == OK and json.data is Dictionary:
+		var datos: Dictionary = json.data as Dictionary
+		if datos.has("inventario") and datos["inventario"] is Array:
+			lista_items_inventario.clear()
+			for it_dict in datos["inventario"]:
+				var it = _deserializar_item(it_dict)
+				if it != null:
+					lista_items_inventario.append(it)
+
+		if datos.has("equipamiento") and datos["equipamiento"] is Dictionary:
+			for hid in datos["equipamiento"]:
+				var slots_guardados: Array = datos["equipamiento"][hid]
+				var nuevos_slots: Array = [null, null, null]
+				for idx in range(min(3, slots_guardados.size())):
+					var d = slots_guardados[idx]
+					if d is Dictionary and not d.is_empty():
+						nuevos_slots[idx] = _deserializar_item(d)
+				equipamiento_heroes[hid] = nuevos_slots
+
+		if datos.has("materiales") and datos["materiales"] is Dictionary:
+			for k_str in datos["materiales"]:
+				var r_int = int(k_str) as Item.Rareza
+				if materiales_mejora.has(r_int):
+					materiales_mejora[r_int]["cantidad"] = int(datos["materiales"][k_str])
+
+		inventario_actualizado.emit()
+		materiales_actualizados.emit()
+		print("[GlobalInventory] Inventario y equipamiento restaurados desde disco.")

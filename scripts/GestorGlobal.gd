@@ -97,6 +97,77 @@ var progreso_jugador: Dictionary = {
 	"misiones_completadas": 0
 }
 
+# --- SISTEMA DE PROGRESIÓN Y EXPERIENCIA DE HÉROES (ESCALABLE) ---
+# Diccionario que guarda el nivel, experiencia, puntos de habilidad y habilidades desbloqueadas por héroe.
+# Estructura escalable: cualquier héroe en 'catalogo_heroes' tiene su entrada aquí.
+const RUTA_GUARDADO_PROGRESO: String = "user://progreso_heroes_celular.json"
+
+var progreso_heroes: Dictionary = {
+	"lyra": {
+		"nivel": 1,
+		"experiencia": 0,
+		"puntos_habilidad_disponibles": 1,
+		"puntos_habilidad_totales": 1,
+		"pasiva_1_desbloqueada": false, # Retroceso y stun en arco (2 pts)
+		"pasiva_2_desbloqueada": false, # Veneno en daga (2 pts)
+		"mejora_activable_desbloqueada": false, # Teletransporte en modo desatada (3 pts)
+		"segunda_activable_desbloqueada": false # Ráfaga de flechas (3 pts)
+	},
+	"macrofago": {
+		"nivel": 1,
+		"experiencia": 0,
+		"puntos_habilidad_disponibles": 1,
+		"puntos_habilidad_totales": 1,
+		"pasiva_1_desbloqueada": false, # Probabilidad de curarse siempre activa (2 pts)
+		"pasiva_2_desbloqueada": false, # Reflejo de daño mientras el escudo esté activo (2 pts)
+		"mejora_activable_desbloqueada": false, # Repeler enemigos periódicamente mientras el escudo esté activo (3 pts)
+		"segunda_activable_desbloqueada": false # Taunt en área grande mientras escudo activo (3 pts)
+	},
+	"dendritica": {
+		"nivel": 1,
+		"experiencia": 0,
+		"puntos_habilidad_disponibles": 1,
+		"puntos_habilidad_totales": 1,
+		"pasiva_1_desbloqueada": false, # Escudo proyector para aliados y para ella misma al tener poca vida (2 pts)
+		"pasiva_2_desbloqueada": false, # Probabilidad de vulnerabilidad enzimática en ataque básico (2 pts)
+		"mejora_activable_desbloqueada": false, # Área de curación ralentiza a los enemigos dentro (3 pts)
+		"segunda_activable_desbloqueada": false # Área crece +150% (3 pts)
+	}
+}
+
+# Costos estándar de puntos de habilidad:
+const COSTO_PUNTOS_PASIVA_1: int = 2
+const COSTO_PUNTOS_PASIVA_2: int = 2
+const COSTO_PUNTOS_MEJORA_ACTIVABLE: int = 3
+const COSTO_PUNTOS_SEGUNDA_ACTIVABLE: int = 3
+
+# Tabla de experiencia requerida para pasar de (Nivel N) a (Nivel N + 1). Nivel máximo = 10.
+# Nivel 1 -> 2: 100 XP
+# Nivel 2 -> 3: 200 XP
+# Nivel 3 -> 4: 350 XP
+# Nivel 4 -> 5: 550 XP
+# Nivel 5 -> 6: 800 XP
+# Nivel 6 -> 7: 1100 XP
+# Nivel 7 -> 8: 1500 XP
+# Nivel 8 -> 9: 2000 XP
+# Nivel 9 -> 10: 2600 XP
+const TABLA_XP_NIVELES: Array[int] = [
+	0,    # Nivel 0 (no usado)
+	100,  # Nivel 1 a 2
+	200,  # Nivel 2 a 3
+	350,  # Nivel 3 a 4
+	550,  # Nivel 4 a 5
+	800,  # Nivel 5 a 6
+	1100, # Nivel 6 a 7
+	1500, # Nivel 7 a 8
+	2000, # Nivel 8 a 9
+	2600  # Nivel 9 a 10
+]
+
+signal heroe_subio_nivel(id_heroe: String, nuevo_nivel: int)
+signal heroe_experiencia_actualizada(id_heroe: String, exp_actual: int, exp_requerida: int)
+signal habilidades_heroe_actualizadas(id_heroe: String)
+
 
 # --- MÉTODOS DE CICLO DE VIDA ---
 
@@ -105,6 +176,7 @@ var progreso_jugador: Dictionary = {
 # Para qué sirve: Asegurar que el Singleton está activo al iniciar el juego.
 # Cómo funciona: Godot invoca `_ready()` en todos los Autoloads antes de cargar la escena principal.
 func _ready() -> void:
+	cargar_progreso_desde_disco()
 	print("[GestorGlobal] Singleton inicializado con éxito.")
 	print("[GestorGlobal] Escuadrón activo predeterminado: ", escuadron_seleccionado)
 
@@ -213,5 +285,215 @@ func generar_particulas_impacto(pos_global: Vector2, color_particulas: Color, ca
 	var efecto_script = load("res://scripts/Efectos/EfectoImpacto.gd")
 	if efecto_script != null and efecto_script.has_method("crear_impacto"):
 		efecto_script.crear_impacto(contenedor, pos_global, color_particulas, cantidad)
+
+
+# ==============================================================================
+# MÉTODOS DEL SISTEMA DE EXPERIENCIA Y HABILIDADES ESCALABLE
+# ==============================================================================
+
+## Asegura que un héroe tenga su entrada de progresión inicializada (escalabilidad para futuros héroes)
+func asegurar_datos_progreso_heroe(id_h: String) -> Dictionary:
+	if not progreso_heroes.has(id_h):
+		progreso_heroes[id_h] = {
+			"nivel": 1,
+			"experiencia": 0,
+			"puntos_habilidad_disponibles": 1,
+			"puntos_habilidad_totales": 1,
+			"pasiva_1_desbloqueada": false,
+			"pasiva_2_desbloqueada": false,
+			"mejora_activable_desbloqueada": false,
+			"segunda_activable_desbloqueada": false
+		}
+	return progreso_heroes[id_h]
+
+
+## Devuelve la cantidad de experiencia necesaria para pasar del nivel actual al siguiente
+func obtener_xp_requerida_para_siguiente_nivel(nivel_actual: int) -> int:
+	if nivel_actual >= 10:
+		return 0 # Nivel máximo
+	if nivel_actual < TABLA_XP_NIVELES.size():
+		return TABLA_XP_NIVELES[nivel_actual]
+	return 2600 + (nivel_actual - 9) * 600
+
+
+## Otorga experiencia a un héroe específico (ej. al matar a un enemigo)
+func otorgar_experiencia_a_heroe(id_h: String, cantidad_xp: int) -> void:
+	if cantidad_xp <= 0:
+		return
+	var datos: Dictionary = asegurar_datos_progreso_heroe(id_h)
+	var nivel_actual: int = int(datos.get("nivel", 1))
+	if nivel_actual >= 10:
+		return # Nivel máximo alcanzado
+
+	var xp_actual: int = int(datos.get("experiencia", 0)) + cantidad_xp
+	var subio: bool = false
+
+	while nivel_actual < 10:
+		var xp_req: int = obtener_xp_requerida_para_siguiente_nivel(nivel_actual)
+		if xp_actual >= xp_req:
+			xp_actual -= xp_req
+			nivel_actual += 1
+			datos["nivel"] = nivel_actual
+			datos["puntos_habilidad_disponibles"] = int(datos.get("puntos_habilidad_disponibles", 0)) + 1
+			datos["puntos_habilidad_totales"] = int(datos.get("puntos_habilidad_totales", 0)) + 1
+			subio = true
+			heroe_subio_nivel.emit(id_h, nivel_actual)
+			print("[GestorGlobal] ¡Héroe '%s' subió a Nivel %d! Puntos disponibles: %d" % [id_h, nivel_actual, datos["puntos_habilidad_disponibles"]])
+		else:
+			break
+
+	datos["experiencia"] = xp_actual
+	var xp_req_final: int = obtener_xp_requerida_para_siguiente_nivel(nivel_actual)
+	heroe_experiencia_actualizada.emit(id_h, xp_actual, xp_req_final)
+	guardar_progreso_en_disco()
+
+
+## Otorga experiencia colectiva por igual a los 3 héroes del escuadrón activo (ej. al terminar nivel)
+func otorgar_experiencia_escuadron(cantidad_xp: int) -> void:
+	print("[GestorGlobal] Otorgando %d XP a cada héroe del escuadrón: %s" % [cantidad_xp, escuadron_seleccionado])
+	for heroe_id in escuadron_seleccionado:
+		otorgar_experiencia_a_heroe(heroe_id, cantidad_xp)
+
+
+## Intenta comprar / desbloquear una habilidad o pasiva con puntos de habilidad
+func desbloquear_habilidad(id_h: String, tipo_habilidad: String) -> bool:
+	var datos: Dictionary = asegurar_datos_progreso_heroe(id_h)
+	var puntos_disp: int = int(datos.get("puntos_habilidad_disponibles", 0))
+
+	var costo: int = 0
+	var campo_clave: String = ""
+
+	match tipo_habilidad:
+		"pasiva_1":
+			costo = COSTO_PUNTOS_PASIVA_1
+			campo_clave = "pasiva_1_desbloqueada"
+		"pasiva_2":
+			costo = COSTO_PUNTOS_PASIVA_2
+			campo_clave = "pasiva_2_desbloqueada"
+		"mejora_activable":
+			costo = COSTO_PUNTOS_MEJORA_ACTIVABLE
+			campo_clave = "mejora_activable_desbloqueada"
+		"segunda_activable":
+			costo = COSTO_PUNTOS_SEGUNDA_ACTIVABLE
+			campo_clave = "segunda_activable_desbloqueada"
+		_:
+			push_warning("[GestorGlobal] Tipo de habilidad desconocido: " + tipo_habilidad)
+			return false
+
+	if bool(datos.get(campo_clave, false)):
+		push_warning("[GestorGlobal] La habilidad '%s' ya está desbloqueada para %s." % [tipo_habilidad, id_h])
+		return false
+
+	if puntos_disp < costo:
+		push_warning("[GestorGlobal] Puntos insuficientes para desbloquear '%s' (Requiere %d, tienes %d)." % [tipo_habilidad, costo, puntos_disp])
+		return false
+
+	datos["puntos_habilidad_disponibles"] = puntos_disp - costo
+	datos[campo_clave] = true
+	habilidades_heroe_actualizadas.emit(id_h)
+	guardar_progreso_en_disco()
+	print("[GestorGlobal] Habilidad '%s' desbloqueada con éxito para %s. Puntos restantes: %d" % [tipo_habilidad, id_h, datos["puntos_habilidad_disponibles"]])
+	return true
+
+
+## Restablece los puntos de habilidad invertidos por el héroe (útil para pruebas y calibración)
+func restablecer_puntos_habilidad(id_h: String) -> void:
+	var datos: Dictionary = asegurar_datos_progreso_heroe(id_h)
+	var total_puntos: int = int(datos.get("puntos_habilidad_totales", int(datos.get("nivel", 1))))
+	datos["pasiva_1_desbloqueada"] = false
+	datos["pasiva_2_desbloqueada"] = false
+	datos["mejora_activable_desbloqueada"] = false
+	datos["segunda_activable_desbloqueada"] = false
+	datos["puntos_habilidad_disponibles"] = total_puntos
+	datos["puntos_habilidad_totales"] = total_puntos
+	habilidades_heroe_actualizadas.emit(id_h)
+	guardar_progreso_en_disco()
+	print("[GestorGlobal] Puntos de habilidad restablecidos para %s. Puntos devueltos: %d" % [id_h, total_puntos])
+
+
+## Calcula los multiplicadores o valores de estadísticas escaladas según el nivel actual del héroe (1 a 10)
+## En cada nivel se incrementa proporcionalmente vida máxima, ataque, cadencia y defensa:
+func obtener_estadisticas_escaladas(id_h: String) -> Dictionary:
+	var stats_base: Dictionary = {}
+	if catalogo_heroes.has(id_h):
+		stats_base = catalogo_heroes[id_h]
+
+	var nivel_h: int = 1
+	if progreso_heroes.has(id_h):
+		nivel_h = clampi(int(progreso_heroes[id_h].get("nivel", 1)), 1, 10)
+
+	var vida_base: float = float(stats_base.get("vida_maxima", 100.0))
+	var ataque_base: float = float(stats_base.get("ataque", 18.0))
+	var defensa_base: float = float(stats_base.get("defensa", 5.0))
+	var cadencia_base: float = 1.0
+
+	# Incremento por nivel adicional:
+	# +7% vida por nivel
+	# +6% ataque por nivel
+	# +1 defensa por nivel
+	# +2.5% velocidad de ataque por nivel (reduce tiempo_entre_ataques)
+	var factor_nivel: float = float(nivel_h - 1)
+
+	var vida_escalada: float = vida_base * (1.0 + (factor_nivel * 0.07))
+	var ataque_escalado: float = ataque_base * (1.0 + (factor_nivel * 0.06))
+	var defensa_escalada: float = defensa_base + (factor_nivel * 1.0)
+	var cadencia_mult: float = 1.0 / (1.0 + (factor_nivel * 0.025))
+
+	return {
+		"nivel": nivel_h,
+		"vida_maxima": vida_escalada,
+		"ataque": ataque_escalado,
+		"defensa": defensa_escalada,
+		"multiplicador_tiempo_ataque": cadencia_mult
+	}
+
+
+# ==============================================================================
+# PERSISTENCIA EN DISCO (JSON)
+# ==============================================================================
+
+func guardar_progreso_en_disco() -> void:
+	var payload: Dictionary = {
+		"progreso_heroes": progreso_heroes,
+		"progreso_jugador": progreso_jugador,
+		"escuadron_seleccionado": escuadron_seleccionado
+	}
+
+	var json_str: String = JSON.stringify(payload, "\t")
+	var archivo = FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.WRITE)
+	if archivo != null:
+		archivo.store_string(json_str)
+		archivo.close()
+	else:
+		push_warning("[GestorGlobal] No se pudo abrir archivo para guardar progreso.")
+
+
+func cargar_progreso_desde_disco() -> void:
+	if not FileAccess.file_exists(RUTA_GUARDADO_PROGRESO):
+		return
+
+	var archivo = FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.READ)
+	if archivo == null:
+		return
+
+	var json_str: String = archivo.get_as_text()
+	archivo.close()
+
+	var json = JSON.new()
+	var err = json.parse(json_str)
+	if err == OK and json.data is Dictionary:
+		var datos_guardados: Dictionary = json.data as Dictionary
+		if datos_guardados.has("progreso_heroes") and datos_guardados["progreso_heroes"] is Dictionary:
+			for id_h in datos_guardados["progreso_heroes"]:
+				progreso_heroes[id_h] = datos_guardados["progreso_heroes"][id_h]
+		if datos_guardados.has("progreso_jugador") and datos_guardados["progreso_jugador"] is Dictionary:
+			progreso_jugador.merge(datos_guardados["progreso_jugador"], true)
+		if datos_guardados.has("escuadron_seleccionado") and datos_guardados["escuadron_seleccionado"] is Array:
+			var esc: Array = datos_guardados["escuadron_seleccionado"]
+			if esc.size() == 3:
+				escuadron_seleccionado.clear()
+				for h in esc:
+					escuadron_seleccionado.append(str(h))
+		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")
 
 

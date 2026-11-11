@@ -8,7 +8,7 @@ extends Control
 # Para qué sirve: Evita escribir cadenas de texto repetidas ("hardcoded") en varias partes del código,
 # facilitando el mantenimiento si una escena cambia de nombre o ubicación.
 # Cómo funciona: Se declaran como 'const' (constantes), lo que garantiza que sus valores no cambiarán durante la ejecución.
-const RUTA_SELECCION_HEROES: String = "res://escenas/SeleccionHeroes.tscn"
+const RUTA_SELECCION_HEROES: String = "res://escenas/VentanaHeroes.tscn"
 const RUTA_EQUIPAMIENTO: String = "res://escenas/Equipamiento.tscn"
 const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 
@@ -82,12 +82,12 @@ func _al_pulsar_iniciar_mision() -> void:
 		push_warning("[MenuPrincipal] No se puede iniciar: Se requieren exactamente 3 héroes seleccionados.")
 
 
-# Callback activado al presionar 'Seleccionar Héroes'.
-# Qué hace: Cambia la escena activa hacia la pantalla de selección de héroes.
-# Para qué sirve: Permitir al jugador armar o modificar su escuadrón de 3 personajes.
+# Callback activado al presionar 'Héroes'.
+# Qué hace: Cambia la escena activa hacia la pantalla interactiva de HÉROES (niveles, habilidades, escuadrón).
+# Para qué sirve: Permitir al jugador gestionar habilidades, niveles y escuadrón.
 # Cómo funciona: Delega el cambio de escena a la función auxiliar.
 func _al_pulsar_seleccion_heroes() -> void:
-	print("[MenuPrincipal] Navegando a la ventana de Selección de Héroes...")
+	print("[MenuPrincipal] Navegando a la ventana de Héroes...")
 	_cambiar_escena(RUTA_SELECCION_HEROES)
 
 

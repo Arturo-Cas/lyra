@@ -101,6 +101,9 @@ var temporizador_oleadas: Timer = null
 
 # --- SECUENCIA DE VICTORIA Y TRANSICIÓN ---
 @export_group("Secuencia de Victoria")
+## Número de nivel actual para cálculo de recompensas de experiencia (ej. 1, 2, 3...)
+@export var numero_nivel_actual: int = 1
+
 ## Ruta de la escena del siguiente nivel al lograr la victoria.
 @export var ruta_siguiente_nivel: String = "res://escenas/Nivel2.tscn"
 
@@ -953,11 +956,18 @@ func _transicionar_a_siguiente_nivel() -> void:
 	
 	# Actualizamos el progreso en GestorGlobal si está disponible:
 	var gestor: Node = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and "progreso_jugador" in gestor:
-		if gestor.progreso_jugador.has("misiones_completadas"):
-			gestor.progreso_jugador["misiones_completadas"] += 1
-		if gestor.progreso_jugador.has("nivel_maximo_desbloqueado"):
-			gestor.progreso_jugador["nivel_maximo_desbloqueado"] = max(gestor.progreso_jugador["nivel_maximo_desbloqueado"], 2)
+	if gestor != null:
+		# Otorgamos experiencia colectiva al escuadrón completo según el nivel completado:
+		# Nivel 1: 100 XP, Nivel 2: 200 XP, etc.
+		var xp_nivel: int = numero_nivel_actual * 100
+		if gestor.has_method("otorgar_experiencia_escuadron"):
+			gestor.otorgar_experiencia_escuadron(xp_nivel)
+
+		if "progreso_jugador" in gestor:
+			if gestor.progreso_jugador.has("misiones_completadas"):
+				gestor.progreso_jugador["misiones_completadas"] += 1
+			if gestor.progreso_jugador.has("nivel_maximo_desbloqueado"):
+				gestor.progreso_jugador["nivel_maximo_desbloqueado"] = max(gestor.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
 
 	if ResourceLoader.exists(ruta_siguiente_nivel):
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)
