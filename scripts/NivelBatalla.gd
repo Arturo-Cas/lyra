@@ -841,12 +841,9 @@ func _al_solicitar_habilidad_ui() -> void:
 func activar_habilidad_heroe_por_indice(indice: int) -> void:
 	if victoria_activada:
 		return
-	if indice >= 0 and indice < ranuras_escuadron.size():
-		var heroe: CharacterBody2D = ranuras_escuadron[indice]
-		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
-			if heroe.has_method("activar_habilidad"):
-				heroe.activar_habilidad()
-				print("[NivelBatalla] Habilidad de ", heroe.nombre_heroe, " (Ranura fija ", indice, ") ejecutada directamente.")
+	# La activación física ya fue consumida por InterfazBatalla.activar_habilidad_ranura_fija().
+	# Esta función se mantiene para compatibilidad con llamadas externas directas sin duplicar activaciones.
+	pass
 
 
 # ==============================================================================

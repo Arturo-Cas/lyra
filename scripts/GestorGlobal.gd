@@ -108,8 +108,8 @@ var progreso_heroes: Dictionary = {
 		"experiencia": 0,
 		"puntos_habilidad_disponibles": 1,
 		"puntos_habilidad_totales": 1,
-		"pasiva_1_desbloqueada": false, # Retroceso y stun en arco (2 pts)
-		"pasiva_2_desbloqueada": false, # Veneno en daga (2 pts)
+		"pasiva_1_desbloqueada": false, # Ataques combinados: 3er tiro arco (retroceso/stun) + 3er corte daga (veneno) (2 pts)
+		"pasiva_2_desbloqueada": false, # Escudo de Supervivencia Celular ante golpe letal (2 pts)
 		"mejora_activable_desbloqueada": false, # Teletransporte en modo desatada (3 pts)
 		"segunda_activable_desbloqueada": false # Ráfaga de flechas (3 pts)
 	},
@@ -419,6 +419,24 @@ func restablecer_puntos_habilidad(id_h: String) -> void:
 	habilidades_heroe_actualizadas.emit(id_h)
 	guardar_progreso_en_disco()
 	print("[GestorGlobal] Puntos de habilidad restablecidos para %s. Puntos devueltos: %d" % [id_h, total_puntos])
+
+
+## Restablece el nivel y experiencia del héroe a Nivel 1 (función para modo pruebas)
+func restablecer_nivel_heroe(id_h: String) -> void:
+	var datos: Dictionary = asegurar_datos_progreso_heroe(id_h)
+	datos["nivel"] = 1
+	datos["experiencia"] = 0
+	datos["puntos_habilidad_disponibles"] = 1
+	datos["puntos_habilidad_totales"] = 1
+	datos["pasiva_1_desbloqueada"] = false
+	datos["pasiva_2_desbloqueada"] = false
+	datos["mejora_activable_desbloqueada"] = false
+	datos["segunda_activable_desbloqueada"] = false
+	heroe_subio_nivel.emit(id_h, 1)
+	heroe_experiencia_actualizada.emit(id_h, 0, TABLA_XP_NIVELES[1])
+	habilidades_heroe_actualizadas.emit(id_h)
+	guardar_progreso_en_disco()
+	print("[GestorGlobal] ¡Nivel y experiencia restablecidos a Nivel 1 para %s!" % id_h)
 
 
 ## Calcula los multiplicadores o valores de estadísticas escaladas según el nivel actual del héroe (1 a 10)

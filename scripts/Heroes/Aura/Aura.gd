@@ -165,6 +165,16 @@ func _physics_process(delta: float) -> void:
 		# Mejora de habilidad: ralentiza a los enemigos que entren en el área
 		if _tiene_mejora("mejora_activable"):
 			_aplicar_ralentizacion_enemigos_en_area()
+		
+		if _tiempo_curacion_restante <= 0.0:
+			_tiempo_curacion_restante = 0.0
+			canalizando_curacion = false
+			expansion_area_activa = false
+			if not atacando:
+				if esta_moviendose or not velocity.is_zero_approx():
+					reproducir_caminata()
+				else:
+					reproducir_idle()
 
 	# Cooldown de segunda activable (Expansión)
 	if cooldown_expansion_restante > 0.0:
@@ -286,6 +296,8 @@ func ejecutar_habilidad_aura() -> void:
 	canalizando_curacion = true
 	expansion_area_activa = false
 	tiempo_recarga_actual = tiempo_recarga_habilidad
+	# Tiempo de gracia inicial (0.6s) para evitar que la segunda activable se dispare inmediatamente con la primera
+	cooldown_expansion_restante = 0.6
 	_ocultar_rayo()
 	_cambiar_estado_sprite("curar")
 
@@ -549,10 +561,6 @@ func _ocultar_rayo() -> void:
 ## Si Aura está en mitad de su ataque y recibe una orden de marcha, se cancela el ataque de inmediato,
 ## se oculta el rayo y se consume el tiempo de cadencia (temporizador_ataque) para que cuente como acción.
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
-	if canalizando_curacion:
-		# La canalización de curación no se interrumpe por clic accidental
-		return
-
 	if atacando:
 		atacando = false
 		_ocultar_rayo()
@@ -565,7 +573,7 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 
 
 func reproducir_idle() -> void:
-	if animation_player == null or atacando or canalizando_curacion:
+	if animation_player == null or atacando:
 		return
 	if animation_player.current_animation != "idle":
 		_cambiar_estado_sprite("idle")
@@ -625,7 +633,7 @@ func _al_terminar_animacion(nombre_anim: StringName) -> void:
 		else:
 			reproducir_idle()
 	elif nombre_anim == &"curar":
-		canalizando_curacion = false
+		# La animación visual de invocación terminó, si está en marcha se reanuda la caminata
 		if esta_moviendose or not velocity.is_zero_approx():
 			reproducir_caminata()
 		else:

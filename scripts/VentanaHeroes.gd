@@ -47,6 +47,7 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var etiqueta_xp_texto: Label = %EtiquetaXPTexto
 @onready var etiqueta_puntos_disp: Label = %EtiquetaPuntosDisponibles
 @onready var boton_resetear_puntos: Button = %BotonResetearPuntos
+@onready var boton_resetear_nivel: Button = %BotonResetearNivel
 
 # Estadísticas base escaladas
 @onready var etiqueta_hp: Label = %EtiquetaHP
@@ -79,6 +80,8 @@ var _fps_actual: float = 10.0
 func _ready() -> void:
 	boton_volver.pressed.connect(_al_pulsar_volver)
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
+	if boton_resetear_nivel != null:
+		boton_resetear_nivel.pressed.connect(_al_pulsar_resetear_nivel)
 
 	boton_comprar_pasiva1.pressed.connect(func(): _intentar_compra("pasiva_1"))
 	boton_comprar_pasiva2.pressed.connect(func(): _intentar_compra("pasiva_2"))
@@ -197,11 +200,11 @@ func _refrescar_datos_heroe() -> void:
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:
 	match heroe_seleccionado_id:
 		"lyra":
-			etiqueta_pasiva1_titulo.text = "Pasiva 1: Impacto Conmocionante (Arco)"
-			etiqueta_pasiva1_desc.text = "Cada 3er ataque a distancia hace retroceder al objetivo y lo inmoviliza por 1.0s. También funciona en modo Desatada."
+			etiqueta_pasiva1_titulo.text = "Pasiva 1: Maestría Táctica (Arco & Daga)"
+			etiqueta_pasiva1_desc.text = "Combina ambas armas: cada 3er ataque a distancia hace retroceder e inmoviliza al objetivo por 1.0s, y cada 3er ataque cuerpo a cuerpo lo envenena. En modo Desatada todos los ataques envenenan."
 
-			etiqueta_pasiva2_titulo.text = "Pasiva 2: Toxina Citotóxica (Daga)"
-			etiqueta_pasiva2_desc.text = "El 1er ataque y cada 3er ataque melee envenenan al objetivo infligiendo daño continuo. En modo Desatada todos los ataques envenenan."
+			etiqueta_pasiva2_titulo.text = "Pasiva 2: Escudo de Supervivencia Celular"
+			etiqueta_pasiva2_desc.text = "Al recibir un golpe letal que fuera a derrotar a Lyra, la salva dejándola con 1 PV y despliega un escudo protector morado con rayos que la vuelve completamente inmune al daño durante 3.0s."
 
 			etiqueta_act1_titulo.text = "Activable: Desatada (Base Nivel 1) + Mejora"
 			etiqueta_act1_desc.text = "Entra en frenesí bioluminiscente aumentando daño y velocidad.\nMejora (3 pts): Al dar orden de movimiento lejana (> rango a distancia), Lyra se teletransporta instantáneamente al destino."
@@ -269,6 +272,13 @@ func _al_pulsar_resetear() -> void:
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("restablecer_puntos_habilidad"):
 		gestor.restablecer_puntos_habilidad(heroe_seleccionado_id)
+
+
+func _al_pulsar_resetear_nivel() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("restablecer_nivel_heroe"):
+		gestor.restablecer_nivel_heroe(heroe_seleccionado_id)
+		_refrescar_datos_heroe()
 
 
 func _al_actualizar_habilidades_heroe(id_h: String) -> void:

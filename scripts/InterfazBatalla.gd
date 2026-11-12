@@ -471,9 +471,8 @@ func activar_habilidad_ranura_fija(ranura: int) -> void:
 		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar habilidad: personaje caído o ausente.")
 		return
 
-	# Emitimos la señal informando de la ranura fija:
+	# Emitimos la señal informando de la ranura fija para observadores externos si la requieren
 	habilidad_heroe_solicitada.emit(ranura)
-	activar_habilidad_solicitada.emit()
 
 	if heroe.has_method("activar_habilidad"):
 		var exito: bool = heroe.activar_habilidad()

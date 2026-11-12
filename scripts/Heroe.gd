@@ -234,6 +234,8 @@ var temporizador_escudo_emergencia: float = 0.0
 var temporizador_buff_velocidad: float = 0.0
 var tiene_escudo_emergencia: bool = false
 var bono_velocidad_resonancia: float = 0.0
+var material_escudo_supervivencia_lyra: ShaderMaterial = null
+var nodo_escudo_supervivencia_lyra: ColorRect = null
 @onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
 @onready var mano_ballesta: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoBallesta")
 @onready var mano_daga: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoDaga")
@@ -432,6 +434,35 @@ func _inicializar_escudo_visual() -> void:
 	# El relleno es un círculo uniforme suavemente bioluminiscente y translúcido
 	relleno_escudo.polygon = puntos_circulo
 	relleno_escudo.color = Color(0.22, 0.72, 1.0, 0.32)
+
+	# Si es Lyra, cargamos y preparamos el shader de supervivencia morado con rayos intermitentes
+	if es_lyra():
+		var ruta_shader = "res://shaders/escudo_supervivencia.gdshader"
+		if ResourceLoader.exists(ruta_shader):
+			material_escudo_supervivencia_lyra = ShaderMaterial.new()
+			material_escudo_supervivencia_lyra.shader = load(ruta_shader)
+			material_escudo_supervivencia_lyra.set_shader_parameter("color_centro", Color(0.85, 0.55, 1.0, 0.30))
+			material_escudo_supervivencia_lyra.set_shader_parameter("color_borde", Color(0.50, 0.05, 0.90, 0.85))
+			material_escudo_supervivencia_lyra.set_shader_parameter("color_rayos", Color(1.0, 0.75, 2.0, 1.0))
+			material_escudo_supervivencia_lyra.set_shader_parameter("radio", 0.48)
+			material_escudo_supervivencia_lyra.set_shader_parameter("grosor_borde", 0.14)
+
+		# Creamos el nodo dedicado de escudo de supervivencia si no existe
+		if nodo_escudo_supervivencia_lyra == null:
+			var escudo_superv: ColorRect = get_node_or_null("EscudoSupervivenciaLyra") as ColorRect
+			if escudo_superv == null:
+				escudo_superv = ColorRect.new()
+				escudo_superv.name = "EscudoSupervivenciaLyra"
+				escudo_superv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				escudo_superv.custom_minimum_size = Vector2(80.0, 80.0)
+				escudo_superv.size = Vector2(80.0, 80.0)
+				escudo_superv.position = Vector2(-40.0, -60.0) # Centrado respecto al torso de Lyra
+				escudo_superv.z_index = 4 # Por encima de sprites y sombras
+				escudo_superv.visible = false
+				add_child(escudo_superv)
+			nodo_escudo_supervivencia_lyra = escudo_superv
+			if material_escudo_supervivencia_lyra != null:
+				nodo_escudo_supervivencia_lyra.material = material_escudo_supervivencia_lyra
 
 
 # ==============================================================================
@@ -842,10 +873,14 @@ func recibir_dano(cantidad: float) -> void:
 			print("[Heroe] ", nombre_heroe, " reflejó ", dano_reflejado, " de daño hacia ", ultimo_atacante.name)
 
 	# ==========================================================================
-	# PASIVA DE SUPERVIVENCIA DE LYRA: SALVAVIDAS ANTE GOLPE LETAL
+	# PASIVA 2 DE SUPERVIVENCIA DE LYRA: SALVAVIDAS ANTE GOLPE LETAL
 	# ==========================================================================
-	# Evaluamos si este golpe letal derrotaría a Lyra:
-	if es_lyra() and (vida_actual - dano_efectivo <= 0.0) and pasiva_supervivencia_disponible:
+	# Evaluamos si este golpe letal derrotaría a Lyra y si tiene la pasiva 2 desbloqueada:
+	var tiene_pasiva_supervivencia_desbloqueada: bool = true
+	if es_lyra() and has_method("_tiene_mejora"):
+		tiene_pasiva_supervivencia_desbloqueada = call("_tiene_mejora", "pasiva_2")
+
+	if es_lyra() and (vida_actual - dano_efectivo <= 0.0) and pasiva_supervivencia_disponible and tiene_pasiva_supervivencia_desbloqueada:
 		activar_escudo_supervivencia()
 		return
 
@@ -918,6 +953,10 @@ func remover_escudo_emergencia() -> void:
 		escudo_visual.visible = false
 		escudo_visual.scale = Vector2.ONE
 		escudo_visual.modulate.a = 1.0
+		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+		if relleno != null:
+			relleno.material = null
+			relleno.color = Color(0.22, 0.72, 1.0, 0.32)
 
 
 ## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura
@@ -927,8 +966,10 @@ func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15) -> 
 	temporizador_buff_velocidad = duracion
 	bono_velocidad_resonancia = bono_vel
 
+	_inicializar_escudo_visual()
 	if escudo_visual != null:
 		escudo_visual.visible = true
+		escudo_visual.modulate.a = 1.0
 
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz != null:
@@ -946,6 +987,10 @@ func procesar_resonancia_vital_buffs(delta: float) -> void:
 			if not escudo_activo and escudo_visual != null and not es_inmune_al_dano:
 				escudo_visual.visible = false
 				escudo_visual.scale = Vector2.ONE
+				var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+				if relleno != null:
+					relleno.material = null
+					relleno.color = Color(0.22, 0.72, 1.0, 0.32)
 		else:
 			# Animación visual: palpitación suave constante y parpadeo de alerta antes de expirar (< 1.2s)
 			if escudo_visual != null and escudo_visual.visible:
@@ -1526,13 +1571,30 @@ func activar_escudo_supervivencia() -> void:
 	pasiva_supervivencia_disponible = false
 	temporizador_recarga_supervivencia = tiempo_recarga_supervivencia
 
-	# Encendemos la visualización del escudo bio-protector dorado/celeste:
-	if escudo_visual != null:
+	# Encendemos la visualización del escudo bio-protector morado con rayos:
+	_inicializar_escudo_visual()
+	if nodo_escudo_supervivencia_lyra != null:
+		nodo_escudo_supervivencia_lyra.visible = true
+	elif escudo_visual != null:
 		escudo_visual.visible = true
-		escudo_visual.default_color = Color(1.0, 0.88, 0.2, 0.95)
+		escudo_visual.width = 0.0
+		escudo_visual.default_color = Color(0.0, 0.0, 0.0, 0.0)
+		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+		if relleno != null:
+			if material_escudo_supervivencia_lyra != null:
+				relleno.material = material_escudo_supervivencia_lyra
+			else:
+				relleno.color = Color(0.65, 0.25, 0.95, 0.45)
 
-	# Modulación áurea de emergencia celular:
-	modulate = Color(1.8, 1.6, 0.5, 1.0)
+	# Modulación áurea/violácea de emergencia celular:
+	modulate = Color(1.4, 0.9, 1.8, 1.0)
+
+	# Texto flotante distintivo
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡SUPERVIVENCIA CELULAR!", Color(1.4, 0.5, 1.8), 12)
 
 	# Refrescamos de inmediato la interfaz de vida en pantalla:
 	actualizar_interfaz_visual()
@@ -1551,8 +1613,14 @@ func procesar_pasiva_supervivencia(delta: float) -> void:
 		if temporizador_inmunidad <= 0.0:
 			es_inmune_al_dano = false
 			temporizador_inmunidad = 0.0
+			if nodo_escudo_supervivencia_lyra != null:
+				nodo_escudo_supervivencia_lyra.visible = false
 			if not escudo_activo and escudo_visual != null:
 				escudo_visual.visible = false
+				var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+				if relleno != null:
+					relleno.material = null
+					relleno.color = Color(0.22, 0.72, 1.0, 0.32)
 			establecer_seleccionado(esta_seleccionado)
 			print("[Heroe] La inmunidad de supervivencia de Lyra ha finalizado.")
 

@@ -278,6 +278,8 @@ func ejecutar_habilidad_phagos() -> void:
 	temporizador_escudo = duracion_escudo_phagos
 	tiempo_recarga_actual = duracion_escudo_phagos + tiempo_recarga_habilidad
 	temporizador_repulsion_periodica = INTERVALO_REPULSION_ESCUDO
+	# Tiempo de gracia inicial (0.6s) para evitar que la segunda activable se dispare inmediatamente con la primera
+	cooldown_provocacion_restante = 0.6
 
 	_desplegar_efecto_visual_escudo()
 	_rechazar_enemigos_cercanos()

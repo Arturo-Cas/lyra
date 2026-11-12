@@ -246,11 +246,10 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		reproducir_animacion_ataque_daga()
 
 		contador_ataques_melee += 1
-		# Pasiva 2: Envenenar al objetivo (desbloqueable por 2 puntos de habilidad):
-		var tiene_pasiva_veneno: bool = _tiene_mejora("pasiva_2")
-		var es_primer_golpe: bool = (contador_ataques_melee == 1)
+		# Pasiva 1 unificada: Cada 3er ataque melee envenena al objetivo (desbloqueable por 2 puntos de habilidad):
+		var tiene_pasiva_combate: bool = _tiene_mejora("pasiva_1")
 		var es_tercer_golpe: bool = (contador_ataques_melee % 3 == 0)
-		var debe_envenenar: bool = (tiene_pasiva_veneno and (es_primer_golpe or es_tercer_golpe)) or (tiene_pasiva_veneno and desatada_activa)
+		var debe_envenenar: bool = (tiene_pasiva_combate and es_tercer_golpe) or (tiene_pasiva_combate and desatada_activa)
 
 		if objetivo.has_method("recibir_dano"):
 			objetivo.recibir_dano(poder_ataque, self)
@@ -268,12 +267,13 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		reproducir_animacion_disparo_ballesta()
 
 		contador_ataques_distancia += 1
-		# Pasiva 1: Retroceso y aturdimiento en cada 3er ataque (desbloqueable por 2 puntos de habilidad):
-		var tiene_pasiva_retroceso: bool = _tiene_mejora("pasiva_1")
-		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0) and tiene_pasiva_retroceso
+		# Pasiva 1 unificada: Retroceso y aturdimiento en cada 3er ataque a distancia:
+		var tiene_pasiva_combate_distancia: bool = _tiene_mejora("pasiva_1")
+		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0) and tiene_pasiva_combate_distancia
 
-		# Disparo del proyectil orgánico hacia el enemigo
-		_disparar_proyectil_hacia(objetivo, poder_ataque, es_tercer_disparo, desatada_activa)
+		# Disparo del proyectil orgánico hacia el enemigo (veneno solo en modo Desatada si tiene la pasiva):
+		var veneno_en_proyectil: bool = tiene_pasiva_combate_distancia and desatada_activa
+		_disparar_proyectil_hacia(objetivo, poder_ataque, es_tercer_disparo, veneno_en_proyectil)
 	else:
 		# Fuera de rango de combate
 		modo_combate_actual = ModoCombate.REPOSO
@@ -400,7 +400,8 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 			var dir_x: float = objetivo_blanco.global_position.x - global_position.x
 			if abs(dir_x) > 0.1:
 				orientar_personaje(dir_x < 0.0)
-			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), true)
+			var tiene_pasiva_combate_rafaga: bool = _tiene_mejora("pasiva_1")
+			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), tiene_pasiva_combate_rafaga)
 		else:
 			# Si durante la ráfaga el enemigo murió y no hay otro en rango, cancelamos la ráfaga
 			flechas_restantes_rafaga = 0
