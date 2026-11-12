@@ -234,8 +234,13 @@ var temporizador_escudo_emergencia: float = 0.0
 var temporizador_buff_velocidad: float = 0.0
 var tiene_escudo_emergencia: bool = false
 var bono_velocidad_resonancia: float = 0.0
+## Configuración visual del escudo de supervivencia de Lyra:
+## "pixel_art": nuevo escudo animado en Aseprite (spritesheet con rayos y profundidad pixel art)
+## "shader": escudo original por shader procedural (escudo_supervivencia.gdshader)
+@export_enum("pixel_art", "shader") var modo_escudo_supervivencia: String = "pixel_art"
 var material_escudo_supervivencia_lyra: ShaderMaterial = null
 var nodo_escudo_supervivencia_lyra: ColorRect = null
+var nodo_escudo_pixel_lyra: AnimatedSprite2D = null
 @onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
 @onready var mano_ballesta: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoBallesta")
 @onready var mano_daga: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoDaga")
@@ -463,6 +468,30 @@ func _inicializar_escudo_visual() -> void:
 			nodo_escudo_supervivencia_lyra = escudo_superv
 			if material_escudo_supervivencia_lyra != null:
 				nodo_escudo_supervivencia_lyra.material = material_escudo_supervivencia_lyra
+
+		# Creamos el nodo de escudo Pixel Art animado si no existe
+		if nodo_escudo_pixel_lyra == null:
+			var escudo_pix: AnimatedSprite2D = get_node_or_null("EscudoSupervivenciaPixelLyra") as AnimatedSprite2D
+			if escudo_pix == null:
+				escudo_pix = AnimatedSprite2D.new()
+				escudo_pix.name = "EscudoSupervivenciaPixelLyra"
+				escudo_pix.position = Vector2(0.0, -20.0) # Centrado sobre el torso de Lyra
+				escudo_pix.z_index = 4
+				escudo_pix.visible = false
+				
+				# Construir SpriteFrames a partir de los frames en sprites/Efectos/EscudoLyraPixel/
+				var s_frames: SpriteFrames = SpriteFrames.new()
+				s_frames.add_animation("default")
+				s_frames.set_animation_speed("default", 12.0)
+				s_frames.set_animation_loop("default", true)
+				for idx in range(8):
+					var r_frame = "res://sprites/Efectos/EscudoLyraPixel/frame_%02d.png" % idx
+					if ResourceLoader.exists(r_frame):
+						var tex: Texture2D = load(r_frame)
+						s_frames.add_frame("default", tex)
+				escudo_pix.sprite_frames = s_frames
+				add_child(escudo_pix)
+			nodo_escudo_pixel_lyra = escudo_pix
 
 
 # ==============================================================================
@@ -1573,8 +1602,15 @@ func activar_escudo_supervivencia() -> void:
 
 	# Encendemos la visualización del escudo bio-protector morado con rayos:
 	_inicializar_escudo_visual()
-	if nodo_escudo_supervivencia_lyra != null:
+	if modo_escudo_supervivencia == "pixel_art" and nodo_escudo_pixel_lyra != null:
+		nodo_escudo_pixel_lyra.visible = true
+		nodo_escudo_pixel_lyra.play("default")
+		if nodo_escudo_supervivencia_lyra != null:
+			nodo_escudo_supervivencia_lyra.visible = false
+	elif nodo_escudo_supervivencia_lyra != null:
 		nodo_escudo_supervivencia_lyra.visible = true
+		if nodo_escudo_pixel_lyra != null:
+			nodo_escudo_pixel_lyra.visible = false
 	elif escudo_visual != null:
 		escudo_visual.visible = true
 		escudo_visual.width = 0.0
@@ -1615,6 +1651,9 @@ func procesar_pasiva_supervivencia(delta: float) -> void:
 			temporizador_inmunidad = 0.0
 			if nodo_escudo_supervivencia_lyra != null:
 				nodo_escudo_supervivencia_lyra.visible = false
+			if nodo_escudo_pixel_lyra != null:
+				nodo_escudo_pixel_lyra.visible = false
+				nodo_escudo_pixel_lyra.stop()
 			if not escudo_activo and escudo_visual != null:
 				escudo_visual.visible = false
 				var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
