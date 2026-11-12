@@ -421,6 +421,36 @@ func restablecer_puntos_habilidad(id_h: String) -> void:
 	print("[GestorGlobal] Puntos de habilidad restablecidos para %s. Puntos devueltos: %d" % [id_h, total_puntos])
 
 
+## Sube de nivel a un héroe directamente o a todos los héroes (función para modo pruebas)
+func subir_nivel_heroe_prueba(id_h: String = "") -> void:
+	var heroes_a_subir: Array[String] = []
+	if id_h != "" and catalogo_heroes.has(id_h):
+		heroes_a_subir.append(id_h)
+	else:
+		heroes_a_subir = ["lyra", "macrofago", "dendritica"]
+
+	for id_heroe_subir in heroes_a_subir:
+		var datos: Dictionary = asegurar_datos_progreso_heroe(id_heroe_subir)
+		var nivel_actual: int = int(datos.get("nivel", 1))
+		if nivel_actual < 10:
+			datos["nivel"] = nivel_actual + 1
+			datos["experiencia"] = 0
+			datos["puntos_habilidad_disponibles"] = int(datos.get("puntos_habilidad_disponibles", 0)) + 1
+			datos["puntos_habilidad_totales"] = int(datos.get("puntos_habilidad_totales", 0)) + 1
+			
+			var req: int = obtener_xp_requerida_para_siguiente_nivel(datos["nivel"])
+			heroe_subio_nivel.emit(id_heroe_subir, datos["nivel"])
+			heroe_experiencia_actualizada.emit(id_heroe_subir, 0, req)
+			habilidades_heroe_actualizadas.emit(id_heroe_subir)
+			print("[GestorGlobal] ¡Pruebas: %s subió a Nivel %d! Puntos disp: %d" % [
+				id_heroe_subir, datos["nivel"], datos["puntos_habilidad_disponibles"]
+			])
+		else:
+			print("[GestorGlobal] %s ya se encuentra en el nivel máximo (10)." % id_heroe_subir)
+
+	guardar_progreso_en_disco()
+
+
 ## Restablece el nivel y experiencia del héroe a Nivel 1 (función para modo pruebas)
 func restablecer_nivel_heroe(id_h: String) -> void:
 	var datos: Dictionary = asegurar_datos_progreso_heroe(id_h)

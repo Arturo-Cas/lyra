@@ -11,8 +11,8 @@ render_mode blend_mix;
 uniform vec4 color_centro : source_color = vec4(0.85, 0.55, 1.0, 0.30);
 uniform vec4 color_borde : source_color = vec4(0.50, 0.05, 0.90, 0.85);
 uniform vec4 color_rayos : source_color = vec4(1.0, 0.75, 2.0, 1.0);
-uniform float radio : float = 0.48;
-uniform float grosor_borde : float = 0.14;
+uniform float radio = 0.48;
+uniform float grosor_borde = 0.14;
 
 // Función de ruido pseudo-aleatorio
 float hash(vec2 p) {

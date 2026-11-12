@@ -181,6 +181,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "🧪 Resetear a Nivel 1 (Pruebas)"
 
+[node name="BotonSubirNivelPrueba" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123500]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "⭐ Subir +1 Nivel (Pruebas)"
+
 [node name="SeparadorStats" type="HSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123476]
 layout_mode = 2
 

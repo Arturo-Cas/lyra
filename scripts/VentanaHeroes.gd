@@ -48,6 +48,7 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var etiqueta_puntos_disp: Label = %EtiquetaPuntosDisponibles
 @onready var boton_resetear_puntos: Button = %BotonResetearPuntos
 @onready var boton_resetear_nivel: Button = %BotonResetearNivel
+@onready var boton_subir_nivel_prueba: Button = %BotonSubirNivelPrueba
 
 # Estadísticas base escaladas
 @onready var etiqueta_hp: Label = %EtiquetaHP
@@ -82,6 +83,8 @@ func _ready() -> void:
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
 	if boton_resetear_nivel != null:
 		boton_resetear_nivel.pressed.connect(_al_pulsar_resetear_nivel)
+	if boton_subir_nivel_prueba != null:
+		boton_subir_nivel_prueba.pressed.connect(_al_pulsar_subir_nivel_prueba)
 
 	boton_comprar_pasiva1.pressed.connect(func(): _intentar_compra("pasiva_1"))
 	boton_comprar_pasiva2.pressed.connect(func(): _intentar_compra("pasiva_2"))
@@ -278,6 +281,13 @@ func _al_pulsar_resetear_nivel() -> void:
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("restablecer_nivel_heroe"):
 		gestor.restablecer_nivel_heroe(heroe_seleccionado_id)
+		_refrescar_datos_heroe()
+
+
+func _al_pulsar_subir_nivel_prueba() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("subir_nivel_heroe_prueba"):
+		gestor.subir_nivel_heroe_prueba(heroe_seleccionado_id)
 		_refrescar_datos_heroe()
 
 
