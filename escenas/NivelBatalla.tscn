@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://b6mcmicn8j7xl" path="res://sprites/Escenarios/Nivel1/Aguja.png" id="15_aguja"]
 [ext_resource type="Texture2D" uid="uid://dtr0ef7mw1yk8" path="res://sprites/Escenarios/Nivel1/Aguja_normal.png" id="16_aguja_norm"]
 [ext_resource type="Texture2D" uid="uid://cxu8m680yutkx" path="res://sprites/Escenarios/Nivel1/particula_gota_neon.png" id="17_gota_neon"]
+[ext_resource type="PackedScene" path="res://escenas/GlobuloRojo.tscn" id="18_globulo_rojo"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_suelo"]
 vertices = PackedVector2Array(1054.42, 299, 1142, 247.48, 1142, 638, 951.93, 340, 750.17, 340, 10, 638, 449.83, 345, 247.83, 334.9, 10, 290.33, 147.91, 294.93)
@@ -75,6 +76,33 @@ es_primer_nivel = true
 [node name="FondoArteria" type="Sprite2D" parent="AreaArterial" unique_id=991041182]
 texture = ExtResource("3_fondo_escenario")
 centered = false
+
+[node name="DecoracionesFondo" type="Node2D" parent="AreaArterial" unique_id=2141787159]
+
+[node name="GlobuloRojo1" parent="AreaArterial/DecoracionesFondo" unique_id=276657474 instance=ExtResource("18_globulo_rojo")]
+position = Vector2(280, 180)
+velocidad_flotacion = 25.0
+escala_base = 0.85
+
+[node name="GlobuloRojo2" parent="AreaArterial/DecoracionesFondo" unique_id=1108950732 instance=ExtResource("18_globulo_rojo")]
+position = Vector2(620, 240)
+velocidad_flotacion = 32.0
+escala_base = 1.05
+
+[node name="GlobuloRojo3" parent="AreaArterial/DecoracionesFondo" unique_id=1951667990 instance=ExtResource("18_globulo_rojo")]
+position = Vector2(890, 150)
+velocidad_flotacion = 22.0
+escala_base = 0.75
+
+[node name="GlobuloRojo4" parent="AreaArterial/DecoracionesFondo" unique_id=1892671575 instance=ExtResource("18_globulo_rojo")]
+position = Vector2(450, 480)
+velocidad_flotacion = 38.0
+escala_base = 1.2
+
+[node name="GlobuloRojo5" parent="AreaArterial/DecoracionesFondo" unique_id=664060650 instance=ExtResource("18_globulo_rojo")]
+position = Vector2(980, 420)
+velocidad_flotacion = 28.0
+escala_base = 0.95
 
 [node name="LimitesSuelo" type="StaticBody2D" parent="AreaArterial" unique_id=2042474068]
 collision_mask = 0
