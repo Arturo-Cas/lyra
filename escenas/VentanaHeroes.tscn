@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bwh7p8qx6m31r"]
 
 [ext_resource type="Script" uid="uid://dlp6b7q8r9s01" path="res://scripts/VentanaHeroes.gd" id="1_script_heroes"]
+[ext_resource type="PackedScene" path="res://escenas/UI/FondoIncubadora.tscn" id="2_fondo_incubadora"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fondo_panel"]
 bg_color = Color(0.1, 0.12, 0.18, 0.95)
@@ -47,14 +48,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_heroes")
 
-[node name="FondoOscuro" type="ColorRect" parent="." unique_id=987123457]
+[node name="FondoIncubadora" parent="." instance=ExtResource("2_fondo_incubadora")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.05, 0.06, 0.09, 1)
 
 [node name="ContenedorMargen" type="MarginContainer" parent="." unique_id=987123458]
 layout_mode = 1
