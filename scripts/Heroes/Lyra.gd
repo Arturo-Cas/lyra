@@ -605,6 +605,9 @@ func _actualizar_aura_material() -> void:
 	if debe_tener_aura:
 		if sprite.material != material_aura:
 			sprite.material = material_aura
+		# Si Lyra está invisible, atenuar el brillo del aura para reflejar el camuflaje
+		if material_aura != null:
+			material_aura.set_shader_parameter("multiplicador_brillo", 0.6 if esta_invisible else 2.0)
 	else:
 		if sprite.material != null:
 			sprite.material = null

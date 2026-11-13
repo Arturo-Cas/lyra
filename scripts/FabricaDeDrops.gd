@@ -2,7 +2,7 @@
 # Este script provee funciones estáticas utilitarias para la generación balanceada
 # de artefactos celulares (Item.gd) y el cálculo matemático de probabilidades de drops.
 # Actúa como una fábrica de objetos que alimenta tanto el script base de enemigos (Enemigo.gd)
-# como el sistema de instanciación en el mapa de batalla.
+# como el sistema de instanciación en el mapa de batalla y el catálogo del inventario.
 class_name FabricaDeDrops
 extends RefCounted
 
@@ -50,101 +50,330 @@ static func calcular_rareza_material_aleatoria() -> Item.Rareza:
 
 
 # ==============================================================================
-# CREACIÓN DE ARTEFACTO ALEATORIO (CATÁLOGO OFICIAL)
+# CATÁLOGO MAESTRO DE LOS 22 ARTEFACTOS BIOLÓGICOS Y TECNO-ORGÁNICOS
 # ==============================================================================
-# Cada uno de los 5 ítems oficiales tiene asignada su rareza, rol y efecto canónicos:
-# 1. nucleo_mitocondrial: COMÚN (Gris), TODOS, Vida Máxima
-# 2. capsula_mielina:     COMÚN (Gris), TANQUE, Mitigación
-# 3. lente_bio_optica:    RARO (Azul), RANGO, Alcance Extra
-# 4. filo_vampirico:      ÉPICO (Púrpura), TODOS, Robo de Vida
-# 5. nano_catalizador:    LEGENDARIO (Dorado), TODOS, Velocidad de Ataque
-static func crear_artefacto_aleatorio(rareza_deseada: Item.Rareza) -> Item:
-	var items_candidatos: Array[Dictionary] = []
-	
-	match rareza_deseada:
-		Item.Rareza.COMUN:
-			items_candidatos = [
-				{
-					"id": "nucleo_mitocondrial",
-					"nombre": "Núcleo Mitocondrial Mutado",
-					"descripcion": "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular aumentando la vida máxima.",
-					"rareza": Item.Rareza.COMUN,
-					"roles": [Item.RolCelular.TODOS],
-					"tipo": Item.TipoEfecto.VIDA_MAXIMA,
-					"base": 35.0,
-					"inc": 8.0,
-					"icono": "res://sprites/Items/Iconos/nucleo_mitocondrial.png"
-				},
-				{
-					"id": "capsula_mielina",
-					"nombre": "Cápsula de Mielina Reforzada",
-					"descripcion": "Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores.",
-					"rareza": Item.Rareza.COMUN,
-					"roles": [Item.RolCelular.TANQUE],
-					"tipo": Item.TipoEfecto.MITIGACION,
-					"base": 8.0,
-					"inc": 1.5,
-					"icono": "res://sprites/Items/Iconos/capsula_mielina.png"
-				}
-			]
-		Item.Rareza.RARO:
-			items_candidatos = [
-				{
-					"id": "lente_bio_optica",
-					"nombre": "Lente Bio-Óptica",
-					"descripcion": "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo.",
-					"rareza": Item.Rareza.RARO,
-					"roles": [Item.RolCelular.RANGO],
-					"tipo": Item.TipoEfecto.ALCANCE_EXTRA,
-					"base": 35.0,
-					"inc": 6.0,
-					"icono": "res://sprites/Items/Iconos/lente_bio_optica.png"
-				}
-			]
-		Item.Rareza.EPICO:
-			items_candidatos = [
-				{
-					"id": "filo_vampirico",
-					"nombre": "Filo Vampírico",
-					"descripcion": "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar salud.",
-					"rareza": Item.Rareza.EPICO,
-					"roles": [Item.RolCelular.TODOS],
-					"tipo": Item.TipoEfecto.ROBO_DE_VIDA,
-					"base": 16.0,
-					"inc": 3.0,
-					"icono": "res://sprites/Items/Iconos/filo_vampirico.png"
-				}
-			]
-		Item.Rareza.LEGENDARIO:
-			items_candidatos = [
-				{
-					"id": "nano_catalizador",
-					"nombre": "Nano-Catalizador de Sinapsis",
-					"descripcion": "Microchip de aleación biónica acoplado a la red neuromuscular que dispara ciclos de ataque ultrarrápidos.",
-					"rareza": Item.Rareza.LEGENDARIO,
-					"roles": [Item.RolCelular.TODOS],
-					"tipo": Item.TipoEfecto.VELOCIDAD_ATAQUE,
-					"base": 28.0,
-					"inc": 5.0,
-					"icono": "res://sprites/Items/Iconos/nano_catalizador.png"
-				}
-			]
+static func obtener_catalogo_maestro() -> Array[Dictionary]:
+	return [
+		# --- COMUNES (Gris) - Efectos pasivos elementales únicos ---
+		{
+			"id": "nucleo_mitocondrial",
+			"nombre": "Núcleo Mitocondrial Mutado",
+			"descripcion": "Cúmulo organelar con hiperactividad de ATP que sobrecarga la reserva vital celular.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.VIDA_MAXIMA,
+			"base": 40.0,
+			"inc": 8.0,
+			"icono": "res://sprites/Items/Iconos/nucleo_mitocondrial.png"
+		},
+		{
+			"id": "capsula_mielina",
+			"nombre": "Cápsula de Mielina Reforzada",
+			"descripcion": "Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.TANQUE],
+			"tipo": Item.TipoEfecto.MITIGACION,
+			"base": 8.0,
+			"inc": 1.5,
+			"icono": "res://sprites/Items/Iconos/capsula_mielina.png"
+		},
+		{
+			"id": "membrana_plasmatica",
+			"nombre": "Membrana Plasmática Densa",
+			"descripcion": "Bicapa fosfolipídica estabilizadora que provee un escudo biológico al comenzar cada sala de batalla.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.TANQUE],
+			"tipo": Item.TipoEfecto.ESCUDO_INICIO_SALA,
+			"base": 30.0,
+			"inc": 6.0,
+			"icono": "res://sprites/Items/Iconos/membrana_plasmatica.png"
+		},
+		{
+			"id": "ribosoma_sintetico",
+			"nombre": "Ribosoma Sintético Activo",
+			"descripcion": "Factor ribosomal bio-acelerado que sintetiza enzimas regenerativas continuas por segundo.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.SANADOR],
+			"tipo": Item.TipoEfecto.REGENERACION_VIDA,
+			"base": 1.5,
+			"inc": 0.4,
+			"icono": "res://sprites/Items/Iconos/ribosoma_sintetico.png"
+		},
+		{
+			"id": "espora_toxica",
+			"nombre": "Espora Citotóxica",
+			"descripcion": "Concentrado alcaloide que recubre las armas asestando toxinas corrosivas periódicas a los patógenos.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.ASESINO],
+			"tipo": Item.TipoEfecto.VENENO_AL_GOLPEAR,
+			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 15.0)
+			"inc": 0.0,   # (Modo Pruebas: 0.0 | Original: 2.5)
+			"icono": "res://sprites/Items/Iconos/espora_toxica.png"
+		},
+		{
+			"id": "flagelo_motriz",
+			"nombre": "Flagelo Motriz Acelerador",
+			"descripcion": "Estructura filamentosa oscilante que agiliza la velocidad de desplazamiento cinemático por el mapa.",
+			"rareza": Item.Rareza.COMUN,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.VELOCIDAD_MOVIMIENTO,
+			"base": 12.0,
+			"inc": 2.0,
+			"icono": "res://sprites/Items/Iconos/flagelo_motriz.png"
+		},
 
-	if items_candidatos.is_empty():
-		return crear_artefacto_aleatorio(Item.Rareza.COMUN)
+		# --- RAROS (Azul) - Mecánicas tácticas especializadas únicas ---
+		{
+			"id": "lente_bio_optica",
+			"nombre": "Lente Bio-Óptica",
+			"descripcion": "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.RANGO],
+			"tipo": Item.TipoEfecto.ALCANCE_EXTRA,
+			"base": 40.0,
+			"inc": 7.0,
+			"icono": "res://sprites/Items/Iconos/lente_bio_optica.png"
+		},
+		{
+			"id": "quitina_endurecida",
+			"nombre": "Quitina Endurecida",
+			"descripcion": "Placa exo-celular mineralizada que devuelve parte de la fuerza de impacto al patógeno agresor.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.TANQUE],
+			"tipo": Item.TipoEfecto.REFLEJO_DANO,
+			"base": 18.0,
+			"inc": 3.0,
+			"icono": "res://sprites/Items/Iconos/quitina_endurecida.png"
+		},
+		{
+			"id": "antena_quimiotactica",
+			"nombre": "Antena Quimiotáctica",
+			"descripcion": "Receptor sensorial de rastreo molecular que optimiza la cadencia de tiro de ataques a distancia.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.RANGO],
+			"tipo": Item.TipoEfecto.CADENCIA_TIRO_RANGO,
+			"base": 14.0,
+			"inc": 2.5,
+			"icono": "res://sprites/Items/Iconos/antena_quimiotactica.png"
+		},
+		{
+			"id": "glandula_serica",
+			"nombre": "Glándula Sérica Regenerativa",
+			"descripcion": "Vesícula secretora que emite pulsos sanadores periódicos cada 5 segundos al portador y sus aliados.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.SANADOR],
+			"tipo": Item.TipoEfecto.AURA_CURACION_PERIODICA,
+			"base": 18.0,
+			"inc": 4.0,
+			"icono": "res://sprites/Items/Iconos/glandula_serica.png"
+		},
+		{
+			"id": "aguijon_perforante",
+			"nombre": "Aguijón Bio-Perforante",
+			"descripcion": "Filamento estilete hipodérmico capaz de perforar y neutralizar las defensas naturales del patógeno.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.ASESINO],
+			"tipo": Item.TipoEfecto.PENETRACION_DEFENSA,
+			"base": 20.0,
+			"inc": 3.5,
+			"icono": "res://sprites/Items/Iconos/aguijon_perforante.png"
+		},
+		{
+			"id": "coraza_citoplasmatica",
+			"nombre": "Coraza Citoplasmática",
+			"descripcion": "Entramado fibroso protector que otorga probabilidad de asestar impactos críticos letales.",
+			"rareza": Item.Rareza.RARO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.PROB_CRITICO,
+			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 10.0)
+			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 2.0)
+			"icono": "res://sprites/Items/Iconos/coraza_citoplasmatica.png"
+		},
 
-	var d: Dictionary = items_candidatos.pick_random()
+		# --- ÉPICOS (Púrpura) - Efecto primario potente + atributo secundario balanceado ---
+		{
+			"id": "filo_vampirico",
+			"nombre": "Filo Vampírico",
+			"descripcion": "Daga bio-orgánica con canalículos carmesíes que absorbe biomasa enemiga para regenerar salud del portador.",
+			"rareza": Item.Rareza.EPICO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.ROBO_DE_VIDA,
+			"base": 14.0,
+			"inc": 2.5,
+			"tipo_sec": Item.TipoEfecto.VELOCIDAD_ATAQUE,
+			"base_sec": 3.0,
+			"inc_sec": 0.5,
+			"icono": "res://sprites/Items/Iconos/filo_vampirico.png"
+		},
+		{
+			"id": "espina_osteoclastica",
+			"nombre": "Espina Osteoclástica",
+			"descripcion": "Proyección biomineral reactiva que, al recibir un impacto, detona una onda de choque celular dañina.",
+			"rareza": Item.Rareza.EPICO,
+			"roles": [Item.RolCelular.TANQUE],
+			"tipo": Item.TipoEfecto.ESPINA_CONTRAGOLPE,
+			"base": 25.0,
+			"inc": 4.0,
+			"tipo_sec": Item.TipoEfecto.MITIGACION,
+			"base_sec": 3.0,
+			"inc_sec": 0.5,
+			"icono": "res://sprites/Items/Iconos/espina_osteoclastica.png"
+		},
+		{
+			"id": "prisma_focal_reticular",
+			"nombre": "Prisma Focal Reticular",
+			"descripcion": "Cristal bio-lumínico que combina aceleración balística de proyectiles con daño incrementado.",
+			"rareza": Item.Rareza.EPICO,
+			"roles": [Item.RolCelular.RANGO],
+			"tipo": Item.TipoEfecto.CADENCIA_Y_DANO_RANGO,
+			"base": 18.0,
+			"inc": 3.0,
+			"tipo_sec": Item.TipoEfecto.ALCANCE_EXTRA,
+			"base_sec": 15.0,
+			"inc_sec": 3.0,
+			"icono": "res://sprites/Items/Iconos/prisma_focal_reticular.png"
+		},
+		{
+			"id": "vesicula_fagocitica",
+			"nombre": "Vesícula Fagocítica Vital",
+			"descripcion": "Organelo catalítico que activa un brote masivo de regeneración de salud cuando la vida cae por debajo del 30%.",
+			"rareza": Item.Rareza.EPICO,
+			"roles": [Item.RolCelular.SANADOR],
+			"tipo": Item.TipoEfecto.CAMPO_REGENERATIVO_CRITICO,
+			"base": 8.0,
+			"inc": 1.5,
+			"tipo_sec": Item.TipoEfecto.VIDA_MAXIMA,
+			"base_sec": 25.0,
+			"inc_sec": 5.0,
+			"icono": "res://sprites/Items/Iconos/vesicula_fagocitica.png"
+		},
+		{
+			"id": "garra_proteolitica",
+			"nombre": "Garra Proteolítica",
+			"descripcion": "Garras catalíticas hiper-afiladas que potencian descomunalmente el multiplicador de daño en impactos críticos.",
+			"rareza": Item.Rareza.EPICO,
+			"roles": [Item.RolCelular.ASESINO],
+			"tipo": Item.TipoEfecto.DANOS_CRITICOS_AUMENTADOS,
+			"base": 35.0,
+			"inc": 6.0,
+			"tipo_sec": Item.TipoEfecto.PROB_CRITICO,
+			"base_sec": 4.0,
+			"inc_sec": 0.8,
+			"icono": "res://sprites/Items/Iconos/garra_proteolitica.png"
+		},
+
+		# --- LEGENDARIOS (Dorado) - Efecto supremo de juego + atributo secundario de prestigio ---
+		{
+			"id": "nano_catalizador",
+			"nombre": "Nano-Catalizador de Sinapsis",
+			"descripcion": "Microchip biónico de aceleración sináptica que desata ráfagas continuas de velocidad de ataque y movimiento.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.VELOCIDAD_ATAQUE,
+			"base": 22.0,
+			"inc": 3.5,
+			"tipo_sec": Item.TipoEfecto.VELOCIDAD_MOVIMIENTO,
+			"base_sec": 5.0,
+			"inc_sec": 1.0,
+			"icono": "res://sprites/Items/Iconos/nano_catalizador.png"
+		},
+		{
+			"id": "bastion_fagocitico_alfa",
+			"nombre": "Bastión Fagocítico Alfa",
+			"descripcion": "Mega-estructura defensiva que despliega un domo de invulnerabilidad temporal al recibir daño mortal.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.TANQUE],
+			"tipo": Item.TipoEfecto.INVULNERABILIDAD_TEMPORAL,
+			"base": 2.5,
+			"inc": 0.5,
+			"tipo_sec": Item.TipoEfecto.MITIGACION,
+			"base_sec": 5.0,
+			"inc_sec": 1.0,
+			"icono": "res://sprites/Items/Iconos/bastion_fagocitico_alfa.png"
+		},
+		{
+			"id": "colimador_cuantico_adn",
+			"nombre": "Colimador Cuántico de ADN",
+			"descripcion": "Dispositivo cuántico que polariza los proyectiles a distancia permitiendo encadenar rayos de plasma entre patógenos.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.RANGO],
+			"tipo": Item.TipoEfecto.RAYO_CONDUCTOR_PLASMA,
+			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 25.0)
+			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 4.0)
+			"tipo_sec": Item.TipoEfecto.ALCANCE_EXTRA,
+			"base_sec": 20.0,
+			"inc_sec": 4.0,
+			"icono": "res://sprites/Items/Iconos/colimador_cuantico_adn.png"
+		},
+		{
+			"id": "flor_de_regeneracion_primaria",
+			"nombre": "Flor de Regeneración Primaria",
+			"descripcion": "Reliquia botánico-celular: cada 10 segundos genera una Burbuja Esmeralda protectora que dura 6s y absorbe daño igual a un porcentaje de la vida máxima.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.SANADOR],
+			"tipo": Item.TipoEfecto.BURBUJA_SALVAVIDAS,
+			"base": 25.0,
+			"inc": 3.0,
+			"tipo_sec": Item.TipoEfecto.VIDA_MAXIMA,
+			"base_sec": 30.0,
+			"inc_sec": 6.0,
+			"icono": "res://sprites/Items/Iconos/flor_de_regeneracion_primaria.png"
+		},
+		{
+			"id": "aguijon_quimera_letal",
+			"nombre": "Aguijón Quimera Letal",
+			"descripcion": "Reliquia de camuflaje biológico para Asesinos: otorga probabilidad al matar un patógeno de volverse invisible e inalcanzable por 2 segundos.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.ASESINO],
+			"tipo": Item.TipoEfecto.INVISIBILIDAD_AL_MATAR,
+			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 8.0)
+			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 1.0)
+			"tipo_sec": Item.TipoEfecto.VELOCIDAD_ATAQUE,
+			"base_sec": 2.0,
+			"inc_sec": 0.5,
+			"icono": "res://sprites/Items/Iconos/aguijon_quimera_letal.png"
+		}
+	]
+
+
+# ==============================================================================
+# CREACIÓN DE INSTANCIA DE ITEM A PARTIR DE UN DICCIONARIO
+# ==============================================================================
+static func instanciar_item_desde_datos(d: Dictionary, nivel_inicial: int = 1) -> Item:
 	var nuevo_item: Item = Item.new()
 	nuevo_item.id = d["id"]
 	nuevo_item.nombre = d["nombre"]
 	nuevo_item.descripcion = d["descripcion"]
 	nuevo_item.rareza = d["rareza"]
-	nuevo_item.nivel = 1
+	nuevo_item.nivel = nivel_inicial
 	nuevo_item.roles_permitidos = d["roles"]
 	nuevo_item.tipo_efecto = d["tipo"]
 	nuevo_item.valor_base_efecto = d["base"]
 	nuevo_item.incremento_por_nivel = d["inc"]
+
+	if d.has("tipo_sec"):
+		nuevo_item.tipo_efecto_secundario = d["tipo_sec"]
+		nuevo_item.valor_base_secundario = d.get("base_sec", 0.0)
+		nuevo_item.incremento_secundario_por_nivel = d.get("inc_sec", 0.0)
+
 	if ResourceLoader.exists(d["icono"]):
 		nuevo_item.icono = load(d["icono"])
-
 	return nuevo_item
+
+
+# ==============================================================================
+# CREACIÓN DE ARTEFACTO ALEATORIO (CATÁLOGO OFICIAL)
+# ==============================================================================
+static func crear_artefacto_aleatorio(rareza_deseada: Item.Rareza) -> Item:
+	var candidatos: Array[Dictionary] = []
+	for d in obtener_catalogo_maestro():
+		if d["rareza"] == rareza_deseada:
+			candidatos.append(d)
+
+	if candidatos.is_empty():
+		for d in obtener_catalogo_maestro():
+			if d["rareza"] == Item.Rareza.COMUN:
+				candidatos.append(d)
+
+	var elegido: Dictionary = candidatos.pick_random()
+	return instanciar_item_desde_datos(elegido, 1)

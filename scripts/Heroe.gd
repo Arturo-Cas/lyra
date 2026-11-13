@@ -275,11 +275,11 @@ func _ready() -> void:
 	y_sort_enabled = true
 	z_index = 0
 
-	# FASE 10: Aplicación de bonificaciones de equipamiento desde GlobalInventory:
-	aplicar_bonificaciones_equipamiento()
-
 	# Aplicar escalado por nivel y puntos de habilidad desde GestorGlobal:
 	aplicar_progresion_de_nivel()
+
+	# FASE 10: Aplicación de bonificaciones de equipamiento desde GlobalInventory:
+	aplicar_bonificaciones_equipamiento()
 
 	# Inicializamos la vida actual al valor máximo definido.
 	vida_actual = vida_maxima
@@ -534,6 +534,9 @@ func _physics_process(delta: float) -> void:
 
 	# Paso 8: Procesar escudo de emergencia y buff de velocidad de Resonancia Vital (Aura)
 	procesar_resonancia_vital_buffs(delta)
+
+	# Paso 9: Procesar efectos pasivos de artefactos (Invisibilidad, regeneración continua, burbuja)
+	procesar_efectos_pasivos_equipamiento(delta)
 
 
 # ==============================================================================
@@ -875,8 +878,8 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 # 5. Si no aplica supervivencia, reduce vida_actual y si llega a 0, emite señal heroe_muerto y queue_free().
 func recibir_dano(cantidad: float) -> void:
 	# Si Lyra está bajo la ventana de inmunidad otorgada por su pasiva de supervivencia, ignora el daño:
-	if es_inmune_al_dano:
-		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector de supervivencia!")
+	if es_inmune_al_dano or domo_anti_muerte_activo:
+		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector/domo!")
 		return
 
 	var dano_a_procesar: float = cantidad
@@ -901,6 +904,25 @@ func recibir_dano(cantidad: float) -> void:
 			var dano_reflejado: float = dano_efectivo * (bono_reflejo_equipamiento / 100.0)
 			ultimo_atacante.recibir_dano(dano_reflejado)
 			print("[Heroe] ", nombre_heroe, " reflejó ", dano_reflejado, " de daño hacia ", ultimo_atacante.name)
+
+	# Absorción de daño por Burbuja Salvavidas Esmeralda (Flor de Regeneración Primaria)
+	if burbuja_salvavidas_activa and puntos_escudo_burbuja > 0.0:
+		if dano_efectivo <= puntos_escudo_burbuja:
+			puntos_escudo_burbuja -= dano_efectivo
+			print("[Heroe] ¡Burbuja Esmeralda absorbió todo el impacto! Daño absorbido: %.1f | Escudo restante: %.1f" % [dano_efectivo, puntos_escudo_burbuja])
+			dano_efectivo = 0.0
+			return
+		else:
+			dano_efectivo -= puntos_escudo_burbuja
+			print("[Heroe] ¡Burbuja Esmeralda colapsó absorbiendo %.1f de daño! Daño residual filtrado: %.1f" % [puntos_escudo_burbuja, dano_efectivo])
+			desactivar_burbuja_salvavidas()
+
+	# ==========================================================================
+	# BASTIÓN FAGOCÍTICO ALFA: DOMO DE INVULNERABILIDAD ANTE GOLPE MORTAL (TANQUE)
+	# ==========================================================================
+	if bono_domo_anti_muerte > 0.0 and (vida_actual - dano_efectivo <= 0.0) and domo_anti_muerte_disponible:
+		activar_domo_anti_muerte(bono_domo_anti_muerte)
+		return
 
 	# ==========================================================================
 	# PASIVA 2 DE SUPERVIVENCIA DE LYRA: SALVAVIDAS ANTE GOLPE LETAL
@@ -1070,17 +1092,20 @@ func configurar_con_datos(datos: Dictionary) -> void:
 	alcance_distancia = float(datos.get("alcance_distancia", alcance_distancia))
 	nombre_habilidad = datos.get("nombre_habilidad", nombre_habilidad)
 	tiempo_recarga_habilidad = float(datos.get("tiempo_recarga_habilidad", tiempo_recarga_habilidad))
-	
-	# Reiniciamos la vida actual al valor de vida máxima asignado.
+
+	# Aplicar escalado por nivel y puntos de habilidad desde GestorGlobal:
+	aplicar_progresion_de_nivel()
+
+	# FASE 10 & 11: Reaplicar bonificaciones de equipamiento tras actualizar id y estadísticas base:
+	aplicar_bonificaciones_equipamiento()
+
+	# Inicializamos la vida actual al valor de vida máxima total resultante
 	vida_actual = vida_maxima
 
 	# Actualizamos los valores base de combate para el multiplicador de Desatada:
 	poder_ataque_base = poder_ataque
 	tiempo_ataques_base = tiempo_entre_ataques
 	velocidad_movimiento_base = velocidad_movimiento
-
-	# FASE 10 & 11: Reaplicar bonificaciones de equipamiento tras actualizar id y estadísticas base:
-	aplicar_bonificaciones_equipamiento()
 
 	# Si es Lyra, configuramos el modo inicial de su brazo orgánico en reposo:
 	if es_lyra():
@@ -1142,6 +1167,11 @@ func establecer_seleccionado(estado: bool) -> void:
 		circulo_seleccion.visible = esta_seleccionado
 	
 	# 2. Modulación de brillo/tinte del personaje:
+	# Si está invisible, mantenemos su translucidez distintiva
+	if esta_invisible:
+		modulate.a = 0.20
+		return
+
 	# Si está seleccionado, aumentamos el brillo con un tinte dorado/celestial.
 	# Si no lo está, vuelve a su coloración normal sin modulación (Color.WHITE).
 	if esta_seleccionado:
@@ -1703,6 +1733,42 @@ var bono_mitigacion_equipamiento: float = 0.0
 var bono_robo_vida_equipamiento: float = 0.0
 var bono_velocidad_ataque_equipamiento: float = 0.0
 var bono_reflejo_equipamiento: float = 0.0
+var bono_regeneracion_vida: float = 0.0
+var bono_escudo_inicial: float = 0.0
+var bono_prob_critico: float = 0.0
+var bono_velocidad_movimiento_extra: float = 0.0
+var bono_penetracion_defensa: float = 0.0
+var bono_cadencia_rango: float = 0.0
+var bono_aura_curacion: float = 0.0
+var bono_prob_veneno: float = 0.0
+var bono_espina_onda: float = 0.0
+var bono_impacto_balistico: float = 0.0
+var bono_brote_critico: float = 0.0
+var bono_dano_critico_extra: float = 0.0
+var bono_domo_anti_muerte: float = 0.0
+var bono_rayo_plasma: float = 0.0
+var bono_burbuja_salvavidas: float = 0.0
+var bono_prob_invisibilidad_matar: float = 0.0
+
+# Estado de Domo Anti-Muerte (Bastión Fagocítico Alfa - Tanque)
+var domo_anti_muerte_disponible: bool = true
+var domo_anti_muerte_activo: bool = false
+var temporizador_domo_anti_muerte: float = 0.0
+var cooldown_domo_anti_muerte: float = 0.0
+
+# Estado de Invisibilidad Celular (Rol Asesino - Aguijón Quimera Letal)
+var esta_invisible: bool = false
+var temporizador_invisibilidad: float = 0.0
+var _tween_invisibilidad: Tween = null
+
+# Estado de Burbuja Salvavidas Esmeralda (Flor de Regeneración Primaria - Sanador)
+var burbuja_salvavidas_activa: bool = false
+var puntos_escudo_burbuja: float = 0.0
+var temporizador_duracion_burbuja: float = 0.0
+var temporizador_recarga_burbuja: float = 0.0
+var nodo_burbuja_esmeralda_visual: Node2D = null
+
+var temporizador_aura_curacion: float = 0.0
 var ultimo_atacante: Node2D = null
 
 var porcentaje_mitigacion: float:
@@ -1776,9 +1842,38 @@ func aplicar_bonificaciones_equipamiento() -> void:
 	bono_velocidad_ataque_equipamiento = float(bonos.get("porcentaje_velocidad_ataque", 0.0))
 	bono_reflejo_equipamiento = float(bonos.get("porcentaje_reflejo_dano", 0.0))
 
-	# 3. Ajuste de cadencia de ataque según velocidad de ataque:
-	if bono_velocidad_ataque_equipamiento > 0.0:
-		var factor_cadencia: float = 1.0 + (bono_velocidad_ataque_equipamiento / 100.0)
+	# Nuevas estadísticas derivadas de los 22 artefactos únicos:
+	bono_regeneracion_vida = float(bonos.get("regeneracion_vida", 0.0))
+	bono_escudo_inicial = float(bonos.get("escudo_inicial", 0.0))
+	bono_prob_critico = float(bonos.get("prob_critico", 0.0))
+	bono_velocidad_movimiento_extra = float(bonos.get("velocidad_movimiento", 0.0))
+	bono_penetracion_defensa = float(bonos.get("penetracion_defensa", 0.0))
+	bono_cadencia_rango = float(bonos.get("cadencia_rango", 0.0))
+	bono_aura_curacion = float(bonos.get("aura_curacion", 0.0))
+	bono_prob_veneno = float(bonos.get("prob_veneno", 0.0))
+	bono_espina_onda = float(bonos.get("espina_onda", 0.0))
+	bono_impacto_balistico = float(bonos.get("impacto_balistico", 0.0))
+	bono_brote_critico = float(bonos.get("brote_critico", 0.0))
+	bono_dano_critico_extra = float(bonos.get("dano_critico", 0.0))
+	bono_domo_anti_muerte = float(bonos.get("domo_anti_muerte", 0.0))
+	bono_rayo_plasma = float(bonos.get("rayo_plasma", 0.0))
+	bono_burbuja_salvavidas = float(bonos.get("burbuja_salvavidas", 0.0))
+	bono_prob_invisibilidad_matar = float(bonos.get("prob_invisibilidad_matar", 0.0))
+
+	# Aplicar velocidad de movimiento extra:
+	if bono_velocidad_movimiento_extra > 0.0:
+		velocidad_movimiento *= (1.0 + (bono_velocidad_movimiento_extra / 100.0))
+
+	# Aplicar escudo inicial si existe:
+	if bono_escudo_inicial > 0.0:
+		vida_actual = min(vida_maxima, vida_actual + bono_escudo_inicial)
+
+	# 3. Ajuste de cadencia de ataque según velocidad de ataque y cadencia de rango:
+	var total_vel_ataque: float = bono_velocidad_ataque_equipamiento
+	if alcance_distancia > 0.0 and bono_cadencia_rango > 0.0:
+		total_vel_ataque += bono_cadencia_rango
+	if total_vel_ataque > 0.0:
+		var factor_cadencia: float = 1.0 + (total_vel_ataque / 100.0)
 		tiempo_entre_ataques = max(0.2, tiempo_entre_ataques / factor_cadencia)
 
 	# 4. Ajuste de rango de ataque extra:
@@ -1788,14 +1883,17 @@ func aplicar_bonificaciones_equipamiento() -> void:
 			alcance_distancia += rango_extra
 		alcance_cuerpo_a_cuerpo += (rango_extra * 0.4)
 
-	print("[Heroe] Bonificaciones de equipamiento aplicadas a %s (%s): Vida +%d, Mitigación +%.1f%%, Robo Vida +%.1f%%, Vel Ataque +%.1f%%, Rango Extra +%d" % [
+	# Ajuste de daño por impacto balístico:
+	if bono_impacto_balistico > 0.0:
+		poder_ataque *= (1.0 + (bono_impacto_balistico / 100.0))
+
+	print("[Heroe] Bonificaciones de equipamiento aplicadas a %s (%s): Vida +%d, Mitigación +%.1f%%, Robo Vida +%.1f%%, Invisibilidad +%.1f%%" % [
 		nombre_heroe,
 		id_consulta,
 		int(vida_extra),
 		bono_mitigacion_equipamiento,
 		bono_robo_vida_equipamiento,
-		bono_velocidad_ataque_equipamiento,
-		int(rango_extra)
+		bono_prob_invisibilidad_matar
 	])
 
 
@@ -1860,4 +1958,275 @@ func aplicar_progresion_de_nivel() -> void:
 		print("[Heroe] Progresión aplicada a %s: Nivel %d | HP Max: %.1f | Atq: %.1f | Def: %.1f | Cadencia: %.2fs" % [
 			nombre_heroe, nivel, vida_maxima, poder_ataque, defensa, tiempo_entre_ataques
 		])
+
+
+# ==============================================================================
+# MECÁNICAS DE ARTEFACTOS BIOLÓGICOS Y EFECTO DE INVISIBILIDAD (ROL ASESINO)
+# ==============================================================================
+
+## Notificación recibida cuando este héroe elimina a un patógeno enemigo
+func notificar_enemigo_eliminado(enemigo: Node) -> void:
+	# Verificamos si tiene probabilidad de invisibilidad al matar (Item Legendario Asesino: Aguijón Quimera Letal)
+	if bono_prob_invisibilidad_matar > 0.0:
+		# Comprobamos que el héroe porte el rol ASESINO
+		var roles_heroe: Array = []
+		var inv_global = get_node_or_null("/root/GlobalInventory")
+		if inv_global != null and inv_global.has_method("obtener_roles_de_heroe"):
+			roles_heroe = inv_global.obtener_roles_de_heroe(id_heroe)
+
+		var es_asesino: bool = false
+		for r in roles_heroe:
+			if int(r) == int(Item.RolCelular.ASESINO):
+				es_asesino = true
+				break
+
+		if es_asesino:
+			var tirada: float = randf() * 100.0
+			if tirada <= bono_prob_invisibilidad_matar:
+				activar_invisibilidad(2.0)
+
+
+## Activa el estado de camuflaje biológico/invisibilidad durante un tiempo estipulado
+func activar_invisibilidad(duracion: float = 2.0) -> void:
+	esta_invisible = true
+	temporizador_invisibilidad = duracion
+
+	if _tween_invisibilidad and _tween_invisibilidad.is_valid():
+		_tween_invisibilidad.kill()
+
+	# Modulación visual: translucidez moderada y perfectamente legible (50% de opacidad)
+	# Permite al jugador seguir a su héroe con total claridad mientras transmite el camuflaje.
+	_tween_invisibilidad = create_tween()
+	_tween_invisibilidad.set_parallel(true)
+	_tween_invisibilidad.tween_property(self, "modulate", Color(0.85, 1.05, 1.25, 0.50), 0.15)
+	
+	var nodo_vis = get_node_or_null("Visual")
+	if nodo_vis != null:
+		_tween_invisibilidad.tween_property(nodo_vis, "modulate:a", 0.50, 0.15)
+
+	# Si es Lyra con shader de aura (modo Desatada), atenuar también la intensidad del shader
+	var sprite_vis = get_node_or_null("Visual/Sprite2D") as Sprite2D
+	if sprite_vis != null and sprite_vis.material is ShaderMaterial:
+		var mat = sprite_vis.material as ShaderMaterial
+		if mat.get_shader_parameter("multiplicador_brillo") != null:
+			mat.set_shader_parameter("multiplicador_brillo", 0.6)
+
+	# Número flotante distintivo
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "👻 ¡CAMUFLAJE INVISIBLE!", Color(0.5, 1.6, 2.0), 12)
+
+	print("[Heroe Asesino] ¡%s se ha vuelto INVISIBLE durante %.1f segundos! (Sin interrumpir acciones)" % [nombre_heroe, duracion])
+
+
+## Restaura la visibilidad normal del héroe
+func desactivar_invisibilidad() -> void:
+	esta_invisible = false
+	temporizador_invisibilidad = 0.0
+
+	if _tween_invisibilidad and _tween_invisibilidad.is_valid():
+		_tween_invisibilidad.kill()
+
+	_tween_invisibilidad = create_tween()
+	_tween_invisibilidad.set_parallel(true)
+	var col_destino = Color(1.25, 1.25, 0.7, 1.0) if esta_seleccionado else Color.WHITE
+	_tween_invisibilidad.tween_property(self, "modulate", col_destino, 0.25)
+	
+	var nodo_vis = get_node_or_null("Visual")
+	if nodo_vis != null:
+		_tween_invisibilidad.tween_property(nodo_vis, "modulate:a", 1.0, 0.25)
+
+	var sprite_vis = get_node_or_null("Visual/Sprite2D") as Sprite2D
+	if sprite_vis != null and sprite_vis.material is ShaderMaterial:
+		var mat = sprite_vis.material as ShaderMaterial
+		if mat.get_shader_parameter("multiplicador_brillo") != null:
+			mat.set_shader_parameter("multiplicador_brillo", 2.0)
+
+	print("[Heroe Asesino] %s ha vuelto a ser visible." % nombre_heroe)
+
+
+## Activa el Domo de Invulnerabilidad temporal del Bastión Fagocítico Alfa
+func activar_domo_anti_muerte(duracion: float) -> void:
+	vida_actual = max(1.0, vida_maxima * 0.15) # Recupera 15% de vida de emergencia
+	domo_anti_muerte_activo = true
+	domo_anti_muerte_disponible = false
+	temporizador_domo_anti_muerte = duracion
+	cooldown_domo_anti_muerte = 45.0 # 45 segundos de recarga
+
+	_inicializar_escudo_visual()
+	if escudo_visual != null:
+		escudo_visual.visible = true
+		escudo_visual.modulate = Color(1.5, 1.2, 0.3, 1.0) # Dorado / ámbar reluciente de bastión
+		escudo_visual.scale = Vector2(1.2, 1.2)
+		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+		if relleno != null:
+			relleno.color = Color(1.0, 0.8, 0.2, 0.45)
+
+	# Número flotante distintivo
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "¡BASTIÓN DEFENSIVO ACTIVADO!", Color(1.8, 1.4, 0.2), 12)
+
+	actualizar_interfaz_visual()
+	print("[Heroe Tanque] ¡BASTIÓN FAGOCÍTICO ACTIVADO! %s resistió la muerte y despliega un domo por %.1fs!" % [nombre_heroe, duracion])
+
+
+## Desactiva el Domo de Invulnerabilidad del Bastión Fagocítico
+func desactivar_domo_anti_muerte() -> void:
+	domo_anti_muerte_activo = false
+	temporizador_domo_anti_muerte = 0.0
+	if not escudo_activo and not tiene_escudo_emergencia and escudo_visual != null:
+		escudo_visual.visible = false
+		escudo_visual.scale = Vector2.ONE
+		escudo_visual.modulate = Color.WHITE
+		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+		if relleno != null:
+			relleno.material = null
+			relleno.color = Color(0.22, 0.72, 1.0, 0.32)
+	print("[Heroe Tanque] El domo del Bastión Fagocítico de %s ha finalizado." % nombre_heroe)
+
+
+## Inicializa el nodo visual de la Burbuja Esmeralda (Flor de Regeneración Primaria)
+func _asegurar_nodo_burbuja_esmeralda() -> void:
+	if nodo_burbuja_esmeralda_visual != null and is_instance_valid(nodo_burbuja_esmeralda_visual):
+		return
+
+	nodo_burbuja_esmeralda_visual = Node2D.new()
+	nodo_burbuja_esmeralda_visual.name = "BurbujaEsmeraldaVisual"
+	nodo_burbuja_esmeralda_visual.position = Vector2(0.0, -20.0)
+	nodo_burbuja_esmeralda_visual.z_index = 3
+	nodo_burbuja_esmeralda_visual.visible = false
+
+	var radio: float = 35.0
+	var segmentos: int = 36
+	var puntos: PackedVector2Array = PackedVector2Array()
+	for i in range(segmentos + 1):
+		var ang: float = float(i) * (TAU / float(segmentos))
+		puntos.append(Vector2(cos(ang) * radio, sin(ang) * radio))
+
+	# Relleno verde esmeralda translúcido
+	var poligono: Polygon2D = Polygon2D.new()
+	poligono.polygon = puntos
+	poligono.color = Color(0.05, 0.95, 0.45, 0.28) # Verde esmeralda bioluminiscente translúcido
+	nodo_burbuja_esmeralda_visual.add_child(poligono)
+
+	# Borde esmeralda brillante distintivo
+	var contorno: Line2D = Line2D.new()
+	contorno.points = puntos
+	contorno.width = 2.4
+	contorno.default_color = Color(0.2, 1.8, 0.7, 0.85)
+	nodo_burbuja_esmeralda_visual.add_child(contorno)
+
+	add_child(nodo_burbuja_esmeralda_visual)
+
+
+## Activa la Burbuja Esmeralda Salvavidas (Flor de Regeneración Primaria)
+func activar_burbuja_salvavidas() -> void:
+	burbuja_salvavidas_activa = true
+	temporizador_duracion_burbuja = 6.0 # Dura 6 segundos
+	temporizador_recarga_burbuja = 10.0 # Se recarga cada 10 segundos
+	puntos_escudo_burbuja = vida_maxima * (bono_burbuja_salvavidas / 100.0)
+
+	_asegurar_nodo_burbuja_esmeralda()
+	if nodo_burbuja_esmeralda_visual != null:
+		nodo_burbuja_esmeralda_visual.visible = true
+		nodo_burbuja_esmeralda_visual.modulate.a = 1.0
+
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "🌿 ¡BURBUJA ESMERALDA!", Color(0.2, 1.8, 0.7), 12)
+
+	print("[Heroe Sanador] ¡BURBUJA ESMERALDA ACTIVADA en %s! Absorbe hasta %.1f de daño por 6s." % [nombre_heroe, puntos_escudo_burbuja])
+
+
+## Desactiva y disipa la Burbuja Esmeralda
+func desactivar_burbuja_salvavidas() -> void:
+	burbuja_salvavidas_activa = false
+	puntos_escudo_burbuja = 0.0
+	temporizador_duracion_burbuja = 0.0
+	if nodo_burbuja_esmeralda_visual != null:
+		var tw = nodo_burbuja_esmeralda_visual.create_tween()
+		tw.tween_property(nodo_burbuja_esmeralda_visual, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(func():
+			if nodo_burbuja_esmeralda_visual != null:
+				nodo_burbuja_esmeralda_visual.visible = false
+		)
+	print("[Heroe Sanador] La Burbuja Esmeralda de %s se ha disipado." % nombre_heroe)
+
+
+## Procesa los ciclos temporales de efectos pasivos en _physics_process
+func procesar_efectos_pasivos_equipamiento(delta: float) -> void:
+	# 0. Temporizador y recarga de Domo Anti-Muerte (Bastión Fagocítico)
+	if domo_anti_muerte_activo:
+		temporizador_domo_anti_muerte -= delta
+		if temporizador_domo_anti_muerte <= 0.0:
+			desactivar_domo_anti_muerte()
+		else:
+			if escudo_visual != null and escudo_visual.visible:
+				var t_msec = Time.get_ticks_msec()
+				var pulso_domo = 1.15 + sin(t_msec * 0.01) * 0.08
+				escudo_visual.scale = Vector2(pulso_domo, pulso_domo)
+
+	if not domo_anti_muerte_disponible:
+		cooldown_domo_anti_muerte -= delta
+		if cooldown_domo_anti_muerte <= 0.0:
+			domo_anti_muerte_disponible = true
+			cooldown_domo_anti_muerte = 0.0
+			print("[Heroe Tanque] Bastión Fagocítico Alfa recargado y listo.")
+
+	# 1. Temporizador de Invisibilidad
+	if esta_invisible:
+		temporizador_invisibilidad -= delta
+		if temporizador_invisibilidad <= 0.0:
+			desactivar_invisibilidad()
+
+	# 2. Regeneración de salud continua por segundo (Ribosoma Sintético)
+	if bono_regeneracion_vida > 0.0 and vida_actual > 0.0 and vida_actual < vida_maxima:
+		vida_actual = min(vida_maxima, vida_actual + (bono_regeneracion_vida * delta))
+		actualizar_interfaz_visual()
+
+	# 3. Brote Vital Crítico (<30% HP - Vesícula Fagocítica Vital)
+	if bono_brote_critico > 0.0 and vida_actual > 0.0 and (vida_actual / vida_maxima) <= 0.30:
+		vida_actual = min(vida_maxima, vida_actual + (bono_brote_critico * delta))
+		actualizar_interfaz_visual()
+
+	# 4. Aura de Curación Periódica cada 5s (Glándula Sérica Regenerativa)
+	if bono_aura_curacion > 0.0 and vida_actual > 0.0:
+		temporizador_aura_curacion += delta
+		if temporizador_aura_curacion >= 5.0:
+			temporizador_aura_curacion = 0.0
+			_emitir_pulso_aura_curacion(bono_aura_curacion)
+
+	# 5. Burbuja Celular Esmeralda cada 10s con 6s de duración (Flor de Regeneración Primaria)
+	if bono_burbuja_salvavidas > 0.0 and vida_actual > 0.0:
+		if burbuja_salvavidas_activa:
+			temporizador_duracion_burbuja -= delta
+			if temporizador_duracion_burbuja <= 0.0 or puntos_escudo_burbuja <= 0.0:
+				desactivar_burbuja_salvavidas()
+			else:
+				if nodo_burbuja_esmeralda_visual != null and nodo_burbuja_esmeralda_visual.visible:
+					var tm = Time.get_ticks_msec()
+					var pulso = 1.0 + sin(tm * 0.007) * 0.05
+					nodo_burbuja_esmeralda_visual.scale = Vector2(pulso, pulso)
+		else:
+			temporizador_recarga_burbuja -= delta
+			if temporizador_recarga_burbuja <= 0.0:
+				activar_burbuja_salvavidas()
+
+
+## Pulso de curación en radio para el héroe y aliados
+func _emitir_pulso_aura_curacion(cantidad: float) -> void:
+	curar_vida(cantidad)
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	for h in heroes:
+		if h != self and is_instance_valid(h) and global_position.distance_to(h.global_position) <= 180.0:
+			if h.has_method("curar_vida"):
+				h.curar_vida(cantidad)
+
 

@@ -20,13 +20,29 @@ enum Rareza {
 
 ## Efectos pasivos que un objeto puede otorgar al héroe celular que lo equipe.
 enum TipoEfecto {
-	NINGUNO,               # Sin efecto pasivo
-	VIDA_MAXIMA,           # Incrementa la salud base máxima del héroe
-	MITIGACION,            # Reduce el daño entrante porcentualmente o en valor plano (defensa extra)
-	ROBO_DE_VIDA,          # Restaura una fracción del daño asestado al golpear al patógeno
-	VELOCIDAD_ATAQUE,      # Disminuye el tiempo de enfriamiento entre ataques sucesivos
-	REFLEJO_DANO,          # Devuelve un porcentaje del daño recibido directamente al atacante
-	ALCANCE_EXTRA          # Aumenta el rango de ataque efectivo (cuerpo a cuerpo y distancia)
+	NINGUNO,                     # Sin efecto pasivo
+	VIDA_MAXIMA,                 # Incrementa la salud base máxima del héroe
+	MITIGACION,                  # Reduce el daño entrante porcentualmente
+	ROBO_DE_VIDA,                # Restaura una fracción del daño asestado al golpear al patógeno
+	VELOCIDAD_ATAQUE,            # Disminuye el tiempo de enfriamiento entre ataques sucesivos
+	REFLEJO_DANO,                # Devuelve un porcentaje del daño recibido directamente al atacante
+	ALCANCE_EXTRA,               # Aumenta el rango de ataque efectivo
+	REGENERACION_VIDA,           # Regenera vida por segundo continuamente
+	ESCUDO_INICIO_SALA,          # Concede un escudo biológico al comenzar cada nivel/sala
+	PROB_CRITICO,                # Probabilidad de asestar daño crítico (150% de daño)
+	VELOCIDAD_MOVIMIENTO,        # Aumenta la velocidad de desplazamiento cinemático
+	PENETRACION_DEFENSA,         # Ignora un porcentaje de la defensa del patógeno
+	CADENCIA_TIRO_RANGO,         # Aumenta la cadencia específica de ataques balísticos
+	AURA_CURACION_PERIODICA,     # Pulso regenerativo que sana al héroe y aliados cercanos cada 5s
+	VENENO_AL_GOLPEAR,           # Probabilidad de infectar con toxina corrosiva periódica
+	ESPINA_CONTRAGOLPE,          # Al recibir un impacto, detona una onda de choque celular
+	CADENCIA_Y_DANO_RANGO,       # Aumenta el poder de impacto a distancia
+	CAMPO_REGENERATIVO_CRITICO,  # Si la salud cae a <30%, otorga un brote masivo de regeneración
+	DANOS_CRITICOS_AUMENTADOS,   # Multiplicador aumentado para impactos letales
+	INVULNERABILIDAD_TEMPORAL,   # Al recibir daño letal, se activa un domo celular de invulnerabilidad
+	RAYO_CONDUCTOR_PLASMA,       # Los proyectiles tienen probabilidad de encadenar un rayo a otro patógeno
+	BURBUJA_SALVAVIDAS,          # Crea un escudo que absorbe un porcentaje de la vida máxima cada 12s
+	INVISIBILIDAD_AL_MATAR       # Probabilidad al matar de volverse invisible e inalcanzable temporalmente
 }
 
 # --- ALIAS EN INGLÉS PARA COMPATIBILIDAD DIDÁCTICA ---
@@ -38,7 +54,8 @@ const EffectType = {
 	"LIFE_STEAL": TipoEfecto.ROBO_DE_VIDA,
 	"ATTACK_SPEED": TipoEfecto.VELOCIDAD_ATAQUE,
 	"DAMAGE_REFLECT": TipoEfecto.REFLEJO_DANO,
-	"EXTRA_RANGE": TipoEfecto.ALCANCE_EXTRA
+	"EXTRA_RANGE": TipoEfecto.ALCANCE_EXTRA,
+	"INVISIBILITY_ON_KILL": TipoEfecto.INVISIBILIDAD_AL_MATAR
 }
 
 ## Roles celulares compatibles con el sistema de equipamiento y héroes.
@@ -96,6 +113,16 @@ const MAGO = RolCelular.TODOS
 ## Incremento del valor de la estadística por cada nivel que se mejore el objeto (del nivel 1 al 10).
 @export var incremento_por_nivel: float = 2.0
 
+@export_group("Efecto Secundario (Épicos y Legendarios)")
+## Tipo de estadística secundaria añadida.
+@export var tipo_efecto_secundario: TipoEfecto = TipoEfecto.NINGUNO
+
+## Valor base del atributo secundario.
+@export var valor_base_secundario: float = 0.0
+
+## Incremento por nivel del atributo secundario.
+@export var incremento_secundario_por_nivel: float = 0.0
+
 
 # --- MÉTODOS DIDÁCTICOS Y DE CÁLCULO ---
 
@@ -105,6 +132,13 @@ const MAGO = RolCelular.TODOS
 # Cómo funciona: Multiplica el incremento por la cantidad de mejoras obtenidas y lo suma a la base.
 func obtener_valor_actual() -> float:
 	return valor_base_efecto + float(nivel - 1) * incremento_por_nivel
+
+
+## Calcula el valor total de la estadística secundaria para artefactos Épicos y Legendarios
+func obtener_valor_secundario_actual() -> float:
+	if tipo_efecto_secundario == TipoEfecto.NINGUNO or valor_base_secundario <= 0.0:
+		return 0.0
+	return valor_base_secundario + float(nivel - 1) * incremento_secundario_por_nivel
 
 
 # Alias para compatibilidad con código que invoque get_total_effect_value().
@@ -211,23 +245,62 @@ func obtener_texto_roles_permitidos() -> String:
 # Qué hace: Construye un texto comprensible indicando la magnitud del beneficio según el nivel actual.
 # Para qué sirve: Retroalimentación didáctica clara al inspeccionar el objeto en el inventario.
 # Cómo funciona: Evalúa el tipo de efecto y formatea la cadena con el valor devuelto por obtener_valor_actual().
-func obtener_descripcion_efecto() -> String:
-	var valor: float = obtener_valor_actual()
-	match tipo_efecto:
+func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
+	match tipo:
 		TipoEfecto.VIDA_MAXIMA:
-			return "+%d Puntos de Vida Máxima" % int(valor)
+			return "+%d Salud Máxima" % int(val)
 		TipoEfecto.MITIGACION:
-			return "+%.1f%% de Mitigación de Daño" % valor
+			return "+%.1f%% Mitigación" % val
 		TipoEfecto.ROBO_DE_VIDA:
-			return "+%.1f%% de Robo de Vida Celular" % valor
+			return "+%.1f%% Robo de Vida" % val
 		TipoEfecto.VELOCIDAD_ATAQUE:
-			return "+%.1f%% de Velocidad de Ataque" % valor
+			return "+%.1f%% Vel. Ataque" % val
 		TipoEfecto.REFLEJO_DANO:
-			return "+%.1f%% de Reflejo de Daño Recibido" % valor
+			return "+%.1f%% Reflejo Daño" % val
 		TipoEfecto.ALCANCE_EXTRA:
-			return "+%d Px de Rango de Ataque" % int(valor)
+			return "+%d Px Alcance" % int(val)
+		TipoEfecto.REGENERACION_VIDA:
+			return "+%.1f Regeneración/s" % val
+		TipoEfecto.ESCUDO_INICIO_SALA:
+			return "+%d Escudo Inicial" % int(val)
+		TipoEfecto.PROB_CRITICO:
+			return "+%.1f%% Prob. Crítico" % val
+		TipoEfecto.VELOCIDAD_MOVIMIENTO:
+			return "+%.1f%% Vel. Movimiento" % val
+		TipoEfecto.PENETRACION_DEFENSA:
+			return "+%.1f%% Penetr. Defensa" % val
+		TipoEfecto.CADENCIA_TIRO_RANGO:
+			return "+%.1f%% Cadencia Rango" % val
+		TipoEfecto.AURA_CURACION_PERIODICA:
+			return "+%d Pulso Sanador Aliados" % int(val)
+		TipoEfecto.VENENO_AL_GOLPEAR:
+			return "%.1f%% Prob. Toxina Celular" % val
+		TipoEfecto.ESPINA_CONTRAGOLPE:
+			return "+%.1f%% Onda Choque Reactiva" % val
+		TipoEfecto.CADENCIA_Y_DANO_RANGO:
+			return "+%.1f%% Impacto Balístico" % val
+		TipoEfecto.CAMPO_REGENERATIVO_CRITICO:
+			return "Brote Vital <30% HP (+%.1f HP/s)" % val
+		TipoEfecto.DANOS_CRITICOS_AUMENTADOS:
+			return "+%.1f%% Daño Crítico" % val
+		TipoEfecto.INVULNERABILIDAD_TEMPORAL:
+			return "Domo Anti-Muerte (%.1fs invul.)" % val
+		TipoEfecto.RAYO_CONDUCTOR_PLASMA:
+			return "%.1f%% Rayo Plasma Encadenado" % val
+		TipoEfecto.BURBUJA_SALVAVIDAS:
+			return "Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s)" % int(val)
+		TipoEfecto.INVISIBILIDAD_AL_MATAR:
+			return "%.1f%% Invisibilidad 2s al matar" % val
 		_:
-			return "Sin efecto pasivo especial"
+			return "Sin efecto especial"
+
+
+func obtener_descripcion_efecto() -> String:
+	var texto_primario: String = _formatear_efecto(tipo_efecto, obtener_valor_actual())
+	if tipo_efecto_secundario != TipoEfecto.NINGUNO and valor_base_secundario > 0.0:
+		var texto_sec: String = _formatear_efecto(tipo_efecto_secundario, obtener_valor_secundario_actual())
+		return "%s | %s" % [texto_primario, texto_sec]
+	return texto_primario
 
 
 # Función para mejorar el nivel del objeto (upgrade de nivel 1 a 10).

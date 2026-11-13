@@ -169,13 +169,99 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 				cuerpo.aplicar_aturdimiento(1.0)
 			print("[ProyectilOrganico] ¡Tercer ataque de ballesta conectó! Retroceso + Aturdimiento a: ", cuerpo.name)
 
-		# 3. Pasiva de Veneno si está en estado Desatada:
+		# 4. Pasiva de Veneno si está en estado Desatada:
 		if aplica_veneno:
 			if cuerpo.has_method("aplicar_veneno"):
 				cuerpo.aplicar_veneno(16.0, 3.5)
 			print("[ProyectilOrganico] ¡Disparo envenenado de Lyra Desatada intoxicó a: ", cuerpo.name)
 
+		# 5. Efecto Legendario Rango: Rayo Conductor de Plasma Encadenado (Colimador Cuántico de ADN)
+		if heroe_emisor != null and is_instance_valid(heroe_emisor):
+			var bono_rayo: float = float(heroe_emisor.get("bono_rayo_plasma"))
+			if bono_rayo > 0.0:
+				var tirada_plasma: float = randf() * 100.0
+				if tirada_plasma <= bono_rayo:
+					_encadenar_rayo_plasma(cuerpo as CharacterBody2D)
+
 		# Notificamos la señal de impacto y destruimos el proyectil:
 		impacto_realizado.emit(cuerpo as CharacterBody2D, global_position)
 		queue_free()
+
+
+## Busca el enemigo más cercano al objetivo impactado y dispara un relámpago de plasma que lo electrocuta
+func _encadenar_rayo_plasma(enemigo_impactado: CharacterBody2D) -> void:
+	if enemigo_impactado == null or not is_instance_valid(enemigo_impactado):
+		return
+
+	var arbol = get_tree()
+	if arbol == null:
+		return
+
+	var lista_enemigos = arbol.get_nodes_in_group("enemigos")
+	var siguiente_blanco: CharacterBody2D = null
+	var distancia_minima: float = 240.0 # Rango de salto del rayo de plasma
+	var pos_origen: Vector2 = enemigo_impactado.global_position
+
+	for otro in lista_enemigos:
+		if otro is CharacterBody2D and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
+			if "vida_actual" in otro and otro.vida_actual > 0.0:
+				var d: float = pos_origen.distance_to(otro.global_position)
+				if d < distancia_minima:
+					distancia_minima = d
+					siguiente_blanco = otro
+
+	if siguiente_blanco != null:
+		var pos_destino: Vector2 = siguiente_blanco.global_position
+		var dano_rayo: float = dano_impacto * 0.75 # 75% del daño del impacto directo
+
+		if siguiente_blanco.has_method("recibir_dano"):
+			siguiente_blanco.recibir_dano(dano_rayo, heroe_emisor)
+
+		# Efecto visual de rayo de plasma relampagueante (Line2D procedural)
+		_dibujar_rayo_plasma_visual(pos_origen, pos_destino)
+		print("[Colimador Cuántico] ¡Rayo de plasma encadenado saltó de %s a %s causando %.1f de daño!" % [
+			enemigo_impactado.name, siguiente_blanco.name, dano_rayo
+		])
+
+
+## Dibuja un haz de plasma zigzagueante con brillo cian/eléctrico entre dos puntos
+func _dibujar_rayo_plasma_visual(inicio: Vector2, fin: Vector2) -> void:
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz == null:
+		return
+
+	var linea_plasma: Line2D = Line2D.new()
+	linea_plasma.z_index = 6
+	linea_plasma.width = 3.5
+	linea_plasma.default_color = Color(0.3, 1.8, 2.5, 1.0) # Cian neón eléctrico sobre-saturado
+
+	# Trazado procedural tipo rayo eléctrico con perturbación aleatoria (jitter)
+	var puntos: PackedVector2Array = PackedVector2Array()
+	var segmentos: int = 5
+	var normal: Vector2 = (fin - inicio).orthogonal().normalized()
+	puntos.append(inicio)
+	for i in range(1, segmentos):
+		var t: float = float(i) / float(segmentos)
+		var p_base: Vector2 = inicio.lerp(fin, t)
+		var offset_jitter: Vector2 = normal * randf_range(-10.0, 10.0)
+		puntos.append(p_base + offset_jitter)
+	puntos.append(fin)
+
+	linea_plasma.points = puntos
+	escena_raiz.add_child(linea_plasma)
+
+	# Número flotante distintivo de daño eléctrico
+	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+	if script_num != null and script_num.has_method("crear_texto"):
+		script_num.crear_texto(escena_raiz, fin + Vector2(0.0, -22.0), "⚡ RAYO PLASMA", Color(0.4, 2.0, 2.5), 11)
+
+	# Chispas de impacto eléctrico
+	var script_impacto = load("res://scripts/Efectos/EfectoImpacto.gd")
+	if script_impacto != null and script_impacto.has_method("crear_impacto"):
+		script_impacto.crear_impacto(escena_raiz, fin, Color(0.4, 1.8, 2.5), 10)
+
+	# Desvanecimiento rápido con Tween
+	var tw = linea_plasma.create_tween()
+	tw.tween_property(linea_plasma, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(linea_plasma.queue_free)
 

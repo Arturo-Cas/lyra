@@ -572,8 +572,9 @@ func _refrescar_ranuras_heroe_obj() -> void:
 			var btn_slot: Button = Button.new()
 			btn_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn_slot.focus_mode = Control.FOCUS_NONE
-			btn_slot.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn_slot.text = "%s (Nv.%d)" % [item_en_slot.nombre, item_en_slot.nivel]
+			btn_slot.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			# Mostrar únicamente el icono/sprite del ítem en el slot, sin nombre ni nivel
+			btn_slot.text = ""
 			btn_slot.modulate = item_en_slot.obtener_color_rareza()
 			if item_en_slot.icono != null:
 				btn_slot.icon = item_en_slot.icono
@@ -614,17 +615,38 @@ func _refrescar_cuadricula_items() -> void:
 	for hijo in cuadricula_items.get_children():
 		hijo.queue_free()
 
-	for item in GlobalInventory.lista_items_inventario:
+	# Mapa de ítems que el jugador posee actualmente en el inventario activo
+	var mapa_poseidos: Dictionary = {}
+	for it in GlobalInventory.lista_items_inventario:
+		if it != null:
+			mapa_poseidos[it.id] = it
+
+	# Recorrer todos los 22 ítems del catálogo maestro oficial
+	var catalogo: Array[Dictionary] = FabricaDeDrops.obtener_catalogo_maestro()
+	for d in catalogo:
+		var item_id: String = d["id"]
+		var descubierto: bool = GlobalInventory.esta_item_descubierto(item_id)
+		
+		# Obtener la instancia correspondiente (o instanciar del catálogo para previsualización)
+		var item: Item = null
+		if mapa_poseidos.has(item_id):
+			item = mapa_poseidos[item_id]
+		else:
+			item = FabricaDeDrops.instanciar_item_desde_datos(d, 1)
+
 		if item == null:
 			continue
+
+		# Filtro de rareza
 		if filtro_rareza_activa_obj != -1 and item.rareza != filtro_rareza_activa_obj:
 			continue
+		# Filtro de nivel
 		if filtro_nivel_activo_obj != 0 and item.nivel != filtro_nivel_activo_obj:
 			continue
+		# Filtro de rol
 		if filtro_rol_activo_obj != -1:
 			var coincide_rol: bool = false
 			if filtro_rol_activo_obj == int(Item.RolCelular.TODOS):
-				# Filtrar por "Universal": sólo ítems que permitan a TODOS
 				for r in item.roles_permitidos:
 					if int(r) == int(Item.RolCelular.TODOS):
 						coincide_rol = true
@@ -632,7 +654,6 @@ func _refrescar_cuadricula_items() -> void:
 				if item.roles_permitidos.is_empty():
 					coincide_rol = true
 			else:
-				# Filtrar por un rol específico (Rango, Tanque, Sanador, Asesino)
 				for r in item.roles_permitidos:
 					if int(r) == filtro_rol_activo_obj:
 						coincide_rol = true
@@ -642,7 +663,6 @@ func _refrescar_cuadricula_items() -> void:
 
 		var btn_item: Button = Button.new()
 		btn_item.custom_minimum_size = Vector2(58, 58)
-		btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
 		
 		if item.icono != null:
 			btn_item.icon = item.icono
@@ -651,9 +671,16 @@ func _refrescar_cuadricula_items() -> void:
 		else:
 			btn_item.text = item.nombre.substr(0, 4)
 
-		# Sin tinte general sobre el botón para no lavar ni distorsionar los colores del sprite pixel art:
-		btn_item.modulate = Color.WHITE
+		if descubierto:
+			btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
+			btn_item.modulate = Color.WHITE
+		else:
+			# Silueta oscura para artefactos no descubiertos / no desbloqueados
+			btn_item.tooltip_text = "??? [No Descubierto]\n%s" % item.nombre
+			btn_item.modulate = Color(0.12, 0.14, 0.18, 0.72)
+
 		var curr_item = item
+		var esta_desc = descubierto
 		btn_item.pressed.connect(func():
 			item_seleccionado_obj = curr_item
 			_refrescar_panel_detalles_obj()
@@ -678,21 +705,34 @@ func _refrescar_panel_detalles_obj() -> void:
 		return
 
 	var it: Item = item_seleccionado_obj
+	var descubierto: bool = GlobalInventory.esta_item_descubierto(it.id)
+
 	if icono_detalle_grande != null:
 		icono_detalle_grande.texture = it.icono
+		if descubierto:
+			icono_detalle_grande.modulate = Color.WHITE
+		else:
+			# Silueta oscura en el panel de detalles para ítems no desbloqueados
+			icono_detalle_grande.modulate = Color(0.15, 0.17, 0.22, 0.8)
+
 	if etiqueta_detalle_nombre_obj != null:
-		etiqueta_detalle_nombre_obj.text = "%s (Nv. %d/10)" % [it.nombre, it.nivel]
-		etiqueta_detalle_nombre_obj.modulate = it.obtener_color_rareza()
+		if descubierto:
+			etiqueta_detalle_nombre_obj.text = "%s (Nv. %d/10)" % [it.nombre, it.nivel]
+			etiqueta_detalle_nombre_obj.modulate = it.obtener_color_rareza()
+		else:
+			etiqueta_detalle_nombre_obj.text = "%s [BLOQUEADO]" % it.nombre
+			etiqueta_detalle_nombre_obj.modulate = Color(0.65, 0.65, 0.7)
 
 	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_seleccionado_id)
 	var compatible: bool = it.es_compatible_con_rol(roles_heroe)
-	var copias_disp: int = GlobalInventory.contar_copias_disponibles(it)
+	var copias_disp: int = GlobalInventory.contar_copias_disponibles(it) if descubierto else 0
 	var copias_req: int = GlobalInventory.calcular_copias_requeridas(it)
 	var costo_monedas: int = GlobalInventory.calcular_costo_monedas_mejora(it)
 
 	if etiqueta_detalle_desc_obj != null:
 		var texto_rol_permitido: String = it.obtener_texto_roles_permitidos()
-		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Copias en inventario: %d/%d" % [
+		var estado_posesion: String = "OBTENIDO" if descubierto else "NO DESCUBIERTO (Obtenible en batalla)"
+		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Estado: %s | Copias: %d/%d" % [
 			it.descripcion,
 			it.obtener_descripcion_efecto(),
 			it.incremento_por_nivel,
@@ -700,6 +740,7 @@ func _refrescar_panel_detalles_obj() -> void:
 			texto_rol_permitido,
 			etiqueta_nombre.text if etiqueta_nombre != null else "Héroe",
 			"VÁLIDO" if compatible else "INCOMPATIBLE POR ROL",
+			estado_posesion,
 			copias_disp,
 			copias_req
 		]
@@ -707,12 +748,15 @@ func _refrescar_panel_detalles_obj() -> void:
 
 	var esta_equipado_actualmente: bool = not (it in GlobalInventory.lista_items_inventario)
 
-	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = (not compatible) or esta_equipado_actualmente
-	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = (not compatible) or esta_equipado_actualmente
-	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = (not compatible) or esta_equipado_actualmente
+	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
+	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
+	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
 
 	if boton_mejorar_obj != null:
-		if it.nivel >= 10:
+		if not descubierto:
+			boton_mejorar_obj.disabled = true
+			boton_mejorar_obj.text = "No Obtenido"
+		elif it.nivel >= 10:
 			boton_mejorar_obj.disabled = true
 			boton_mejorar_obj.text = "Nivel Máximo"
 		else:

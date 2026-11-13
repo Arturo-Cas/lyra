@@ -55,6 +55,9 @@ var materiales_mejora: Dictionary = {
 # Cómo funciona: Un arreglo tipado de instancias de Item.
 var lista_items_inventario: Array[Item] = []
 
+## Registro de IDs de artefactos descubiertos/desbloqueados en el códice celular.
+var items_descubiertos: Dictionary = {}
+
 # --- SLOTS DE EQUIPAMIENTO POR HÉROE (3 SLOTS POR HÉROE) ---
 # Qué hace: Mapea cada ID de héroe con un arreglo de tamaño FIJO (exactamente 3 posiciones).
 # Para qué sirve: Gestionar qué artefacto tiene equipado cada héroe en cada una de sus 3 ranuras.
@@ -97,90 +100,32 @@ func _ready() -> void:
 	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
 
 
-# Función privada para poblar el inventario con los 5 nuevos artefactos biológicos y tecno-orgánicos.
+# Función privada para poblar el inventario con el catálogo completo de 22 artefactos para pruebas.
 func _inicializar_items_iniciales_prueba() -> void:
 	lista_items_inventario.clear()
+	items_descubiertos.clear()
 	for h in equipamiento_heroes:
 		equipamiento_heroes[h] = [null, null, null]
 
-	# 1. RARO (Tecno-Orgánico): Lente Bio-Óptica (Rango - Lyra y Aura)
-	var lente: Item = Item.new()
-	lente.id = "lente_bio_optica"
-	lente.nombre = "Lente Bio-Óptica"
-	lente.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo."
-	lente.rareza = Item.Rareza.RARO
-	lente.nivel = 1
-	lente.roles_permitidos = [Item.RolCelular.RANGO]
-	lente.tipo_efecto = Item.TipoEfecto.ALCANCE_EXTRA
-	lente.valor_base_efecto = 35.0
-	lente.incremento_por_nivel = 6.0
-	if ResourceLoader.exists("res://sprites/Items/Iconos/lente_bio_optica.png"):
-		lente.icono = load("res://sprites/Items/Iconos/lente_bio_optica.png")
-	lista_items_inventario.append(lente)
+	# Instanciar todos los ítems del catálogo maestro oficial
+	var catalogo: Array[Dictionary] = FabricaDeDrops.obtener_catalogo_maestro()
+	var item_lente: Item = null
+	var item_mielina: Item = null
 
-	# 2. COMÚN (Biológico): Cápsula de Mielina Reforzada (Tanque - Phagos)
-	var mielina: Item = Item.new()
-	mielina.id = "capsula_mielina"
-	mielina.nombre = "Cápsula de Mielina Reforzada"
-	mielina.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores."
-	mielina.rareza = Item.Rareza.COMUN
-	mielina.nivel = 1
-	mielina.roles_permitidos = [Item.RolCelular.TANQUE]
-	mielina.tipo_efecto = Item.TipoEfecto.MITIGACION
-	mielina.valor_base_efecto = 8.0
-	mielina.incremento_por_nivel = 1.5
-	if ResourceLoader.exists("res://sprites/Items/Iconos/capsula_mielina.png"):
-		mielina.icono = load("res://sprites/Items/Iconos/capsula_mielina.png")
-	lista_items_inventario.append(mielina)
-
-	# 3. COMÚN (Biológico): Núcleo Mitocondrial Mutado (Universal)
-	var nucleo: Item = Item.new()
-	nucleo.id = "nucleo_mitocondrial"
-	nucleo.nombre = "Núcleo Mitocondrial Mutado"
-	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular aumentando la vida máxima."
-	nucleo.rareza = Item.Rareza.COMUN
-	nucleo.nivel = 1
-	nucleo.roles_permitidos = [Item.RolCelular.TODOS]
-	nucleo.tipo_efecto = Item.TipoEfecto.VIDA_MAXIMA
-	nucleo.valor_base_efecto = 35.0
-	nucleo.incremento_por_nivel = 8.0
-	if ResourceLoader.exists("res://sprites/Items/Iconos/nucleo_mitocondrial.png"):
-		nucleo.icono = load("res://sprites/Items/Iconos/nucleo_mitocondrial.png")
-	lista_items_inventario.append(nucleo)
-
-	# 4. ÉPICO (Biológico / Sanguíneo): Filo Vampírico (Universal)
-	var filo: Item = Item.new()
-	filo.id = "filo_vampirico"
-	filo.nombre = "Filo Vampírico"
-	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar salud."
-	filo.rareza = Item.Rareza.EPICO
-	filo.nivel = 1
-	filo.roles_permitidos = [Item.RolCelular.TODOS]
-	filo.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
-	filo.valor_base_efecto = 16.0
-	filo.incremento_por_nivel = 3.0
-	if ResourceLoader.exists("res://sprites/Items/Iconos/filo_vampirico.png"):
-		filo.icono = load("res://sprites/Items/Iconos/filo_vampirico.png")
-	lista_items_inventario.append(filo)
-
-	# 5. LEGENDARIO (Tecno-Orgánico Animado): Nano-Catalizador de Sinapsis (Universal)
-	var nano: Item = Item.new()
-	nano.id = "nano_catalizador"
-	nano.nombre = "Nano-Catalizador de Sinapsis"
-	nano.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular que dispara ciclos de ataque ultrarrápidos."
-	nano.rareza = Item.Rareza.LEGENDARIO
-	nano.nivel = 1
-	nano.roles_permitidos = [Item.RolCelular.TODOS]
-	nano.tipo_efecto = Item.TipoEfecto.VELOCIDAD_ATAQUE
-	nano.valor_base_efecto = 28.0
-	nano.incremento_por_nivel = 5.0
-	if ResourceLoader.exists("res://sprites/Items/Iconos/nano_catalizador.png"):
-		nano.icono = load("res://sprites/Items/Iconos/nano_catalizador.png")
-	lista_items_inventario.append(nano)
+	for d in catalogo:
+		var item: Item = FabricaDeDrops.instanciar_item_desde_datos(d, 1)
+		lista_items_inventario.append(item)
+		items_descubiertos[item.id] = true
+		if item.id == "lente_bio_optica":
+			item_lente = item
+		elif item.id == "capsula_mielina":
+			item_mielina = item
 
 	# Auto-equipar artefactos de prueba correspondientes a sus roles:
-	equipar_item("lyra", 0, lente) # Lente en Lyra (Rango)
-	equipar_item("macrofago", 0, mielina) # Mielina en Phagos (Tanque)
+	if item_lente != null:
+		equipar_item("lyra", 0, item_lente) # Lente en Lyra (Rango)
+	if item_mielina != null:
+		equipar_item("macrofago", 0, item_mielina) # Mielina en Phagos (Tanque)
 
 
 # --- FUNCIONES DE GESTIÓN DE EQUIPAMIENTO ---
@@ -374,6 +319,7 @@ func agregar_artefacto(nuevo_item: Item) -> bool:
 		return false
 
 	lista_items_inventario.append(nuevo_item)
+	items_descubiertos[nuevo_item.id] = true
 	inventario_actualizado.emit()
 	guardar_inventario_en_disco()
 	print("[GlobalInventory] ¡Nuevo artefacto almacenado en inventario!: %s (%s, Nivel %d)" % [
@@ -442,6 +388,30 @@ func gastar_monedas_atp(cantidad: int) -> bool:
 		print("[GlobalInventory] -%d Chispas de ATP gastadas. Restante: %d" % [cantidad, monedas_atp])
 		return true
 	return false
+
+
+## Comprueba si un artefacto ha sido descubierto/desbloqueado por el jugador
+func esta_item_descubierto(item_id: String) -> bool:
+	if items_descubiertos.has(item_id):
+		return bool(items_descubiertos[item_id])
+	# Búsqueda alternativa en inventario activo o equipamiento
+	for it in lista_items_inventario:
+		if it != null and it.id == item_id:
+			items_descubiertos[item_id] = true
+			return true
+	for hid in equipamiento_heroes:
+		for it in equipamiento_heroes[hid]:
+			if it != null and it.id == item_id:
+				items_descubiertos[item_id] = true
+				return true
+	return false
+
+
+## Marca un artefacto como descubierto
+func registrar_item_descubierto(item_id: String) -> void:
+	if not item_id.is_empty():
+		items_descubiertos[item_id] = true
+		guardar_inventario_en_disco()
 
 
 # Función auxiliar para comparar si dos ítems son del mismo tipo canónico (copias)
@@ -570,29 +540,82 @@ func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
 		"porcentaje_robo_vida": 0.0,
 		"porcentaje_velocidad_ataque": 0.0,
 		"porcentaje_reflejo_dano": 0.0,
-		"rango_extra": 0.0
+		"rango_extra": 0.0,
+		"regeneracion_vida": 0.0,
+		"escudo_inicial": 0.0,
+		"prob_critico": 0.0,
+		"velocidad_movimiento": 0.0,
+		"penetracion_defensa": 0.0,
+		"cadencia_rango": 0.0,
+		"aura_curacion": 0.0,
+		"prob_veneno": 0.0,
+		"espina_onda": 0.0,
+		"impacto_balistico": 0.0,
+		"brote_critico": 0.0,
+		"dano_critico": 0.0,
+		"domo_anti_muerte": 0.0,
+		"rayo_plasma": 0.0,
+		"burbuja_salvavidas": 0.0,
+		"prob_invisibilidad_matar": 0.0
 	}
 
 	var slots: Array = obtener_slots_heroe(id_heroe)
 	for obj in slots:
 		if obj != null and obj is Item:
 			var item: Item = obj as Item
-			var val: float = item.obtener_valor_actual()
-			match item.tipo_efecto:
-				Item.TipoEfecto.VIDA_MAXIMA:
-					bonos["vida_maxima_extra"] += val
-				Item.TipoEfecto.MITIGACION:
-					bonos["porcentaje_mitigacion"] += val
-				Item.TipoEfecto.ROBO_DE_VIDA:
-					bonos["porcentaje_robo_vida"] += val
-				Item.TipoEfecto.VELOCIDAD_ATAQUE:
-					bonos["porcentaje_velocidad_ataque"] += val
-				Item.TipoEfecto.REFLEJO_DANO:
-					bonos["porcentaje_reflejo_dano"] += val
-				Item.TipoEfecto.ALCANCE_EXTRA:
-					bonos["rango_extra"] += val
+			_aplicar_efecto_a_bonos(item.tipo_efecto, item.obtener_valor_actual(), bonos)
+			if item.tipo_efecto_secundario != Item.TipoEfecto.NINGUNO and item.valor_base_secundario > 0.0:
+				_aplicar_efecto_a_bonos(item.tipo_efecto_secundario, item.obtener_valor_secundario_actual(), bonos)
 
 	return bonos
+
+
+func _aplicar_efecto_a_bonos(tipo: Item.TipoEfecto, val: float, bonos: Dictionary) -> void:
+	match tipo:
+		Item.TipoEfecto.VIDA_MAXIMA:
+			bonos["vida_maxima_extra"] += val
+		Item.TipoEfecto.MITIGACION:
+			bonos["porcentaje_mitigacion"] += val
+		Item.TipoEfecto.ROBO_DE_VIDA:
+			bonos["porcentaje_robo_vida"] += val
+		Item.TipoEfecto.VELOCIDAD_ATAQUE:
+			bonos["porcentaje_velocidad_ataque"] += val
+		Item.TipoEfecto.REFLEJO_DANO:
+			bonos["porcentaje_reflejo_dano"] += val
+		Item.TipoEfecto.ALCANCE_EXTRA:
+			bonos["rango_extra"] += val
+		Item.TipoEfecto.REGENERACION_VIDA:
+			bonos["regeneracion_vida"] += val
+		Item.TipoEfecto.ESCUDO_INICIO_SALA:
+			bonos["escudo_inicial"] += val
+		Item.TipoEfecto.PROB_CRITICO:
+			bonos["prob_critico"] += val
+		Item.TipoEfecto.VELOCIDAD_MOVIMIENTO:
+			bonos["velocidad_movimiento"] += val
+		Item.TipoEfecto.PENETRACION_DEFENSA:
+			bonos["penetracion_defensa"] += val
+		Item.TipoEfecto.CADENCIA_TIRO_RANGO:
+			bonos["cadencia_rango"] += val
+		Item.TipoEfecto.AURA_CURACION_PERIODICA:
+			bonos["aura_curacion"] += val
+		Item.TipoEfecto.VENENO_AL_GOLPEAR:
+			bonos["prob_veneno"] += val
+		Item.TipoEfecto.ESPINA_CONTRAGOLPE:
+			bonos["espina_onda"] += val
+		Item.TipoEfecto.CADENCIA_Y_DANO_RANGO:
+			bonos["impacto_balistico"] += val
+		Item.TipoEfecto.CAMPO_REGENERATIVO_CRITICO:
+			bonos["brote_critico"] += val
+		Item.TipoEfecto.DANOS_CRITICOS_AUMENTADOS:
+			bonos["dano_critico"] += val
+		Item.TipoEfecto.INVULNERABILIDAD_TEMPORAL:
+			bonos["domo_anti_muerte"] += val
+		Item.TipoEfecto.RAYO_CONDUCTOR_PLASMA:
+			bonos["rayo_plasma"] += val
+		Item.TipoEfecto.BURBUJA_SALVAVIDAS:
+			bonos["burbuja_salvavidas"] += val
+		Item.TipoEfecto.INVISIBILIDAD_AL_MATAR:
+			bonos["prob_invisibilidad_matar"] += val
 
 
 # ==============================================================================
@@ -612,7 +635,10 @@ func _serializar_item(item: Item) -> Dictionary:
 		"roles_permitidos": item.roles_permitidos,
 		"tipo_efecto": int(item.tipo_efecto),
 		"valor_base_efecto": item.valor_base_efecto,
-		"incremento_por_nivel": item.incremento_por_nivel
+		"incremento_por_nivel": item.incremento_por_nivel,
+		"tipo_efecto_secundario": int(item.tipo_efecto_secundario),
+		"valor_base_secundario": item.valor_base_secundario,
+		"incremento_secundario_por_nivel": item.incremento_secundario_por_nivel
 	}
 
 
@@ -629,6 +655,9 @@ func _deserializar_item(d: Dictionary) -> Item:
 	item.tipo_efecto = d.get("tipo_efecto", 0) as Item.TipoEfecto
 	item.valor_base_efecto = float(d.get("valor_base_efecto", 10.0))
 	item.incremento_por_nivel = float(d.get("incremento_por_nivel", 2.0))
+	item.tipo_efecto_secundario = d.get("tipo_efecto_secundario", 0) as Item.TipoEfecto
+	item.valor_base_secundario = float(d.get("valor_base_secundario", 0.0))
+	item.incremento_secundario_por_nivel = float(d.get("incremento_secundario_por_nivel", 0.0))
 	
 	# Restaurar icono desde la carpeta sprites/Items/Iconos/ según id
 	var ruta_icono = "res://sprites/Items/Iconos/%s.png" % item.id
@@ -662,7 +691,8 @@ func guardar_inventario_en_disco() -> void:
 		"inventario": items_inv_serializados,
 		"equipamiento": equip_serializado,
 		"materiales": materiales_serializados,
-		"monedas_atp": monedas_atp
+		"monedas_atp": monedas_atp,
+		"items_descubiertos": items_descubiertos
 	}
 
 	var json_str = JSON.stringify(payload, "\t")
@@ -711,6 +741,18 @@ func cargar_inventario_desde_disco() -> bool:
 		if datos.has("monedas_atp"):
 			monedas_atp = int(datos["monedas_atp"])
 			monedas_atp_actualizadas.emit(monedas_atp)
+
+		if datos.has("items_descubiertos") and datos["items_descubiertos"] is Dictionary:
+			items_descubiertos = datos["items_descubiertos"]
+		else:
+			items_descubiertos = {}
+			for it in lista_items_inventario:
+				if it != null:
+					items_descubiertos[it.id] = true
+			for hid in equipamiento_heroes:
+				for it in equipamiento_heroes[hid]:
+					if it != null:
+						items_descubiertos[it.id] = true
 
 		inventario_actualizado.emit()
 		materiales_actualizados.emit()

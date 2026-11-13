@@ -299,6 +299,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Paso 4: Refresco periódico de detección del héroe vivo más cercano:
+	# Si el objetivo actual se volvió invisible o ya no es válido, soltar objetivo inmediatamente
+	if objetivo_actual != null and not es_objetivo_valido_y_vivo(objetivo_actual):
+		objetivo_actual = null
+		actualizar_heroe_mas_cercano()
+
 	temporizador_busqueda -= delta
 	if temporizador_busqueda <= 0.0:
 		temporizador_busqueda = INTERVALO_BUSQUEDA_OBJETIVO
@@ -375,6 +380,10 @@ func es_objetivo_valido_y_vivo(nodo: Node2D) -> bool:
 	if "vida_actual" in nodo:
 		if nodo.get("vida_actual") <= 0.0:
 			return false
+
+	# Regla de Invisibilidad: Los héroes invisibles no pueden ser tomados como objetivo
+	if "esta_invisible" in nodo and nodo.get("esta_invisible") == true:
+		return false
 
 	return true
 
@@ -591,6 +600,11 @@ func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
 			remove_from_group("enemigos")
 		# Tarea 4 (Fase 10): Procesamiento de Drops de Materiales según Rareza al morir:
 		procesar_drop_materiales()
+
+		# Notificar eliminación al héroe atacante para activar efectos al matar (ej. Invisibilidad de Asesinos)
+		if ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
+			if ultimo_heroe_atacante.has_method("notificar_enemigo_eliminado"):
+				ultimo_heroe_atacante.notificar_enemigo_eliminado(self)
 
 		# Otorgar experiencia al héroe que eliminó a este enemigo:
 		_otorgar_experiencia_a_asesino()

@@ -79,7 +79,9 @@ const TIEMPO_RECARGA_RESONANCIA: float = 20.0
 var texturas_cargadas: Dictionary = {}
 var estado_actual_anim: String = ""
 var atacando: bool = false
-var canalizando_curacion: bool = false
+var ejecutando_cast_curar: bool = false
+var destino_movimiento_pendiente: Vector2 = Vector2.ZERO
+var tiene_movimiento_pendiente: bool = false
 var _rayo_activo: bool = false
 var dano_aplicado_en_este_ataque: bool = false
 var objetivo_ataque_actual: CharacterBody2D = null
@@ -122,12 +124,16 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if ejecutando_cast_curar:
+		velocity = Vector2.ZERO
+		esta_moviendose = false
+
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 
 	if _rayo_activo:
 		_actualizar_geometria_rayo()
 
-	if not esta_totalmente_inmovil:
+	if not esta_totalmente_inmovil and not ejecutando_cast_curar:
 		# PRIORIDAD EXCLUSIVA: LOCOMOCIÓN
 		# Si el jugador ordena moverse, la orden cancela inmediatamente el ataque en curso.
 		# Se descuenta una breve penalización táctica (0.35s) para que no tarde mucho en volver a atacar.
@@ -147,7 +153,7 @@ func _physics_process(delta: float) -> void:
 		reproducir_caminata()
 	else:
 		# ESTANDO TOTALMENTE INMÓVIL EN EL SUELO:
-		if not atacando and not canalizando_curacion:
+		if not atacando and not ejecutando_cast_curar:
 			if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
 				var dir_x: float = enemigo_objetivo.global_position.x - global_position.x
 				if abs(dir_x) > 0.1:
@@ -168,9 +174,8 @@ func _physics_process(delta: float) -> void:
 		
 		if _tiempo_curacion_restante <= 0.0:
 			_tiempo_curacion_restante = 0.0
-			canalizando_curacion = false
 			expansion_area_activa = false
-			if not atacando:
+			if not atacando and not ejecutando_cast_curar:
 				if esta_moviendose or not velocity.is_zero_approx():
 					reproducir_caminata()
 				else:
@@ -195,7 +200,7 @@ func _physics_process(delta: float) -> void:
 func procesar_estado_combate(delta: float) -> void:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 
-	if not esta_totalmente_inmovil or canalizando_curacion:
+	if not esta_totalmente_inmovil or ejecutando_cast_curar:
 		listo_para_atacar = false
 		return
 
@@ -217,7 +222,7 @@ func procesar_estado_combate(delta: float) -> void:
 ## Ejecución de ataque a distancia con báculo (Rayo Bio-energético)
 func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
-	if not esta_totalmente_inmovil or not listo_para_atacar or atacando or canalizando_curacion:
+	if not esta_totalmente_inmovil or not listo_para_atacar or atacando or ejecutando_cast_curar:
 		return false
 
 	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
@@ -254,6 +259,12 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 					if _tiene_mejora("pasiva_2") and randf() < 0.20 and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
 						objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
 						print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
+
+					# Efecto Legendario Rango: Rayo Conductor de Plasma Encadenado (Colimador Cuántico de ADN)
+					if bono_rayo_plasma > 0.0:
+						var tirada_plasma: float = randf() * 100.0
+						if tirada_plasma <= bono_rayo_plasma:
+							_encadenar_rayo_plasma_desde(objetivo_ataque_actual)
 	)
 
 	# Se consume el tiempo de cadencia/enfriamiento del ataque
@@ -269,7 +280,7 @@ func activar_habilidad() -> bool:
 	if vida_actual <= 0.0:
 		return false
 
-	if not canalizando_curacion:
+	if _tiempo_curacion_restante <= 0.0:
 		# Activación primaria: desplegar Aura Regenerativa
 		if not habilidad_lista:
 			return false
@@ -293,7 +304,16 @@ func activar_habilidad() -> bool:
 
 
 func ejecutar_habilidad_aura() -> void:
-	canalizando_curacion = true
+	# Si estaba caminando, guardamos su destino para reanudar la trayectoria al terminar la animación
+	if esta_moviendose or not velocity.is_zero_approx():
+		tiene_movimiento_pendiente = true
+		destino_movimiento_pendiente = posicion_objetivo
+		esta_moviendose = false
+		velocity = Vector2.ZERO
+	else:
+		tiene_movimiento_pendiente = false
+
+	ejecutando_cast_curar = true
 	expansion_area_activa = false
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	# Tiempo de gracia inicial (0.6s) para evitar que la segunda activable se dispare inmediatamente con la primera
@@ -554,6 +574,69 @@ func _ocultar_rayo() -> void:
 		rayo_visual.visible = false
 
 
+## Encadena un rayo de plasma a otro enemigo cercano (Efecto Colimador Cuántico)
+func _encadenar_rayo_plasma_desde(enemigo_impactado: CharacterBody2D) -> void:
+	if enemigo_impactado == null or not is_instance_valid(enemigo_impactado):
+		return
+
+	var arbol = get_tree()
+	if arbol == null:
+		return
+
+	var lista_enemigos = arbol.get_nodes_in_group("enemigos")
+	var siguiente_blanco: CharacterBody2D = null
+	var distancia_minima: float = 240.0
+	var pos_origen: Vector2 = enemigo_impactado.global_position
+
+	for otro in lista_enemigos:
+		if otro is CharacterBody2D and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
+			if "vida_actual" in otro and otro.vida_actual > 0.0:
+				var d: float = pos_origen.distance_to(otro.global_position)
+				if d < distancia_minima:
+					distancia_minima = d
+					siguiente_blanco = otro
+
+	if siguiente_blanco != null:
+		var pos_destino: Vector2 = siguiente_blanco.global_position
+		var dano_rayo: float = poder_ataque * 0.75
+
+		if siguiente_blanco.has_method("recibir_dano"):
+			siguiente_blanco.recibir_dano(dano_rayo, self)
+
+		var escena_raiz = get_tree().current_scene
+		if escena_raiz != null:
+			var linea_plasma: Line2D = Line2D.new()
+			linea_plasma.z_index = 6
+			linea_plasma.width = 3.5
+			linea_plasma.default_color = Color(0.3, 1.8, 2.5, 1.0)
+
+			var puntos: PackedVector2Array = PackedVector2Array()
+			var segmentos: int = 5
+			var normal: Vector2 = (pos_destino - pos_origen).orthogonal().normalized()
+			puntos.append(pos_origen)
+			for i in range(1, segmentos):
+				var t: float = float(i) / float(segmentos)
+				var p_base: Vector2 = pos_origen.lerp(pos_destino, t)
+				var offset_jitter: Vector2 = normal * randf_range(-10.0, 10.0)
+				puntos.append(p_base + offset_jitter)
+			puntos.append(pos_destino)
+
+			linea_plasma.points = puntos
+			escena_raiz.add_child(linea_plasma)
+
+			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+			if script_num != null and script_num.has_method("crear_texto"):
+				script_num.crear_texto(escena_raiz, pos_destino + Vector2(0.0, -22.0), "⚡ RAYO PLASMA", Color(0.4, 2.0, 2.5), 11)
+
+			var script_impacto = load("res://scripts/Efectos/EfectoImpacto.gd")
+			if script_impacto != null and script_impacto.has_method("crear_impacto"):
+				script_impacto.crear_impacto(escena_raiz, pos_destino, Color(0.4, 1.8, 2.5), 10)
+
+			var tw = linea_plasma.create_tween()
+			tw.tween_property(linea_plasma, "modulate:a", 0.0, 0.22)
+			tw.tween_callback(linea_plasma.queue_free)
+
+
 # ==============================================================================
 # GESTIÓN DE ANIMACIONES Y SPRITESHEETS
 # ==============================================================================
@@ -561,6 +644,13 @@ func _ocultar_rayo() -> void:
 ## Si Aura está en mitad de su ataque y recibe una orden de marcha, se cancela el ataque de inmediato,
 ## se oculta el rayo y se consume el tiempo de cadencia (temporizador_ataque) para que cuente como acción.
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	if ejecutando_cast_curar:
+		# Durante la animación de alzar el báculo, actualizamos el destino pendiente
+		# para que marche hacia allí apenas termine la animación sin interrumpir el casteo.
+		tiene_movimiento_pendiente = true
+		destino_movimiento_pendiente = nuevo_destino
+		return
+
 	if atacando:
 		atacando = false
 		_ocultar_rayo()
@@ -633,8 +723,13 @@ func _al_terminar_animacion(nombre_anim: StringName) -> void:
 		else:
 			reproducir_idle()
 	elif nombre_anim == &"curar":
-		# La animación visual de invocación terminó, si está en marcha se reanuda la caminata
-		if esta_moviendose or not velocity.is_zero_approx():
+		ejecutando_cast_curar = false
+		# Si tenía una orden de marcha antes o durante el casteo, reanuda su trayectoria al destino
+		if tiene_movimiento_pendiente:
+			tiene_movimiento_pendiente = false
+			super.ordenar_movimiento_a(destino_movimiento_pendiente)
+			reproducir_caminata()
+		elif esta_moviendose or not velocity.is_zero_approx():
 			reproducir_caminata()
 		else:
 			reproducir_idle()

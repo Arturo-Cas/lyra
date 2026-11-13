@@ -55,9 +55,9 @@ void fragment() {
     vec4 col_base = texture(TEXTURE, UV);
 
     // Si el píxel pertenece directamente a la silueta del personaje,
-    // preservamos los colores y bordes secos del Pixel Art intactos.
+    // multiplicamos por COLOR para respetar la modulación y transparencia (modulate/modulate.a) del nodo en Godot.
     if (col_base.a > 0.08) {
-        COLOR = col_base;
+        COLOR = col_base * COLOR;
     } else {
         // Coordenadas con desplazamiento continuo ascendente y oscilación lateral
         vec2 uv_ruido = UV * escala_ruido;
@@ -101,7 +101,7 @@ void fragment() {
             // Mezcla cromática del núcleo luminoso azul eléctrico al borde nebuloso
             vec4 col_aura = mix(color_flama_borde, color_flama_centro, factor_energia);
             col_aura.rgb *= multiplicador_brillo;
-            col_aura.a *= factor_energia;
+            col_aura.a *= factor_energia * COLOR.a;
 
             COLOR = col_aura;
         } else {
