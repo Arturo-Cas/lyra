@@ -92,8 +92,8 @@ var lotes_materiales_soltados_partida: int = 0
 # Para qué sirve: Evitar arrancar con un inventario vacío durante el desarrollo y evaluación del juego.
 # Cómo funciona: Genera objetos programáticamente con distintas rarezas, niveles y efectos pasivos.
 func _ready() -> void:
-	_inicializar_items_iniciales_prueba()
-	cargar_inventario_desde_disco()
+	if not cargar_inventario_desde_disco():
+		_inicializar_items_iniciales_prueba()
 	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
 
 
@@ -154,7 +154,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	filo.nombre = "Filo Vampírico"
 	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar salud."
 	filo.rareza = Item.Rareza.EPICO
-	filo.nivel = 2
+	filo.nivel = 1
 	filo.roles_permitidos = [Item.RolCelular.TODOS]
 	filo.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
 	filo.valor_base_efecto = 16.0
@@ -169,7 +169,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	nano.nombre = "Nano-Catalizador de Sinapsis"
 	nano.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular que dispara ciclos de ataque ultrarrápidos."
 	nano.rareza = Item.Rareza.LEGENDARIO
-	nano.nivel = 3
+	nano.nivel = 1
 	nano.roles_permitidos = [Item.RolCelular.TODOS]
 	nano.tipo_efecto = Item.TipoEfecto.VELOCIDAD_ATAQUE
 	nano.valor_base_efecto = 28.0
@@ -375,6 +375,7 @@ func agregar_artefacto(nuevo_item: Item) -> bool:
 
 	lista_items_inventario.append(nuevo_item)
 	inventario_actualizado.emit()
+	guardar_inventario_en_disco()
 	print("[GlobalInventory] ¡Nuevo artefacto almacenado en inventario!: %s (%s, Nivel %d)" % [
 		nuevo_item.nombre,
 		nuevo_item.obtener_texto_rareza(),
@@ -404,6 +405,7 @@ func agregar_material(rareza: Item.Rareza, cantidad: int) -> void:
 	if materiales_mejora.has(rareza):
 		materiales_mejora[rareza]["cantidad"] += cantidad
 		materiales_actualizados.emit()
+		guardar_inventario_en_disco()
 		print("[GlobalInventory] ¡Material obtenido! +%d de %s (Total: %d)" % [
 			cantidad,
 			materiales_mejora[rareza]["nombre"],
@@ -670,13 +672,13 @@ func guardar_inventario_en_disco() -> void:
 		archivo.close()
 
 
-func cargar_inventario_desde_disco() -> void:
+func cargar_inventario_desde_disco() -> bool:
 	if not FileAccess.file_exists(RUTA_GUARDADO_INVENTARIO):
-		return
+		return false
 
 	var archivo = FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.READ)
 	if archivo == null:
-		return
+		return false
 	var json_str = archivo.get_as_text()
 	archivo.close()
 
@@ -713,3 +715,6 @@ func cargar_inventario_desde_disco() -> void:
 		inventario_actualizado.emit()
 		materiales_actualizados.emit()
 		print("[GlobalInventory] Inventario y equipamiento restaurados desde disco.")
+		return true
+
+	return false

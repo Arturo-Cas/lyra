@@ -188,15 +188,18 @@ func _process(delta: float) -> void:
 			_frame_actual = (_frame_actual + 1) % _hframes_actual
 			sprite_busto.frame = _frame_actual
 
-	# Animación oscilante de las flechas hacia donde apuntan (efecto respiración/indicador)
+	# Animación de respiración / pulso de las flechas indicadoras (sin romper el layout de HBoxContainer)
 	_tiempo_flechas += delta
-	var oscilacion: float = sin(_tiempo_flechas * 5.0) * 3.5
+	var escala_pulso: float = 1.0 + sin(_tiempo_flechas * 4.0) * 0.08
+	var alpha_pulso: float = 0.85 + sin(_tiempo_flechas * 4.0) * 0.15
 	if boton_heroe_anterior != null:
-		# Apunta hacia la izquierda: oscila hacia -X
-		boton_heroe_anterior.position.x = -max(0.0, oscilacion)
+		boton_heroe_anterior.pivot_offset = boton_heroe_anterior.size * 0.5
+		boton_heroe_anterior.scale = Vector2(escala_pulso, escala_pulso)
+		boton_heroe_anterior.modulate = Color(1.0, 1.0, 1.0, alpha_pulso)
 	if boton_heroe_siguiente != null:
-		# Apunta hacia la derecha: oscila hacia +X
-		boton_heroe_siguiente.position.x = max(0.0, oscilacion)
+		boton_heroe_siguiente.pivot_offset = boton_heroe_siguiente.size * 0.5
+		boton_heroe_siguiente.scale = Vector2(escala_pulso, escala_pulso)
+		boton_heroe_siguiente.modulate = Color(1.0, 1.0, 1.0, alpha_pulso)
 
 
 func _al_pulsar_heroe_anterior() -> void:
