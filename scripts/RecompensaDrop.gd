@@ -41,6 +41,15 @@ var ya_recolectado: bool = false
 # Para Bio-Rush, los drops no se pierden: si transcurren 25 segundos, son absorbidos automáticamente.
 var tiempo_vida_restante: float = 25.0
 
+# --- PROPIEDADES DE ATRACCIÓN MAGNÉTICA (IMÁN CELULAR) ---
+# Radio de detección para atracción lenta hacia el héroe más cercano (píxeles):
+var radio_atraccion_normal: float = 120.0
+# Velocidad de aproximación lenta:
+var velocidad_atraccion_normal: float = 140.0
+# Bandera de absorción rápida de fin de partida (Victoria):
+var modo_atraccion_victoria: bool = false
+var velocidad_atraccion_victoria: float = 650.0
+
 # --- REFERENCIAS A NODOS HIJOS (NOMENCLATURA EN ESPAÑOL) ---
 # Qué hace: Acceso directo a los nodos visuales y físicos del drop.
 # Para qué sirve: Modificar color, escala, partículas y colisión según la rareza.
@@ -62,6 +71,9 @@ var tiempo_vida_restante: float = 25.0
 # 3. Conecta 'body_entered' y 'area_entered' a las rutinas de recolección al contacto.
 # 4. Inicia un Tween de aparición elástica (spawn bounce).
 func _ready() -> void:
+	# Registro en grupo para control colectivo (ej. en secuencia de victoria)
+	add_to_group("drops_en_mapa")
+
 	# --- CONFIGURACIÓN DE CAPAS FÍSICAS DE GODOT 4 ---
 	# Capa 1: Obstáculos (1), Capa 2: Heroes (2), Capa 3: Enemigos (4)
 	collision_layer = 0
@@ -112,11 +124,63 @@ func _physics_process(delta: float) -> void:
 		var pulsacion: float = 0.85 + sin(tiempo_acumulado * 5.0) * 0.15
 		indicador_halo.scale = Vector2(pulsacion, pulsacion)
 
+	# --- COMPORTAMIENTO DE IMÁN / ATRACCIÓN HACIA EL HÉROE MÁS CERCANO ---
+	_procesar_atraccion_magnetica(delta)
+
 	# Control del tiempo de persistencia en el suelo vascular:
 	tiempo_vida_restante -= delta
 	if tiempo_vida_restante <= 0.0:
 		# Auto-recolección por absorción celular para que el jugador nunca pierda sus drops:
 		recolectar_recompensa(null)
+
+
+## Procesa la atracción física hacia el héroe más cercano (modo normal o modo victoria rápida)
+func _procesar_atraccion_magnetica(delta: float) -> void:
+	var heroe_cercano: Node2D = _obtener_heroe_mas_cercano()
+	if heroe_cercano == null:
+		return
+
+	var dist: float = global_position.distance_to(heroe_cercano.global_position)
+
+	if modo_atraccion_victoria:
+		# Atracción veloz al finalizar la partida en victoria
+		var dir: Vector2 = (heroe_cercano.global_position - global_position).normalized()
+		global_position += dir * velocidad_atraccion_victoria * delta
+		if dist <= 24.0:
+			recolectar_recompensa(heroe_cercano)
+	elif dist <= radio_atraccion_normal:
+		# Atracción progresiva / magnética cuando el héroe está en rango
+		# Aumenta suavemente la velocidad conforme está más cerca
+		var factor_proximidad: float = clampf(1.0 - (dist / radio_atraccion_normal), 0.2, 1.0)
+		var dir: Vector2 = (heroe_cercano.global_position - global_position).normalized()
+		global_position += dir * (velocidad_atraccion_normal * (1.0 + factor_proximidad * 0.8)) * delta
+		if dist <= 20.0:
+			recolectar_recompensa(heroe_cercano)
+
+
+## Localiza al héroe celular vivo más próximo en la escena
+func _obtener_heroe_mas_cercano() -> Node2D:
+	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var mas_cercano: Node2D = null
+	var menor_dist: float = INF
+
+	for nodo in heroes:
+		var h = nodo as Node2D
+		if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
+			# Si tiene variable vida_actual, verificar que esté vivo
+			if "vida_actual" in h and h.vida_actual <= 0.0:
+				continue
+			var d: float = global_position.distance_to(h.global_position)
+			if d < menor_dist:
+				menor_dist = d
+				mas_cercano = h
+
+	return mas_cercano
+
+
+## Activa el modo de absorción rápida magnética para todos los drops al ganar la partida
+func activar_atraccion_victoria() -> void:
+	modo_atraccion_victoria = true
 
 
 # ==============================================================================

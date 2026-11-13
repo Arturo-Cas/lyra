@@ -264,4 +264,3 @@ func _dibujar_rayo_plasma_visual(inicio: Vector2, fin: Vector2) -> void:
 	var tw = linea_plasma.create_tween()
 	tw.tween_property(linea_plasma, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(linea_plasma.queue_free)
-

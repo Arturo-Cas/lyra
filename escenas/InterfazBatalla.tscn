@@ -37,6 +37,30 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_victoria"]
+bg_color = Color(0.04, 0.06, 0.1, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.65, 0.9, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_continuar"]
+bg_color = Color(0.12, 0.45, 0.85, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.8, 1.0, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="InterfazBatalla" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1_script_interfaz")
@@ -383,29 +407,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-
-[node name="EtiquetaVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -60.0
-offset_right = 300.0
-offset_bottom = 60.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
-theme_override_constants/shadow_offset_x = 3
-theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 56
-text = "¡VICTORIA!"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="FundidoNegro" type="ColorRect" parent="CapaVictoria/ContenedorVictoria"]
 modulate = Color(1, 1, 1, 0)
@@ -416,4 +417,121 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 1)
+color = Color(0, 0, 0, 0.75)
+
+[node name="EtiquetaVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 150.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "¡VICTORIA!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelRecompensas" type="PanelContainer" parent="CapaVictoria/ContenedorVictoria"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -65.0
+offset_right = 220.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_victoria")
+
+[node name="MargenRecompensas" type="MarginContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxRecompensas" type="VBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="EtiquetaBotin" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "RECOMPENSAS OBTENIDAS"
+horizontal_alignment = 1
+
+[node name="ContenedorItems" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="HBoxRecursos" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas"]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="HBoxXP" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconoXP" type="TextureRect" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP"]
+custom_minimum_size = Vector2(30, 20)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="EtiquetaXP" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "+35 XP"
+vertical_alignment = 1
+
+[node name="HBoxMonedas" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconoMonedaVictoria" type="TextureRect" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="EtiquetaMonedasVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 16
+text = "+25 ATP"
+vertical_alignment = 1
+
+[node name="BotonContinuar" type="Button" parent="CapaVictoria/ContenedorVictoria"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -140.0
+offset_right = 110.0
+offset_bottom = -95.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.6, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_continuar")
+text = "CONTINUAR"

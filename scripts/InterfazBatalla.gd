@@ -64,6 +64,14 @@ signal activar_habilidad_solicitada()
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
 @onready var etiqueta_victoria: Label = $CapaVictoria/ContenedorVictoria/EtiquetaVictoria
 @onready var fundido_negro: ColorRect = $CapaVictoria/ContenedorVictoria/FundidoNegro
+@onready var panel_recompensas: PanelContainer = $CapaVictoria/ContenedorVictoria/PanelRecompensas
+@onready var contenedor_items_victoria: HBoxContainer = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/ContenedorItems
+@onready var icono_xp_victoria: TextureRect = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP/IconoXP
+@onready var etiqueta_xp_victoria: Label = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP/EtiquetaXP
+@onready var icono_moneda_victoria: TextureRect = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas/IconoMonedaVictoria
+@onready var etiqueta_monedas_victoria: Label = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas/EtiquetaMonedasVictoria
+@onready var boton_continuar_victoria: Button = $CapaVictoria/ContenedorVictoria/BotonContinuar
+var _callback_transicion_nivel: Callable = Callable()
 
 # --- ARREGLOS DE NODOS AGRUPADOS POR RANURA FIJA (0, 1, 2) ---
 var lista_filas: Array[HBoxContainer] = []
@@ -636,21 +644,21 @@ func salir_al_menu_principal() -> void:
 
 
 # ==============================================================================
-# SECUENCIA DE VICTORIA VISUAL: mostrar_victoria_y_fundido(duracion_fade, callback_al_terminar)
+# SECUENCIA DE VICTORIA VISUAL: mostrar_victoria_y_fundido(...)
 # ==============================================================================
 # Qué hace:
-# Muestra el texto central "¡VICTORIA!" con animación de escala/aparición,
-# desactiva botones de interacción del HUD e inicia un Tween para el fundido a negro (fade-out).
-#
-# Para qué sirve:
-# Presentar la secuencia cinemática de victoria y gestionar la transición suave hacia el siguiente nivel.
-#
-# Cómo funciona:
-# 1. Oculta el botón de pausa y desactiva interacción con la interfaz.
-# 2. Hace visible el contenedor de victoria y anima la etiqueta "¡VICTORIA!".
-# 3. Utiliza create_tween() para llevar el ColorRect 'fundido_negro' de alpha 0.0 a 1.0.
-# 4. Al completarse el Tween, invoca el Callable recibido para ejecutar la transición de escena.
-func mostrar_victoria_y_fundido(duracion_fade: float, callback_al_terminar: Callable) -> void:
+# Muestra el texto central "¡VICTORIA!" con animación, oscurece la pantalla de fondo,
+# despliega el botín ganado (items obtenidos, XP ganada y monedas ATP) y ofrece un botón
+# "CONTINUAR" interactivo para que el jugador decida cuándo avanzar al siguiente nivel.
+func mostrar_victoria_y_fundido(
+	duracion_fade: float,
+	callback_al_terminar: Callable,
+	items_otorgados: Array = [],
+	xp_ganada: int = 0,
+	monedas_ganadas: int = 0
+) -> void:
+	_callback_transicion_nivel = callback_al_terminar
+
 	if boton_pausa != null:
 		boton_pausa.visible = false
 	if menu_pausa != null:
@@ -659,6 +667,7 @@ func mostrar_victoria_y_fundido(duracion_fade: float, callback_al_terminar: Call
 	if contenedor_victoria != null:
 		contenedor_victoria.visible = true
 
+	# 1. Animación de entrada de la etiqueta "¡VICTORIA!"
 	if etiqueta_victoria != null:
 		etiqueta_victoria.modulate.a = 0.0
 		etiqueta_victoria.scale = Vector2(0.7, 0.7)
@@ -666,21 +675,116 @@ func mostrar_victoria_y_fundido(duracion_fade: float, callback_al_terminar: Call
 
 		var tween_texto: Tween = create_tween().set_parallel(true)
 		tween_texto.tween_property(etiqueta_victoria, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween_texto.tween_property(etiqueta_victoria, "scale", Vector2(1.1, 1.1), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween_texto.tween_property(etiqueta_victoria, "scale", Vector2(1.05, 1.05), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+	# 2. Oscurecimiento de fondo progresivo
 	if fundido_negro != null:
 		fundido_negro.modulate.a = 0.0
 		var tween_fade: Tween = create_tween()
-		# Pequeña pausa inicial de 0.8s para que el jugador aprecie el anuncio de ¡VICTORIA! y la marcha
-		tween_fade.tween_interval(0.8)
+		tween_fade.tween_interval(0.3)
 		tween_fade.tween_property(fundido_negro, "modulate:a", 1.0, duracion_fade).set_trans(Tween.TRANS_LINEAR)
-		tween_fade.finished.connect(func():
-			if callback_al_terminar.is_valid():
-				callback_al_terminar.call()
-		)
-	else:
-		if callback_al_terminar.is_valid():
-			callback_al_terminar.call()
+
+	# 3. Poblar datos del panel de recompensas
+	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas)
+
+	# 4. Mostrar panel de recompensas y botón Continuar con desvanecimiento elegante
+	if panel_recompensas != null:
+		panel_recompensas.modulate.a = 0.0
+		var tw_panel = create_tween()
+		tw_panel.tween_interval(0.5)
+		tw_panel.tween_property(panel_recompensas, "modulate:a", 1.0, 0.5)
+
+	if boton_continuar_victoria != null:
+		boton_continuar_victoria.modulate.a = 0.0
+		if not boton_continuar_victoria.pressed.is_connected(_al_pulsar_continuar_victoria):
+			boton_continuar_victoria.pressed.connect(_al_pulsar_continuar_victoria)
+		var tw_btn = create_tween()
+		tw_btn.tween_interval(0.8)
+		tw_btn.tween_property(boton_continuar_victoria, "modulate:a", 1.0, 0.4)
+
+
+## Llena el panel de victoria con los sprites de los items, icono de XP y monedas
+func _poblar_panel_victoria(items: Array, xp: int, monedas: int) -> void:
+	# Cargar icono de XP
+	if icono_xp_victoria != null and icono_xp_victoria.texture == null:
+		var ruta_xp = "res://sprites/UI/icono_xp.png"
+		if ResourceLoader.exists(ruta_xp):
+			icono_xp_victoria.texture = load(ruta_xp)
+
+	if etiqueta_xp_victoria != null:
+		etiqueta_xp_victoria.text = "+%d XP" % xp
+
+	# Cargar icono de monedas ATP
+	if icono_moneda_victoria != null and icono_moneda_victoria.texture == null:
+		var ruta_moneda = "res://sprites/Items/Moneda/chispa_atp.png"
+		if ResourceLoader.exists(ruta_moneda):
+			icono_moneda_victoria.texture = load(ruta_moneda)
+
+	if etiqueta_monedas_victoria != null:
+		etiqueta_monedas_victoria.text = "+%d ATP" % monedas
+
+	# Cargar sprites de los items (sin texto, solo su sprite)
+	if contenedor_items_victoria != null:
+		for hijo in contenedor_items_victoria.get_children():
+			hijo.queue_free()
+
+		for it in items:
+			var rect_item: TextureRect = TextureRect.new()
+			rect_item.custom_minimum_size = Vector2(40, 40)
+			rect_item.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rect_item.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rect_item.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+			if it is Item and it.icono != null:
+				rect_item.texture = it.icono
+			elif it is Item:
+				var ruta_ic = "res://sprites/Items/Iconos/%s.png" % it.id
+				if ResourceLoader.exists(ruta_ic):
+					rect_item.texture = load(ruta_ic)
+
+			# Marco decorativo con el color de la rareza
+			var marco: PanelContainer = PanelContainer.new()
+			var estilo: StyleBoxFlat = StyleBoxFlat.new()
+			var col_borde: Color = Color(0.7, 0.7, 0.7, 0.8)
+			if it is Item:
+				match it.rareza:
+					Item.Rareza.COMUN:
+						col_borde = Color(0.7, 0.75, 0.8, 0.9)
+					Item.Rareza.RARO:
+						col_borde = Color(0.2, 0.6, 1.0, 0.95)
+					Item.Rareza.EPICO:
+						col_borde = Color(0.75, 0.25, 0.95, 0.95)
+					Item.Rareza.LEGENDARIO:
+						col_borde = Color(1.0, 0.8, 0.15, 1.0)
+			estilo.bg_color = Color(0.08, 0.12, 0.18, 0.85)
+			estilo.border_color = col_borde
+			estilo.border_width_bottom = 2
+			estilo.border_width_top = 2
+			estilo.border_width_left = 2
+			estilo.border_width_right = 2
+			estilo.corner_radius_bottom_left = 6
+			estilo.corner_radius_bottom_right = 6
+			estilo.corner_radius_top_left = 6
+			estilo.corner_radius_top_right = 6
+			marco.add_theme_stylebox_override("panel", estilo)
+
+			var margen: MarginContainer = MarginContainer.new()
+			margen.add_theme_constant_override("margin_left", 4)
+			margen.add_theme_constant_override("margin_right", 4)
+			margen.add_theme_constant_override("margin_top", 4)
+			margen.add_theme_constant_override("margin_bottom", 4)
+			margen.add_child(rect_item)
+			marco.add_child(margen)
+
+			contenedor_items_victoria.add_child(marco)
+
+
+## Invocado cuando el usuario pulsa el botón CONTINUAR
+func _al_pulsar_continuar_victoria() -> void:
+	if boton_continuar_victoria != null:
+		boton_continuar_victoria.disabled = true
+	if _callback_transicion_nivel.is_valid():
+		_callback_transicion_nivel.call()
 
 
 func _al_actualizar_monedas_hud(_nuevo_total: int) -> void:

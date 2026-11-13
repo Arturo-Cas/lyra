@@ -82,6 +82,7 @@ const SHADER_AURA_ORGANICA = preload("res://shaders/aura_organica.gdshader")
 @onready var punto_disparo: Marker2D = get_node_or_null("PuntoDisparo")
 @onready var hitbox_melee: Area2D = get_node_or_null("HitboxMelee")
 @onready var sensor_enemigos: Area2D = get_node_or_null("SensorEnemigos")
+@onready var aura_desatada: CPUParticles2D = get_node_or_null("AuraDesatada")
 
 # --- VARIABLES DE CONTROL INTERNO ---
 var material_aura: ShaderMaterial = null
@@ -117,6 +118,11 @@ func _ready() -> void:
 
 	_inicializar_shader_aura()
 	_precargar_texturas()
+
+	# Asegurar que el aura de partículas inicie inactiva
+	if aura_desatada != null:
+		aura_desatada.emitting = false
+		aura_desatada.visible = false
 
 	# Desactivamos monitoring en el hitbox de melee para evitar impactos accidentales
 	if hitbox_melee != null:
@@ -286,6 +292,21 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 	return true
 
 
+## Obtiene la posición global precisa de spawn del proyectil según el modo y estado
+func _obtener_posicion_disparo() -> Vector2:
+	var mirar_izq: bool = (visual != null and visual.scale.x < 0.0)
+	var signo_x: float = -1.0 if mirar_izq else 1.0
+
+	if desatada_activa:
+		# En modo Desatada, el arco con energía roja se ubica más elevado y adelantado:
+		# En coordenadas locales: X = 25.0 * signo_x, Y = -23.0
+		return global_position + Vector2(25.0 * signo_x, -23.0)
+	else:
+		if punto_disparo != null:
+			return punto_disparo.global_position
+		return global_position + Vector2(22.0 * signo_x, -12.0)
+
+
 ## Instancia y dispara un proyectil hacia el objetivo
 func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercero: bool, con_veneno: bool) -> void:
 	if ESCENA_PROYECTIL == null:
@@ -301,7 +322,7 @@ func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercer
 	else:
 		get_tree().current_scene.add_child(instancia_saeta)
 
-	var spawn_pos: Vector2 = punto_disparo.global_position if punto_disparo != null else (global_position + Vector2(0.0, -14.0))
+	var spawn_pos: Vector2 = _obtener_posicion_disparo()
 	var centro_objetivo: Vector2 = objetivo.global_position + Vector2(0.0, -14.0)
 	if objetivo.has_node("ColisionCircular"):
 		centro_objetivo = objetivo.get_node("ColisionCircular").global_position
@@ -435,7 +456,7 @@ func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) 
 	else:
 		get_tree().current_scene.add_child(instancia_saeta)
 
-	var spawn_pos: Vector2 = punto_disparo.global_position if punto_disparo != null else (global_position + Vector2(0.0, -14.0))
+	var spawn_pos: Vector2 = _obtener_posicion_disparo()
 	var dir_disparo: Vector2 = Vector2(-1.0 if (visual != null and visual.scale.x < 0.0) else 1.0, 0.0)
 
 	if instancia_saeta.has_method("disparar"):
@@ -445,7 +466,13 @@ func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) 
 ## Activación primaria de Desatada
 func ejecutar_habilidad_desatada() -> void:
 	super.ejecutar_habilidad_desatada()
-	# Coloración limpia (el shader se encarga del halo de aura)
+	# Encender aura de energía bioluminiscente en partículas
+	if aura_desatada != null:
+		aura_desatada.visible = true
+		aura_desatada.emitting = true
+		aura_desatada.restart()
+
+	# Coloración limpia (el aura y shader acompañan la silueta)
 	modulate = Color.WHITE
 	if esta_moviendose:
 		_cambiar_estado_sprite("desatada_run")
@@ -461,6 +488,11 @@ func desactivar_desatada() -> void:
 		animation_player.speed_scale = 1.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	habilidad_lista = false
+
+	# Apagar aura de partículas
+	if aura_desatada != null:
+		aura_desatada.emitting = false
+		aura_desatada.visible = false
 
 	if esta_moviendose:
 		_cambiar_estado_sprite("walk")
@@ -587,27 +619,44 @@ func _inicializar_shader_aura() -> void:
 	if SHADER_AURA_ORGANICA != null:
 		material_aura = ShaderMaterial.new()
 		material_aura.shader = SHADER_AURA_ORGANICA
-		material_aura.set_shader_parameter("color_flama_centro", Color(0.1, 0.6, 1.4, 0.95))
-		material_aura.set_shader_parameter("color_flama_borde", Color(0.02, 0.2, 0.8, 0.0))
-		material_aura.set_shader_parameter("multiplicador_brillo", 2.0)
-		material_aura.set_shader_parameter("velocidad_ascenso", 3.5)
-		material_aura.set_shader_parameter("velocidad_turbulencia", 4.2)
+		material_aura.set_shader_parameter("color_flama_centro", Color(0.12, 0.55, 1.15, 0.85))
+		material_aura.set_shader_parameter("color_flama_borde", Color(0.02, 0.18, 0.65, 0.0))
+		material_aura.set_shader_parameter("multiplicador_brillo", 1.35)
+		material_aura.set_shader_parameter("velocidad_ascenso", 3.2)
+		material_aura.set_shader_parameter("velocidad_turbulencia", 3.8)
 		material_aura.set_shader_parameter("escala_ruido", 14.0)
-		material_aura.set_shader_parameter("distancia_desborde", 7.5)
+		material_aura.set_shader_parameter("distancia_desborde", 6.0)
 
 
 ## Asigna o retira el ShaderMaterial del Sprite2D según si Lyra está desatada
 func _actualizar_aura_material() -> void:
+	var debe_tener_aura: bool = desatada_activa and estado_actual_anim.begins_with("desatada_")
+
+	# Control del nodo de partículas de aura bioluminiscente
+	if aura_desatada != null:
+		if debe_tener_aura:
+			if not aura_desatada.visible or not aura_desatada.emitting:
+				aura_desatada.visible = true
+				aura_desatada.emitting = true
+			# Si está invisible, atenuar las partículas para acompañar el camuflaje sutilmente
+			if esta_invisible:
+				aura_desatada.modulate.a = 0.35
+			else:
+				aura_desatada.modulate.a = 0.85
+		else:
+			if aura_desatada.visible or aura_desatada.emitting:
+				aura_desatada.emitting = false
+				aura_desatada.visible = false
+
 	if sprite == null:
 		return
 
-	var debe_tener_aura: bool = desatada_activa and estado_actual_anim.begins_with("desatada_")
 	if debe_tener_aura:
 		if sprite.material != material_aura:
 			sprite.material = material_aura
-		# Si Lyra está invisible, atenuar el brillo del aura para reflejar el camuflaje
+		# Si Lyra está invisible, atenuar el aura a una presencia sutil y etérea
 		if material_aura != null:
-			material_aura.set_shader_parameter("multiplicador_brillo", 0.6 if esta_invisible else 2.0)
+			material_aura.set_shader_parameter("multiplicador_brillo", 0.5 if esta_invisible else 1.35)
 	else:
 		if sprite.material != null:
 			sprite.material = null

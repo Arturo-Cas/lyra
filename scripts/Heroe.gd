@@ -2009,7 +2009,7 @@ func activar_invisibilidad(duracion: float = 2.0) -> void:
 	if sprite_vis != null and sprite_vis.material is ShaderMaterial:
 		var mat = sprite_vis.material as ShaderMaterial
 		if mat.get_shader_parameter("multiplicador_brillo") != null:
-			mat.set_shader_parameter("multiplicador_brillo", 0.6)
+			mat.set_shader_parameter("multiplicador_brillo", 0.5)
 
 	# Número flotante distintivo
 	var escena_raiz = get_tree().current_scene
@@ -2042,7 +2042,7 @@ func desactivar_invisibilidad() -> void:
 	if sprite_vis != null and sprite_vis.material is ShaderMaterial:
 		var mat = sprite_vis.material as ShaderMaterial
 		if mat.get_shader_parameter("multiplicador_brillo") != null:
-			mat.set_shader_parameter("multiplicador_brillo", 2.0)
+			mat.set_shader_parameter("multiplicador_brillo", 1.35)
 
 	print("[Heroe Asesino] %s ha vuelto a ser visible." % nombre_heroe)
 

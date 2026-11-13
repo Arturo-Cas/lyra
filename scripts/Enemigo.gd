@@ -742,9 +742,14 @@ func procesar_drop_materiales() -> void:
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 
 	# --------------------------------------------------------------------------
-	# RECOMPENSA 1: 100% PROBABILIDAD DE SOLTAR EXACTAMENTE 1 ARTEFACTO ALEATORIO (PRUEBAS)
+	# RECOMPENSA 1: SOLTAR ARTEFACTO ALEATORIO SEGÚN LA RAREZA DEL MUNDO ACTUAL
 	# --------------------------------------------------------------------------
-	var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria()
+	var num_nivel: int = 1
+	var nivel_escena = get_tree().current_scene
+	if nivel_escena != null and "numero_nivel_actual" in nivel_escena:
+		num_nivel = int(nivel_escena.numero_nivel_actual)
+
+	var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria(num_nivel)
 	var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
 
 	var offset_artefacto: Vector2 = Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0))

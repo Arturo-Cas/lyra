@@ -7,46 +7,88 @@ class_name FabricaDeDrops
 extends RefCounted
 
 # ==============================================================================
-# TABLA DE PROBABILIDADES DE RAREZA PARA ARTEFACTOS DIRECTOS (CALIBRADAS PARA PRUEBAS)
+# TABLA DE PROBABILIDADES DE RAREZA POR MUNDOS (CAMPAÑA DE 15 NIVELES, 3 MUNDOS)
 # ==============================================================================
-# Para pruebas dinámicas elevadas:
-# - Común: 40% (0.00 <= tirada < 0.40)
-# - Raro: 30%  (0.40 <= tirada < 0.70)
-# - Épico: 20% (0.70 <= tirada < 0.90)
-# - Legendario: 10% (0.90 <= tirada <= 1.00)
-const PROB_ARTEFACTO_COMUN: float = 0.40
-const PROB_ARTEFACTO_RARO: float = 0.30
-const PROB_ARTEFACTO_EPICO: float = 0.20
-const PROB_ARTEFACTO_LEGENDARIO: float = 0.10
+# - Mundo 1 (Niveles 1 a 5): Épico 0%, Legendario 0%. Común 85%, Raro 15%.
+# - Mundo 2 (Niveles 6 a 10): Común 60%, Raro 30%, Épico 10%, Legendario 0%.
+# - Mundo 3 (Niveles 11 a 15): Común 35%, Raro 35%, Épico 20%, Legendario 10%.
+
+## Obtiene el número de mundo (1, 2 o 3) según el nivel (1-15)
+static func obtener_mundo_segun_nivel(numero_nivel: int) -> int:
+	if numero_nivel <= 5:
+		return 1
+	elif numero_nivel <= 10:
+		return 2
+	else:
+		return 3
+
+
+## Calcula la rareza de un artefacto respetando la progresión de mundos
+static func calcular_rareza_artefacto_para_mundo(mundo: int) -> Item.Rareza:
+	var tirada: float = randf()
+	match mundo:
+		1:
+			# Mundo 1: Solo Comunes y Raros (Épicos y Legendarios 0%)
+			if tirada < 0.85:
+				return Item.Rareza.COMUN
+			else:
+				return Item.Rareza.RARO
+		2:
+			# Mundo 2: Más presencia de Raros y primeros Épicos (Legendarios 0%)
+			if tirada < 0.60:
+				return Item.Rareza.COMUN
+			elif tirada < 0.90:
+				return Item.Rareza.RARO
+			else:
+				return Item.Rareza.EPICO
+		_:
+			# Mundo 3: Alta presencia de Raros, Épicos y Legendarios
+			if tirada < 0.35:
+				return Item.Rareza.COMUN
+			elif tirada < 0.70:
+				return Item.Rareza.RARO
+			elif tirada < 0.90:
+				return Item.Rareza.EPICO
+			else:
+				return Item.Rareza.LEGENDARIO
+
 
 # ==============================================================================
-# CÁLCULO DE RAREZA ALEATORIA PARA ARTEFACTOS
+# CÁLCULO DE RAREZA ALEATORIA PARA ARTEFACTOS (COMPATIBILIDAD DIRECTA)
 # ==============================================================================
-static func calcular_rareza_artefacto_aleatoria() -> Item.Rareza:
-	var tirada: float = randf()
-	if tirada < 0.40:
-		return Item.Rareza.COMUN
-	elif tirada < 0.70:
-		return Item.Rareza.RARO
-	elif tirada < 0.90:
-		return Item.Rareza.EPICO
-	else:
-		return Item.Rareza.LEGENDARIO
+static func calcular_rareza_artefacto_aleatoria(numero_nivel: int = 1) -> Item.Rareza:
+	var mundo = obtener_mundo_segun_nivel(numero_nivel)
+	return calcular_rareza_artefacto_para_mundo(mundo)
 
 
 # ==============================================================================
 # CÁLCULO DE RAREZA PARA MATERIALES DE MEJORA CELULAR
 # ==============================================================================
-static func calcular_rareza_material_aleatoria() -> Item.Rareza:
+static func calcular_rareza_material_aleatoria(numero_nivel: int = 1) -> Item.Rareza:
+	var mundo = obtener_mundo_segun_nivel(numero_nivel)
 	var tirada: float = randf()
-	if tirada < 0.55:
-		return Item.Rareza.COMUN
-	elif tirada < 0.80:
-		return Item.Rareza.RARO
-	elif tirada < 0.95:
-		return Item.Rareza.EPICO
-	else:
-		return Item.Rareza.LEGENDARIO
+	match mundo:
+		1:
+			if tirada < 0.85:
+				return Item.Rareza.COMUN
+			else:
+				return Item.Rareza.RARO
+		2:
+			if tirada < 0.60:
+				return Item.Rareza.COMUN
+			elif tirada < 0.90:
+				return Item.Rareza.RARO
+			else:
+				return Item.Rareza.EPICO
+		_:
+			if tirada < 0.40:
+				return Item.Rareza.COMUN
+			elif tirada < 0.75:
+				return Item.Rareza.RARO
+			elif tirada < 0.92:
+				return Item.Rareza.EPICO
+			else:
+				return Item.Rareza.LEGENDARIO
 
 
 # ==============================================================================

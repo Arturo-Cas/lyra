@@ -972,9 +972,55 @@ func activar_secuencia_victoria() -> void:
 			if heroe.has_method("orientar_personaje"):
 				heroe.orientar_personaje(false)
 
-	# 2. Disparo de la UI de Victoria y Fade-Out en InterfazBatalla:
+	# 2. Imán veloz de Victoria: Todos los drops y monedas en el mapa se dirigen rápidamente a los héroes
+	var drops_activos = get_tree().get_nodes_in_group("drops_en_mapa")
+	for drop in drops_activos:
+		if drop != null and is_instance_valid(drop) and drop.has_method("activar_atraccion_victoria"):
+			drop.activar_atraccion_victoria()
+
+	# 3. Cálculo de Recompensas de Victoria (Experiencia, Monedas e Items garantizados de 1 a 3)
+	var xp_ganada: int = numero_nivel_actual * 35
+	var monedas_ganadas: int = 15 + (numero_nivel_actual * 10) # Nivel 1: 25 ATP, Nivel 2: 35 ATP, etc.
+
+	# Generar de 1 a 3 items con distribución de probabilidad (3 ítems más raro que 2)
+	# 1 ítem: 55%, 2 ítems: 35%, 3 ítems: 10%
+	var tirada_cant: float = randf()
+	var cant_items: int = 1
+	if tirada_cant < 0.55:
+		cant_items = 1
+	elif tirada_cant < 0.90:
+		cant_items = 2
+	else:
+		cant_items = 3
+
+	var items_otorgados: Array = []
+	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
+	for i in range(cant_items):
+		var rareza_item: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria(numero_nivel_actual)
+		var nuevo_item: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_item)
+		if nuevo_item != null:
+			items_otorgados.append(nuevo_item)
+			if inventario_global != null:
+				inventario_global.agregar_artefacto(nuevo_item)
+
+	# Sumar monedas al inventario
+	if inventario_global != null and inventario_global.has_method("agregar_monedas_atp"):
+		inventario_global.agregar_monedas_atp(monedas_ganadas)
+
+	# Otorgar experiencia al escuadrón en GestorGlobal
+	var gestor: Node = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
+		gestor.otorgar_experiencia_escuadron(xp_ganada)
+
+	# 4. Disparo de la UI de Victoria con panel de botín y botón CONTINUAR:
 	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_victoria_y_fundido"):
-		interfaz_batalla.mostrar_victoria_y_fundido(duracion_fundido_negro, _transicionar_a_siguiente_nivel)
+		interfaz_batalla.mostrar_victoria_y_fundido(
+			duracion_fundido_negro,
+			_transicionar_a_siguiente_nivel,
+			items_otorgados,
+			xp_ganada,
+			monedas_ganadas
+		)
 	else:
 		# Respaldo en caso de que InterfazBatalla no implemente el método:
 		var timer_transicion: SceneTreeTimer = get_tree().create_timer(duracion_marcha_victoria)
@@ -992,12 +1038,6 @@ func _transicionar_a_siguiente_nivel() -> void:
 	# Actualizamos el progreso en GestorGlobal si está disponible:
 	var gestor: Node = get_node_or_null("/root/GestorGlobal")
 	if gestor != null:
-		# Otorgamos experiencia colectiva al escuadrón completo según el nivel completado:
-		# Calibrado a 35 XP por nivel (Nivel 1: 35 XP, Nivel 2: 70 XP, Nivel 15: 525 XP)
-		var xp_nivel: int = numero_nivel_actual * 35
-		if gestor.has_method("otorgar_experiencia_escuadron"):
-			gestor.otorgar_experiencia_escuadron(xp_nivel)
-
 		if "progreso_jugador" in gestor:
 			if gestor.progreso_jugador.has("misiones_completadas"):
 				gestor.progreso_jugador["misiones_completadas"] += 1

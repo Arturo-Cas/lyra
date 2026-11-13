@@ -9,13 +9,13 @@ render_mode blend_mix;
 // ampliamente la silueta de Lyra Desatada sin alterar su Pixel Art original.
 // =============================================================================
 
-uniform vec4 color_flama_centro : source_color = vec4(0.1, 0.6, 1.4, 0.95); // Azul eléctrico intenso / núcleo brillante
-uniform vec4 color_flama_borde : source_color = vec4(0.02, 0.2, 0.8, 0.0);  // Azul profundo disipado
-uniform float multiplicador_brillo : hint_range(1.0, 4.0, 0.1) = 2.0;       // Potencia de emisión luminosa
-uniform float velocidad_ascenso : hint_range(0.5, 8.0, 0.1) = 3.5;          // Flujo vertical rápido de flama
-uniform float velocidad_turbulencia : hint_range(0.5, 10.0, 0.1) = 4.2;     // Ondulación lateral desordenada
-uniform float escala_ruido : hint_range(5.0, 50.0, 1.0) = 14.0;             // Volutas más gruesas y expansivas
-uniform float distancia_desborde : hint_range(2.0, 16.0, 0.5) = 7.5;        // Expansión amplia hacia los lados
+uniform vec4 color_flama_centro : source_color = vec4(0.12, 0.55, 1.15, 0.85); // Azul eléctrico templado y estilizado
+uniform vec4 color_flama_borde : source_color = vec4(0.02, 0.18, 0.65, 0.0);  // Azul profundo disipado
+uniform float multiplicador_brillo : hint_range(0.2, 3.0, 0.05) = 1.35;        // Brillo más suave y templado (menos deslumbrante)
+uniform float velocidad_ascenso : hint_range(0.5, 8.0, 0.1) = 3.2;          // Flujo vertical de flama
+uniform float velocidad_turbulencia : hint_range(0.5, 10.0, 0.1) = 3.8;     // Ondulación lateral
+uniform float escala_ruido : hint_range(5.0, 50.0, 1.0) = 14.0;             // Volutas
+uniform float distancia_desborde : hint_range(2.0, 16.0, 0.5) = 6.0;        // Expansión más controlada y estilizada alrededor de Lyra
 
 // Función pseudo-aleatoria procedural en GPU
 float hash(vec2 p) {
