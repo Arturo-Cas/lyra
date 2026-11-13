@@ -481,7 +481,8 @@ func _inicializar_escudo_visual() -> void:
 				
 				# Construir SpriteFrames a partir de los frames en sprites/Efectos/EscudoLyraPixel/
 				var s_frames: SpriteFrames = SpriteFrames.new()
-				s_frames.add_animation("default")
+				if not s_frames.has_animation("default"):
+					s_frames.add_animation("default")
 				s_frames.set_animation_speed("default", 12.0)
 				s_frames.set_animation_loop("default", true)
 				for idx in range(8):

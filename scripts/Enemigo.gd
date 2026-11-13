@@ -21,11 +21,11 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 # Cómo funciona: Las variables con @export son serializadas por Godot e interpretadas según su tipo.
 
 @export_group("Configuración de Drops y Recompensas (Fase 11)")
-## Probabilidad base de que el enemigo suelte Materiales de Mejora Celular (ej. 0.15 = 15%).
-@export_range(0.0, 1.0) var probabilidad_drop_material: float = 0.15
+## Probabilidad de que el enemigo suelte Materiales de Mejora Celular (aumentada para pruebas a 50%).
+@export_range(0.0, 1.0) var probabilidad_drop_material: float = 0.50
 
-## Probabilidad base de que el enemigo suelte un Artefacto directo equipable (ej. 0.05 = 5%).
-@export_range(0.0, 1.0) var probabilidad_drop_artefacto: float = 0.05
+## Probabilidad de que el enemigo suelte un Artefacto directo equipable (aumentada para pruebas a 40%).
+@export_range(0.0, 1.0) var probabilidad_drop_artefacto: float = 0.40
 
 ## Escena del coleccionable visual a instanciar en el mapa arterial.
 @export var escena_recompensa_drop: PackedScene = preload("res://escenas/RecompensaDrop.tscn")
@@ -728,68 +728,31 @@ func procesar_drop_materiales() -> void:
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 
 	# --------------------------------------------------------------------------
-	# RECOMPENSA TIPO 1: MATERIALES DE MEJORA CELULAR (PROBABILIDAD BAJA ~15%)
+	# RECOMPENSA 1: 100% PROBABILIDAD DE SOLTAR EXACTAMENTE 1 ARTEFACTO ALEATORIO (PRUEBAS)
 	# --------------------------------------------------------------------------
-	# Verificamos límite estricto por partida (máximo 4 lotes de materiales):
-	var puede_material: bool = true
-	if inventario_global != null and inventario_global.has_method("puede_soltar_material"):
-		puede_material = inventario_global.puede_soltar_material()
+	var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria()
+	var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
 
-	if puede_material:
-		var tirada_material: float = randf()
-		if tirada_material <= probabilidad_drop_material:
-			# Notificamos a GlobalInventory para registrar el lote en el contador de la partida:
-			if inventario_global != null and inventario_global.has_method("registrar_drop_material"):
-				inventario_global.registrar_drop_material()
-
-			var rareza_mat: Item.Rareza = FabricaDeDrops.calcular_rareza_material_aleatoria()
-			var cantidad_mat: int = 1
-
-			# Cantidad ponderada según la rareza obtenida:
-			match rareza_mat:
-				Item.Rareza.COMUN:
-					cantidad_mat = randi_range(2, 4)
-				Item.Rareza.RARO:
-					cantidad_mat = randi_range(1, 3)
-				Item.Rareza.EPICO:
-					cantidad_mat = randi_range(1, 2)
-				Item.Rareza.LEGENDARIO:
-					cantidad_mat = 1
-
-			# Instanciamos el drop coleccionable en el mapa arterial:
-			_instanciar_drop_en_mapa(punto_muerte + Vector2(randf_range(-10.0, 10.0), randf_range(-6.0, 6.0)), func(drop: RecompensaDrop):
-				drop.configurar_como_material(rareza_mat, cantidad_mat)
-			)
-			print("[Enemigo] ¡DROP DE MATERIAL generado de ", name, "! Rareza: ", rareza_mat, " x", cantidad_mat)
+	var offset_artefacto: Vector2 = Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0))
+	_instanciar_drop_en_mapa(punto_muerte + offset_artefacto, func(drop: RecompensaDrop):
+		drop.configurar_como_artefacto(nuevo_artefacto)
+	)
+	print("[Enemigo] ¡DROP 100% GARANTIZADO de ", name, "! '%s' (%s)" % [
+		nuevo_artefacto.nombre,
+		nuevo_artefacto.obtener_texto_rareza()
+	])
 
 	# --------------------------------------------------------------------------
-	# RECOMPENSA TIPO 2: ARTEFACTO DIRECTO EQUIPABLE (PROBABILIDAD BAJA ~5%)
+	# RECOMPENSA 2: MONEDA DEL JUEGO (CHISPAS DE ATP) CON PROBABILIDAD MEDIA-ALTA (~65%)
 	# --------------------------------------------------------------------------
-	# Verificamos límite estricto por partida (máximo 2 artefactos directos):
-	var puede_artefacto: bool = true
-	if inventario_global != null and inventario_global.has_method("puede_soltar_artefacto"):
-		puede_artefacto = inventario_global.puede_soltar_artefacto()
-
-	if puede_artefacto:
-		var tirada_artefacto: float = randf()
-		if tirada_artefacto <= probabilidad_drop_artefacto:
-			# Notificamos a GlobalInventory para registrar el artefacto en el contador de la partida:
-			if inventario_global != null and inventario_global.has_method("registrar_drop_artefacto"):
-				inventario_global.registrar_drop_artefacto()
-
-			# Rarezas ponderadas: Común 70%, Raro 20%, Épico 8%, Legendario 2%
-			var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria()
-			var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
-
-			# Instanciamos el drop de artefacto con un ligero desplazamiento para visibilidad óptima:
-			var offset_artefacto: Vector2 = Vector2(randf_range(-18.0, 18.0), randf_range(-12.0, 12.0))
-			_instanciar_drop_en_mapa(punto_muerte + offset_artefacto, func(drop: RecompensaDrop):
-				drop.configurar_como_artefacto(nuevo_artefacto)
-			)
-			print("[Enemigo] ¡DROP DE ARTEFACTO DIRECTO generado de ", name, "! '%s' (%s)" % [
-				nuevo_artefacto.nombre,
-				nuevo_artefacto.obtener_texto_rareza()
-			])
+	var tirada_moneda: float = randf()
+	if tirada_moneda <= 0.65:
+		var cantidad_atp: int = randi_range(8, 20)
+		var offset_moneda: Vector2 = Vector2(randf_range(-16.0, 16.0), randf_range(-10.0, 10.0))
+		_instanciar_drop_en_mapa(punto_muerte + offset_moneda, func(drop: RecompensaDrop):
+			drop.configurar_como_moneda(cantidad_atp)
+		)
+		print("[Enemigo] ¡DROP DE MONEDA ATP (+%d) generado de %s!" % [cantidad_atp, name])
 
 
 # ==============================================================================

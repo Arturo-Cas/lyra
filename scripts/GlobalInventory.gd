@@ -11,6 +11,11 @@ extends Node
 signal inventario_actualizado()
 signal equipamiento_cambiado(id_heroe: String, indice_ranura: int, nuevo_item: Item)
 signal materiales_actualizados()
+signal monedas_atp_actualizadas(total_monedas: int)
+
+# --- SISTEMA DE MONEDA BIOLÓGICA (CHISPAS DE ATP) ---
+# Cantidad total de energía mitocondrial / monedas recolectadas
+var monedas_atp: int = 150
 
 # --- DEFINICIÓN DE MATERIALES DE MEJORA POR RAREZA ---
 # Qué hace: Mantiene un diccionario de materiales celulares clasificados según las 4 rarezas del juego.
@@ -98,14 +103,14 @@ func _inicializar_items_iniciales_prueba() -> void:
 	for h in equipamiento_heroes:
 		equipamiento_heroes[h] = [null, null, null]
 
-	# 1. COMÚN (Tecno-Orgánico): Lente Bio-Óptica
+	# 1. RARO (Tecno-Orgánico): Lente Bio-Óptica (Rango - Lyra y Aura)
 	var lente: Item = Item.new()
 	lente.id = "lente_bio_optica"
 	lente.nombre = "Lente Bio-Óptica"
 	lente.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque de proyectiles y estocadas."
-	lente.rareza = Item.Rareza.COMUN
+	lente.rareza = Item.Rareza.RARO
 	lente.nivel = 1
-	lente.roles_permitidos = [Item.RolCelular.TODOS]
+	lente.roles_permitidos = [Item.RolCelular.RANGO]
 	lente.tipo_efecto = Item.TipoEfecto.ALCANCE_EXTRA
 	lente.valor_base_efecto = 35.0
 	lente.incremento_por_nivel = 6.0
@@ -113,14 +118,14 @@ func _inicializar_items_iniciales_prueba() -> void:
 		lente.icono = load("res://sprites/Items/Iconos/lente_bio_optica.png")
 	lista_items_inventario.append(lente)
 
-	# 2. COMÚN (Biológico): Cápsula de Mielina Reforzada
+	# 2. COMÚN (Biológico): Cápsula de Mielina Reforzada (Tanque - Phagos)
 	var mielina: Item = Item.new()
 	mielina.id = "capsula_mielina"
 	mielina.nombre = "Cápsula de Mielina Reforzada"
 	mielina.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, disipando impactos físicos y daño de toxinas."
 	mielina.rareza = Item.Rareza.COMUN
 	mielina.nivel = 1
-	mielina.roles_permitidos = [Item.RolCelular.TODOS]
+	mielina.roles_permitidos = [Item.RolCelular.TANQUE]
 	mielina.tipo_efecto = Item.TipoEfecto.MITIGACION
 	mielina.valor_base_efecto = 8.0
 	mielina.incremento_por_nivel = 1.5
@@ -128,37 +133,37 @@ func _inicializar_items_iniciales_prueba() -> void:
 		mielina.icono = load("res://sprites/Items/Iconos/capsula_mielina.png")
 	lista_items_inventario.append(mielina)
 
-	# 3. RARO (Biológico / Sanguíneo): Filo Vampírico
-	var filo: Item = Item.new()
-	filo.id = "filo_vampirico"
-	filo.nombre = "Filo Vampírico"
-	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar al portador."
-	filo.rareza = Item.Rareza.RARO
-	filo.nivel = 1
-	filo.roles_permitidos = [Item.RolCelular.ASESINO, Item.RolCelular.TIRADOR]
-	filo.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
-	filo.valor_base_efecto = 14.0
-	filo.incremento_por_nivel = 2.5
-	if ResourceLoader.exists("res://sprites/Items/Iconos/filo_vampirico.png"):
-		filo.icono = load("res://sprites/Items/Iconos/filo_vampirico.png")
-	lista_items_inventario.append(filo)
-
-	# 4. ÉPICO (Biológico Animado): Núcleo Mitocondrial Mutado
+	# 3. COMÚN (Biológico): Núcleo Mitocondrial Mutado (Universal)
 	var nucleo: Item = Item.new()
 	nucleo.id = "nucleo_mitocondrial"
 	nucleo.nombre = "Núcleo Mitocondrial Mutado"
-	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular otorgando una enorme reserva de vida máxima."
-	nucleo.rareza = Item.Rareza.EPICO
-	nucleo.nivel = 2
+	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular otorgando una reserva de vida máxima."
+	nucleo.rareza = Item.Rareza.COMUN
+	nucleo.nivel = 1
 	nucleo.roles_permitidos = [Item.RolCelular.TODOS]
 	nucleo.tipo_efecto = Item.TipoEfecto.VIDA_MAXIMA
-	nucleo.valor_base_efecto = 45.0
-	nucleo.incremento_por_nivel = 10.0
+	nucleo.valor_base_efecto = 35.0
+	nucleo.incremento_por_nivel = 8.0
 	if ResourceLoader.exists("res://sprites/Items/Iconos/nucleo_mitocondrial.png"):
 		nucleo.icono = load("res://sprites/Items/Iconos/nucleo_mitocondrial.png")
 	lista_items_inventario.append(nucleo)
 
-	# 5. LEGENDARIO (Tecno-Orgánico Animado): Nano-Catalizador de Sinapsis
+	# 4. ÉPICO (Biológico / Sanguíneo): Filo Vampírico (Universal)
+	var filo: Item = Item.new()
+	filo.id = "filo_vampirico"
+	filo.nombre = "Filo Vampírico"
+	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar al portador."
+	filo.rareza = Item.Rareza.EPICO
+	filo.nivel = 2
+	filo.roles_permitidos = [Item.RolCelular.TODOS]
+	filo.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
+	filo.valor_base_efecto = 16.0
+	filo.incremento_por_nivel = 3.0
+	if ResourceLoader.exists("res://sprites/Items/Iconos/filo_vampirico.png"):
+		filo.icono = load("res://sprites/Items/Iconos/filo_vampirico.png")
+	lista_items_inventario.append(filo)
+
+	# 5. LEGENDARIO (Tecno-Orgánico Animado): Nano-Catalizador de Sinapsis (Universal)
 	var nano: Item = Item.new()
 	nano.id = "nano_catalizador"
 	nano.nombre = "Nano-Catalizador de Sinapsis"
@@ -173,8 +178,9 @@ func _inicializar_items_iniciales_prueba() -> void:
 		nano.icono = load("res://sprites/Items/Iconos/nano_catalizador.png")
 	lista_items_inventario.append(nano)
 
-	# Auto-equipar el Filo Vampírico en slot 0 de Lyra para pruebas inmediatas:
-	equipar_item("lyra", 0, filo)
+	# Auto-equipar artefactos de prueba correspondientes a sus roles:
+	equipar_item("lyra", 0, lente) # Lente en Lyra (Rango)
+	equipar_item("macrofago", 0, mielina) # Mielina en Phagos (Tanque)
 
 
 # --- FUNCIONES DE GESTIÓN DE EQUIPAMIENTO ---
@@ -339,25 +345,19 @@ func registrar_drop_artefacto() -> bool:
 # Cómo funciona: Evalúa el ID y la cadena 'rol' del catálogo de GestorGlobal.
 func obtener_roles_de_heroe(id_heroe: String) -> Array:
 	var roles_resueltos: Array = []
+	var clave = id_heroe.to_lower().strip_edges()
 
-	# Reglas específicas de diseño para los héroes del catálogo:
-	match id_heroe:
-		"lyra":
-			# Doble rol de Lyra según diseño de Fase 10: Asesino (daga) / Tirador (ballesta)
-			roles_resueltos.append(Item.RolCelular.ASESINO)
-			roles_resueltos.append(Item.RolCelular.TIRADOR)
-		"macrofago":
-			# Rol de Phagos: Tanque de vanguardia
-			roles_resueltos.append(Item.RolCelular.TANQUE)
-		"dendritica":
-			# Rol de Aura: Soporte y Sanador
-			roles_resueltos.append(Item.RolCelular.SANADOR)
-		"neutrofilo":
-			# Rol de Zapador: Asesino / Daño Explosivo
-			roles_resueltos.append(Item.RolCelular.ASESINO)
-		_:
-			# Por defecto, si no se reconoce, se considera rol básico:
-			roles_resueltos.append(Item.RolCelular.TODOS)
+	# Normalización de ID o nombre
+	if clave == "lyra":
+		roles_resueltos.append(Item.RolCelular.RANGO)
+		roles_resueltos.append(Item.RolCelular.ASESINO)
+	elif clave == "macrofago" or clave == "phagos":
+		roles_resueltos.append(Item.RolCelular.TANQUE)
+	elif clave == "dendritica" or clave == "aura":
+		roles_resueltos.append(Item.RolCelular.RANGO)
+		roles_resueltos.append(Item.RolCelular.SANADOR)
+	else:
+		roles_resueltos.append(Item.RolCelular.TODOS)
 
 	return roles_resueltos
 
@@ -421,15 +421,77 @@ func calcular_costo_mejora(item: Item) -> int:
 	return item.nivel * COSTO_MATERIAL_POR_NIVEL
 
 
-# Función para mejorar el nivel de un objeto consumiendo los materiales de su misma rareza.
-# Qué hace: Verifica si el objeto es menor al nivel 10, comprueba si hay materiales suficientes,
-#           los descuenta y sube el nivel del Item con item.mejorar_nivel().
-# Para qué sirve: Hacer que los materiales de combate sirvan para escalar el poder del escuadrón.
-# Cómo funciona:
-# 1. Comprueba item.nivel < 10.
-# 2. Calcula el costo con calcular_costo_mejora().
-# 3. Comprueba materiales_mejora[item.rareza]["cantidad"] >= costo.
-# 4. Resta el costo, ejecuta item.mejorar_nivel() y emite las señales de actualización.
+func agregar_monedas_atp(cantidad: int) -> void:
+	if cantidad <= 0:
+		return
+	monedas_atp += cantidad
+	monedas_atp_actualizadas.emit(monedas_atp)
+	guardar_inventario_en_disco()
+	print("[GlobalInventory] +%d Chispas de ATP obtenidas. Total: %d" % [cantidad, monedas_atp])
+
+
+func gastar_monedas_atp(cantidad: int) -> bool:
+	if cantidad <= 0:
+		return true
+	if monedas_atp >= cantidad:
+		monedas_atp -= cantidad
+		monedas_atp_actualizadas.emit(monedas_atp)
+		guardar_inventario_en_disco()
+		print("[GlobalInventory] -%d Chispas de ATP gastadas. Restante: %d" % [cantidad, monedas_atp])
+		return true
+	return false
+
+
+# Cuenta cuántas copias adicionales del mismo ítem (mismo 'id' y distinto puntero) hay en el inventario
+func contar_copias_disponibles(item_referencia: Item) -> int:
+	if item_referencia == null:
+		return 0
+	var copias: int = 0
+	for it in lista_items_inventario:
+		if it != null and it != item_referencia and it.id == item_referencia.id:
+			copias += 1
+	return copias
+
+
+# Calcula cuántas copias del mismo ítem se requieren para subir al siguiente nivel
+func calcular_copias_requeridas(item: Item) -> int:
+	if item == null or item.nivel >= 10:
+		return 0
+	match item.rareza:
+		Item.Rareza.COMUN:
+			# Escala: Nv1->2 (2 copias), Nv2->3 (3 copias), Nv3->4 (4 copias), etc.
+			return item.nivel + 1
+		Item.Rareza.RARO:
+			# Escala: Nv1->2 (1 copia), Nv2->3 (2 copias), Nv3->4 (3 copias), etc.
+			return item.nivel
+		Item.Rareza.EPICO:
+			# Escala: 1 copia hasta nivel 3, luego 2 copias
+			return 1 if item.nivel <= 3 else 2
+		Item.Rareza.LEGENDARIO:
+			# Escala exclusiva: 1 copia fija por nivel
+			return 1
+		_:
+			return 1
+
+
+# Calcula el costo en Chispas de ATP (monedas) para subir al siguiente nivel
+func calcular_costo_monedas_mejora(item: Item) -> int:
+	if item == null or item.nivel >= 10:
+		return 0
+	var multiplicador_rareza: int = 1
+	match item.rareza:
+		Item.Rareza.COMUN:
+			multiplicador_rareza = 10
+		Item.Rareza.RARO:
+			multiplicador_rareza = 25
+		Item.Rareza.EPICO:
+			multiplicador_rareza = 50
+		Item.Rareza.LEGENDARIO:
+			multiplicador_rareza = 100
+	return item.nivel * multiplicador_rareza
+
+
+# Función para mejorar el nivel de un objeto consumiendo copias duplicadas y Chispas de ATP
 func mejorar_item(item: Item) -> bool:
 	if item == null:
 		return false
@@ -438,29 +500,43 @@ func mejorar_item(item: Item) -> bool:
 		push_warning("[GlobalInventory] El artefacto ya está en su nivel máximo (10).")
 		return false
 
-	var costo: int = calcular_costo_mejora(item)
-	var rareza: Item.Rareza = item.rareza
+	var copias_req: int = calcular_copias_requeridas(item)
+	var copias_disp: int = contar_copias_disponibles(item)
+	var costo_monedas: int = calcular_costo_monedas_mejora(item)
 
-	if not materiales_mejora.has(rareza) or materiales_mejora[rareza]["cantidad"] < costo:
-		push_warning("[GlobalInventory] No hay suficientes materiales de %s (Requiere %d, tienes %d)." % [
-			item.obtener_texto_rareza(),
-			costo,
-			obtener_cantidad_material(rareza)
+	if copias_disp < copias_req:
+		push_warning("[GlobalInventory] No hay suficientes copias de '%s' (Requiere %d, tienes %d)." % [
+			item.nombre, copias_req, copias_disp
 		])
 		return false
 
-	# Descontamos el material:
-	materiales_mejora[rareza]["cantidad"] -= costo
-	# Subimos el nivel del recurso:
-	var exito: bool = item.mejorar_nivel()
+	if monedas_atp < costo_monedas:
+		push_warning("[GlobalInventory] No hay suficientes Chispas de ATP (Requiere %d, tienes %d)." % [
+			costo_monedas, monedas_atp
+		])
+		return false
 
+	# Descontamos las copias duplicadas del inventario:
+	var copias_a_eliminar: int = copias_req
+	var idx: int = lista_items_inventario.size() - 1
+	while idx >= 0 and copias_a_eliminar > 0:
+		var it_candidato = lista_items_inventario[idx]
+		if it_candidato != null and it_candidato != item and it_candidato.id == item.id:
+			lista_items_inventario.remove_at(idx)
+			copias_a_eliminar -= 1
+		idx -= 1
+
+	# Descontamos la moneda de juego:
+	monedas_atp -= costo_monedas
+	monedas_atp_actualizadas.emit(monedas_atp)
+
+	# Subimos el nivel del artefacto:
+	var exito: bool = item.mejorar_nivel()
 	if exito:
-		materiales_actualizados.emit()
 		inventario_actualizado.emit()
 		guardar_inventario_en_disco()
-		print("[GlobalInventory] ¡%s mejorado exitosamente! Material restante: %d" % [
-			item.nombre,
-			materiales_mejora[rareza]["cantidad"]
+		print("[GlobalInventory] ¡%s subió al Nivel %d! Gastadas %d copias y %d ATP." % [
+			item.nombre, item.nivel, copias_req, costo_monedas
 		])
 		return true
 
@@ -539,6 +615,11 @@ func _deserializar_item(d: Dictionary) -> Item:
 	item.tipo_efecto = d.get("tipo_efecto", 0) as Item.TipoEfecto
 	item.valor_base_efecto = float(d.get("valor_base_efecto", 10.0))
 	item.incremento_por_nivel = float(d.get("incremento_por_nivel", 2.0))
+	
+	# Restaurar icono desde la carpeta sprites/Items/Iconos/ según id
+	var ruta_icono = "res://sprites/Items/Iconos/%s.png" % item.id
+	if ResourceLoader.exists(ruta_icono):
+		item.icono = load(ruta_icono)
 	return item
 
 
@@ -566,7 +647,8 @@ func guardar_inventario_en_disco() -> void:
 	var payload: Dictionary = {
 		"inventario": items_inv_serializados,
 		"equipamiento": equip_serializado,
-		"materiales": materiales_serializados
+		"materiales": materiales_serializados,
+		"monedas_atp": monedas_atp
 	}
 
 	var json_str = JSON.stringify(payload, "\t")
@@ -611,6 +693,10 @@ func cargar_inventario_desde_disco() -> void:
 				var r_int = int(k_str) as Item.Rareza
 				if materiales_mejora.has(r_int):
 					materiales_mejora[r_int]["cantidad"] = int(datos["materiales"][k_str])
+
+		if datos.has("monedas_atp"):
+			monedas_atp = int(datos["monedas_atp"])
+			monedas_atp_actualizadas.emit(monedas_atp)
 
 		inventario_actualizado.emit()
 		materiales_actualizados.emit()

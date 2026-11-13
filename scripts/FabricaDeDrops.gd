@@ -7,36 +7,28 @@ class_name FabricaDeDrops
 extends RefCounted
 
 # ==============================================================================
-# TABLA DE PROBABILIDADES DE RAREZA PARA ARTEFACTOS DIRECTOS
+# TABLA DE PROBABILIDADES DE RAREZA PARA ARTEFACTOS DIRECTOS (CALIBRADAS PARA PRUEBAS)
 # ==============================================================================
-# Según el documento de diseño y los requerimientos de la Fase 11:
-# - Común: 70% (0.00 <= tirada < 0.70)
-# - Raro: 20%  (0.70 <= tirada < 0.90)
-# - Épico: 8%  (0.90 <= tirada < 0.98)
-# - Legendario: 2% (0.98 <= tirada <= 1.00)
-const PROB_ARTEFACTO_COMUN: float = 0.70
-const PROB_ARTEFACTO_RARO: float = 0.20
-const PROB_ARTEFACTO_EPICO: float = 0.08
-const PROB_ARTEFACTO_LEGENDARIO: float = 0.02
+# Para pruebas dinámicas elevadas:
+# - Común: 40% (0.00 <= tirada < 0.40)
+# - Raro: 30%  (0.40 <= tirada < 0.70)
+# - Épico: 20% (0.70 <= tirada < 0.90)
+# - Legendario: 10% (0.90 <= tirada <= 1.00)
+const PROB_ARTEFACTO_COMUN: float = 0.40
+const PROB_ARTEFACTO_RARO: float = 0.30
+const PROB_ARTEFACTO_EPICO: float = 0.20
+const PROB_ARTEFACTO_LEGENDARIO: float = 0.10
 
 # ==============================================================================
 # CÁLCULO DE RAREZA ALEATORIA PARA ARTEFACTOS
 # ==============================================================================
-# Qué hace: Ejecuta una tirada probabilística ponderada con randf() entre 0.0 y 1.0.
-# Para qué sirve: Determinar la categoría de calidad del artefacto otorgado como recompensa.
-# Cómo funciona:
-# Compara el valor aleatorio contra los umbrales acumulativos de probabilidad:
-# - tirada < 0.70 -> COMUN (70%)
-# - tirada < 0.90 -> RARO (20%)
-# - tirada < 0.98 -> EPICO (8%)
-# - tirada >= 0.98 -> LEGENDARIO (2%)
 static func calcular_rareza_artefacto_aleatoria() -> Item.Rareza:
 	var tirada: float = randf()
-	if tirada < 0.70:
+	if tirada < 0.40:
 		return Item.Rareza.COMUN
-	elif tirada < 0.90:
+	elif tirada < 0.70:
 		return Item.Rareza.RARO
-	elif tirada < 0.98:
+	elif tirada < 0.90:
 		return Item.Rareza.EPICO
 	else:
 		return Item.Rareza.LEGENDARIO
@@ -93,50 +85,69 @@ static func crear_artefacto_aleatorio(rareza_deseada: Item.Rareza) -> Item:
 		Item.Rareza.LEGENDARIO:
 			factor_potencia = 2.5
 
-	# Seleccionamos aleatoriamente uno de los 5 tipos de efectos pasivos del juego:
+	# Seleccionamos aleatoriamente uno de los 6 tipos de efectos pasivos del juego:
 	var tipos_disponibles: Array[Item.TipoEfecto] = [
 		Item.TipoEfecto.VIDA_MAXIMA,
 		Item.TipoEfecto.MITIGACION,
 		Item.TipoEfecto.ROBO_DE_VIDA,
 		Item.TipoEfecto.VELOCIDAD_ATAQUE,
-		Item.TipoEfecto.REFLEJO_DANO
+		Item.TipoEfecto.REFLEJO_DANO,
+		Item.TipoEfecto.ALCANCE_EXTRA
 	]
 	var efecto_elegido: Item.TipoEfecto = tipos_disponibles.pick_random()
 	nuevo_item.tipo_efecto = efecto_elegido
 
-	# Configuración temática de nombre, descripción y roles según el efecto elegido:
+	# Configuración temática de nombre, descripción, roles e icono oficial según el efecto:
 	match efecto_elegido:
 		Item.TipoEfecto.VIDA_MAXIMA:
-			nuevo_item.id = "bio_vigor_%d" % randi_range(100, 999)
-			nuevo_item.nombre = _generar_nombre_artefacto("Núcleo de Vigor", rareza_deseada)
-			nuevo_item.descripcion = "Estructura celular que refuerza el citoplasma aumentando los puntos de vida máxima."
+			nuevo_item.id = "nucleo_mitocondrial"
+			nuevo_item.nombre = "Núcleo Mitocondrial Mutado"
+			nuevo_item.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular aumentando la vida máxima."
 			nuevo_item.roles_permitidos = [Item.RolCelular.TODOS]
-			nuevo_item.valor_base_efecto = 20.0 * factor_potencia
-			nuevo_item.incremento_por_nivel = 4.0 * factor_potencia
+			nuevo_item.valor_base_efecto = 35.0 * factor_potencia
+			nuevo_item.incremento_por_nivel = 8.0 * factor_potencia
+			if ResourceLoader.exists("res://sprites/Items/Iconos/nucleo_mitocondrial.png"):
+				nuevo_item.icono = load("res://sprites/Items/Iconos/nucleo_mitocondrial.png")
 
 		Item.TipoEfecto.MITIGACION:
-			nuevo_item.id = "bio_coraza_%d" % randi_range(100, 999)
-			nuevo_item.nombre = _generar_nombre_artefacto("Membrana Endurecida", rareza_deseada)
-			nuevo_item.descripcion = "Capa biológica reforzada que absorbe y disipa el impacto físico de los patógenos."
-			nuevo_item.roles_permitidos = [Item.RolCelular.TANQUE, Item.RolCelular.TODOS]
+			nuevo_item.id = "capsula_mielina"
+			nuevo_item.nombre = "Cápsula de Mielina Reforzada"
+			nuevo_item.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores."
+			nuevo_item.roles_permitidos = [Item.RolCelular.TANQUE]
 			nuevo_item.valor_base_efecto = 8.0 * factor_potencia
-			nuevo_item.incremento_por_nivel = 1.8 * factor_potencia
+			nuevo_item.incremento_por_nivel = 1.5 * factor_potencia
+			if ResourceLoader.exists("res://sprites/Items/Iconos/capsula_mielina.png"):
+				nuevo_item.icono = load("res://sprites/Items/Iconos/capsula_mielina.png")
 
 		Item.TipoEfecto.ROBO_DE_VIDA:
-			nuevo_item.id = "bio_vampirico_%d" % randi_range(100, 999)
-			nuevo_item.nombre = _generar_nombre_artefacto("Filo Parasitario", rareza_deseada)
-			nuevo_item.descripcion = "Micro-agujas enzimáticas que absorben lípidos del patógeno asaltado para restaurar salud."
-			nuevo_item.roles_permitidos = [Item.RolCelular.ASESINO, Item.RolCelular.TIRADOR]
-			nuevo_item.valor_base_efecto = 6.0 * factor_potencia
-			nuevo_item.incremento_por_nivel = 1.5 * factor_potencia
+			nuevo_item.id = "filo_vampirico"
+			nuevo_item.nombre = "Filo Vampírico"
+			nuevo_item.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar salud."
+			nuevo_item.roles_permitidos = [Item.RolCelular.TODOS]
+			nuevo_item.valor_base_efecto = 14.0 * factor_potencia
+			nuevo_item.incremento_por_nivel = 2.5 * factor_potencia
+			if ResourceLoader.exists("res://sprites/Items/Iconos/filo_vampirico.png"):
+				nuevo_item.icono = load("res://sprites/Items/Iconos/filo_vampirico.png")
 
 		Item.TipoEfecto.VELOCIDAD_ATAQUE:
-			nuevo_item.id = "bio_cinetico_%d" % randi_range(100, 999)
-			nuevo_item.nombre = _generar_nombre_artefacto("Catalizador Metabólico", rareza_deseada)
-			nuevo_item.descripcion = "Acelera los neurotransmisores químicos permitiendo ciclos de ataque mucho más veloces."
+			nuevo_item.id = "nano_catalizador"
+			nuevo_item.nombre = "Nano-Catalizador de Sinapsis"
+			nuevo_item.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular que dispara ciclos de ataque ultrarrápidos."
 			nuevo_item.roles_permitidos = [Item.RolCelular.TODOS]
-			nuevo_item.valor_base_efecto = 10.0 * factor_potencia
-			nuevo_item.incremento_por_nivel = 2.0 * factor_potencia
+			nuevo_item.valor_base_efecto = 24.0 * factor_potencia
+			nuevo_item.incremento_por_nivel = 4.0 * factor_potencia
+			if ResourceLoader.exists("res://sprites/Items/Iconos/nano_catalizador.png"):
+				nuevo_item.icono = load("res://sprites/Items/Iconos/nano_catalizador.png")
+
+		Item.TipoEfecto.ALCANCE_EXTRA:
+			nuevo_item.id = "lente_bio_optica"
+			nuevo_item.nombre = "Lente Bio-Óptica"
+			nuevo_item.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo."
+			nuevo_item.roles_permitidos = [Item.RolCelular.RANGO]
+			nuevo_item.valor_base_efecto = 35.0 * factor_potencia
+			nuevo_item.incremento_por_nivel = 6.0 * factor_potencia
+			if ResourceLoader.exists("res://sprites/Items/Iconos/lente_bio_optica.png"):
+				nuevo_item.icono = load("res://sprites/Items/Iconos/lente_bio_optica.png")
 
 		Item.TipoEfecto.REFLEJO_DANO:
 			nuevo_item.id = "bio_reflejo_%d" % randi_range(100, 999)
@@ -145,6 +156,8 @@ static func crear_artefacto_aleatorio(rareza_deseada: Item.Rareza) -> Item:
 			nuevo_item.roles_permitidos = [Item.RolCelular.TANQUE, Item.RolCelular.ASESINO]
 			nuevo_item.valor_base_efecto = 12.0 * factor_potencia
 			nuevo_item.incremento_por_nivel = 2.2 * factor_potencia
+
+	return nuevo_item
 
 	return nuevo_item
 

@@ -25,7 +25,7 @@ var catalogo_heroes: Dictionary = {
 	"lyra": {
 		"id": "lyra",
 		"nombre": "Lyra",
-		"rol": "Vigilante Linfocito",
+		"rol": "Rango / Asesino",
 		"vida_maxima": 100,
 		"ataque": 18,
 		"defensa": 5,
@@ -39,7 +39,7 @@ var catalogo_heroes: Dictionary = {
 	"macrofago": {
 		"id": "macrofago",
 		"nombre": "Phagos",
-		"rol": "Tanque Defensor",
+		"rol": "Tanque",
 		"vida_maxima": 180,
 		"ataque": 12,
 		"defensa": 12,
@@ -53,7 +53,7 @@ var catalogo_heroes: Dictionary = {
 	"dendritica": {
 		"id": "dendritica",
 		"nombre": "Aura",
-		"rol": "Soporte y Táctico",
+		"rol": "Rango / Sanador",
 		"vida_maxima": 85,
 		"ataque": 14,
 		"defensa": 4,

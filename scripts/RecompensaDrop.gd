@@ -18,16 +18,15 @@ signal recompensa_recolectada(tipo_drop: TipoRecompensa, rareza: Item.Rareza, da
 # Cómo funciona: Un enum con dos valores descriptivos.
 enum TipoRecompensa {
 	MATERIAL_MEJORA,  # Componentes moleculares/virales para subir de nivel los artefactos
-	ARTEFACTO_DIRECTO # Un nuevo Item equipable listo para el inventario de héroes
+	ARTEFACTO_DIRECTO, # Un nuevo Item equipable listo para el inventario de héroes
+	MONEDA_ATP        # Moneda del juego: Chispas de ATP / Bio-Llama mitocondrial
 }
 
 # --- PROPIEDADES CONFIGURABLES DEL DROP ---
-# Qué hace: Almacena los datos de la recompensa generada.
-# Para qué sirve: Saber qué otorgar al inventario global cuando el héroe toque el objeto.
-# Cómo funciona: Variables tipadas configuradas mediante 'configurar_como_material()' o 'configurar_como_artefacto()'.
 var tipo_recompensa: TipoRecompensa = TipoRecompensa.MATERIAL_MEJORA
 var rareza: Item.Rareza = Item.Rareza.COMUN
 var cantidad_material: int = 1
+var cantidad_monedas: int = 10
 var artefacto_recompensa: Item = null
 
 # --- PARÁMETROS DE ANIMACIÓN Y FLOTACIÓN ---
@@ -148,6 +147,14 @@ func configurar_como_artefacto(item: Item) -> void:
 	actualizar_aspecto_visual()
 
 
+func configurar_como_moneda(cantidad: int) -> void:
+	tipo_recompensa = TipoRecompensa.MONEDA_ATP
+	cantidad_monedas = max(1, cantidad)
+	rareza = Item.Rareza.LEGENDARIO # Color dorado mítico para la bio-llama
+	artefacto_recompensa = null
+	actualizar_aspecto_visual()
+
+
 # ==============================================================================
 # ACTUALIZACIÓN DEL ASPECTO VISUAL E INDICADOR DE RAREZA
 # ==============================================================================
@@ -164,7 +171,10 @@ func actualizar_aspecto_visual() -> void:
 	# 2. Etiqueta de texto descriptiva flotante:
 	if etiqueta_nombre != null:
 		etiqueta_nombre.modulate = color_rareza
-		if tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
+		if tipo_recompensa == TipoRecompensa.MONEDA_ATP:
+			etiqueta_nombre.text = "ATP +%d" % cantidad_monedas
+			etiqueta_nombre.modulate = Color(1.0, 0.85, 0.2)
+		elif tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
 			var nombre_mat: String = _obtener_nombre_material(rareza)
 			etiqueta_nombre.text = "%s x%d" % [nombre_mat, cantidad_material]
 		else:
@@ -173,14 +183,41 @@ func actualizar_aspecto_visual() -> void:
 			else:
 				etiqueta_nombre.text = "Artefacto Celular"
 
-	# 3. Tinte sutil del icono del sprite:
+	# 3. Textura e icono del sprite:
 	if sprite_icono != null:
-		# Si no tiene textura asignada, le otorgamos una por defecto:
-		if sprite_icono.texture == null:
-			var textura_default: Texture2D = load("res://icon.svg")
-			sprite_icono.texture = textura_default
-			sprite_icono.scale = Vector2(0.22, 0.22)
-		sprite_icono.modulate = color_rareza.lightened(0.2)
+		if tipo_recompensa == TipoRecompensa.MONEDA_ATP:
+			var ruta_moneda = "res://sprites/Items/Moneda/chispa_atp.png"
+			if ResourceLoader.exists(ruta_moneda):
+				sprite_icono.texture = load(ruta_moneda)
+				sprite_icono.scale = Vector2(1.1, 1.1)
+				sprite_icono.modulate = Color.WHITE
+		elif tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO and artefacto_recompensa != null and artefacto_recompensa.icono != null:
+			sprite_icono.texture = artefacto_recompensa.icono
+			sprite_icono.scale = Vector2(1.0, 1.0)
+			sprite_icono.modulate = Color.WHITE
+		elif tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO and artefacto_recompensa != null:
+			var ruta_icono_alt = "res://sprites/Items/Iconos/%s.png" % artefacto_recompensa.id
+			if ResourceLoader.exists(ruta_icono_alt):
+				sprite_icono.texture = load(ruta_icono_alt)
+				sprite_icono.scale = Vector2(1.0, 1.0)
+				sprite_icono.modulate = Color.WHITE
+			else:
+				var tex_def = load("res://sprites/Items/Iconos/lente_bio_optica.png")
+				sprite_icono.texture = tex_def
+				sprite_icono.scale = Vector2(1.0, 1.0)
+				sprite_icono.modulate = color_rareza
+		elif tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
+			# Para materiales, usamos un sprite celular con tinte de rareza
+			var ruta_mat = "res://sprites/Items/Iconos/nucleo_mitocondrial.png"
+			if ResourceLoader.exists(ruta_mat):
+				sprite_icono.texture = load(ruta_mat)
+				sprite_icono.scale = Vector2(0.8, 0.8)
+			sprite_icono.modulate = color_rareza
+		else:
+			var tex_default: Texture2D = load("res://sprites/Items/Iconos/lente_bio_optica.png")
+			sprite_icono.texture = tex_default
+			sprite_icono.scale = Vector2(1.0, 1.0)
+			sprite_icono.modulate = color_rareza
 
 
 # Retorna el Color de Godot asociado a cada rareza biológica.
@@ -257,7 +294,14 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 	# 1. Registro directo en el Singleton GlobalInventory:
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 	if inventario_global != null:
-		if tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
+		if tipo_recompensa == TipoRecompensa.MONEDA_ATP:
+			if inventario_global.has_method("agregar_monedas_atp"):
+				inventario_global.agregar_monedas_atp(cantidad_monedas)
+			print("[RecompensaDrop] ¡Moneda recolectada! +%d Chispas de ATP por %s." % [
+				cantidad_monedas,
+				recolector.name if recolector != null else "Absorción"
+			])
+		elif tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
 			# Sumamos los materiales de mejora al banco global:
 			inventario_global.agregar_material(rareza, cantidad_material)
 			print("[RecompensaDrop] ¡Material recolectado! +%d de rareza %s por %s." % [

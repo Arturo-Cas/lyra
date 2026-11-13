@@ -71,6 +71,33 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var etiqueta_act2_titulo: Label = %EtiquetaAct2Titulo
 @onready var etiqueta_act2_desc: Label = %EtiquetaAct2Desc
 
+# Pestañas de secciones principales: Habilidades vs Objetos
+@onready var boton_seccion_habilidades: Button = %BotonSeccionHabilidades
+@onready var boton_seccion_objetos: Button = %BotonSeccionObjetos
+@onready var vbox_habilidades: VBoxContainer = $ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades
+@onready var vbox_objetos: VBoxContainer = %VBoxObjetos
+
+# Elementos del sistema de Objetos integrado
+@onready var filtro_rareza_obj: OptionButton = %FiltroRarezaObj
+@onready var filtro_nivel_obj: OptionButton = %FiltroNivelObj
+@onready var filtro_rol_obj: OptionButton = %FiltroRolObj
+@onready var boton_limpiar_filtros_obj: Button = %BotonLimpiarFiltrosObj
+@onready var contenedor_ranuras_heroe: HBoxContainer = %ContenedorRanurasHeroe
+@onready var cuadricula_items: GridContainer = %CuadriculaItems
+@onready var icono_detalle_grande: TextureRect = %IconoDetalleGrande
+@onready var etiqueta_detalle_nombre_obj: Label = %EtiquetaDetalleNombreObj
+@onready var etiqueta_detalle_desc_obj: Label = %EtiquetaDetalleDescObj
+@onready var boton_equipar_slot1: Button = %BotonEquiparSlot1
+@onready var boton_equipar_slot2: Button = %BotonEquiparSlot2
+@onready var boton_equipar_slot3: Button = %BotonEquiparSlot3
+@onready var boton_mejorar_obj: Button = %BotonMejorarObj
+
+var seccion_actual: String = "habilidades" # "habilidades" o "objetos"
+var item_seleccionado_obj: Item = null
+var filtro_rareza_activa_obj: int = -1
+var filtro_nivel_activo_obj: int = 0
+var filtro_rol_activo_obj: int = -1
+
 # Variables de animación de sprite
 var _tiempo_anim: float = 0.0
 var _frame_actual: int = 0
@@ -100,7 +127,41 @@ func _ready() -> void:
 		if gestor.has_signal("heroe_subio_nivel"):
 			gestor.heroe_subio_nivel.connect(_al_subir_nivel_heroe)
 
+	# Conexión de pestañas Habilidades vs Objetos
+	if boton_seccion_habilidades != null:
+		boton_seccion_habilidades.pressed.connect(func(): cambiar_seccion("habilidades"))
+	if boton_seccion_objetos != null:
+		boton_seccion_objetos.pressed.connect(func(): cambiar_seccion("objetos"))
+
+	# Conexión de controles de Objetos
+	if filtro_rareza_obj != null:
+		_poblar_filtro_rareza()
+		filtro_rareza_obj.item_selected.connect(_al_cambiar_filtro_rareza_obj)
+	if filtro_nivel_obj != null:
+		_poblar_filtro_nivel()
+		filtro_nivel_obj.item_selected.connect(_al_cambiar_filtro_nivel_obj)
+	if filtro_rol_obj != null:
+		_poblar_filtro_rol()
+		filtro_rol_obj.item_selected.connect(_al_cambiar_filtro_rol_obj)
+	if boton_limpiar_filtros_obj != null:
+		boton_limpiar_filtros_obj.pressed.connect(_al_limpiar_filtros_obj)
+
+	if boton_equipar_slot1 != null:
+		boton_equipar_slot1.pressed.connect(func(): _equipar_item_en_slot(0))
+	if boton_equipar_slot2 != null:
+		boton_equipar_slot2.pressed.connect(func(): _equipar_item_en_slot(1))
+	if boton_equipar_slot3 != null:
+		boton_equipar_slot3.pressed.connect(func(): _equipar_item_en_slot(2))
+	if boton_mejorar_obj != null:
+		boton_mejorar_obj.pressed.connect(_al_mejorar_objeto_seleccionado)
+
+	# Reactividad con GlobalInventory
+	if GlobalInventory != null:
+		GlobalInventory.inventario_actualizado.connect(_refrescar_sistema_objetos)
+		GlobalInventory.materiales_actualizados.connect(_refrescar_sistema_objetos)
+
 	_configurar_pestanas_heroes()
+	cambiar_seccion("habilidades")
 	seleccionar_heroe("lyra")
 
 
@@ -308,3 +369,282 @@ func _al_subir_nivel_heroe(id_h: String, _nuevo_nivel: int) -> void:
 
 func _al_pulsar_volver() -> void:
 	get_tree().change_scene_to_file(RUTA_MENU_PRINCIPAL)
+
+
+# ==============================================================================
+# GESTIÓN DE PESTAÑAS: HABILIDADES VS OBJETOS
+# ==============================================================================
+
+func cambiar_seccion(nueva_seccion: String) -> void:
+	seccion_actual = nueva_seccion
+	var es_hab: bool = (seccion_actual == "habilidades")
+	
+	if vbox_habilidades != null:
+		vbox_habilidades.visible = es_hab
+	if vbox_objetos != null:
+		vbox_objetos.visible = not es_hab
+		
+	# Modulación de botones de sección
+	if boton_seccion_habilidades != null:
+		boton_seccion_habilidades.modulate = Color(1.2, 1.2, 1.2, 1.0) if es_hab else Color(0.6, 0.6, 0.7, 0.8)
+	if boton_seccion_objetos != null:
+		boton_seccion_objetos.modulate = Color(1.2, 1.2, 1.2, 1.0) if not es_hab else Color(0.6, 0.6, 0.7, 0.8)
+
+	if not es_hab:
+		_refrescar_sistema_objetos()
+
+
+# ==============================================================================
+# SISTEMA DE OBJETOS INTEGRADO EN VENTANA DE HÉROES
+# ==============================================================================
+
+func _poblar_filtro_rareza() -> void:
+	filtro_rareza_obj.clear()
+	filtro_rareza_obj.add_item("Todas las Rarezas", 0)
+	filtro_rareza_obj.set_item_metadata(0, -1)
+	filtro_rareza_obj.add_item("Común", 1)
+	filtro_rareza_obj.set_item_metadata(1, Item.Rareza.COMUN)
+	filtro_rareza_obj.add_item("Raro", 2)
+	filtro_rareza_obj.set_item_metadata(2, Item.Rareza.RARO)
+	filtro_rareza_obj.add_item("Épico", 3)
+	filtro_rareza_obj.set_item_metadata(3, Item.Rareza.EPICO)
+	filtro_rareza_obj.add_item("Legendario", 4)
+	filtro_rareza_obj.set_item_metadata(4, Item.Rareza.LEGENDARIO)
+	filtro_rareza_obj.select(0)
+
+
+func _poblar_filtro_nivel() -> void:
+	filtro_nivel_obj.clear()
+	filtro_nivel_obj.add_item("Todos los Niveles", 0)
+	filtro_nivel_obj.set_item_metadata(0, 0)
+	for n in range(1, 11):
+		filtro_nivel_obj.add_item("Nivel %d" % n, n)
+		filtro_nivel_obj.set_item_metadata(n, n)
+	filtro_nivel_obj.select(0)
+
+
+func _poblar_filtro_rol() -> void:
+	if filtro_rol_obj == null:
+		return
+	filtro_rol_obj.clear()
+	filtro_rol_obj.add_item("Todos los Roles", 0)
+	filtro_rol_obj.set_item_metadata(0, -1)
+	filtro_rol_obj.add_item("Universal", 1)
+	filtro_rol_obj.set_item_metadata(1, Item.RolCelular.TODOS)
+	filtro_rol_obj.add_item("Rango", 2)
+	filtro_rol_obj.set_item_metadata(2, Item.RolCelular.RANGO)
+	filtro_rol_obj.add_item("Tanque", 3)
+	filtro_rol_obj.set_item_metadata(3, Item.RolCelular.TANQUE)
+	filtro_rol_obj.add_item("Sanador", 4)
+	filtro_rol_obj.set_item_metadata(4, Item.RolCelular.SANADOR)
+	filtro_rol_obj.add_item("Asesino", 5)
+	filtro_rol_obj.set_item_metadata(5, Item.RolCelular.ASESINO)
+	filtro_rol_obj.select(0)
+
+
+func _al_cambiar_filtro_rareza_obj(idx: int) -> void:
+	filtro_rareza_activa_obj = int(filtro_rareza_obj.get_item_metadata(idx))
+	_refrescar_cuadricula_items()
+
+
+func _al_cambiar_filtro_nivel_obj(idx: int) -> void:
+	filtro_nivel_activo_obj = int(filtro_nivel_obj.get_item_metadata(idx))
+	_refrescar_cuadricula_items()
+
+
+func _al_cambiar_filtro_rol_obj(idx: int) -> void:
+	filtro_rol_activo_obj = int(filtro_rol_obj.get_item_metadata(idx))
+	_refrescar_cuadricula_items()
+
+
+func _al_limpiar_filtros_obj() -> void:
+	filtro_rareza_activa_obj = -1
+	filtro_nivel_activo_obj = 0
+	filtro_rol_activo_obj = -1
+	if filtro_rareza_obj != null: filtro_rareza_obj.select(0)
+	if filtro_nivel_obj != null: filtro_nivel_obj.select(0)
+	if filtro_rol_obj != null: filtro_rol_obj.select(0)
+	_refrescar_cuadricula_items()
+
+
+func _refrescar_sistema_objetos() -> void:
+	_refrescar_ranuras_heroe_obj()
+	_refrescar_cuadricula_items()
+	_refrescar_panel_detalles_obj()
+
+
+func _refrescar_ranuras_heroe_obj() -> void:
+	if contenedor_ranuras_heroe == null or GlobalInventory == null:
+		return
+	for hijo in contenedor_ranuras_heroe.get_children():
+		hijo.queue_free()
+
+	var slots: Array = GlobalInventory.obtener_slots_heroe(heroe_seleccionado_id)
+	for i in range(3):
+		var panel_s: PanelContainer = PanelContainer.new()
+		panel_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel_s.custom_minimum_size = Vector2(0, 52)
+		
+		var hbox_s: HBoxContainer = HBoxContainer.new()
+		hbox_s.add_theme_constant_override("separation", 6)
+		panel_s.add_child(hbox_s)
+
+		var lbl_tag: Label = Label.new()
+		lbl_tag.text = " S%d: " % (i + 1)
+		hbox_s.add_child(lbl_tag)
+
+		var item_en_slot: Item = slots[i] as Item
+		if item_en_slot != null:
+			if item_en_slot.icono != null:
+				var trect: TextureRect = TextureRect.new()
+				trect.custom_minimum_size = Vector2(32, 32)
+				trect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				trect.texture = item_en_slot.icono
+				hbox_s.add_child(trect)
+			
+			var lbl_info: Label = Label.new()
+			lbl_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl_info.text = "%s (Nv.%d)" % [item_en_slot.nombre, item_en_slot.nivel]
+			lbl_info.modulate = item_en_slot.obtener_color_rareza()
+			hbox_s.add_child(lbl_info)
+
+			var btn_un: Button = Button.new()
+			btn_un.text = "✖"
+			var s_idx = i
+			btn_un.pressed.connect(func():
+				GlobalInventory.desequipar_item(heroe_seleccionado_id, s_idx)
+				_refrescar_sistema_objetos()
+				_refrescar_datos_heroe()
+			)
+			hbox_s.add_child(btn_un)
+		else:
+			var lbl_vacio: Label = Label.new()
+			lbl_vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl_vacio.text = "<Vacío>"
+			lbl_vacio.modulate = Color(0.4, 0.4, 0.5, 0.8)
+			hbox_s.add_child(lbl_vacio)
+
+		contenedor_ranuras_heroe.add_child(panel_s)
+
+
+func _refrescar_cuadricula_items() -> void:
+	if cuadricula_items == null or GlobalInventory == null:
+		return
+	for hijo in cuadricula_items.get_children():
+		hijo.queue_free()
+
+	for item in GlobalInventory.lista_items_inventario:
+		if item == null:
+			continue
+		if filtro_rareza_activa_obj != -1 and item.rareza != filtro_rareza_activa_obj:
+			continue
+		if filtro_nivel_activo_obj != 0 and item.nivel != filtro_nivel_activo_obj:
+			continue
+		if filtro_rol_activo_obj != -1:
+			var coincide_rol: bool = false
+			if filtro_rol_activo_obj == int(Item.RolCelular.TODOS):
+				coincide_rol = item.roles_permitidos.is_empty() or item.roles_permitidos.has(Item.RolCelular.TODOS)
+			else:
+				for r in item.roles_permitidos:
+					if int(r) == filtro_rol_activo_obj or int(r) == int(Item.RolCelular.TODOS):
+						coincide_rol = true
+						break
+			if not coincide_rol:
+				continue
+
+		var btn_item: Button = Button.new()
+		btn_item.custom_minimum_size = Vector2(58, 58)
+		btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
+		
+		if item.icono != null:
+			btn_item.icon = item.icono
+			btn_item.expand_icon = true
+			btn_item.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			btn_item.text = item.nombre.substr(0, 4)
+
+		# Marco cromático por rareza
+		btn_item.modulate = item.obtener_color_rareza()
+		var curr_item = item
+		btn_item.pressed.connect(func():
+			item_seleccionado_obj = curr_item
+			_refrescar_panel_detalles_obj()
+		)
+		cuadricula_items.add_child(btn_item)
+
+
+func _refrescar_panel_detalles_obj() -> void:
+	if item_seleccionado_obj == null:
+		if icono_detalle_grande != null: icono_detalle_grande.texture = null
+		if etiqueta_detalle_nombre_obj != null:
+			etiqueta_detalle_nombre_obj.text = "Selecciona un objeto"
+			etiqueta_detalle_nombre_obj.modulate = Color(0.8, 0.8, 0.8)
+		if etiqueta_detalle_desc_obj != null:
+			etiqueta_detalle_desc_obj.text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles y equiparlo."
+		if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = true
+		if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = true
+		if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = true
+		if boton_mejorar_obj != null:
+			boton_mejorar_obj.disabled = true
+			boton_mejorar_obj.text = "Mejorar Nivel"
+		return
+
+	var it: Item = item_seleccionado_obj
+	if icono_detalle_grande != null:
+		icono_detalle_grande.texture = it.icono
+	if etiqueta_detalle_nombre_obj != null:
+		etiqueta_detalle_nombre_obj.text = "%s (Nv. %d/10)" % [it.nombre, it.nivel]
+		etiqueta_detalle_nombre_obj.modulate = it.obtener_color_rareza()
+
+	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_seleccionado_id)
+	var compatible: bool = it.es_compatible_con_rol(roles_heroe)
+	var copias_disp: int = GlobalInventory.contar_copias_disponibles(it)
+	var copias_req: int = GlobalInventory.calcular_copias_requeridas(it)
+	var costo_monedas: int = GlobalInventory.calcular_costo_monedas_mejora(it)
+
+	if etiqueta_detalle_desc_obj != null:
+		var texto_rol_permitido: String = it.obtener_texto_roles_permitidos()
+		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Copias en inventario: %d/%d" % [
+			it.descripcion,
+			it.obtener_descripcion_efecto(),
+			it.incremento_por_nivel,
+			it.obtener_texto_rareza(),
+			texto_rol_permitido,
+			etiqueta_nombre.text if etiqueta_nombre != null else "Héroe",
+			"VÁLIDO" if compatible else "INCOMPATIBLE POR ROL",
+			copias_disp,
+			copias_req
+		]
+		etiqueta_detalle_desc_obj.text = txt
+
+	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = not compatible
+	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = not compatible
+	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = not compatible
+
+	if boton_mejorar_obj != null:
+		if it.nivel >= 10:
+			boton_mejorar_obj.disabled = true
+			boton_mejorar_obj.text = "Nivel Máximo"
+		else:
+			boton_mejorar_obj.text = "Mejorar Nv.%d (%d c. / %d ATP)" % [it.nivel + 1, copias_req, costo_monedas]
+			var puede_pagar: bool = (copias_disp >= copias_req) and (GlobalInventory.monedas_atp >= costo_monedas)
+			boton_mejorar_obj.disabled = not puede_pagar
+
+
+func _equipar_item_en_slot(slot_idx: int) -> void:
+	if item_seleccionado_obj == null or GlobalInventory == null:
+		return
+	var exito: bool = GlobalInventory.equipar_item(heroe_seleccionado_id, slot_idx, item_seleccionado_obj)
+	if exito:
+		item_seleccionado_obj = null
+		_refrescar_sistema_objetos()
+		_refrescar_datos_heroe()
+
+
+func _al_mejorar_objeto_seleccionado() -> void:
+	if item_seleccionado_obj == null or GlobalInventory == null:
+		return
+	var subio: bool = GlobalInventory.mejorar_item(item_seleccionado_obj)
+	if subio:
+		_refrescar_sistema_objetos()
+		_refrescar_datos_heroe()

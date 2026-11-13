@@ -22,7 +22,6 @@ const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 # 'Unique Scene Names' (Nombres Únicos de Escena) o rutas directas relativas.
 @onready var boton_iniciar_mision: Button = $ContenedorMargen/ContenedorVertical/ContenedorBotones/BotonIniciarMision
 @onready var boton_seleccion_heroes: Button = $ContenedorMargen/ContenedorVertical/ContenedorBotones/BotonSeleccionHeroes
-@onready var boton_equipamiento: Button = $ContenedorMargen/ContenedorVertical/ContenedorBotones/BotonEquipamiento
 @onready var boton_salir: Button = $ContenedorMargen/ContenedorVertical/ContenedorBotones/BotonSalir
 @onready var etiqueta_escuadron: Label = $ContenedorMargen/ContenedorVertical/EtiquetaEscuadronInfo
 
@@ -38,7 +37,6 @@ func _ready() -> void:
 	# Conexión limpia de señales mediante código en lugar de la interfaz gráfica.
 	boton_iniciar_mision.pressed.connect(_al_pulsar_iniciar_mision)
 	boton_seleccion_heroes.pressed.connect(_al_pulsar_seleccion_heroes)
-	boton_equipamiento.pressed.connect(_al_pulsar_equipamiento)
 	boton_salir.pressed.connect(_al_pulsar_salir)
 	
 	# Actualizamos la etiqueta que muestra al jugador los héroes seleccionados actualmente en el Singleton.

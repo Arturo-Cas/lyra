@@ -41,15 +41,20 @@ const EffectType = {
 	"EXTRA_RANGE": TipoEfecto.ALCANCE_EXTRA
 }
 
-## Roles y especialidades celulares compatibles con el sistema de equipamiento y héroes.
+## Roles celulares compatibles con el sistema de equipamiento y héroes.
+## Simplificado según requerimiento a los 4 roles canónicos:
+## Rango (ataque a distancia), Tanque (resistencia), Sanador (soporte), Asesino (letalidad)
 enum RolCelular {
-	TODOS,     # Compatible con cualquier héroe sin importar su rol
-	TANQUE,    # Unidades de alta resistencia y absorción de daño (ej. Phagos)
-	SANADOR,   # Unidades de soporte biológico y curación (ej. Aura)
-	ASESINO,   # Unidades de alta letalidad y movilidad en corto alcance
-	TIRADOR,   # Especialistas en hostigamiento balístico a distancia
-	MAGO       # Especialistas en alteraciones moleculares y daño bio-químico
+	TODOS,     # Universal: compatible con cualquier héroe
+	RANGO,     # Especialistas en combate a distancia (Lyra y Aura)
+	TANQUE,    # Unidades de absorción de daño y defensa (Phagos)
+	SANADOR,   # Unidades de curación y soporte (Aura)
+	ASESINO    # Unidades de alta letalidad y daño cuerpo a cuerpo (Lyra)
 }
+
+# Alias antiguos para compatibilidad con serialización previa
+const TIRADOR = RolCelular.RANGO
+const MAGO = RolCelular.TODOS
 
 
 # --- PROPIEDADES BASE DEL OBJETO EXPORTADAS ---
@@ -123,18 +128,17 @@ var effect_type: int:
 # 2. Si no, itera por cada rol del héroe y verifica si coincide con alguno de los roles permitidos.
 func es_compatible_con_rol(roles_del_heroe: Array) -> bool:
 	# Si no hay restricciones o acepta a todos, es universal:
-	if roles_permitidos.is_empty() or roles_permitidos.has(RolCelular.TODOS):
+	if roles_permitidos.is_empty():
 		return true
-	
-	# Si el héroe no posee roles definidos pero el objeto exige uno específico:
-	if roles_del_heroe.is_empty():
-		return false
-	
-	# Revisamos si al menos uno de los roles del héroe coincide con los roles permitidos:
-	for rol in roles_del_heroe:
-		if roles_permitidos.has(rol):
+
+	for rol_permitido in roles_permitidos:
+		var rol_p_int: int = int(rol_permitido)
+		if rol_p_int == int(RolCelular.TODOS):
 			return true
-	
+		for rol_h in roles_del_heroe:
+			if int(rol_h) == rol_p_int:
+				return true
+
 	return false
 
 
@@ -185,16 +189,14 @@ func obtener_texto_roles_permitidos() -> String:
 	var lista_textos: Array[String] = []
 	for rol in roles_permitidos:
 		match rol:
+			RolCelular.RANGO:
+				lista_textos.append("Rango")
 			RolCelular.TANQUE:
 				lista_textos.append("Tanque")
 			RolCelular.SANADOR:
 				lista_textos.append("Sanador")
 			RolCelular.ASESINO:
 				lista_textos.append("Asesino")
-			RolCelular.TIRADOR:
-				lista_textos.append("Tirador")
-			RolCelular.MAGO:
-				lista_textos.append("Mago")
 			RolCelular.TODOS:
 				return "[Universal]"
 
