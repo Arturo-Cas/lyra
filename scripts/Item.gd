@@ -280,7 +280,7 @@ func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
 		TipoEfecto.CADENCIA_Y_DANO_RANGO:
 			return "+%.1f%% Impacto Balístico" % val
 		TipoEfecto.CAMPO_REGENERATIVO_CRITICO:
-			return "Brote Vital <30% HP (+%.1f HP/s)" % val
+			return "Brote Vital <30%% HP (+%.1f HP/s)" % val
 		TipoEfecto.DANOS_CRITICOS_AUMENTADOS:
 			return "+%.1f%% Daño Crítico" % val
 		TipoEfecto.INVULNERABILIDAD_TEMPORAL:

@@ -1965,7 +1965,7 @@ func aplicar_progresion_de_nivel() -> void:
 # ==============================================================================
 
 ## Notificación recibida cuando este héroe elimina a un patógeno enemigo
-func notificar_enemigo_eliminado(enemigo: Node) -> void:
+func notificar_enemigo_eliminado(_enemigo: Node) -> void:
 	# Verificamos si tiene probabilidad de invisibilidad al matar (Item Legendario Asesino: Aguijón Quimera Letal)
 	if bono_prob_invisibilidad_matar > 0.0:
 		# Comprobamos que el héroe porte el rol ASESINO
