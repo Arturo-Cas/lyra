@@ -1780,13 +1780,21 @@ func aplicar_bonificaciones_equipamiento() -> void:
 		var factor_cadencia: float = 1.0 + (bono_velocidad_ataque_equipamiento / 100.0)
 		tiempo_entre_ataques = max(0.2, tiempo_entre_ataques / factor_cadencia)
 
-	print("[Heroe] Bonificaciones de equipamiento aplicadas a %s (%s): Vida +%d, Mitigación +%.1f%%, Robo Vida +%.1f%%, Vel Ataque +%.1f%%" % [
+	# 4. Ajuste de rango de ataque extra:
+	var rango_extra: float = float(bonos.get("rango_extra", 0.0))
+	if rango_extra > 0.0:
+		if alcance_distancia > 0.0:
+			alcance_distancia += rango_extra
+		alcance_cuerpo_a_cuerpo += (rango_extra * 0.4)
+
+	print("[Heroe] Bonificaciones de equipamiento aplicadas a %s (%s): Vida +%d, Mitigación +%.1f%%, Robo Vida +%.1f%%, Vel Ataque +%.1f%%, Rango Extra +%d" % [
 		nombre_heroe,
 		id_consulta,
 		int(vida_extra),
 		bono_mitigacion_equipamiento,
 		bono_robo_vida_equipamiento,
-		bono_velocidad_ataque_equipamiento
+		bono_velocidad_ataque_equipamiento,
+		int(rango_extra)
 	])
 
 

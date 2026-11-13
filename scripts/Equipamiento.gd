@@ -14,25 +14,25 @@ const RUTA_MENU_PRINCIPAL: String = "res://escenas/MenuPrincipal.tscn"
 @onready var etiqueta_titulo: Label = $ContenedorMargen/ContenedorPrincipal/BarraSuperior/EtiquetaTitulo
 @onready var contenedor_materiales: HBoxContainer = $ContenedorMargen/ContenedorPrincipal/BarraSuperior/ContenedorMateriales
 
-# Referencias envueltas en contenedores de desplazamiento (ScrollContainer) para evitar desbordamientos en pantallas portátiles (GPD WIN 4):
-@onready var desplazamiento_izquierda: ScrollContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda
-@onready var selector_heroe: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda/SelectorHeroe
-@onready var etiqueta_datos_heroe: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda/EtiquetaDatosHeroe
-@onready var contenedor_ranuras: VBoxContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoIzquierda/ColumnaIzquierda/ContenedorRanuras
+# Referencias envueltas en contenedores de desplazamiento (ScrollContainer) para evitar desbordamientos:
+@onready var desplazamiento_izquierda: ScrollContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelIzquierdo/MargenIzq/DesplazamientoIzquierda
+@onready var selector_heroe: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelIzquierdo/MargenIzq/DesplazamientoIzquierda/ColumnaIzquierda/SelectorHeroe
+@onready var etiqueta_datos_heroe: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelIzquierdo/MargenIzq/DesplazamientoIzquierda/ColumnaIzquierda/EtiquetaDatosHeroe
+@onready var contenedor_ranuras: VBoxContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelIzquierdo/MargenIzq/DesplazamientoIzquierda/ColumnaIzquierda/ContenedorRanuras
 
-@onready var desplazamiento_derecha: ScrollContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha
-@onready var filtro_rareza: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRareza
-@onready var filtro_nivel: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroNivel
-@onready var filtro_rol: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRol
-@onready var boton_limpiar_filtros: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/BotonLimpiarFiltros
-@onready var lista_items_ui: ItemList = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/ListaItems
-@onready var panel_detalles: PanelContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles
-@onready var etiqueta_detalle_nombre: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/EtiquetaNombre
-@onready var etiqueta_detalle_info: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/EtiquetaInfo
-@onready var boton_equipar_slot0: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot0
-@onready var boton_equipar_slot1: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot1
-@onready var boton_equipar_slot2: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot2
-@onready var boton_mejorar_item: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/ContenedorDetalle/ContenedorAcciones/BotonMejorarItem
+@onready var desplazamiento_derecha: ScrollContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha
+@onready var filtro_rareza: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRareza
+@onready var filtro_nivel: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroNivel
+@onready var filtro_rol: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRol
+@onready var boton_limpiar_filtros: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/BotonLimpiarFiltros
+@onready var lista_items_ui: ItemList = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/ListaItems
+@onready var panel_detalles: PanelContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles
+@onready var etiqueta_detalle_nombre: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/EtiquetaNombre
+@onready var etiqueta_detalle_info: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/EtiquetaInfo
+@onready var boton_equipar_slot0: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot0
+@onready var boton_equipar_slot1: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot1
+@onready var boton_equipar_slot2: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/ContenedorAcciones/BotonEquiparSlot2
+@onready var boton_mejorar_item: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/ContenedorAcciones/BotonMejorarItem
 
 # --- VARIABLES DE ESTADO LOCAL Y FILTROS ---
 var heroe_actual_id: String = "lyra"
@@ -269,6 +269,13 @@ func _actualizar_ranuras_heroe() -> void:
 		caja_h.add_child(lbl_indice)
 
 		var item_en_slot: Item = slots[i] as Item
+		if item_en_slot != null and item_en_slot.icono != null:
+			var tex_rect: TextureRect = TextureRect.new()
+			tex_rect.custom_minimum_size = Vector2(32, 32)
+			tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tex_rect.texture = item_en_slot.icono
+			caja_h.add_child(tex_rect)
+
 		var lbl_contenido: Label = Label.new()
 		lbl_contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -338,7 +345,7 @@ func _actualizar_lista_inventario() -> void:
 			etiqueta_roles
 		]
 
-		var idx: int = lista_items_ui.add_item(texto_linea)
+		var idx: int = lista_items_ui.add_item(texto_linea, item.icono)
 		lista_items_ui.set_item_custom_fg_color(idx, item.obtener_color_rareza())
 
 	# Si el objeto previamente seleccionado no superó el filtro o ya no existe:

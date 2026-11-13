@@ -1,0 +1,117 @@
+[gd_scene format=3 uid="uid://nce66r33nq2v"]
+
+[ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
+[ext_resource type="Texture2D" uid="uid://b1vaoyi0bsbse" path="res://sprites/Escenarios/NoduloLinfatico/fondo_nodulo_linfatico.png" id="3_bg"]
+[ext_resource type="Texture2D" uid="uid://cy6j365b5lvmh" path="res://sprites/Escenarios/NoduloLinfatico/Props/organo_ganglionar_aseprite.png" id="4_organo_aseprite"]
+[ext_resource type="Texture2D" uid="uid://b42g3kdhwltff" path="res://sprites/Escenarios/NoduloLinfatico/suelo_organico_aseprite.png" id="4_suelo_aseprite"]
+[ext_resource type="Texture2D" uid="uid://edrqngveyao0" path="res://sprites/Escenarios/NoduloLinfatico/techo_venas_aseprite.png" id="4_techo_aseprite"]
+[ext_resource type="Texture2D" uid="uid://c2i4r5wmko5y7" path="res://sprites/Escenarios/NoduloLinfatico/foreground_capilares.png" id="5_fg"]
+[ext_resource type="Texture2D" uid="uid://bpacxf4vj5g43" path="res://sprites/Escenarios/NoduloLinfatico/Props/cristal_linfatico.png" id="6_cristal"]
+[ext_resource type="PackedScene" path="res://escenas/Props/ValvulaLinfatica.tscn" id="7_valvula"]
+[ext_resource type="Texture2D" uid="uid://b0ngvrhna7gcp" path="res://sprites/Escenarios/NoduloLinfatico/particula_linfocito.png" id="8_particula"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_linfatico"]
+vertices = PackedVector2Array(1130, 240, 1130, 618, 20, 618, 20, 270, 200, 285, 380, 325, 550, 330, 750, 320, 900, 315, 1050, 290)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32Array(0, 4, 5, 6), PackedInt32Array(0, 6, 7, 8), PackedInt32Array(0, 8, 9)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(20, 270, 200, 285, 380, 325, 550, 330, 750, 320, 900, 315, 1050, 290, 1130, 240, 1130, 618, 20, 618)])
+parsed_collision_mask = 1
+
+[node name="NivelPruebaNodulo" type="Node2D" unique_id=6487355]
+script = ExtResource("1_script_nivel")
+solo_spawn_derecho = false
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(320, 420), Vector2(380, 470), Vector2(440, 420)])
+numero_nivel_actual = 3
+ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
+
+[node name="CapasFondo" type="Node2D" parent="." unique_id=1209015103]
+
+[node name="FondoPlasma" type="Sprite2D" parent="CapasFondo" unique_id=663491374]
+texture = ExtResource("3_bg")
+centered = false
+
+[node name="ParticulasLinfocitos" type="CPUParticles2D" parent="CapasFondo" unique_id=1897731671]
+position = Vector2(576, 324)
+amount = 22
+texture = ExtResource("8_particula")
+lifetime = 5.0
+preprocess = 3.0
+emission_shape = 3
+emission_rect_extents = Vector2(576, 280)
+direction = Vector2(-0.8, 0.2)
+spread = 25.0
+gravity = Vector2(0, -5)
+initial_velocity_min = 15.0
+initial_velocity_max = 35.0
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+color = Color(0.4, 0.9, 1, 0.6)
+
+[node name="TechoVenasAseprite" type="Sprite2D" parent="CapasFondo" unique_id=1340847816]
+scale = Vector2(2, 2)
+texture = ExtResource("4_techo_aseprite")
+centered = false
+
+[node name="SueloOrganicoAseprite" type="Sprite2D" parent="CapasFondo" unique_id=1675872989]
+position = Vector2(0, 552)
+scale = Vector2(2, 2)
+texture = ExtResource("4_suelo_aseprite")
+centered = false
+
+[node name="OrganoGanglionarIzq" type="Sprite2D" parent="CapasFondo" unique_id=1297738392]
+position = Vector2(140, 220)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("4_organo_aseprite")
+
+[node name="OrganoGanglionarDer" type="Sprite2D" parent="CapasFondo" unique_id=930442843]
+position = Vector2(980, 200)
+scale = Vector2(-1.1, 1.1)
+texture = ExtResource("4_organo_aseprite")
+
+[node name="LimitesSuelo" type="StaticBody2D" parent="CapasFondo" unique_id=751775234]
+collision_mask = 0
+
+[node name="ColisionTecho" type="CollisionPolygon2D" parent="CapasFondo/LimitesSuelo" unique_id=1780542422]
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 230, 1050, 280, 900, 305, 750, 310, 550, 320, 380, 315, 200, 275, 0, 260)
+
+[node name="ColisionSuelo" type="CollisionPolygon2D" parent="CapasFondo/LimitesSuelo" unique_id=318739836]
+polygon = PackedVector2Array(0, 620, 1152, 620, 1152, 648, 0, 648)
+
+[node name="PropsDecorativos" type="Node2D" parent="CapasFondo" unique_id=1839729913]
+
+[node name="Valvula1" parent="CapasFondo/PropsDecorativos" unique_id=143607390 instance=ExtResource("7_valvula")]
+position = Vector2(240, 250)
+scale = Vector2(0.9, 0.9)
+
+[node name="Valvula2" parent="CapasFondo/PropsDecorativos" unique_id=1510846143 instance=ExtResource("7_valvula")]
+position = Vector2(880, 280)
+scale = Vector2(0.85, 0.85)
+
+[node name="CristalesIzq" type="Sprite2D" parent="CapasFondo/PropsDecorativos" unique_id=1950295967]
+position = Vector2(70, 595)
+texture = ExtResource("6_cristal")
+
+[node name="CristalesDer" type="Sprite2D" parent="CapasFondo/PropsDecorativos" unique_id=1282895158]
+position = Vector2(1060, 595)
+scale = Vector2(-1.1, 1.1)
+texture = ExtResource("6_cristal")
+
+[node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=356710211]
+navigation_polygon = SubResource("NavigationPolygon_linfatico")
+
+[node name="Entidades" type="Node2D" parent="." unique_id=2207459]
+z_index = 1
+y_sort_enabled = true
+
+[node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=961213833]
+y_sort_enabled = true
+
+[node name="CapasPrimerPlano" type="Node2D" parent="." unique_id=803418391]
+z_index = 10
+
+[node name="ForegroundCapilares" type="Sprite2D" parent="CapasPrimerPlano" unique_id=1294058002]
+modulate = Color(1, 1, 1, 0.85)
+texture = ExtResource("5_fg")
+centered = false
+
+[node name="InterfazBatalla" parent="." unique_id=526008954 instance=ExtResource("2_escena_interfaz")]

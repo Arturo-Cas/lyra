@@ -92,62 +92,89 @@ func _ready() -> void:
 	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
 
 
-# Función privada para poblar el inventario con artefactos iniciales de muestra.
+# Función privada para poblar el inventario con los 5 nuevos artefactos biológicos y tecno-orgánicos.
 func _inicializar_items_iniciales_prueba() -> void:
-	# 1. Objeto de Robo de Vida para Asesinos / Tiradores (ideal para Lyra)
-	var daga_toxica: Item = Item.new()
-	daga_toxica.id = "daga_vampirica"
-	daga_toxica.nombre = "Filo Vampírico Celular"
-	daga_toxica.descripcion = "Una hoja bio-orgánica que absorbe lípidos del patógeno para sanar al portador."
-	daga_toxica.rareza = Item.Rareza.RARO
-	daga_toxica.nivel = 1
-	daga_toxica.roles_permitidos = [Item.RolCelular.ASESINO, Item.RolCelular.TIRADOR]
-	daga_toxica.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
-	daga_toxica.valor_base_efecto = 12.0
-	daga_toxica.incremento_por_nivel = 2.0
-	lista_items_inventario.append(daga_toxica)
+	lista_items_inventario.clear()
+	for h in equipamiento_heroes:
+		equipamiento_heroes[h] = [null, null, null]
 
-	# 2. Objeto de Mitigación / Resistencia para Tanques (ideal para Phagos)
-	var coraza_quitina: Item = Item.new()
-	coraza_quitina.id = "coraza_fagocitica"
-	coraza_quitina.nombre = "Membrana Quitinizada"
-	coraza_quitina.descripcion = "Capa biológica reforzada con quitina que mitiga el daño de ataques entrantes."
-	coraza_quitina.rareza = Item.Rareza.EPICO
-	coraza_quitina.nivel = 2
-	coraza_quitina.roles_permitidos = [Item.RolCelular.TANQUE]
-	coraza_quitina.tipo_efecto = Item.TipoEfecto.MITIGACION
-	coraza_quitina.valor_base_efecto = 15.0
-	coraza_quitina.incremento_por_nivel = 3.0
-	lista_items_inventario.append(coraza_quitina)
+	# 1. COMÚN (Tecno-Orgánico): Lente Bio-Óptica
+	var lente: Item = Item.new()
+	lente.id = "lente_bio_optica"
+	lente.nombre = "Lente Bio-Óptica"
+	lente.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque de proyectiles y estocadas."
+	lente.rareza = Item.Rareza.COMUN
+	lente.nivel = 1
+	lente.roles_permitidos = [Item.RolCelular.TODOS]
+	lente.tipo_efecto = Item.TipoEfecto.ALCANCE_EXTRA
+	lente.valor_base_efecto = 35.0
+	lente.incremento_por_nivel = 6.0
+	if ResourceLoader.exists("res://sprites/Items/Iconos/lente_bio_optica.png"):
+		lente.icono = load("res://sprites/Items/Iconos/lente_bio_optica.png")
+	lista_items_inventario.append(lente)
 
-	# 3. Objeto de Vida Máxima (Universal para cualquier héroe)
-	var nucleo_vital: Item = Item.new()
-	nucleo_vital.id = "nucleo_vital"
-	nucleo_vital.nombre = "Núcleo de Vigor Mitocondrial"
-	nucleo_vital.descripcion = "Incrementa la energía de la célula elevando su vitalidad máxima total."
-	nucleo_vital.rareza = Item.Rareza.COMUN
-	nucleo_vital.nivel = 1
-	nucleo_vital.roles_permitidos = [Item.RolCelular.TODOS]
-	nucleo_vital.tipo_efecto = Item.TipoEfecto.VIDA_MAXIMA
-	nucleo_vital.valor_base_efecto = 25.0
-	nucleo_vital.incremento_por_nivel = 5.0
-	lista_items_inventario.append(nucleo_vital)
+	# 2. COMÚN (Biológico): Cápsula de Mielina Reforzada
+	var mielina: Item = Item.new()
+	mielina.id = "capsula_mielina"
+	mielina.nombre = "Cápsula de Mielina Reforzada"
+	mielina.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, disipando impactos físicos y daño de toxinas."
+	mielina.rareza = Item.Rareza.COMUN
+	mielina.nivel = 1
+	mielina.roles_permitidos = [Item.RolCelular.TODOS]
+	mielina.tipo_efecto = Item.TipoEfecto.MITIGACION
+	mielina.valor_base_efecto = 8.0
+	mielina.incremento_por_nivel = 1.5
+	if ResourceLoader.exists("res://sprites/Items/Iconos/capsula_mielina.png"):
+		mielina.icono = load("res://sprites/Items/Iconos/capsula_mielina.png")
+	lista_items_inventario.append(mielina)
 
-	# 4. Objeto Legendario de Velocidad de Ataque y Reflejo
-	var biocatalizador: Item = Item.new()
-	biocatalizador.id = "catalizador_supremo"
-	biocatalizador.nombre = "Biocatalizador Cinético"
-	biocatalizador.descripcion = "Acelera radicalmente la respuesta metabólica permitiendo ataques fulminantes."
-	biocatalizador.rareza = Item.Rareza.LEGENDARIO
-	biocatalizador.nivel = 3
-	biocatalizador.roles_permitidos = [Item.RolCelular.TODOS]
-	biocatalizador.tipo_efecto = Item.TipoEfecto.VELOCIDAD_ATAQUE
-	biocatalizador.valor_base_efecto = 20.0
-	biocatalizador.incremento_por_nivel = 4.0
-	lista_items_inventario.append(biocatalizador)
+	# 3. RARO (Biológico / Sanguíneo): Filo Vampírico
+	var filo: Item = Item.new()
+	filo.id = "filo_vampirico"
+	filo.nombre = "Filo Vampírico"
+	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar al portador."
+	filo.rareza = Item.Rareza.RARO
+	filo.nivel = 1
+	filo.roles_permitidos = [Item.RolCelular.ASESINO, Item.RolCelular.TIRADOR]
+	filo.tipo_efecto = Item.TipoEfecto.ROBO_DE_VIDA
+	filo.valor_base_efecto = 14.0
+	filo.incremento_por_nivel = 2.5
+	if ResourceLoader.exists("res://sprites/Items/Iconos/filo_vampirico.png"):
+		filo.icono = load("res://sprites/Items/Iconos/filo_vampirico.png")
+	lista_items_inventario.append(filo)
 
-	# Auto-equipamos el Filo Vampírico en el slot 0 de Lyra para pruebas inmediatas:
-	equipar_item("lyra", 0, daga_toxica)
+	# 4. ÉPICO (Biológico Animado): Núcleo Mitocondrial Mutado
+	var nucleo: Item = Item.new()
+	nucleo.id = "nucleo_mitocondrial"
+	nucleo.nombre = "Núcleo Mitocondrial Mutado"
+	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular otorgando una enorme reserva de vida máxima."
+	nucleo.rareza = Item.Rareza.EPICO
+	nucleo.nivel = 2
+	nucleo.roles_permitidos = [Item.RolCelular.TODOS]
+	nucleo.tipo_efecto = Item.TipoEfecto.VIDA_MAXIMA
+	nucleo.valor_base_efecto = 45.0
+	nucleo.incremento_por_nivel = 10.0
+	if ResourceLoader.exists("res://sprites/Items/Iconos/nucleo_mitocondrial.png"):
+		nucleo.icono = load("res://sprites/Items/Iconos/nucleo_mitocondrial.png")
+	lista_items_inventario.append(nucleo)
+
+	# 5. LEGENDARIO (Tecno-Orgánico Animado): Nano-Catalizador de Sinapsis
+	var nano: Item = Item.new()
+	nano.id = "nano_catalizador"
+	nano.nombre = "Nano-Catalizador de Sinapsis"
+	nano.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular. Dispara impulsos eléctricos que multiplican drásticamente la velocidad de ataque."
+	nano.rareza = Item.Rareza.LEGENDARIO
+	nano.nivel = 3
+	nano.roles_permitidos = [Item.RolCelular.TODOS]
+	nano.tipo_efecto = Item.TipoEfecto.VELOCIDAD_ATAQUE
+	nano.valor_base_efecto = 28.0
+	nano.incremento_por_nivel = 5.0
+	if ResourceLoader.exists("res://sprites/Items/Iconos/nano_catalizador.png"):
+		nano.icono = load("res://sprites/Items/Iconos/nano_catalizador.png")
+	lista_items_inventario.append(nano)
+
+	# Auto-equipar el Filo Vampírico en slot 0 de Lyra para pruebas inmediatas:
+	equipar_item("lyra", 0, filo)
 
 
 # --- FUNCIONES DE GESTIÓN DE EQUIPAMIENTO ---
@@ -452,7 +479,8 @@ func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
 		"porcentaje_mitigacion": 0.0,
 		"porcentaje_robo_vida": 0.0,
 		"porcentaje_velocidad_ataque": 0.0,
-		"porcentaje_reflejo_dano": 0.0
+		"porcentaje_reflejo_dano": 0.0,
+		"rango_extra": 0.0
 	}
 
 	var slots: Array = obtener_slots_heroe(id_heroe)
@@ -471,6 +499,8 @@ func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
 					bonos["porcentaje_velocidad_ataque"] += val
 				Item.TipoEfecto.REFLEJO_DANO:
 					bonos["porcentaje_reflejo_dano"] += val
+				Item.TipoEfecto.ALCANCE_EXTRA:
+					bonos["rango_extra"] += val
 
 	return bonos
 

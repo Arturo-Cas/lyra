@@ -25,7 +25,8 @@ enum TipoEfecto {
 	MITIGACION,            # Reduce el daño entrante porcentualmente o en valor plano (defensa extra)
 	ROBO_DE_VIDA,          # Restaura una fracción del daño asestado al golpear al patógeno
 	VELOCIDAD_ATAQUE,      # Disminuye el tiempo de enfriamiento entre ataques sucesivos
-	REFLEJO_DANO           # Devuelve un porcentaje del daño recibido directamente al atacante
+	REFLEJO_DANO,          # Devuelve un porcentaje del daño recibido directamente al atacante
+	ALCANCE_EXTRA          # Aumenta el rango de ataque efectivo (cuerpo a cuerpo y distancia)
 }
 
 # --- ALIAS EN INGLÉS PARA COMPATIBILIDAD DIDÁCTICA ---
@@ -36,7 +37,8 @@ const EffectType = {
 	"DAMAGE_REDUCTION": TipoEfecto.MITIGACION,
 	"LIFE_STEAL": TipoEfecto.ROBO_DE_VIDA,
 	"ATTACK_SPEED": TipoEfecto.VELOCIDAD_ATAQUE,
-	"DAMAGE_REFLECT": TipoEfecto.REFLEJO_DANO
+	"DAMAGE_REFLECT": TipoEfecto.REFLEJO_DANO,
+	"EXTRA_RANGE": TipoEfecto.ALCANCE_EXTRA
 }
 
 ## Roles y especialidades celulares compatibles con el sistema de equipamiento y héroes.
@@ -219,6 +221,8 @@ func obtener_descripcion_efecto() -> String:
 			return "+%.1f%% de Velocidad de Ataque" % valor
 		TipoEfecto.REFLEJO_DANO:
 			return "+%.1f%% de Reflejo de Daño Recibido" % valor
+		TipoEfecto.ALCANCE_EXTRA:
+			return "+%d Px de Rango de Ataque" % int(valor)
 		_:
 			return "Sin efecto pasivo especial"
 
