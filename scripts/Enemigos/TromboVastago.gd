@@ -450,7 +450,7 @@ func _al_impactar_cuerpo_area(cuerpo: Node2D) -> void:
 			cuerpo.recibir_dano(poder_ataque)
 
 		ataque_ejecutado.emit(poder_ataque, global_position)
-		_activar_inercia_hematica("heroe", cuerpo.global_position)
+		call_deferred("_activar_inercia_hematica", "heroe", cuerpo.global_position)
 
 
 # ==============================================================================

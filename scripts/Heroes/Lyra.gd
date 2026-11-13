@@ -466,12 +466,6 @@ func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) 
 ## Activación primaria de Desatada
 func ejecutar_habilidad_desatada() -> void:
 	super.ejecutar_habilidad_desatada()
-	# Encender aura de energía bioluminiscente en partículas
-	if aura_desatada != null:
-		aura_desatada.visible = true
-		aura_desatada.emitting = true
-		aura_desatada.restart()
-
 	# Coloración limpia (el aura y shader acompañan la silueta)
 	modulate = Color.WHITE
 	if esta_moviendose:
@@ -488,11 +482,6 @@ func desactivar_desatada() -> void:
 		animation_player.speed_scale = 1.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	habilidad_lista = false
-
-	# Apagar aura de partículas
-	if aura_desatada != null:
-		aura_desatada.emitting = false
-		aura_desatada.visible = false
 
 	if esta_moviendose:
 		_cambiar_estado_sprite("walk")
@@ -567,11 +556,18 @@ func _cambiar_estado_sprite(nuevo_estado: String) -> void:
 			else:
 				sprite.offset = Vector2(0, -16)
 		else:
-			sprite.scale = Vector2(1.0, 1.0)
-			if nuevo_estado in ["desatada_attack_ranged", "desatada_attack_melee"]:
-				sprite.offset = Vector2(-8, -26)
+			# Para animaciones desatadas:
+			# desatada_attack_melee tiene una postura agachada de ataque donde el personaje se dibuja ~10% más compacto (38px vs 42px).
+			# Aplicamos una ligera escala compensatoria de 1.1x para que coincida en tamaño visual exacto con idle, walk y arco.
+			if nuevo_estado == "desatada_attack_melee":
+				sprite.scale = Vector2(1.1, 1.1)
+				sprite.offset = Vector2(-4, -23)
 			else:
-				sprite.offset = Vector2(0, -17)
+				sprite.scale = Vector2(1.0, 1.0)
+				if nuevo_estado == "desatada_attack_ranged":
+					sprite.offset = Vector2(-8, -26)
+				else:
+					sprite.offset = Vector2(0, -17)
 
 	if animation_player != null and animation_player.has_animation(nuevo_estado):
 		animation_player.play(nuevo_estado)
@@ -632,21 +628,11 @@ func _inicializar_shader_aura() -> void:
 func _actualizar_aura_material() -> void:
 	var debe_tener_aura: bool = desatada_activa and estado_actual_anim.begins_with("desatada_")
 
-	# Control del nodo de partículas de aura bioluminiscente
+	# Las partículas azules quedan desactivadas para mantener limpia la animación
 	if aura_desatada != null:
-		if debe_tener_aura:
-			if not aura_desatada.visible or not aura_desatada.emitting:
-				aura_desatada.visible = true
-				aura_desatada.emitting = true
-			# Si está invisible, atenuar las partículas para acompañar el camuflaje sutilmente
-			if esta_invisible:
-				aura_desatada.modulate.a = 0.35
-			else:
-				aura_desatada.modulate.a = 0.85
-		else:
-			if aura_desatada.visible or aura_desatada.emitting:
-				aura_desatada.emitting = false
-				aura_desatada.visible = false
+		if aura_desatada.visible or aura_desatada.emitting:
+			aura_desatada.emitting = false
+			aura_desatada.visible = false
 
 	if sprite == null:
 		return

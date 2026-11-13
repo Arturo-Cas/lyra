@@ -256,15 +256,17 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 
 					# Pasiva 2 "Catálisis Acelerada":
 					# Probabilidad reducida (20%, desbloqueable con 2 pts) de aplicar Vulnerabilidad Enzimática:
-					if _tiene_mejora("pasiva_2") and randf() < 0.20 and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
-						objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
-						print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
+					if _tiene_mejora("pasiva_2") and randf() < 0.20:
+						if objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion() and objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
+							objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
+							print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
 
 					# Efecto Legendario Rango: Rayo Conductor de Plasma Encadenado (Colimador Cuántico de ADN)
 					if bono_rayo_plasma > 0.0:
 						var tirada_plasma: float = randf() * 100.0
 						if tirada_plasma <= bono_rayo_plasma:
-							_encadenar_rayo_plasma_desde(objetivo_ataque_actual)
+							if objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
+								_encadenar_rayo_plasma_desde(objetivo_ataque_actual)
 	)
 
 	# Se consume el tiempo de cadencia/enfriamiento del ataque
