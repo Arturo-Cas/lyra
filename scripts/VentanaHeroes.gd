@@ -38,7 +38,8 @@ var heroe_seleccionado_id: String = "lyra"
 
 # Referencias a nodos UI principales
 @onready var boton_volver: Button = %BotonVolver
-@onready var contenedor_pestanas_heroes: HBoxContainer = %ContenedorPestanasHeroes
+@onready var boton_heroe_anterior: Button = %BotonHeroeAnterior
+@onready var boton_heroe_siguiente: Button = %BotonHeroeSiguiente
 @onready var etiqueta_nombre: Label = %EtiquetaNombreHeroe
 @onready var etiqueta_rol: Label = %EtiquetaRolHeroe
 @onready var sprite_busto: Sprite2D = %SpriteBustoHeroe
@@ -78,6 +79,8 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var vbox_objetos: VBoxContainer = %VBoxObjetos
 
 # Elementos del sistema de Objetos integrado
+@onready var icono_moneda_atp: TextureRect = %IconoMonedaATP
+@onready var etiqueta_cantidad_atp: Label = %EtiquetaCantidadATP
 @onready var filtro_rareza_obj: OptionButton = %FiltroRarezaObj
 @onready var filtro_nivel_obj: OptionButton = %FiltroNivelObj
 @onready var filtro_rol_obj: OptionButton = %FiltroRolObj
@@ -103,6 +106,7 @@ var _tiempo_anim: float = 0.0
 var _frame_actual: int = 0
 var _hframes_actual: int = 1
 var _fps_actual: float = 10.0
+var _tiempo_flechas: float = 0.0
 
 
 func _ready() -> void:
@@ -159,8 +163,17 @@ func _ready() -> void:
 	if GlobalInventory != null:
 		GlobalInventory.inventario_actualizado.connect(_refrescar_sistema_objetos)
 		GlobalInventory.materiales_actualizados.connect(_refrescar_sistema_objetos)
+		if GlobalInventory.has_signal("monedas_atp_actualizadas"):
+			GlobalInventory.monedas_atp_actualizadas.connect(_al_actualizar_monedas_atp)
 
-	_configurar_pestanas_heroes()
+	# Conexión de navegación de héroes por flechas
+	if boton_heroe_anterior != null:
+		boton_heroe_anterior.pressed.connect(_al_pulsar_heroe_anterior)
+	if boton_heroe_siguiente != null:
+		boton_heroe_siguiente.pressed.connect(_al_pulsar_heroe_siguiente)
+
+	_actualizar_indicador_monedas()
+
 	cambiar_seccion("habilidades")
 	seleccionar_heroe("lyra")
 
@@ -175,29 +188,71 @@ func _process(delta: float) -> void:
 			_frame_actual = (_frame_actual + 1) % _hframes_actual
 			sprite_busto.frame = _frame_actual
 
+	# Animación oscilante de las flechas hacia donde apuntan (efecto respiración/indicador)
+	_tiempo_flechas += delta
+	var oscilacion: float = sin(_tiempo_flechas * 5.0) * 3.5
+	if boton_heroe_anterior != null:
+		# Apunta hacia la izquierda: oscila hacia -X
+		boton_heroe_anterior.position.x = -max(0.0, oscilacion)
+	if boton_heroe_siguiente != null:
+		# Apunta hacia la derecha: oscila hacia +X
+		boton_heroe_siguiente.position.x = max(0.0, oscilacion)
 
-func _configurar_pestanas_heroes() -> void:
-	for hijo in contenedor_pestanas_heroes.get_children():
-		hijo.queue_free()
 
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	for id_h in LISTA_HEROES:
-		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(140, 42)
-		btn.text = id_h.capitalize()
-		if gestor != null and gestor.catalogo_heroes.has(id_h):
-			btn.text = gestor.catalogo_heroes[id_h].get("nombre", id_h.capitalize())
+func _al_pulsar_heroe_anterior() -> void:
+	_navegar_heroe(-1)
 
-		# Captura del ID en el lambda
-		var hid_fijo: String = id_h
-		btn.pressed.connect(func(): seleccionar_heroe(hid_fijo))
-		contenedor_pestanas_heroes.add_child(btn)
+
+func _al_pulsar_heroe_siguiente() -> void:
+	_navegar_heroe(1)
+
+
+func _navegar_heroe(direccion: int) -> void:
+	var idx_actual = LISTA_HEROES.find(heroe_seleccionado_id)
+	if idx_actual == -1:
+		idx_actual = 0
+	var nuevo_idx = (idx_actual + direccion + LISTA_HEROES.size()) % LISTA_HEROES.size()
+	var nuevo_heroe = LISTA_HEROES[nuevo_idx]
+	_animar_transicion_busto(nuevo_heroe, direccion)
 
 
 func seleccionar_heroe(id_h: String) -> void:
 	heroe_seleccionado_id = id_h
 	_cargar_busto_heroe(id_h)
 	_refrescar_datos_heroe()
+	if seccion_actual == "objetos":
+		_refrescar_sistema_objetos()
+
+
+# Transición animada de desplazamiento lateral (scroll/slide) al cambiar de héroe
+func _animar_transicion_busto(nuevo_heroe_id: String, direccion: int) -> void:
+	if sprite_busto == null or not DATOS_BUSTOS.has(nuevo_heroe_id):
+		seleccionar_heroe(nuevo_heroe_id)
+		return
+
+	var d_nuevo: Dictionary = DATOS_BUSTOS[nuevo_heroe_id]
+	var offset_base: Vector2 = d_nuevo["offset"]
+	var desplazamiento_x: float = 120.0 * float(direccion)
+
+	var tween: Tween = create_tween()
+	# 1. Desplazar hacia el lado opuesto y desvanecer ligeramente
+	tween.tween_property(sprite_busto, "position:x", sprite_busto.position.x - desplazamiento_x, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(sprite_busto, "modulate:a", 0.0, 0.12)
+	
+	tween.finished.connect(func():
+		heroe_seleccionado_id = nuevo_heroe_id
+		_cargar_busto_heroe(nuevo_heroe_id)
+		_refrescar_datos_heroe()
+		if seccion_actual == "objetos":
+			_refrescar_sistema_objetos()
+			
+		# 2. Entrar desde el otro extremo hacia la posición centrada
+		sprite_busto.position = Vector2(offset_base.x + desplazamiento_x, offset_base.y)
+		sprite_busto.modulate.a = 0.0
+		var tween_in: Tween = create_tween()
+		tween_in.tween_property(sprite_busto, "position:x", offset_base.x, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween_in.parallel().tween_property(sprite_busto, "modulate:a", 1.0, 0.16)
+	)
 
 
 func _cargar_busto_heroe(id_h: String) -> void:
@@ -467,7 +522,23 @@ func _al_limpiar_filtros_obj() -> void:
 	_refrescar_cuadricula_items()
 
 
+func _al_actualizar_monedas_atp(_nuevo_total: int) -> void:
+	_actualizar_indicador_monedas()
+
+
+func _actualizar_indicador_monedas() -> void:
+	if GlobalInventory == null:
+		return
+	if etiqueta_cantidad_atp != null:
+		etiqueta_cantidad_atp.text = "%d ATP" % GlobalInventory.monedas_atp
+	if icono_moneda_atp != null and icono_moneda_atp.texture == null:
+		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
+		if ResourceLoader.exists(ruta):
+			icono_moneda_atp.texture = load(ruta)
+
+
 func _refrescar_sistema_objetos() -> void:
+	_actualizar_indicador_monedas()
 	_refrescar_ranuras_heroe_obj()
 	_refrescar_cuadricula_items()
 	_refrescar_panel_detalles_obj()
@@ -543,10 +614,17 @@ func _refrescar_cuadricula_items() -> void:
 		if filtro_rol_activo_obj != -1:
 			var coincide_rol: bool = false
 			if filtro_rol_activo_obj == int(Item.RolCelular.TODOS):
-				coincide_rol = item.roles_permitidos.is_empty() or item.roles_permitidos.has(Item.RolCelular.TODOS)
-			else:
+				# Filtrar por "Universal": sólo ítems que permitan a TODOS
 				for r in item.roles_permitidos:
-					if int(r) == filtro_rol_activo_obj or int(r) == int(Item.RolCelular.TODOS):
+					if int(r) == int(Item.RolCelular.TODOS):
+						coincide_rol = true
+						break
+				if item.roles_permitidos.is_empty():
+					coincide_rol = true
+			else:
+				# Filtrar por un rol específico (Rango, Tanque, Sanador, Asesino)
+				for r in item.roles_permitidos:
+					if int(r) == filtro_rol_activo_obj:
 						coincide_rol = true
 						break
 			if not coincide_rol:
@@ -563,8 +641,8 @@ func _refrescar_cuadricula_items() -> void:
 		else:
 			btn_item.text = item.nombre.substr(0, 4)
 
-		# Marco cromático por rareza
-		btn_item.modulate = item.obtener_color_rareza()
+		# Sin tinte general sobre el botón para no lavar ni distorsionar los colores del sprite pixel art:
+		btn_item.modulate = Color.WHITE
 		var curr_item = item
 		btn_item.pressed.connect(func():
 			item_seleccionado_obj = curr_item

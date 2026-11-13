@@ -267,12 +267,13 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 		reproducir_animacion_disparo_ballesta()
 
 		contador_ataques_distancia += 1
-		# Pasiva 1 unificada: Retroceso y aturdimiento en cada 3er ataque a distancia:
+		# Pasiva 1: Cada 3er ataque a distancia hace retroceder e inmoviliza/aturde al objetivo por 1.0s.
+		# El ataque a distancia NUNCA envenena (el veneno es exclusivo del ataque cuerpo a cuerpo con daga).
 		var tiene_pasiva_combate_distancia: bool = _tiene_mejora("pasiva_1")
 		var es_tercer_disparo: bool = (contador_ataques_distancia % 3 == 0) and tiene_pasiva_combate_distancia
 
-		# Disparo del proyectil orgánico hacia el enemigo (veneno solo en modo Desatada si tiene la pasiva):
-		var veneno_en_proyectil: bool = tiene_pasiva_combate_distancia and desatada_activa
+		# Disparo del proyectil orgánico: nunca lleva veneno
+		var veneno_en_proyectil: bool = false
 		_disparar_proyectil_hacia(objetivo, poder_ataque, es_tercer_disparo, veneno_en_proyectil)
 	else:
 		# Fuera de rango de combate
@@ -400,8 +401,8 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 			var dir_x: float = objetivo_blanco.global_position.x - global_position.x
 			if abs(dir_x) > 0.1:
 				orientar_personaje(dir_x < 0.0)
-			var tiene_pasiva_combate_rafaga: bool = _tiene_mejora("pasiva_1")
-			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), tiene_pasiva_combate_rafaga)
+			# Las flechas a distancia nunca aplican veneno
+			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), false)
 		else:
 			# Si durante la ráfaga el enemigo murió y no hay otro en rango, cancelamos la ráfaga
 			flechas_restantes_rafaga = 0

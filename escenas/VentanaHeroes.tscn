@@ -103,10 +103,37 @@ text = "🧬 Objetos"
 [node name="SeparadorTit" type="VSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
 layout_mode = 2
 
-[node name="ContenedorPestanasHeroes" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior" unique_id=987123463]
+[node name="PanelMonedasATP" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+
+[node name="MargenMonedas" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior/PanelMonedasATP"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 10
+
+[node name="HBoxMonedas" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior/PanelMonedasATP/MargenMonedas"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="IconoMonedaATP" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior/PanelMonedasATP/MargenMonedas/HBoxMonedas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
+[node name="EtiquetaCantidadATP" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior/PanelMonedasATP/MargenMonedas/HBoxMonedas"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 14
+text = "0 ATP"
+vertical_alignment = 1
+
+[node name="SeparadorMonedas" type="VSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
+layout_mode = 2
 
 [node name="ContenedorCuerpo" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal" unique_id=987123464]
 layout_mode = 2
@@ -144,14 +171,28 @@ theme_override_font_sizes/font_size = 14
 text = "Vigilante Linfocito"
 horizontal_alignment = 1
 
-[node name="MarcoBusto" type="Panel" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123470]
+[node name="ContenedorAvatarYFlechas" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BotonHeroeAnterior" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/ContenedorAvatarYFlechas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "◀"
+
+[node name="MarcoBusto" type="Panel" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/ContenedorAvatarYFlechas" unique_id=987123470]
 clip_children = 2
 custom_minimum_size = Vector2(170, 150)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_busto")
 
-[node name="CentroBusto" type="Control" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/MarcoBusto" unique_id=987123471]
+[node name="CentroBusto" type="Control" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/ContenedorAvatarYFlechas/MarcoBusto" unique_id=987123471]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -161,9 +202,18 @@ anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="SpriteBustoHeroe" type="Sprite2D" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/MarcoBusto/CentroBusto" unique_id=987123472]
+[node name="SpriteBustoHeroe" type="Sprite2D" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/ContenedorAvatarYFlechas/MarcoBusto/CentroBusto" unique_id=987123472]
 unique_name_in_owner = true
 scale = Vector2(4.5, 4.5)
+
+[node name="BotonHeroeSiguiente" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil/ContenedorAvatarYFlechas"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "▶"
 
 [node name="EtiquetaNivel" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123473]
 unique_name_in_owner = true

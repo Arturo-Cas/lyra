@@ -250,19 +250,57 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 [node name="MargenSuperiorIzquierdo" type="MarginContainer" parent="ControlRaiz"]
 layout_mode = 1
 anchors_preset = 0
-offset_right = 120.0
+offset_right = 260.0
 offset_bottom = 60.0
 mouse_filter = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 
-[node name="BotonPausa" type="Button" parent="ControlRaiz/MargenSuperiorIzquierdo"]
+[node name="HBoxSuperiorIzquierdo" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorIzquierdo"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BotonPausa" type="Button" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo"]
 custom_minimum_size = Vector2(80, 36)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
 theme_override_font_sizes/font_size = 14
 text = "⏸ Pausa"
+
+[node name="PanelMonedasHUD" type="PanelContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MargenMonedasHUD" type="MarginContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 10
+
+[node name="HBoxMonedasHUD" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="IconoMonedaHUD" type="TextureRect" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD/HBoxMonedasHUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="EtiquetaMonedaHUD" type="Label" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD/HBoxMonedasHUD"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 14
+text = "0 ATP"
+vertical_alignment = 1
 
 [node name="MenuPausa" type="ColorRect" parent="."]
 process_mode = 2

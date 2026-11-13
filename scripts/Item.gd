@@ -183,21 +183,22 @@ func obtener_texto_rareza() -> String:
 # Para qué sirve: Brindar retroalimentación visual inmediata al jugador sobre qué clases celulares pueden equipar el objeto.
 # Cómo funciona: Itera sobre 'roles_permitidos' o evalúa si está vacío/contiene 'TODOS'.
 func obtener_texto_roles_permitidos() -> String:
-	if roles_permitidos.is_empty() or roles_permitidos.has(RolCelular.TODOS):
+	if roles_permitidos.is_empty():
 		return "[Universal]"
 
 	var lista_textos: Array[String] = []
 	for rol in roles_permitidos:
-		match rol:
-			RolCelular.RANGO:
+		var rol_int: int = int(rol)
+		match rol_int:
+			int(RolCelular.RANGO):
 				lista_textos.append("Rango")
-			RolCelular.TANQUE:
+			int(RolCelular.TANQUE):
 				lista_textos.append("Tanque")
-			RolCelular.SANADOR:
+			int(RolCelular.SANADOR):
 				lista_textos.append("Sanador")
-			RolCelular.ASESINO:
+			int(RolCelular.ASESINO):
 				lista_textos.append("Asesino")
-			RolCelular.TODOS:
+			int(RolCelular.TODOS):
 				return "[Universal]"
 
 	if lista_textos.is_empty():

@@ -52,7 +52,9 @@ signal activar_habilidad_solicitada()
 @onready var marco_resalte_3: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelRetrato3/MarcoResalte3
 
 # --- MENÚ DE PAUSA Y CONTROL ---
-@onready var boton_pausa: Button = $ControlRaiz/MargenSuperiorIzquierdo/BotonPausa
+@onready var boton_pausa: Button = $ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/BotonPausa
+@onready var icono_moneda_hud: TextureRect = %IconoMonedaHUD
+@onready var etiqueta_moneda_hud: Label = %EtiquetaMonedaHUD
 @onready var menu_pausa: ColorRect = $MenuPausa
 @onready var boton_reanudar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReanudar
 @onready var boton_reiniciar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReiniciar
@@ -120,6 +122,11 @@ func _ready() -> void:
 		boton_reiniciar.pressed.connect(reiniciar_partida)
 	if boton_salir_menu != null:
 		boton_salir_menu.pressed.connect(salir_al_menu_principal)
+
+	var inv_global = get_node_or_null("/root/GlobalInventory")
+	if inv_global != null and inv_global.has_signal("monedas_atp_actualizadas"):
+		inv_global.monedas_atp_actualizadas.connect(_al_actualizar_monedas_hud)
+	_actualizar_contador_monedas_hud()
 
 
 # ==============================================================================
@@ -672,8 +679,23 @@ func mostrar_victoria_y_fundido(duracion_fade: float, callback_al_terminar: Call
 				callback_al_terminar.call()
 		)
 	else:
-		# Respaldo si no existiera el nodo de fundido:
 		if callback_al_terminar.is_valid():
 			callback_al_terminar.call()
+
+
+func _al_actualizar_monedas_hud(_nuevo_total: int) -> void:
+	_actualizar_contador_monedas_hud()
+
+
+func _actualizar_contador_monedas_hud() -> void:
+	var inv_global = get_node_or_null("/root/GlobalInventory")
+	if inv_global == null:
+		return
+	if etiqueta_moneda_hud != null:
+		etiqueta_moneda_hud.text = "%d ATP" % inv_global.monedas_atp
+	if icono_moneda_hud != null and icono_moneda_hud.texture == null:
+		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
+		if ResourceLoader.exists(ruta):
+			icono_moneda_hud.texture = load(ruta)
 
 

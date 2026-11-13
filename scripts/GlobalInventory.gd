@@ -107,7 +107,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	var lente: Item = Item.new()
 	lente.id = "lente_bio_optica"
 	lente.nombre = "Lente Bio-Óptica"
-	lente.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque de proyectiles y estocadas."
+	lente.descripcion = "Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo."
 	lente.rareza = Item.Rareza.RARO
 	lente.nivel = 1
 	lente.roles_permitidos = [Item.RolCelular.RANGO]
@@ -122,7 +122,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	var mielina: Item = Item.new()
 	mielina.id = "capsula_mielina"
 	mielina.nombre = "Cápsula de Mielina Reforzada"
-	mielina.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, disipando impactos físicos y daño de toxinas."
+	mielina.descripcion = "Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores."
 	mielina.rareza = Item.Rareza.COMUN
 	mielina.nivel = 1
 	mielina.roles_permitidos = [Item.RolCelular.TANQUE]
@@ -137,7 +137,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	var nucleo: Item = Item.new()
 	nucleo.id = "nucleo_mitocondrial"
 	nucleo.nombre = "Núcleo Mitocondrial Mutado"
-	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular otorgando una reserva de vida máxima."
+	nucleo.descripcion = "Cúmulo organelar con hiperactividad de ATP que sobrecarga la resistencia celular aumentando la vida máxima."
 	nucleo.rareza = Item.Rareza.COMUN
 	nucleo.nivel = 1
 	nucleo.roles_permitidos = [Item.RolCelular.TODOS]
@@ -152,7 +152,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	var filo: Item = Item.new()
 	filo.id = "filo_vampirico"
 	filo.nombre = "Filo Vampírico"
-	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar al portador."
+	filo.descripcion = "Daga bio-orgánica con canalículos carmesíes que extrae biomasa del patógeno asestado para regenerar salud."
 	filo.rareza = Item.Rareza.EPICO
 	filo.nivel = 2
 	filo.roles_permitidos = [Item.RolCelular.TODOS]
@@ -167,7 +167,7 @@ func _inicializar_items_iniciales_prueba() -> void:
 	var nano: Item = Item.new()
 	nano.id = "nano_catalizador"
 	nano.nombre = "Nano-Catalizador de Sinapsis"
-	nano.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular. Dispara impulsos eléctricos que multiplican drásticamente la velocidad de ataque."
+	nano.descripcion = "Microchip de aleación biónica acoplado a la red neuromuscular que dispara ciclos de ataque ultrarrápidos."
 	nano.rareza = Item.Rareza.LEGENDARIO
 	nano.nivel = 3
 	nano.roles_permitidos = [Item.RolCelular.TODOS]
@@ -442,13 +442,25 @@ func gastar_monedas_atp(cantidad: int) -> bool:
 	return false
 
 
-# Cuenta cuántas copias adicionales del mismo ítem (mismo 'id' y distinto puntero) hay en el inventario
+# Función auxiliar para comparar si dos ítems son del mismo tipo canónico (copias)
+func son_items_identicos(a: Item, b: Item) -> bool:
+	if a == null or b == null:
+		return false
+	# Coincidencia primaria por ID o por nombre normalizado
+	if not a.id.is_empty() and a.id == b.id:
+		return true
+	if not a.nombre.is_empty() and a.nombre.strip_edges().to_lower() == b.nombre.strip_edges().to_lower():
+		return true
+	return false
+
+
+# Cuenta cuántas copias adicionales del mismo ítem (mismo 'id' o nombre y distinto puntero) hay en el inventario
 func contar_copias_disponibles(item_referencia: Item) -> int:
 	if item_referencia == null:
 		return 0
 	var copias: int = 0
 	for it in lista_items_inventario:
-		if it != null and it != item_referencia and it.id == item_referencia.id:
+		if it != null and it != item_referencia and son_items_identicos(it, item_referencia):
 			copias += 1
 	return copias
 
@@ -521,7 +533,7 @@ func mejorar_item(item: Item) -> bool:
 	var idx: int = lista_items_inventario.size() - 1
 	while idx >= 0 and copias_a_eliminar > 0:
 		var it_candidato = lista_items_inventario[idx]
-		if it_candidato != null and it_candidato != item and it_candidato.id == item.id:
+		if it_candidato != null and it_candidato != item and son_items_identicos(it_candidato, item):
 			lista_items_inventario.remove_at(idx)
 			copias_a_eliminar -= 1
 		idx -= 1
