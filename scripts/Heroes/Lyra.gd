@@ -650,48 +650,98 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 		super.ordenar_movimiento_a(nuevo_destino)
 
 
-## Realiza la teletransportación con ilusión visual de desaparecer y aparecer
+## Realiza la teletransportación con ilusión de "Efecto Espejismo / Ghost Dash" (after-images residuales de velocidad y viento)
 func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	teletransportando = true
 	esta_moviendose = false
 	velocity = Vector2.ZERO
 
-	# Efecto de partículas de desaparición en el punto de partida
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("generar_particulas_impacto"):
-		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.6, 0.2, 0.9, 1.0), 22)
+	var origen: Vector2 = global_position
+	var trayecto: Vector2 = destino_final - origen
+	var distancia: float = trayecto.length()
+	var direccion_norm: Vector2 = trayecto.normalized() if distancia > 0.001 else Vector2.RIGHT
 
-	# Animación de desvanecimiento / compresión rápida
-	var tween_desaparecer = create_tween()
+	# Orientar el sprite hacia la dirección del salto hipersónico
+	if visual != null and abs(direccion_norm.x) > 0.1:
+		visual.scale.x = -1.5 if direccion_norm.x < 0.0 else 1.5
+
+	# Número de sombras / espejismos escalonados según la distancia recorrida
+	var num_sombras: int = clampi(int(distancia / 45.0), 3, 6)
+
+	# 1. Generar ráfaga de espejismos residuales (After-Images) a lo largo del trayecto
+	var parent_escena: Node = get_parent()
+	if parent_escena != null and sprite != null and sprite.texture != null:
+		for i in range(num_sombras + 1):
+			var t: float = float(i) / float(num_sombras)
+			var pos_sombra: Vector2 = origen.lerp(destino_final, t)
+			_crear_espejismo_residual(pos_sombra, t, direccion_norm)
+
+	# 2. Desplazamiento ultra-rápido de Lyra (Ghost Dash de 0.08 segundos)
+	var tween_dash = create_tween()
 	if visual != null:
-		tween_desaparecer.set_parallel(true)
-		tween_desaparecer.tween_property(visual, "scale:y", 0.1, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-		tween_desaparecer.tween_property(visual, "modulate:a", 0.0, 0.12)
+		# Estiramiento horizontal aerodinámico para acentuar la ráfaga de viento / velocidad
+		var escala_base_x: float = visual.scale.x
+		tween_dash.set_parallel(true)
+		tween_dash.tween_property(self, "global_position", destino_final, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween_dash.tween_property(visual, "scale", Vector2(escala_base_x * 1.35, 1.15), 0.04)
+		tween_dash.tween_property(visual, "modulate", Color(0.4, 0.8, 1.5, 0.6), 0.04)
 
-	await tween_desaparecer.finished
+	await tween_dash.finished
 
-	# Teletransporte instantáneo al destino
+	# Asegurar posición final y sincronizar navegación
 	global_position = destino_final
 	posicion_objetivo = destino_final
 	if agente_navegacion != null:
 		agente_navegacion.target_position = destino_final
 
-	# Efecto de partículas de aparición en el punto de llegada
-	if gestor != null and gestor.has_method("generar_particulas_impacto"):
-		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(0.8, 0.3, 1.8, 1.0), 25)
-
-	# Animación de expansión / reaparición
-	var tween_aparecer = create_tween()
+	# 3. Retorno y recuperación elástica del cuerpo físico al frenar
+	var tween_frenada = create_tween()
 	if visual != null:
-		visual.scale.y = 0.1
-		visual.modulate.a = 0.0
-		var escala_final_x: float = visual.scale.x
-		tween_aparecer.set_parallel(true)
-		tween_aparecer.tween_property(visual, "scale", Vector2(escala_final_x, 1.5), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tween_aparecer.tween_property(visual, "modulate:a", 1.0, 0.15)
+		var escala_final_x: float = -1.5 if (visual.scale.x < 0.0) else 1.5
+		tween_frenada.set_parallel(true)
+		tween_frenada.tween_property(visual, "scale", Vector2(escala_final_x, 1.5), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween_frenada.tween_property(visual, "modulate", Color.WHITE, 0.09)
 
-	await tween_aparecer.finished
+	await tween_frenada.finished
 
 	teletransportando = false
 	reproducir_idle()
-	print("[Lyra] ¡Teletransportación desatada completada a: ", destino_final)
+	print("[Lyra] ¡Ghost Dash completado con espejismos residuales a: ", destino_final)
+
+
+## Crea un sprite de sombra espectral (After-image) con estela de viento etérea
+func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance: Vector2) -> void:
+	if sprite == null or sprite.texture == null:
+		return
+	var parent_escena: Node = get_parent()
+	if parent_escena == null:
+		return
+
+	var sombra: Sprite2D = Sprite2D.new()
+	sombra.texture = sprite.texture
+	sombra.hframes = sprite.hframes
+	sombra.vframes = sprite.vframes
+	sombra.frame = sprite.frame
+	sombra.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sombra.global_position = pos + sprite.position
+	sombra.scale = visual.scale if visual != null else Vector2(1.5, 1.5)
+	sombra.z_index = z_index - 1
+
+	# Color espectral bio-luminiscente: degradado cian-índigo / bruma de viento etérea
+	var color_espectral: Color = Color(0.2, 0.8, 1.0, 0.65).lerp(Color(0.8, 0.3, 1.0, 0.5), factor_progreso)
+	sombra.modulate = color_espectral
+
+	parent_escena.add_child(sombra)
+
+	# Desvanecimiento escalonado con leve arrastre de viento hacia atrás
+	var duracion_desvanecer: float = 0.22 + factor_progreso * 0.08
+	var tween_sombra = sombra.create_tween()
+	tween_sombra.set_parallel(true)
+	# Leve deriva de aire en la dirección opuesta al avance
+	tween_sombra.tween_property(sombra, "global_position", sombra.global_position - dir_avance * 6.0, duracion_desvanecer).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween_sombra.tween_property(sombra, "modulate:a", 0.0, duracion_desvanecer).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween_sombra.tween_property(sombra, "scale", sombra.scale * 1.08, duracion_desvanecer)
+	tween_sombra.finished.connect(func():
+		if is_instance_valid(sombra):
+			sombra.queue_free()
+	)

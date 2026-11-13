@@ -569,24 +569,31 @@ func _refrescar_ranuras_heroe_obj() -> void:
 
 		var item_en_slot: Item = slots[i] as Item
 		if item_en_slot != null:
+			var btn_slot: Button = Button.new()
+			btn_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn_slot.focus_mode = Control.FOCUS_NONE
+			btn_slot.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn_slot.text = "%s (Nv.%d)" % [item_en_slot.nombre, item_en_slot.nivel]
+			btn_slot.modulate = item_en_slot.obtener_color_rareza()
 			if item_en_slot.icono != null:
-				var trect: TextureRect = TextureRect.new()
-				trect.custom_minimum_size = Vector2(32, 32)
-				trect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				trect.texture = item_en_slot.icono
-				hbox_s.add_child(trect)
-			
-			var lbl_info: Label = Label.new()
-			lbl_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lbl_info.text = "%s (Nv.%d)" % [item_en_slot.nombre, item_en_slot.nivel]
-			lbl_info.modulate = item_en_slot.obtener_color_rareza()
-			hbox_s.add_child(lbl_info)
+				btn_slot.icon = item_en_slot.icono
+				btn_slot.expand_icon = true
+
+			var item_ref = item_en_slot
+			btn_slot.pressed.connect(func():
+				item_seleccionado_obj = item_ref
+				_refrescar_panel_detalles_obj()
+			)
+			hbox_s.add_child(btn_slot)
 
 			var btn_un: Button = Button.new()
 			btn_un.text = "✖"
+			btn_un.tooltip_text = "Desequipar este objeto"
 			var s_idx = i
 			btn_un.pressed.connect(func():
 				GlobalInventory.desequipar_item(heroe_seleccionado_id, s_idx)
+				if item_seleccionado_obj == item_ref:
+					item_seleccionado_obj = null
 				_refrescar_sistema_objetos()
 				_refrescar_datos_heroe()
 			)
@@ -698,9 +705,11 @@ func _refrescar_panel_detalles_obj() -> void:
 		]
 		etiqueta_detalle_desc_obj.text = txt
 
-	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = not compatible
-	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = not compatible
-	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = not compatible
+	var esta_equipado_actualmente: bool = not (it in GlobalInventory.lista_items_inventario)
+
+	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = (not compatible) or esta_equipado_actualmente
+	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = (not compatible) or esta_equipado_actualmente
+	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = (not compatible) or esta_equipado_actualmente
 
 	if boton_mejorar_obj != null:
 		if it.nivel >= 10:
