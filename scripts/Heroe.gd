@@ -899,10 +899,10 @@ func recibir_dano(cantidad: float) -> void:
 		dano_efectivo = max(1.0, dano_efectivo * factor_mitigacion)
 
 	# FASE 10: Reflejo de daño hacia el atacante si está configurado:
-	if bono_reflejo_equipamiento > 0.0 and ultimo_atacante != null and is_instance_valid(ultimo_atacante):
+	if bono_reflejo_equipamiento > 0.0 and ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
 		if ultimo_atacante.has_method("recibir_dano"):
 			var dano_reflejado: float = dano_efectivo * (bono_reflejo_equipamiento / 100.0)
-			ultimo_atacante.recibir_dano(dano_reflejado)
+			ultimo_atacante.recibir_dano(dano_reflejado, self)
 			print("[Heroe] ", nombre_heroe, " reflejó ", dano_reflejado, " de daño hacia ", ultimo_atacante.name)
 
 	# Absorción de daño por Burbuja Salvavidas Esmeralda (Flor de Regeneración Primaria)

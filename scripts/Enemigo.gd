@@ -555,21 +555,23 @@ func ejecutar_ataque() -> bool:
 # 1. Aplica mitigación de defensa matemática básica (mínimo 1 punto de daño para evitar inmunidad total).
 # 2. Resta el daño a vida_actual y actualiza la barra gráfica de vida ($BarraVida).
 # 3. Si la vida llega a cero o menos, emite enemigo_muerto y llama a queue_free() para eliminar la entidad.
-func recibir_dano(cantidad: float, atacante_heroe: Node = null) -> void:
-	if atacante_heroe != null:
+func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	if atacante_heroe != null and is_instance_valid(atacante_heroe):
 		ultimo_heroe_atacante = atacante_heroe
+	else:
+		ultimo_heroe_atacante = null
 
 	var dano_base: float = cantidad
 	var es_critico_vulnerabilidad: bool = false
 
 	# Pasiva de Aura "Catálisis Acelerada":
 	# Si el enemigo está marcado con Vulnerabilidad Enzimática y el atacante es Lyra o Phagos:
-	if esta_vulnerable_enzimatico and atacante_heroe != null:
+	if esta_vulnerable_enzimatico and ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
 		var nombre_atacante: String = ""
-		if "nombre_heroe" in atacante_heroe:
-			nombre_atacante = str(atacante_heroe.get("nombre_heroe")).to_lower()
-		elif "name" in atacante_heroe:
-			nombre_atacante = str(atacante_heroe.name).to_lower()
+		if "nombre_heroe" in ultimo_heroe_atacante:
+			nombre_atacante = str(ultimo_heroe_atacante.get("nombre_heroe")).to_lower()
+		elif "name" in ultimo_heroe_atacante:
+			nombre_atacante = str(ultimo_heroe_atacante.name).to_lower()
 
 		if ("lyra" in nombre_atacante) or ("phagos" in nombre_atacante):
 			dano_base *= 1.15 # +15% de daño crítico

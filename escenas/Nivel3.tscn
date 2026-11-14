@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://c3m7x80a00123"]
+
+[ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
+[ext_resource type="Texture2D" uid="uid://taybojh0npko" path="res://sprites/Escenarios/NivelEnfermo/fondo_nivel_enfermo_pixelart_1152x648.png" id="3_fondo_enfermo"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
+size = Vector2(1152, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_vertical"]
+size = Vector2(32, 648)
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_arteria"]
+vertices = PackedVector2Array(1120, 32, 1120, 616, 32, 616, 32, 32)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(32, 32, 1120, 32, 1120, 616, 32, 616)])
+parsed_collision_mask = 1
+
+[node name="Nivel3" type="Node2D" unique_id=710300001]
+script = ExtResource("1_script_nivel")
+solo_spawn_derecho = false
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(520, 420), Vector2(576, 455), Vector2(632, 420)])
+numero_nivel_actual = 3
+ruta_siguiente_nivel = "res://escenas/Nivel4.tscn"
+
+[node name="AreaArterial" type="Node2D" parent="." unique_id=710300002]
+
+[node name="FondoArteria" type="Sprite2D" parent="AreaArterial" unique_id=710300003]
+texture = ExtResource("3_fondo_enfermo")
+centered = false
+
+[node name="LimitesArteria" type="Node2D" parent="AreaArterial" unique_id=710300004]
+
+[node name="LimiteSuperior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300005]
+position = Vector2(576, 16)
+
+[node name="ColisionLimiteSuperior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteSuperior" unique_id=710300006]
+shape = SubResource("RectangleShape2D_limite_horizontal")
+
+[node name="LimiteInferior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300007]
+position = Vector2(576, 632)
+
+[node name="ColisionLimiteInferior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteInferior" unique_id=710300008]
+shape = SubResource("RectangleShape2D_limite_horizontal")
+
+[node name="LimiteIzquierdo" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300009]
+position = Vector2(16, 324)
+
+[node name="ColisionLimiteIzquierdo" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteIzquierdo" unique_id=710300010]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="LimiteDerecho" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300011]
+position = Vector2(1136, 324)
+
+[node name="ColisionLimiteDerecho" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteDerecho" unique_id=710300012]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=710300013]
+navigation_polygon = SubResource("NavigationPolygon_arteria")
+
+[node name="Entidades" type="Node2D" parent="." unique_id=710300014]
+z_index = 1
+y_sort_enabled = true
+
+[node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=710300015]
+y_sort_enabled = true
+
+[node name="InterfazBatalla" parent="." unique_id=710300016 instance=ExtResource("2_escena_interfaz")]

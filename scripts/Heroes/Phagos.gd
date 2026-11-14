@@ -362,13 +362,11 @@ func recibir_dano(cantidad: float) -> void:
 					if ultimo_atacante.has_method("recibir_dano"):
 						ultimo_atacante.recibir_dano(dano_onda_acida, self)
 
-					if ultimo_atacante.has_method("aplicar_ralentizacion"):
-						ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
+					if is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
+						if ultimo_atacante.has_method("aplicar_ralentizacion"):
+							ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
 
 					_generar_onda_choque_acida(ultimo_atacante.global_position)
-
-				# Efecto visual de onda de choque ácida
-				_generar_onda_choque_acida(ultimo_atacante.global_position)
 
 
 func _generar_onda_choque_acida(pos_atacante: Vector2) -> void:

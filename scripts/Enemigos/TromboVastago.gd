@@ -445,7 +445,10 @@ func _al_impactar_cuerpo_area(cuerpo: Node2D) -> void:
 		return
 
 	# Verificar si es un héroe válido
-	if cuerpo != null and (cuerpo.is_in_group("heroes") or (cuerpo.get("collision_layer") == 2)):
+	if cuerpo != null and is_instance_valid(cuerpo) and not cuerpo.is_queued_for_deletion() and (cuerpo.is_in_group("heroes") or (cuerpo.get("collision_layer") == 2)):
+		if "ultimo_atacante" in cuerpo:
+			cuerpo.ultimo_atacante = self
+
 		if cuerpo.has_method("recibir_dano"):
 			cuerpo.recibir_dano(poder_ataque)
 

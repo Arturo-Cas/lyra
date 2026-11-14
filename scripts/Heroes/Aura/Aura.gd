@@ -428,9 +428,13 @@ func _crear_efecto_visual_curacion() -> void:
 	area_curacion_visual = Node2D.new()
 	area_curacion_visual.name = "AreaCuracionVisual"
 	area_curacion_visual.position = Vector2(0, 1.0)
-	area_curacion_visual.z_index = -1
+	# z_index = 0 con show_behind_parent = true asegura que el halo y las partículas
+	# se rendericen por encima del fondo arterial (Sprite2D z_index=0) pero detrás del sprite de Aura.
+	area_curacion_visual.z_index = 0
+	area_curacion_visual.show_behind_parent = true
 	area_curacion_visual.visible = false
 	add_child(area_curacion_visual)
+	move_child(area_curacion_visual, 0)
 
 	circulo_halo_curacion = Node2D.new()
 	circulo_halo_curacion.name = "HaloCuracion"
@@ -446,6 +450,9 @@ func _crear_efecto_visual_curacion() -> void:
 	particulas_curacion.lifetime = 1.4
 	particulas_curacion.explosiveness = 0.05
 	particulas_curacion.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Las partículas de sanación suben hacia arriba por lo que se renderizan en z_index = 1
+	# para ser visibles tanto alrededor como elevándose sobre el personaje
+	particulas_curacion.z_index = 1
 	particulas_curacion.scale = Vector2(1.0, 0.28)
 	particulas_curacion.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
 	particulas_curacion.emission_sphere_radius = 84.0
