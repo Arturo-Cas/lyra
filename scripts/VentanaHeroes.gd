@@ -94,6 +94,7 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var boton_equipar_slot2: Button = %BotonEquiparSlot2
 @onready var boton_equipar_slot3: Button = %BotonEquiparSlot3
 @onready var boton_mejorar_obj: Button = %BotonMejorarObj
+@onready var boton_vender_obj: Button = %BotonVenderObj
 
 var seccion_actual: String = "habilidades" # "habilidades" o "objetos"
 var item_seleccionado_obj: Item = null
@@ -158,6 +159,8 @@ func _ready() -> void:
 		boton_equipar_slot3.pressed.connect(func(): _equipar_item_en_slot(2))
 	if boton_mejorar_obj != null:
 		boton_mejorar_obj.pressed.connect(_al_mejorar_objeto_seleccionado)
+	if boton_vender_obj != null:
+		boton_vender_obj.pressed.connect(_al_vender_objeto_seleccionado)
 
 	# Reactividad con GlobalInventory
 	if GlobalInventory != null:
@@ -615,28 +618,29 @@ func _refrescar_cuadricula_items() -> void:
 	for hijo in cuadricula_items.get_children():
 		hijo.queue_free()
 
-	# Mapa de ítems que el jugador posee actualmente en el inventario activo
-	var mapa_poseidos: Dictionary = {}
+	# Obtener lista completa de ítems disponibles en el inventario
+	var items_a_mostrar: Array[Item] = []
 	for it in GlobalInventory.lista_items_inventario:
 		if it != null:
-			mapa_poseidos[it.id] = it
+			items_a_mostrar.append(it)
 
-	# Recorrer todos los 22 ítems del catálogo maestro oficial
-	var catalogo: Array[Dictionary] = FabricaDeDrops.obtener_catalogo_maestro()
-	for d in catalogo:
-		var item_id: String = d["id"]
-		var descubierto: bool = GlobalInventory.esta_item_descubierto(item_id)
-		
-		# Obtener la instancia correspondiente (o instanciar del catálogo para previsualización)
-		var item: Item = null
-		if mapa_poseidos.has(item_id):
-			item = mapa_poseidos[item_id]
-		else:
-			item = FabricaDeDrops.instanciar_item_desde_datos(d, 1)
+	# Ordenar para que las copias del mismo ítem se agrupen una al lado de la otra:
+	# Criterio: Rareza descendente -> Nombre/ID alfabético -> Nivel descendente
+	items_a_mostrar.sort_custom(func(a: Item, b: Item) -> bool:
+		if a.rareza != b.rareza:
+			return a.rareza > b.rareza
+		if a.id != b.id:
+			return a.nombre.nocasecmp_to(b.nombre) < 0
+		return a.nivel > b.nivel
+	)
 
-		if item == null:
-			continue
+	# Conjunto de IDs poseídos para conocer cuáles han sido descubiertos/obtenidos
+	var ids_poseidos: Dictionary = {}
+	for it in items_a_mostrar:
+		ids_poseidos[it.id] = true
 
+	# Recorrer todos los ítems del inventario mostrando cada copia individual
+	for item in items_a_mostrar:
 		# Filtro de rareza
 		if filtro_rareza_activa_obj != -1 and item.rareza != filtro_rareza_activa_obj:
 			continue
@@ -671,21 +675,75 @@ func _refrescar_cuadricula_items() -> void:
 		else:
 			btn_item.text = item.nombre.substr(0, 4)
 
-		if descubierto:
-			btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
-			btn_item.modulate = Color.WHITE
-		else:
-			# Silueta oscura para artefactos no descubiertos / no desbloqueados
-			btn_item.tooltip_text = "??? [No Descubierto]\n%s" % item.nombre
-			btn_item.modulate = Color(0.12, 0.14, 0.18, 0.72)
+		btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
+		btn_item.modulate = Color.WHITE
+
+		# Si es el ítem actualmente seleccionado, darle un borde o realce visual
+		if item_seleccionado_obj == item:
+			btn_item.modulate = Color(1.2, 1.2, 1.2)
 
 		var curr_item = item
-		var esta_desc = descubierto
 		btn_item.pressed.connect(func():
 			item_seleccionado_obj = curr_item
 			_refrescar_panel_detalles_obj()
 		)
 		cuadricula_items.add_child(btn_item)
+
+	# Mostrar artefactos no descubiertos del catálogo maestro con silueta oscura al final
+	var catalogo: Array[Dictionary] = FabricaDeDrops.obtener_catalogo_maestro()
+	for d in catalogo:
+		var item_id: String = d["id"]
+		if ids_poseidos.has(item_id):
+			continue # Ya se muestran sus copias reales
+
+		var descubierto: bool = GlobalInventory.esta_item_descubierto(item_id)
+		if descubierto:
+			continue # Si está descubierto pero no tiene copias en inventario (p.ej. equipado), no lo repetimos como bloqueado
+
+		var item_fantasma: Item = FabricaDeDrops.instanciar_item_desde_datos(d, 1)
+		if item_fantasma == null:
+			continue
+
+		# Aplicar filtros al fantasma
+		if filtro_rareza_activa_obj != -1 and item_fantasma.rareza != filtro_rareza_activa_obj:
+			continue
+		if filtro_nivel_activo_obj != 0 and item_fantasma.nivel != filtro_nivel_activo_obj:
+			continue
+		if filtro_rol_activo_obj != -1:
+			var coincide_rol: bool = false
+			if filtro_rol_activo_obj == int(Item.RolCelular.TODOS):
+				for r in item_fantasma.roles_permitidos:
+					if int(r) == int(Item.RolCelular.TODOS):
+						coincide_rol = true
+						break
+				if item_fantasma.roles_permitidos.is_empty():
+					coincide_rol = true
+			else:
+				for r in item_fantasma.roles_permitidos:
+					if int(r) == filtro_rol_activo_obj:
+						coincide_rol = true
+						break
+			if not coincide_rol:
+				continue
+
+		var btn_fantasma: Button = Button.new()
+		btn_fantasma.custom_minimum_size = Vector2(58, 58)
+		if item_fantasma.icono != null:
+			btn_fantasma.icon = item_fantasma.icono
+			btn_fantasma.expand_icon = true
+			btn_fantasma.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		else:
+			btn_fantasma.text = item_fantasma.nombre.substr(0, 4)
+
+		btn_fantasma.tooltip_text = "??? [No Descubierto]\n%s" % item_fantasma.nombre
+		btn_fantasma.modulate = Color(0.12, 0.14, 0.18, 0.72)
+
+		var curr_f = item_fantasma
+		btn_fantasma.pressed.connect(func():
+			item_seleccionado_obj = curr_f
+			_refrescar_panel_detalles_obj()
+		)
+		cuadricula_items.add_child(btn_fantasma)
 
 
 func _refrescar_panel_detalles_obj() -> void:
@@ -695,17 +753,21 @@ func _refrescar_panel_detalles_obj() -> void:
 			etiqueta_detalle_nombre_obj.text = "Selecciona un objeto"
 			etiqueta_detalle_nombre_obj.modulate = Color(0.8, 0.8, 0.8)
 		if etiqueta_detalle_desc_obj != null:
-			etiqueta_detalle_desc_obj.text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles y equiparlo."
+			etiqueta_detalle_desc_obj.text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles, equiparlo, mejorarlo o venderlo."
 		if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = true
 		if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = true
 		if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = true
 		if boton_mejorar_obj != null:
 			boton_mejorar_obj.disabled = true
 			boton_mejorar_obj.text = "Mejorar Nivel"
+		if boton_vender_obj != null:
+			boton_vender_obj.disabled = true
+			boton_vender_obj.text = "Vender"
 		return
 
 	var it: Item = item_seleccionado_obj
-	var descubierto: bool = GlobalInventory.esta_item_descubierto(it.id)
+	var esta_en_inventario: bool = it in GlobalInventory.lista_items_inventario
+	var descubierto: bool = GlobalInventory.esta_item_descubierto(it.id) or esta_en_inventario
 
 	if icono_detalle_grande != null:
 		icono_detalle_grande.texture = it.icono
@@ -728,11 +790,12 @@ func _refrescar_panel_detalles_obj() -> void:
 	var copias_disp: int = GlobalInventory.contar_copias_disponibles(it) if descubierto else 0
 	var copias_req: int = GlobalInventory.calcular_copias_requeridas(it)
 	var costo_monedas: int = GlobalInventory.calcular_costo_monedas_mejora(it)
+	var precio_venta: int = GlobalInventory.calcular_precio_venta(it)
 
 	if etiqueta_detalle_desc_obj != null:
 		var texto_rol_permitido: String = it.obtener_texto_roles_permitidos()
-		var estado_posesion: String = "OBTENIDO" if descubierto else "NO DESCUBIERTO (Obtenible en batalla)"
-		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Estado: %s | Copias: %d/%d" % [
+		var estado_posesion: String = "DISPONIBLE" if esta_en_inventario else ("EQUIPADO" if descubierto else "NO DESCUBIERTO (Obtenible en batalla)")
+		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Estado: %s | Copias extra: %d (Requiere %d para Nv.%d) | Venta: +%d ATP" % [
 			it.descripcion,
 			it.obtener_descripcion_efecto(),
 			it.incremento_por_nivel,
@@ -742,15 +805,18 @@ func _refrescar_panel_detalles_obj() -> void:
 			"VÁLIDO" if compatible else "INCOMPATIBLE POR ROL",
 			estado_posesion,
 			copias_disp,
-			copias_req
+			copias_req,
+			it.nivel + 1,
+			precio_venta
 		]
 		etiqueta_detalle_desc_obj.text = txt
 
-	var esta_equipado_actualmente: bool = not (it in GlobalInventory.lista_items_inventario)
+	# Un ítem solo puede equiparse si está actualmente en el inventario disponible (no equipado ya)
+	var puede_equipar: bool = compatible and esta_en_inventario and descubierto
 
-	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
-	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
-	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = (not compatible) or esta_equipado_actualmente or (not descubierto)
+	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = not puede_equipar
+	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = not puede_equipar
+	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = not puede_equipar
 
 	if boton_mejorar_obj != null:
 		if not descubierto:
@@ -763,6 +829,14 @@ func _refrescar_panel_detalles_obj() -> void:
 			boton_mejorar_obj.text = "Mejorar Nv.%d (%d c. / %d ATP)" % [it.nivel + 1, copias_req, costo_monedas]
 			var puede_pagar: bool = (copias_disp >= copias_req) and (GlobalInventory.monedas_atp >= costo_monedas)
 			boton_mejorar_obj.disabled = not puede_pagar
+
+	if boton_vender_obj != null:
+		if not esta_en_inventario:
+			boton_vender_obj.disabled = true
+			boton_vender_obj.text = "Equipado (No vendible)" if descubierto else "No Obtenido"
+		else:
+			boton_vender_obj.disabled = false
+			boton_vender_obj.text = "Vender (+%d ATP)" % precio_venta
 
 
 func _equipar_item_en_slot(slot_idx: int) -> void:
@@ -780,5 +854,16 @@ func _al_mejorar_objeto_seleccionado() -> void:
 		return
 	var subio: bool = GlobalInventory.mejorar_item(item_seleccionado_obj)
 	if subio:
+		_refrescar_sistema_objetos()
+		_refrescar_datos_heroe()
+
+
+func _al_vender_objeto_seleccionado() -> void:
+	if item_seleccionado_obj == null or GlobalInventory == null:
+		return
+	var item_a_vender: Item = item_seleccionado_obj
+	var vendido: bool = GlobalInventory.vender_item(item_a_vender)
+	if vendido:
+		item_seleccionado_obj = null
 		_refrescar_sistema_objetos()
 		_refrescar_datos_heroe()

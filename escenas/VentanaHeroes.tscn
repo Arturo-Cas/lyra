@@ -612,3 +612,9 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 30)
 layout_mode = 2
 text = "Mejorar Nivel"
+
+[node name="BotonVenderObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+text = "Vender (+0 ATP)"

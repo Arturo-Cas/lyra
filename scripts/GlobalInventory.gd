@@ -527,6 +527,48 @@ func mejorar_item(item: Item) -> bool:
 	return false
 
 
+# --- SISTEMA DE VENTA DE COPIAS / ARTEFACTOS POR CHISPAS DE ATP ---
+
+# Calcula el precio de venta en Chispas de ATP de un artefacto según su rareza y nivel
+func calcular_precio_venta(item: Item) -> int:
+	if item == null:
+		return 0
+	var precio_base: int = 20
+	match item.rareza:
+		Item.Rareza.COMUN:
+			precio_base = 20
+		Item.Rareza.RARO:
+			precio_base = 50
+		Item.Rareza.EPICO:
+			precio_base = 120
+		Item.Rareza.LEGENDARIO:
+			precio_base = 250
+	# Si el objeto fue mejorado, otorga un 50% de valor extra por cada nivel superior al 1
+	var multiplicador_nivel: float = 1.0 + (item.nivel - 1) * 0.5
+	return int(round(precio_base * multiplicador_nivel))
+
+
+# Vende una instancia de artefacto del inventario otorgando monedas ATP
+func vender_item(item: Item) -> bool:
+	if item == null:
+		return false
+	# No se puede vender si está equipado en algún héroe
+	if not (item in lista_items_inventario):
+		push_warning("[GlobalInventory] No se puede vender un artefacto que está equipado.")
+		return false
+
+	var ganancia_atp: int = calcular_precio_venta(item)
+	lista_items_inventario.erase(item)
+	monedas_atp += ganancia_atp
+	monedas_atp_actualizadas.emit(monedas_atp)
+	inventario_actualizado.emit()
+	guardar_inventario_en_disco()
+	print("[GlobalInventory] Vendido '%s' (Rareza: %s, Nv. %d) por +%d ATP. Total ATP: %d." % [
+		item.nombre, item.obtener_texto_rareza(), item.nivel, ganancia_atp, monedas_atp
+	])
+	return true
+
+
 # --- AGREGACIÓN DE EFECTOS PASIVOS A LAS ESTADÍSTICAS DEL HÉROE EN COMBATE ---
 
 # Función para calcular las bonificaciones acumuladas de las 3 ranuras de un héroe.
