@@ -2,21 +2,21 @@
 
 [ext_resource type="Script" uid="uid://7fooglojj52q" path="res://scripts/MenuPrincipal.gd" id="1_script_menu"]
 [ext_resource type="Texture2D" uid="uid://h4b8ufmns5al" path="res://sprites/UI/FondoInicio/fondo_inicio_pixelart_1152x648.png" id="2_fondo_inicio"]
-[ext_resource type="Texture2D" uid="uid://pskakpcbbkc4" path="res://sprites/UI/LogoInmunis/titulo_inmunis_completo.png" id="3_logo_inmunis"]
-[ext_resource type="Texture2D" uid="uid://b8bxygbuw3kbi" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_mediana/celula_esfera_mediana_sheet.png" id="4_cel_esf_med"]
-[ext_resource type="Texture2D" uid="uid://cubvnopb60huv" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_grande/celula_esfera_grande_sheet.png" id="5_cel_esf_gra"]
-[ext_resource type="Texture2D" uid="uid://bc0o0dt8khajs" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_pequena/celula_esfera_pequena_sheet.png" id="6_cel_esf_peq"]
-[ext_resource type="Texture2D" uid="uid://dqffsgi4giygg" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_gigante/celula_alargada_gigante_sheet.png" id="7_cel_ala_gig"]
-[ext_resource type="Texture2D" uid="uid://sx3fdmqgne1g" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_mediana/celula_alargada_mediana_sheet.png" id="8_cel_ala_med"]
-[ext_resource type="Texture2D" uid="uid://ceocpt5njb1p7" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_diagonal/celula_alargada_diagonal_sheet.png" id="9_cel_ala_dia"]
-[ext_resource type="Texture2D" uid="uid://dkkmid2kyjr1f" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/mitocondria_morada/mitocondria_morada_sheet.png" id="10_mitocondria"]
-[ext_resource type="Texture2D" uid="uid://fosmd4tlr7kd" path="res://sprites/UI/BotonesMenu/boton_capsula_normal_pixel.png" id="11_btn_norm"]
-[ext_resource type="Texture2D" uid="uid://nkdpaqyh28qh" path="res://sprites/UI/BotonesMenu/boton_capsula_hover_pixel.png" id="12_btn_hov"]
-[ext_resource type="Texture2D" uid="uid://dsufng5gy11va" path="res://sprites/UI/BotonesMenu/boton_capsula_pressed_pixel.png" id="13_btn_press"]
-[ext_resource type="Texture2D" uid="uid://dmr64skerc2y0" path="res://sprites/UI/BotonesMenu/icono_mision.png" id="14_ico_mision"]
-[ext_resource type="Texture2D" uid="uid://dm5actvlbn4yy" path="res://sprites/UI/BotonesMenu/icono_heroe.png" id="15_ico_heroe"]
-[ext_resource type="Texture2D" uid="uid://co4edmjn5j5wl" path="res://sprites/UI/BotonesMenu/icono_opciones.png" id="16_ico_opciones"]
-[ext_resource type="Texture2D" uid="uid://rc5bbk24fpn5" path="res://sprites/UI/BotonesMenu/icono_salir.png" id="17_ico_salir"]
+[ext_resource type="Texture2D" uid="uid://n5fp5dsa4f4r" path="res://sprites/UI/LogoInmunis/logo_inmunis_calibrado.png" id="3_logo_inmunis"]
+[ext_resource type="Texture2D" uid="uid://cxjos2y66hwtk" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_1_esfera_sup_izq/celula_1_esfera_sup_izq_sheet.png" id="4_cel1"]
+[ext_resource type="Texture2D" uid="uid://bbufmfq84jw3g" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_2_esfera_inf_izq/celula_2_esfera_inf_izq_sheet.png" id="5_cel2"]
+[ext_resource type="Texture2D" uid="uid://bt8wqq8a2a7sb" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_3_esfera_peq_sup/celula_3_esfera_peq_sup_sheet.png" id="6_cel3"]
+[ext_resource type="Texture2D" uid="uid://bpkcokgsn1777" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_4_alargada_gig_sup_der/celula_4_alargada_gig_sup_der_sheet.png" id="7_cel4"]
+[ext_resource type="Texture2D" uid="uid://dxmjexqlakpnb" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_5_alargada_med_sup/celula_5_alargada_med_sup_sheet.png" id="8_cel5"]
+[ext_resource type="Texture2D" uid="uid://njgfoxk8k157" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_6_esfera_peq_der/celula_6_esfera_peq_der_sheet.png" id="9_cel6"]
+[ext_resource type="Texture2D" uid="uid://dy6lhrnrrys15" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_7_alargada_inf_der/celula_7_alargada_inf_der_sheet.png" id="10_cel7"]
+[ext_resource type="Texture2D" uid="uid://cp4p51xm04imq" path="res://sprites/UI/LogoInmunis/CelulasIndividuales/celula_8_mitocondria/celula_8_mitocondria_sheet.png" id="11_cel8"]
+[ext_resource type="Texture2D" uid="uid://fosmd4tlr7kd" path="res://sprites/UI/BotonesMenu/boton_capsula_normal_pixel.png" id="12_btn_norm"]
+[ext_resource type="Texture2D" uid="uid://nkdpaqyh28qh" path="res://sprites/UI/BotonesMenu/boton_capsula_hover_pixel.png" id="13_btn_hov"]
+[ext_resource type="Texture2D" uid="uid://dsufng5gy11va" path="res://sprites/UI/BotonesMenu/boton_capsula_pressed_pixel.png" id="14_btn_press"]
+[ext_resource type="Texture2D" uid="uid://ckjx13bblu1eh" path="res://sprites/Heroes/LyraChibi/Secuencias_48x48/Idle/spritesheet.png" id="15_lyra_sheet"]
+[ext_resource type="Texture2D" uid="uid://bpgi5myye30w2" path="res://Assets/Heroes/Phagos/Secuencias_48x48/Phagos assets Idle/spritesheet.png" id="16_phagos_sheet"]
+[ext_resource type="Texture2D" uid="uid://6i38m8ol2pmx" path="res://sprites/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png" id="17_aura_sheet"]
 
 [sub_resource type="Curve" id="Curve_particulas"]
 _data = [Vector2(0, 0.2), 0.0, 1.2, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
@@ -26,9 +26,32 @@ point_count = 3
 offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
 colors = PackedColorArray(0.1, 0.8, 1, 0, 0.2, 0.85, 1, 0.75, 0.1, 0.6, 0.9, 0.6, 0.05, 0.2, 0.5, 0)
 
-[sub_resource type="Animation" id="Animation_cell_loop"]
+[sub_resource type="Animation" id="Animation_lyra_idle"]
 resource_name = "idle"
-length = 0.8
+length = 1.76
+loop_mode = 1
+step = 0.08
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.68),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_lyra"]
+_data = {
+&"idle": SubResource("Animation_lyra_idle")
+}
+
+[sub_resource type="Animation" id="Animation_phagos_idle"]
+resource_name = "idle"
+length = 1.4
 loop_mode = 1
 step = 0.1
 tracks/0/type = "value"
@@ -38,39 +61,244 @@ tracks/0/path = NodePath(".:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7),
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_phagos"]
+_data = {
+&"idle": SubResource("Animation_phagos_idle")
+}
+
+[sub_resource type="Animation" id="Animation_aura_idle"]
+resource_name = "idle"
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_aura"]
+_data = {
+&"idle": SubResource("Animation_aura_idle")
+}
+
+[sub_resource type="Animation" id="Animation_cel1"]
+resource_name = "idle"
+length = 1.11
+loop_mode = 1
+step = 0.111
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.111, 0.222, 0.333, 0.444, 0.555, 0.666, 0.777, 0.888, 0.999),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel1"]
+_data = {
+&"idle": SubResource("Animation_cel1")
+}
+
+[sub_resource type="Animation" id="Animation_cel2"]
+resource_name = "idle"
+length = 1.2
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel2"]
+_data = {
+&"idle": SubResource("Animation_cel2")
+}
+
+[sub_resource type="Animation" id="Animation_cel4"]
+resource_name = "idle"
+length = 1.27
+loop_mode = 1
+step = 0.091
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.091, 0.182, 0.273, 0.364, 0.455, 0.546, 0.637, 0.728, 0.819, 0.91, 1.001, 1.092, 1.183),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel4"]
+_data = {
+&"idle": SubResource("Animation_cel4")
+}
+
+[sub_resource type="Animation" id="Animation_cel7"]
+resource_name = "idle"
+length = 1.3
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel7"]
+_data = {
+&"idle": SubResource("Animation_cel7")
+}
+
+[sub_resource type="Animation" id="Animation_cel3"]
+resource_name = "idle"
+loop_mode = 1
+step = 0.125
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [0, 1, 2, 3, 4, 5, 6, 7]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_cells"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel3"]
 _data = {
-&"idle": SubResource("Animation_cell_loop")
+&"idle": SubResource("Animation_cel3")
 }
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
-texture = ExtResource("12_btn_hov")
+[sub_resource type="Animation" id="Animation_cel5"]
+resource_name = "idle"
+length = 1.12
+loop_mode = 1
+step = 0.125
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel5"]
+_data = {
+&"idle": SubResource("Animation_cel5")
+}
+
+[sub_resource type="Animation" id="Animation_cel6"]
+resource_name = "idle"
+length = 1.22
+loop_mode = 1
+step = 0.111
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.111, 0.222, 0.333, 0.444, 0.555, 0.666, 0.777, 0.888, 0.999, 1.11),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel6"]
+_data = {
+&"idle": SubResource("Animation_cel6")
+}
+
+[sub_resource type="Animation" id="Animation_cel8"]
+resource_name = "idle"
+length = 1.14
+loop_mode = 1
+step = 0.142
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.142, 0.284, 0.426, 0.568, 0.71, 0.852, 0.994),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cel8"]
+_data = {
+&"idle": SubResource("Animation_cel8")
+}
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
+texture = ExtResource("12_btn_norm")
 texture_margin_left = 30.0
 texture_margin_top = 10.0
 texture_margin_right = 30.0
 texture_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_pressed"]
-texture = ExtResource("13_btn_press")
+texture = ExtResource("14_btn_press")
 texture_margin_left = 30.0
 texture_margin_top = 10.0
 texture_margin_right = 30.0
 texture_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
-texture = ExtResource("11_btn_norm")
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
+texture = ExtResource("13_btn_hov")
 texture_margin_left = 30.0
 texture_margin_top = 10.0
 texture_margin_right = 30.0
 texture_margin_bottom = 10.0
 
-[node name="MenuPrincipal" type="Control" unique_id=1255739779]
+[node name="MenuPrincipal" type="Control" unique_id=1700870018]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -79,7 +307,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_menu")
 
-[node name="FondoPixelArt" type="TextureRect" parent="." unique_id=1817855084]
+[node name="FondoPixelArt" type="TextureRect" parent="." unique_id=1741956614]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -91,7 +319,7 @@ texture = ExtResource("2_fondo_inicio")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="ParticulasAzules" type="CPUParticles2D" parent="." unique_id=867524645]
+[node name="ParticulasAzules" type="CPUParticles2D" parent="." unique_id=1670957162]
 position = Vector2(576, 680)
 amount = 35
 lifetime = 8.5
@@ -108,95 +336,112 @@ scale_amount_max = 7.0
 scale_amount_curve = SubResource("Curve_particulas")
 color_ramp = SubResource("Gradient_particulas")
 
-[node name="ContenedorLogo" type="Control" parent="." unique_id=2107086037]
+[node name="PedestalHeroe" type="Node2D" parent="." unique_id=432281346]
+position = Vector2(178, 446)
+
+[node name="SpriteLyra" type="Sprite2D" parent="PedestalHeroe" unique_id=2102121050]
+scale = Vector2(2.4, 2.4)
+texture = ExtResource("15_lyra_sheet")
+offset = Vector2(0, -17)
+hframes = 22
+
+[node name="AnimLyra" type="AnimationPlayer" parent="PedestalHeroe/SpriteLyra" unique_id=1442107]
+libraries/ = SubResource("AnimationLibrary_lyra")
+autoplay = &"idle"
+
+[node name="SpritePhagos" type="Sprite2D" parent="PedestalHeroe" unique_id=1034728111]
+modulate = Color(1, 1, 1, 0)
+scale = Vector2(2.4, 2.4)
+texture = ExtResource("16_phagos_sheet")
+offset = Vector2(0, -18)
+hframes = 14
+
+[node name="AnimPhagos" type="AnimationPlayer" parent="PedestalHeroe/SpritePhagos" unique_id=536478995]
+libraries/ = SubResource("AnimationLibrary_phagos")
+autoplay = &"idle"
+
+[node name="SpriteAura" type="Sprite2D" parent="PedestalHeroe" unique_id=1127694213]
+modulate = Color(1, 1, 1, 0)
+scale = Vector2(2.4, 2.4)
+texture = ExtResource("17_aura_sheet")
+offset = Vector2(0, -18)
+hframes = 10
+
+[node name="AnimAura" type="AnimationPlayer" parent="PedestalHeroe/SpriteAura" unique_id=309766124]
+libraries/ = SubResource("AnimationLibrary_aura")
+autoplay = &"idle"
+
+[node name="LuzPedestal" type="CPUParticles2D" parent="PedestalHeroe" unique_id=1055889195]
+position = Vector2(0, -6)
+amount = 10
+lifetime = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(30, 4)
+direction = Vector2(0, -1)
+spread = 20.0
+gravity = Vector2(0, -12)
+initial_velocity_min = 15.0
+initial_velocity_max = 35.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color = Color(0.2, 0.9, 0.8, 0.5)
+
+[node name="ContenedorLogo" type="Control" parent="." unique_id=1973839119]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -300.0
-offset_top = 18.0
-offset_right = 300.0
-offset_bottom = 220.0
+offset_left = -308.0
+offset_top = 10.0
+offset_right = 308.0
+offset_bottom = 211.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="CelulasFondoLogo" type="Node2D" parent="ContenedorLogo" unique_id=241277985]
-position = Vector2(300, 95)
-scale = Vector2(0.42, 0.42)
+[node name="CelulasDetras" type="Node2D" parent="ContenedorLogo" unique_id=1185091871]
+position = Vector2(308, 100)
 
-[node name="CelEsfMedIzq" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=697342584]
-position = Vector2(-340, -40)
-texture = ExtResource("4_cel_esf_med")
-hframes = 8
+[node name="Cel1" type="Sprite2D" parent="ContenedorLogo/CelulasDetras" unique_id=1796500712]
+position = Vector2(-230, -50)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("4_cel1")
+hframes = 10
 
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfMedIzq" unique_id=1003652217]
-libraries/ = SubResource("AnimationLibrary_cells")
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDetras/Cel1" unique_id=1374416509]
+libraries/ = SubResource("AnimationLibrary_cel1")
 autoplay = &"idle"
 
-[node name="CelEsfGraInfIzq" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=1864801681]
-position = Vector2(-380, 110)
-texture = ExtResource("5_cel_esf_gra")
-hframes = 8
+[node name="Cel2" type="Sprite2D" parent="ContenedorLogo/CelulasDetras" unique_id=556067639]
+position = Vector2(-240, 50)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("5_cel2")
+hframes = 12
 
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfGraInfIzq" unique_id=2081453824]
-libraries/ = SubResource("AnimationLibrary_cells")
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDetras/Cel2" unique_id=12397955]
+libraries/ = SubResource("AnimationLibrary_cel2")
 autoplay = &"idle"
 
-[node name="CelEsfPeqSup" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=1542815380]
-position = Vector2(-150, -120)
-texture = ExtResource("6_cel_esf_peq")
-hframes = 8
+[node name="Cel4" type="Sprite2D" parent="ContenedorLogo/CelulasDetras" unique_id=1719375415]
+position = Vector2(240, -55)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("7_cel4")
+hframes = 14
 
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfPeqSup" unique_id=346544281]
-libraries/ = SubResource("AnimationLibrary_cells")
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDetras/Cel4" unique_id=297744428]
+libraries/ = SubResource("AnimationLibrary_cel4")
 autoplay = &"idle"
 
-[node name="CelAlaGigSupDer" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=808385046]
-position = Vector2(370, -100)
-texture = ExtResource("7_cel_ala_gig")
-hframes = 8
+[node name="Cel7" type="Sprite2D" parent="ContenedorLogo/CelulasDetras" unique_id=1199552927]
+position = Vector2(220, 90)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("10_cel7")
+hframes = 13
 
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaGigSupDer" unique_id=123238831]
-libraries/ = SubResource("AnimationLibrary_cells")
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDetras/Cel7" unique_id=680203454]
+libraries/ = SubResource("AnimationLibrary_cel7")
 autoplay = &"idle"
 
-[node name="CelAlaMedSup" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=569619499]
-position = Vector2(170, -110)
-texture = ExtResource("8_cel_ala_med")
-hframes = 8
-
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaMedSup" unique_id=227568549]
-libraries/ = SubResource("AnimationLibrary_cells")
-autoplay = &"idle"
-
-[node name="CelEsfPeqDer" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=41590741]
-position = Vector2(430, 40)
-texture = ExtResource("6_cel_esf_peq")
-hframes = 8
-
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfPeqDer" unique_id=138350518]
-libraries/ = SubResource("AnimationLibrary_cells")
-autoplay = &"idle"
-
-[node name="CelAlaDiaInf" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=936220046]
-position = Vector2(-220, 180)
-texture = ExtResource("9_cel_ala_dia")
-hframes = 8
-
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaDiaInf" unique_id=1928356250]
-libraries/ = SubResource("AnimationLibrary_cells")
-autoplay = &"idle"
-
-[node name="Mitocondria" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=150187013]
-position = Vector2(140, -40)
-texture = ExtResource("10_mitocondria")
-hframes = 8
-
-[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/Mitocondria" unique_id=1051561647]
-libraries/ = SubResource("AnimationLibrary_cells")
-autoplay = &"idle"
-
-[node name="SpriteLogoInmunis" type="TextureRect" parent="ContenedorLogo" unique_id=1203179740]
+[node name="SpriteLogoInmunis" type="TextureRect" parent="ContenedorLogo" unique_id=1848382885]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -208,7 +453,50 @@ texture = ExtResource("3_logo_inmunis")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ContenedorBotones" type="VBoxContainer" parent="." unique_id=1683048185]
+[node name="CelulasDelante" type="Node2D" parent="ContenedorLogo" unique_id=1982736411]
+position = Vector2(308, 100)
+
+[node name="Cel3" type="Sprite2D" parent="ContenedorLogo/CelulasDelante" unique_id=4789038]
+position = Vector2(-95, -80)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("6_cel3")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDelante/Cel3" unique_id=208110508]
+libraries/ = SubResource("AnimationLibrary_cel3")
+autoplay = &"idle"
+
+[node name="Cel5" type="Sprite2D" parent="ContenedorLogo/CelulasDelante" unique_id=746644418]
+position = Vector2(110, -75)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("8_cel5")
+hframes = 9
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDelante/Cel5" unique_id=1553302188]
+libraries/ = SubResource("AnimationLibrary_cel5")
+autoplay = &"idle"
+
+[node name="Cel6" type="Sprite2D" parent="ContenedorLogo/CelulasDelante" unique_id=252575558]
+position = Vector2(265, 25)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("9_cel6")
+hframes = 11
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDelante/Cel6" unique_id=2070384110]
+libraries/ = SubResource("AnimationLibrary_cel6")
+autoplay = &"idle"
+
+[node name="Cel8" type="Sprite2D" parent="ContenedorLogo/CelulasDelante" unique_id=1566840577]
+position = Vector2(90, -35)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("11_cel8")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasDelante/Cel8" unique_id=576885719]
+libraries/ = SubResource("AnimationLibrary_cel8")
+autoplay = &"idle"
+
+[node name="ContenedorBotones" type="VBoxContainer" parent="." unique_id=1813756252]
 custom_minimum_size = Vector2(430, 0)
 layout_mode = 1
 anchors_preset = 8
@@ -217,42 +505,26 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -215.0
-offset_top = -65.0
+offset_top = -45.0
 offset_right = 215.0
-offset_bottom = 275.0
+offset_bottom = 295.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
 
-[node name="BotonIniciarMision" type="Button" parent="ContenedorBotones" unique_id=2090133560]
+[node name="BotonIniciarMision" type="Button" parent="ContenedorBotones" unique_id=1653991307]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.12, 0.22, 0.24, 1)
-theme_override_colors/font_hover_color = Color(0.05, 0.18, 0.15, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxTexture_btn_hover")
+theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
 text = "1.   INICIAR MISIÓN"
-alignment = 0
 
-[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonIniciarMision" unique_id=1286380557]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 8.0
-offset_top = -18.0
-offset_right = 44.0
-offset_bottom = 18.0
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("14_ico_mision")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BotonSeleccionHeroes" type="Button" parent="ContenedorBotones" unique_id=1059831139]
+[node name="BotonSeleccionHeroes" type="Button" parent="ContenedorBotones" unique_id=2108644087]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
@@ -263,24 +535,8 @@ theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
 text = "2.   SELECCIÓN DE HÉROE"
-alignment = 0
 
-[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonSeleccionHeroes" unique_id=1621561869]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 8.0
-offset_top = -18.0
-offset_right = 44.0
-offset_bottom = 18.0
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("15_ico_heroe")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BotonOpciones" type="Button" parent="ContenedorBotones" unique_id=466669054]
+[node name="BotonOpciones" type="Button" parent="ContenedorBotones" unique_id=366038106]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
@@ -291,24 +547,8 @@ theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
 text = "3.   OPCIONES"
-alignment = 0
 
-[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonOpciones" unique_id=83595237]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 8.0
-offset_top = -18.0
-offset_right = 44.0
-offset_bottom = 18.0
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("16_ico_opciones")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BotonSalir" type="Button" parent="ContenedorBotones" unique_id=272510682]
+[node name="BotonSalir" type="Button" parent="ContenedorBotones" unique_id=1676274221]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 focus_mode = 0
@@ -319,24 +559,8 @@ theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
 text = "4.   SALIR"
-alignment = 0
 
-[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonSalir" unique_id=931838432]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 8.0
-offset_top = -18.0
-offset_right = 44.0
-offset_bottom = 18.0
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("17_ico_salir")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EtiquetaEscuadron" type="Label" parent="." unique_id=1134407199]
+[node name="EtiquetaEscuadron" type="Label" parent="." unique_id=176350135]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -344,9 +568,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -350.0
-offset_top = -42.0
+offset_top = -36.0
 offset_right = 350.0
-offset_bottom = -14.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.55, 0.85, 0.9, 0.85)

@@ -14,12 +14,23 @@ const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 @onready var boton_salir: Button = $ContenedorBotones/BotonSalir
 @onready var etiqueta_escuadron: Label = $EtiquetaEscuadron
 
-# --- REFERENCIAS A ANIMACIONES Y LOGO ---
-@onready var celulas_logo: Node2D = $ContenedorLogo/CelulasFondoLogo
-@onready var sprite_logo: TextureRect = $ContenedorLogo/SpriteLogoInmunis
+# --- REFERENCIA AL CONTENEDOR DEL LOGO Y CÉLULAS ---
+@onready var contenedor_logo: Control = $ContenedorLogo
+
+# --- REFERENCIAS A HÉROES EN EL PEDESTAL ---
+@onready var sprite_lyra: Sprite2D = $PedestalHeroe/SpriteLyra
+@onready var sprite_phagos: Sprite2D = $PedestalHeroe/SpritePhagos
+@onready var sprite_aura: Sprite2D = $PedestalHeroe/SpriteAura
 
 var _tiempo_acumulado: float = 0.0
-var _pos_base_logo: Vector2 = Vector2.ZERO
+var _pos_base_contenedor_logo: Vector2 = Vector2.ZERO
+
+# Parámetros para rotación de héroes en el pedestal (cada 8 segundos con transición suave)
+var _indice_heroe_actual: int = 0
+var _tiempo_rotacion_heroe: float = 0.0
+const INTERVALO_ROTACION_HEROE: float = 8.0
+const DURACION_TRANSICION_HEROE: float = 0.8
+var _tween_heroe: Tween = null
 
 
 # --- CICLO DE VIDA ---
@@ -30,21 +41,50 @@ func _ready() -> void:
 	boton_opciones.pressed.connect(_al_pulsar_opciones)
 	boton_salir.pressed.connect(_al_pulsar_salir)
 	
-	# Guardar posición base para flotación suave del logo
-	_pos_base_logo = sprite_logo.position
+	if is_instance_valid(contenedor_logo):
+		_pos_base_contenedor_logo = contenedor_logo.position
+	
+	# Inicializar héroe visible (Lyra primero)
+	_mostrar_heroe_activo(0)
 	
 	_actualizar_informacion_escuadron()
 
 
 func _process(delta: float) -> void:
 	_tiempo_acumulado += delta
+	_tiempo_rotacion_heroe += delta
 	
-	# Ondulación orgánica muy sutil del logo y sus células acompañantes
-	if is_instance_valid(sprite_logo):
-		sprite_logo.position.y = _pos_base_logo.y + sin(_tiempo_acumulado * 1.5) * 3.5
+	# Ondulación orgánica conjunta del logo y sus células acompañantes
+	if is_instance_valid(contenedor_logo):
+		contenedor_logo.position.y = _pos_base_contenedor_logo.y + sin(_tiempo_acumulado * 1.5) * 4.0
 		
-	if is_instance_valid(celulas_logo):
-		celulas_logo.position.y = 95.0 + sin(_tiempo_acumulado * 1.5) * 3.5
+	# Rotación de héroes en la plataforma iluminada cada 4 segundos
+	if _tiempo_rotacion_heroe >= INTERVALO_ROTACION_HEROE:
+		_tiempo_rotacion_heroe = 0.0
+		_indice_heroe_actual = (_indice_heroe_actual + 1) % 3
+		_mostrar_heroe_activo(_indice_heroe_actual)
+
+
+func _mostrar_heroe_activo(indice: int) -> void:
+	# 0 = Lyra, 1 = Phagos, 2 = Aura
+	var lista_heroes: Array[Sprite2D] = [sprite_lyra, sprite_phagos, sprite_aura]
+	
+	if _tween_heroe and _tween_heroe.is_valid():
+		_tween_heroe.kill()
+		
+	_tween_heroe = create_tween().set_parallel(true)
+	
+	for i in range(lista_heroes.size()):
+		var heroe: Sprite2D = lista_heroes[i]
+		if is_instance_valid(heroe):
+			heroe.visible = true
+			if i == indice:
+				_tween_heroe.tween_property(heroe, "modulate:a", 1.0, DURACION_TRANSICION_HEROE).from(heroe.modulate.a)
+			else:
+				if heroe.modulate.a > 0.0:
+					_tween_heroe.tween_property(heroe, "modulate:a", 0.0, DURACION_TRANSICION_HEROE).from(heroe.modulate.a)
+				else:
+					heroe.modulate.a = 0.0
 
 
 # --- ACTUALIZACIÓN DE INTERFAZ ---
