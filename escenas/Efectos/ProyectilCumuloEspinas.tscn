@@ -1,7 +1,47 @@
-[gd_scene format=3 uid="uid://proyectilcumuloespinas01"]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/Efectos/ProyectilCumuloEspinas.gd" id="1_script_proy"]
-[ext_resource type="Texture2D" path="res://sprites/Efectos/CumuloEspinas/cumulo_espinas_proyectil.png" id="2_tex_proy"]
+[ext_resource type="Texture2D" path="res://sprites/Efectos/CumuloEspinas/cumulo_espinas_proyectil.png" id="2_sheet_proy"]
+
+[sub_resource type="Animation" id="Animation_rotar"]
+resource_name = "volar"
+length = 0.4
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteProyectil:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3]
+}
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteProyectil:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_proy"]
+_data = {
+"RESET": SubResource("Animation_reset"),
+"volar": SubResource("Animation_rotar")
+}
 
 [node name="ProyectilCumuloEspinas" type="Node2D" unique_id=940000010]
 z_index = 5
@@ -9,4 +49,11 @@ script = ExtResource("1_script_proy")
 
 [node name="SpriteProyectil" type="Sprite2D" parent="." unique_id=940000011]
 texture_filter = 1
-texture = ExtResource("2_tex_proy")
+texture = ExtResource("2_sheet_proy")
+hframes = 4
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=940000012]
+libraries = {
+"": SubResource("AnimationLibrary_proy")
+}
+autoplay = "volar"

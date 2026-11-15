@@ -1,93 +1,205 @@
 # ==============================================================================
 # SCRIPT DEL JEFE DEL MUNDO 1: JefeMundo1.gd
 # ==============================================================================
-# Controla el comportamiento y las estadísticas del Primer Jefe del Mundo 1.
-# Hereda de Enemigo.gd, cumpliendo las reglas didácticas y de arquitectura en español:
-# - Gran tamaño y presencia imponente en pantalla.
-# - Gran reserva de vida y alto poder de ataque.
-# - Fase de furia al descender al 50% de su vida máxima.
-# - Ataque a distancia periódico: abre la boca y dispara un cúmulo de espinas
-#   en parábola hacia un héroe aleatorio, dejando un charco de espinas y baba verde
-#   que ralentiza y daña con el tiempo a los héroes que lo pisen.
+# Controla el comportamiento cinemático y las fases tácticas del Primer Jefe del Mundo 1:
+# 1. Entrada Cinemática desde el Fondo del Hoyo:
+#    - Spawnea en el centro del hoyo (576, 200), pequeño y translúcido.
+#    - Va creciendo y aumentando su opacidad mientras desciende flotando hacia el lecho arterial.
+# 2. Efecto de Flotación Continua y Sombra Dinámica:
+#    - Flota suavemente arriba y abajo mediante una función senoidal.
+#    - La sombra en el suelo se contrae y expande en sentido inverso a la altura.
+# 3. Fases por Vida:
+#    - <= 75% HP: Vuela a refugiarse arriba en el hoyo (fuera del lecho transitable).
+#      Lanza de 5 a 7 ataques a distancia continuos mientras aparecen enemigos básicos (4 tentáculos y 1 trombo).
+#    - <= 50% HP: Vuelve a subir al hoyo y repite el bombardeo (5 a 7 ataques) e invocación.
+#    - <= 25% HP: Se detiene brevemente, tiembla violentamente con animación de ataque,
+#      y realiza 4 embestidas brutales en línea recta pasando de largo hasta los límites del mapa.
+#      En cada embestida inflige daño en área a todos los héroes que toque en su trayectoria.
+#      Entre cada embestida invoca oleadas de enemigos básicos (posibilidad de 1 trombo aleatorio).
 # ==============================================================================
 extends "res://scripts/Enemigo.gd"
 
+# --- FASES DEL JEFE ---
+enum EstadoJefe {
+	ENTRANDO_HOYO,
+	COMBATE_NORMAL,
+	BOMBARDEO_HOYO,
+	PREPARANDO_EMBESTIDA,
+	EMBESTIENDO,
+	DERROTADO
+}
+
+var estado_actual: EstadoJefe = EstadoJefe.ENTRANDO_HOYO
+
 # --- CONFIGURACIONES DEL JEFE ---
 @export_group("Configuración de Jefe")
-## Título visual o nombre descriptivo del jefe patógeno.
 @export var titulo_jefe: String = "Megacariocito Aberrante"
-
-## Intervalo en segundos entre cada ataque a distancia de espinas.
-@export var intervalo_ataque_distancia: float = 6.0
-
-## Escena del proyectil parabólico con espinas y baba verde oscuro.
+@export var intervalo_ataque_distancia: float = 5.5
 @export var escena_proyectil_espinas: PackedScene = preload("res://escenas/Efectos/ProyectilCumuloEspinas.tscn")
+@export var escena_tentaculos: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
+@export var escena_trombo: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 
-## Bandera de control para activar la fase de furia una sola vez.
-var en_furia: bool = false
+# Coordenada del hoyo en el fondo superior
+const POSICION_HOYO: Vector2 = Vector2(576.0, 195.0)
+const POSICION_SUELO_COMBATE: Vector2 = Vector2(576.0, 420.0)
 
-## Temporizador regresivo para el ataque a distancia de espinas.
+# Control de Fases de vida
+var fase_75_activada: bool = false
+var fase_50_activada: bool = false
+var fase_25_activada: bool = false
+
+# Ataques a distancia durante bombardeo en el hoyo
+var ataques_bombardeo_restantes: int = 0
+var temporizador_cadencia_bombardeo: float = 0.0
+
+# Embestidas extremas (Fase 25%)
+var embestidas_restantes: int = 0
+var vector_direccion_embestida: Vector2 = Vector2.ZERO
+var velocidad_embestida_actual: float = 780.0
+var temporizador_vibracion_embestida: float = 0.0
+var heroes_golpeados_embestida: Array[Node] = []
+
+# Flotación
+var tiempo_flotacion: float = 0.0
+var desfase_flotacion_y: float = 0.0
+
+# Banderas de combate
+var ejecutando_ataque: bool = false
+var es_ataque_distancia_activo: bool = false
 var temporizador_ataque_distancia: float = 4.0
 
-## Indica si el jefe está ocupado realizando la animación de ataque a distancia.
-var ejecutando_ataque_distancia: bool = false
-
-# --- REFERENCIAS A NODOS HIJOS ---
+# Nodos hijos
 @onready var reproductor_animacion: AnimationPlayer = $AnimationPlayer
 @onready var sprite_jefe: Sprite2D = $SpriteEnemigo
+@onready var sombra_suelo: Sprite2D = $SombraSuelo
+@onready var area_embestida: Area2D = $AreaDanoEmbestida
 
 func _ready() -> void:
-	# Asignamos estadísticas base de jefe de mundo:
 	nombre_enemigo = titulo_jefe
-	vida_maxima = 850.0
+	vida_maxima = 1200.0
 	vida_actual = vida_maxima
-	poder_ataque = 28.0
-	velocidad_movimiento = 55.0
-	experiencia_al_morir = 150
-	alcance_ataque = 55.0
+	poder_ataque = 32.0
+	velocidad_movimiento = 60.0
+	experiencia_al_morir = 250
+	alcance_ataque = 70.0
 	
-	# Invocamos la inicialización del script padre (Enemigo.gd):
 	super._ready()
 	
-	# Conectamos señal de fin de animación para volver a caminar/idle:
+	# Desactivamos temporalmente colisiones de embestida
+	if area_embestida != null:
+		area_embestida.monitoring = false
+	
 	if reproductor_animacion != null:
 		reproductor_animacion.animation_finished.connect(_al_terminar_animacion)
 		if reproductor_animacion.has_animation("caminar"):
 			reproductor_animacion.play("caminar")
+			
+	# Iniciamos la cinemática de salida desde el fondo del hoyo
+	_iniciar_salida_desde_hoyo()
+
+func _iniciar_salida_desde_hoyo() -> void:
+	estado_actual = EstadoJefe.ENTRANDO_HOYO
+	global_position = POSICION_HOYO
+	scale = Vector2(0.2, 0.2)
+	modulate.a = 0.15
+	if sombra_suelo != null:
+		sombra_suelo.scale = Vector2(0.3, 0.3)
+		sombra_suelo.modulate.a = 0.2
+		
+	# Tween suave que va creciendo, haciéndose visible y bajando hacia el lecho arterial
+	var tween_entrada: Tween = create_tween().set_parallel(true)
+	tween_entrada.tween_property(self, "scale", Vector2.ONE, 3.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween_entrada.tween_property(self, "modulate:a", 1.0, 2.5)
+	tween_entrada.tween_property(self, "global_position", POSICION_SUELO_COMBATE, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if sombra_suelo != null:
+		tween_entrada.tween_property(sombra_suelo, "scale", Vector2(1.6, 1.3), 3.2)
+		tween_entrada.tween_property(sombra_suelo, "modulate:a", 1.0, 2.8)
+		
+	tween_entrada.chain().tween_callback(func():
+		estado_actual = EstadoJefe.COMBATE_NORMAL
+		print("[JefeMundo1] ¡Ha emergido del hoyo y aterriza en el lecho arterial!")
+	)
 
 func _physics_process(delta: float) -> void:
 	if vida_actual <= 0.0 or is_queued_for_deletion():
 		return
 		
-	# Si está ejecutando la animación de ataque a distancia, se queda inmóvil en el sitio:
-	if ejecutando_ataque_distancia:
+	# Procesamiento de Flotación continua del sprite
+	_procesar_efecto_flotacion(delta)
+	
+	match estado_actual:
+		EstadoJefe.ENTRANDO_HOYO:
+			# Durante la cinemática de entrada no se mueve por física
+			velocity = Vector2.ZERO
+			return
+			
+		EstadoJefe.COMBATE_NORMAL:
+			_procesar_combate_normal(delta)
+			
+		EstadoJefe.BOMBARDEO_HOYO:
+			_procesar_bombardeo_hoyo(delta)
+			
+		EstadoJefe.PREPARANDO_EMBESTIDA:
+			_procesar_preparacion_embestida(delta)
+			
+		EstadoJefe.EMBESTIENDO:
+			_procesar_ejecucion_embestida(delta)
+
+## Efecto de flotación armónica y sombra que reacciona
+func _procesar_efecto_flotacion(delta: float) -> void:
+	tiempo_flotacion += delta * 2.8
+	desfase_flotacion_y = sin(tiempo_flotacion) * 10.0
+	if sprite_jefe != null:
+		sprite_jefe.position.y = -64.0 + desfase_flotacion_y
+	if sombra_suelo != null:
+		# La sombra se reduce sutilmente cuando el jefe flota más alto
+		var factor_sombra: float = 1.0 - (desfase_flotacion_y / 50.0)
+		sombra_suelo.scale = Vector2(1.6, 1.3) * clampf(factor_sombra, 0.8, 1.2)
+
+func _procesar_combate_normal(delta: float) -> void:
+	if ejecutando_ataque:
 		velocity = Vector2.ZERO
 		return
 		
-	# Procesar temporizador de ataque a distancia:
 	temporizador_ataque_distancia -= delta
 	if temporizador_ataque_distancia <= 0.0:
-		temporizador_ataque_distancia = intervalo_ataque_distancia * (0.75 if en_furia else 1.0)
+		temporizador_ataque_distancia = intervalo_ataque_distancia
 		_iniciar_ataque_distancia()
 		return
 		
 	super._physics_process(delta)
 
-## Inicia la animación de apertura de boca y ataque a distancia
+## Ataque Mele
+func ejecutar_ataque() -> bool:
+	if estado_actual != EstadoJefe.COMBATE_NORMAL:
+		return false
+	var resultado: bool = super.ejecutar_ataque()
+	if resultado:
+		ejecutando_ataque = true
+		es_ataque_distancia_activo = false
+		velocity = Vector2.ZERO
+		esta_moviendose = false
+		if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
+			reproductor_animacion.play("ataque_distancia")
+	return resultado
+
+## Ataque Distancia
 func _iniciar_ataque_distancia() -> void:
 	var heroes_vivos: Array[Node] = _obtener_heroes_vivos()
 	if heroes_vivos.is_empty():
 		return
 		
-	ejecutando_ataque_distancia = true
+	ejecutando_ataque = true
+	es_ataque_distancia_activo = true
 	velocity = Vector2.ZERO
 	esta_moviendose = false
 	
 	if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
 		reproductor_animacion.play("ataque_distancia")
 
-## Llamado por track de método en la animación cuando el jefe abre la boca al máximo
 func disparar_cumulo_espinas() -> void:
+	if not es_ataque_distancia_activo and estado_actual != EstadoJefe.BOMBARDEO_HOYO:
+		return
 	if escena_proyectil_espinas == null:
 		return
 		
@@ -95,28 +207,234 @@ func disparar_cumulo_espinas() -> void:
 	if heroes_vivos.is_empty():
 		return
 		
-	# Selección de un héroe COMPLETAMENTE ALEATORIO (independiente del objetivo de persecución):
 	var heroe_aleatorio: Node2D = heroes_vivos.pick_random() as Node2D
 	if heroe_aleatorio == null:
 		return
 		
 	var nuevo_proyectil = escena_proyectil_espinas.instantiate()
 	if nuevo_proyectil != null:
-		# Añadimos el proyectil al nivel (padre del jefe o contenedor de entidades)
 		get_parent().add_child(nuevo_proyectil)
-		
-		# Punto de origen: la boca del jefe (~40 px por encima de su base)
-		var punto_boca: Vector2 = global_position + Vector2(0.0, -42.0)
+		var punto_boca: Vector2 = global_position + Vector2(0.0, -56.0)
 		var punto_destino: Vector2 = heroe_aleatorio.global_position
-		
 		nuevo_proyectil.configurar_tiro(punto_boca, punto_destino)
-		print("[JefeMundo1] ¡Arroja cúmulo de espinas desde la boca hacia %s en: %s!" % [heroe_aleatorio.name, punto_destino])
+		print("[JefeMundo1] ¡Arroja gran cúmulo de espinas hacia %s!" % heroe_aleatorio.name)
 
 func _al_terminar_animacion(nombre_anim: StringName) -> void:
 	if nombre_anim == &"ataque_distancia":
-		ejecutando_ataque_distancia = false
+		ejecutando_ataque = false
+		es_ataque_distancia_activo = false
+		if estado_actual == EstadoJefe.COMBATE_NORMAL and reproductor_animacion != null and reproductor_animacion.has_animation("caminar"):
+			reproductor_animacion.play("caminar")
+
+# ==============================================================================
+# FASES DE VIDA (<=75%, <=50%, <=25%)
+# ==============================================================================
+func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	super.recibir_dano(cantidad, atacante_heroe)
+	
+	var pct_vida: float = (vida_actual / vida_maxima) * 100.0
+	
+	# Fase 1: <= 75% vida
+	if not fase_75_activada and pct_vida <= 75.0 and pct_vida > 50.0:
+		fase_75_activada = true
+		_activar_fase_vuelo_hoyo()
+		return
+		
+	# Fase 2: <= 50% vida
+	if not fase_50_activada and pct_vida <= 50.0 and pct_vida > 25.0:
+		fase_50_activada = true
+		_activar_fase_vuelo_hoyo()
+		return
+		
+	# Fase 3: <= 25% vida (Furia y 4 embestidas extremas)
+	if not fase_25_activada and pct_vida <= 25.0:
+		fase_25_activada = true
+		_activar_fase_embestidas()
+		return
+
+## El jefe vuela arriba al hoyo y bombardea
+func _activar_fase_vuelo_hoyo() -> void:
+	print("[JefeMundo1] ¡Fase activa! Flotando hacia el hoyo superior para bombardeo de espinas.")
+	estado_actual = EstadoJefe.ENTRANDO_HOYO
+	velocity = Vector2.ZERO
+	ejecutando_ataque = false
+	
+	# Vuela hacia el hoyo
+	var tween_vuelo: Tween = create_tween()
+	tween_vuelo.tween_property(self, "global_position", POSICION_HOYO, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween_vuelo.chain().tween_callback(func():
+		estado_actual = EstadoJefe.BOMBARDEO_HOYO
+		# Aleatorio entre 5 y 7 ataques a distancia
+		ataques_bombardeo_restantes = randi_range(5, 7)
+		temporizador_cadencia_bombardeo = 0.5
+		# Invocar oleada de soporte: 4 tentáculos y 1 trombo
+		_invocar_oleada_soporte(4, 1)
+	)
+
+func _procesar_bombardeo_hoyo(delta: float) -> void:
+	velocity = Vector2.ZERO
+	temporizador_cadencia_bombardeo -= delta
+	
+	if temporizador_cadencia_bombardeo <= 0.0:
+		if ataques_bombardeo_restantes > 0:
+			ataques_bombardeo_restantes -= 1
+			temporizador_cadencia_bombardeo = 1.3
+			es_ataque_distancia_activo = true
+			if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
+				reproductor_animacion.play("ataque_distancia")
+		else:
+			# Fin de bombardeo, descender al combate normal
+			estado_actual = EstadoJefe.ENTRANDO_HOYO
+			var tween_bajada: Tween = create_tween()
+			tween_bajada.tween_property(self, "global_position", POSICION_SUELO_COMBATE, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			tween_bajada.chain().tween_callback(func():
+				estado_actual = EstadoJefe.COMBATE_NORMAL
+				if reproductor_animacion != null and reproductor_animacion.has_animation("caminar"):
+					reproductor_animacion.play("caminar")
+			)
+
+# ==============================================================================
+# FASE 25%: 4 EMBESTIDAS EXTREMAS DE LADO A LADO
+# ==============================================================================
+func _activar_fase_embestidas() -> void:
+	print("[JefeMundo1] ¡¡ALERTA!! Fase crítica (<=25%): 4 Envestidas de pared a pared iniciadas.")
+	embestidas_restantes = 4
+	poder_ataque = 42.0
+	# Modulación rojiza de furia extrema
+	if sprite_jefe != null:
+		var tw = create_tween()
+		tw.tween_property(sprite_jefe, "modulate", Color(1.4, 0.45, 0.45, 1.0), 0.4)
+	
+	_preparar_siguiente_embestida()
+
+func _preparar_siguiente_embestida() -> void:
+	if embestidas_restantes <= 0:
+		# Regreso al combate normal en furia
+		estado_actual = EstadoJefe.COMBATE_NORMAL
+		if area_embestida != null:
+			area_embestida.monitoring = false
 		if reproductor_animacion != null and reproductor_animacion.has_animation("caminar"):
 			reproductor_animacion.play("caminar")
+		return
+		
+	estado_actual = EstadoJefe.PREPARANDO_EMBESTIDA
+	velocity = Vector2.ZERO
+	temporizador_vibracion_embestida = 1.1
+	heroes_golpeados_embestida.clear()
+	
+	# Animación de ataque (boca abierta) fija durante la preparación
+	if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
+		reproductor_animacion.play("ataque_distancia")
+		
+	# Oleada de refuerzos entre embestidas (1 trombo aleatorio y tentáculos)
+	var cant_trombos = 1 if randf() < 0.6 else 0
+	_invocar_oleada_soporte(randi_range(1, 2), cant_trombos)
+
+func _procesar_preparacion_embestida(delta: float) -> void:
+	velocity = Vector2.ZERO
+	temporizador_vibracion_embestida -= delta
+	
+	# Vibración/temblor
+	if sprite_jefe != null:
+		sprite_jefe.position.x = randf_range(-4.0, 4.0)
+		
+	if temporizador_vibracion_embestida <= 0.0:
+		if sprite_jefe != null:
+			sprite_jefe.position.x = 0.0
+		_iniciar_lanzamiento_embestida()
+
+func _iniciar_lanzamiento_embestida() -> void:
+	var heroes_vivos: Array[Node] = _obtener_heroes_vivos()
+	if heroes_vivos.is_empty():
+		estado_actual = EstadoJefe.COMBATE_NORMAL
+		return
+		
+	# Objetivo completamente aleatorio
+	var heroe_elegido = heroes_vivos.pick_random() as Node2D
+	vector_direccion_embestida = global_position.direction_to(heroe_elegido.global_position).normalized()
+	
+	estado_actual = EstadoJefe.EMBESTIENDO
+	embestidas_restantes -= 1
+	
+	if area_embestida != null:
+		area_embestida.monitoring = true
+		
+	print("[JefeMundo1] ¡¡EMBISTIENDO CON TODO hacia %s! Embestidas restantes: %d" % [heroe_elegido.name, embestidas_restantes])
+
+func _procesar_ejecucion_embestida(delta: float) -> void:
+	# Movimiento a velocidad extrema en línea recta pasando de largo
+	velocity = vector_direccion_embestida * velocidad_embestida_actual
+	
+	# Orientación visual
+	if vector_direccion_embestida.x != 0.0 and sprite_jefe != null:
+		sprite_jefe.flip_h = vector_direccion_embestida.x < 0.0
+		
+	# Detección de daño en área a todos los héroes tocados durante la embestida
+	if area_embestida != null:
+		var cuerpos = area_embestida.get_overlapping_bodies()
+		for c in cuerpos:
+			if (c.is_in_group("heroes") or c.is_in_group("player")) and not heroes_golpeados_embestida.has(c):
+				heroes_golpeados_embestida.append(c)
+				if c.has_method("recibir_dano"):
+					c.recibir_dano(poder_ataque * 1.25)
+					print("[JefeMundo1] ¡IMPACTO DE EMBESTIDA en %s por %.1f de daño!" % [c.name, poder_ataque * 1.25])
+	
+	# Mover y detectar si choca contra los límites del mapa
+	var colision = move_and_collide(velocity * delta)
+	
+	# Límites manuales de seguridad de la pantalla si no colisiona físicamente
+	var fuera_pantalla: bool = (global_position.x <= 40.0 or global_position.x >= 1112.0 or global_position.y <= 310.0 or global_position.y >= 620.0)
+	
+	if colision != null or fuera_pantalla:
+		# Chocó contra la pared o límite
+		velocity = Vector2.ZERO
+		global_position.x = clampf(global_position.x, 50.0, 1100.0)
+		global_position.y = clampf(global_position.y, 320.0, 615.0)
+		_preparar_siguiente_embestida()
+
+# ==============================================================================
+# INVOCACIÓN DE ENEMIGOS BÁSICOS DE SOPORTE
+# ==============================================================================
+func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
+	var raiz_nivel = get_tree().current_scene
+	if raiz_nivel == null:
+		return
+		
+	var contenedor = raiz_nivel.get_node_or_null("Entidades")
+	if contenedor == null:
+		contenedor = get_parent()
+		
+	# Spawns por izquierda y derecha
+	var puntos_spawn = [
+		Vector2(120.0, 480.0), # Izquierda
+		Vector2(1040.0, 480.0), # Derecha
+		Vector2(140.0, 560.0),
+		Vector2(1020.0, 560.0)
+	]
+	
+	# Invocar tentáculos
+	if escena_tentaculos != null:
+		for i in range(cant_tentaculos):
+			var tent = escena_tentaculos.instantiate() as CharacterBody2D
+			if tent != null:
+				contenedor.add_child(tent)
+				tent.global_position = puntos_spawn[i % puntos_spawn.size()] + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+				if raiz_nivel.has_method("_al_morir_enemigo") and tent.has_signal("enemigo_muerto"):
+					tent.enemigo_muerto.connect(raiz_nivel._al_morir_enemigo)
+				if "enemigos_en_batalla" in raiz_nivel:
+					raiz_nivel.enemigos_en_batalla.append(tent)
+					
+	# Invocar trombos
+	if escena_trombo != null and cant_trombos > 0:
+		for i in range(cant_trombos):
+			var trombo = escena_trombo.instantiate() as CharacterBody2D
+			if trombo != null:
+				contenedor.add_child(trombo)
+				trombo.global_position = puntos_spawn[(i + 1) % puntos_spawn.size()]
+				if raiz_nivel.has_method("_al_morir_enemigo") and trombo.has_signal("enemigo_muerto"):
+					trombo.enemigo_muerto.connect(raiz_nivel._al_morir_enemigo)
+				if "enemigos_en_batalla" in raiz_nivel:
+					raiz_nivel.enemigos_en_batalla.append(trombo)
 
 func _obtener_heroes_vivos() -> Array[Node]:
 	var lista_vivos: Array[Node] = []
@@ -126,19 +444,3 @@ func _obtener_heroes_vivos() -> Array[Node]:
 			if "vida_actual" in h and h.vida_actual > 0.0:
 				lista_vivos.append(h)
 	return lista_vivos
-
-func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
-	super.recibir_dano(cantidad, atacante_heroe)
-	
-	# Activación de fase 2 / furia si la vida desciende por debajo de la mitad (50%):
-	if not en_furia and vida_actual <= (vida_maxima * 0.5):
-		en_furia = true
-		_activar_fase_furia()
-
-func _activar_fase_furia() -> void:
-	# En fase de furia el jefe acelera su paso, aumenta ataque e intensifica su cadencia a distancia:
-	velocidad_movimiento = 85.0
-	poder_ataque = 36.0
-	if sprite_jefe != null:
-		var tween_furia: Tween = create_tween()
-		tween_furia.tween_property(sprite_jefe, "modulate", Color(1.3, 0.6, 0.6, 1.0), 0.5)

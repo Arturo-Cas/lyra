@@ -1,19 +1,55 @@
-[gd_scene format=3 uid="uid://charcoespinas001"]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/Efectos/CharcoEspinas.gd" id="1_script_charco"]
-[ext_resource type="Texture2D" path="res://sprites/Efectos/CumuloEspinas/charco_espinas_suelo.png" id="2_textura_charco"]
+[ext_resource type="Texture2D" path="res://sprites/Efectos/CumuloEspinas/charco_espinas_suelo.png" id="2_sheet_charco"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_charco"]
-radius = 26.0
+radius = 60.0
+
+[sub_resource type="Animation" id="Animation_ebullicion"]
+resource_name = "ebullicion"
+length = 0.9
+loop_mode = 1
+step = 0.15
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteCharco:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.3, 0.45, 0.6, 0.75),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_charco"]
+_data = {
+"ebullicion": SubResource("Animation_ebullicion")
+}
 
 [node name="CharcoEspinas" type="Area2D" unique_id=940000001]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_script_charco")
+tiempo_vida = 8.0
+dano_por_tick = 10.0
+intervalo_dano = 0.6
+factor_ralentizacion = 0.40
 
 [node name="SpriteCharco" type="Sprite2D" parent="." unique_id=940000002]
 texture_filter = 1
-texture = ExtResource("2_textura_charco")
+position = Vector2(0, -18)
+texture = ExtResource("2_sheet_charco")
+hframes = 6
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=940000004]
+libraries = {
+"": SubResource("AnimationLibrary_charco")
+}
+autoplay = "ebullicion"
 
 [node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=940000003]
+position = Vector2(0, 6)
 shape = SubResource("CircleShape2D_charco")

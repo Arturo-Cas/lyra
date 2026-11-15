@@ -3,9 +3,10 @@
 [ext_resource type="Script" path="res://scripts/Enemigos/JefeMundo1.gd" id="1_script_jefe"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet.png" id="2_sheet_jefe"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet_ataque.png" id="3_sheet_ataque"]
+[ext_resource type="Texture2D" path="res://sprites/Efectos/sombra_jefe_72x32.png" id="4_sombra_jefe"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_jefe"]
-radius = 42.0
+radius = 56.0
 
 [sub_resource type="Animation" id="Animation_reset"]
 resource_name = "RESET"
@@ -117,26 +118,38 @@ _data = {
 }
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_deteccion"]
-radius = 600.0
+radius = 700.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_embestida"]
+radius = 65.0
 
 [node name="JefeMundo1" type="CharacterBody2D" unique_id=910000001]
 y_sort_enabled = true
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_script_jefe")
-vida_maxima = 850.0
-vida_actual = 850.0
-poder_ataque = 28.0
-velocidad_movimiento = 55.0
-experiencia_al_morir = 150
+vida_maxima = 1200.0
+vida_actual = 1200.0
+poder_ataque = 32.0
+velocidad_movimiento = 60.0
+experiencia_al_morir = 250
+alcance_ataque = 70.0
+
+[node name="SombraSuelo" type="Sprite2D" parent="." unique_id=910000009]
+show_behind_parent = true
+texture_filter = 1
+position = Vector2(0, 4)
+scale = Vector2(1.6, 1.3)
+texture = ExtResource("4_sombra_jefe")
 
 [node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=910000002]
-position = Vector2(0, -42)
+position = Vector2(0, -56)
 shape = SubResource("CircleShape2D_jefe")
 
 [node name="SpriteEnemigo" type="Sprite2D" parent="." unique_id=910000003]
 texture_filter = 1
-position = Vector2(0, -48)
+position = Vector2(0, -64)
+scale = Vector2(1.4, 1.4)
 texture = ExtResource("2_sheet_jefe")
 hframes = 9
 vframes = 1
@@ -153,10 +166,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -45.0
-offset_top = -105.0
-offset_right = 45.0
-offset_bottom = -96.0
+offset_left = -60.0
+offset_top = -142.0
+offset_right = 60.0
+offset_bottom = -130.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -164,14 +177,22 @@ value = 100.0
 show_percentage = false
 
 [node name="AreaDeteccion" type="Area2D" parent="." unique_id=910000006]
-position = Vector2(0, -42)
+position = Vector2(0, -56)
 collision_layer = 0
 collision_mask = 2
 
 [node name="ColisionDeteccion" type="CollisionShape2D" parent="AreaDeteccion" unique_id=910000007]
 shape = SubResource("CircleShape2D_deteccion")
 
+[node name="AreaDanoEmbestida" type="Area2D" parent="." unique_id=910000010]
+position = Vector2(0, -56)
+collision_layer = 0
+collision_mask = 2
+
+[node name="ColisionEmbestida" type="CollisionShape2D" parent="AreaDanoEmbestida" unique_id=910000011]
+shape = SubResource("CircleShape2D_embestida")
+
 [node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=910000008]
-path_desired_distance = 16.0
-target_desired_distance = 45.0
-radius = 42.0
+path_desired_distance = 18.0
+target_desired_distance = 55.0
+radius = 56.0

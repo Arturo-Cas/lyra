@@ -2,65 +2,122 @@
 
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
-[ext_resource type="Texture2D" uid="uid://bqb1ui38dt7rx" path="res://sprites/Escenarios/JefeMundo1/fondo_jefe_mundo1_pixelart_1152x648.png" id="3_fondo_jefe"]
+[ext_resource type="Texture2D" uid="uid://beac0ljy5kbsi" path="res://sprites/Escenarios/JefeMundo1/fondo_nivel5_pixelart_1152x648.png" id="3_fondo_nivel5"]
 [ext_resource type="PackedScene" uid="uid://dckag817s26m7" path="res://escenas/Enemigos/JefeMundo1.tscn" id="4_jefe_mundo1"]
+[ext_resource type="PackedScene" path="res://escenas/GlobuloRojo.tscn" id="5_globulo_rojo"]
+[ext_resource type="PackedScene" path="res://escenas/GlobuloVerde.tscn" id="6_globulo_verde"]
+[ext_resource type="Script" uid="uid://bq1wcwdpjnn84" path="res://scripts/ElementoPrimerPlanoOclusion.gd" id="7_script_oclusion"]
+[ext_resource type="Texture2D" uid="uid://c8wkj5b1r0rja" path="res://sprites/Escenarios/NivelEnfermo/piezas/Burbuja de abajo.png" id="8_burbuja_abajo"]
+[ext_resource type="Texture2D" uid="uid://dhy07p3n4ub2k" path="res://sprites/Escenarios/NivelEnfermo/piezas/Burbuja de arriba.png" id="9_burbuja_arriba"]
+[ext_resource type="Texture2D" uid="uid://c0c4nabva4fob" path="res://sprites/Escenarios/NivelEnfermo/piezas/Burbuja de en medio.png" id="10_burbuja_medio"]
+[ext_resource type="Texture2D" uid="uid://b1d8kk26b05lg" path="res://sprites/Escenarios/NivelEnfermo/piezas/Hongo enfermo.png" id="12_hongo_enfermo"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
-size = Vector2(1152, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_vertical"]
-size = Vector2(32, 648)
-
-[sub_resource type="NavigationPolygon" id="NavigationPolygon_arteria"]
-vertices = PackedVector2Array(1120, 32, 1120, 616, 32, 616, 32, 32)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(32, 32, 1120, 32, 1120, 616, 32, 616)])
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_lecho_arterial"]
+vertices = PackedVector2Array(15, 421, 60, 401, 120, 385, 180, 357, 240, 347, 300, 332, 360, 355, 430, 377, 490, 379, 530, 338, 560, 327, 595, 332, 635, 362, 690, 370, 750, 355, 820, 338, 890, 326, 960, 325, 1020, 339, 1070, 395, 1135, 423, 1136, 563, 1080, 585, 967, 617, 855, 643, 600, 644, 300, 644, 180, 622, 67, 573, 11, 468)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(15, 421, 60, 401, 120, 385, 180, 357, 240, 347, 300, 332, 360, 355, 430, 377, 490, 379, 530, 338, 560, 327, 595, 332, 635, 362, 690, 370, 750, 355, 820, 338, 890, 326, 960, 325, 1020, 339, 1070, 395, 1135, 423, 1136, 563, 1080, 585, 967, 617, 855, 643, 600, 644, 300, 644, 180, 622, 67, 573, 11, 468)])
 parsed_collision_mask = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_burbuja_abajo"]
+size = Vector2(230, 130)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_burbuja_arriba"]
+size = Vector2(90, 90)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_burbuja_medio"]
+size = Vector2(100, 95)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_hongo"]
+size = Vector2(70, 105)
 
 [node name="Nivel5" type="Node2D" unique_id=710500001]
 script = ExtResource("1_script_nivel")
 escena_jefe = ExtResource("4_jefe_mundo1")
-enemigos_por_oleada = 1
-oleadas_totales = 1
+posicion_spawn_jefe = Vector2(576, 200)
+oleadas_totales = 3
 solo_spawn_derecho = false
-posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(520, 420), Vector2(576, 455), Vector2(632, 420)])
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(380, 460), Vector2(460, 490), Vector2(340, 520)])
 numero_nivel_actual = 5
 ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=710500002]
 
 [node name="FondoArteria" type="Sprite2D" parent="AreaArterial" unique_id=710500003]
-texture = ExtResource("3_fondo_jefe")
+texture = ExtResource("3_fondo_nivel5")
 centered = false
+
+[node name="DecoracionesFondo" type="Node2D" parent="AreaArterial" unique_id=710500020]
+
+[node name="GlobuloVerde1" parent="AreaArterial/DecoracionesFondo" unique_id=710500021 instance=ExtResource("6_globulo_verde")]
+position = Vector2(160, 220)
+velocidad_flotacion = 24.0
+escala_base = 0.9
+
+[node name="GlobuloVerde2" parent="AreaArterial/DecoracionesFondo" unique_id=710500022 instance=ExtResource("6_globulo_verde")]
+position = Vector2(380, 160)
+velocidad_flotacion = 28.0
+escala_base = 1.1
+
+[node name="GlobuloVerde3" parent="AreaArterial/DecoracionesFondo" unique_id=710500023 instance=ExtResource("6_globulo_verde")]
+position = Vector2(780, 180)
+velocidad_flotacion = 22.0
+escala_base = 0.85
+
+[node name="GlobuloVerde4" parent="AreaArterial/DecoracionesFondo" unique_id=710500024 instance=ExtResource("6_globulo_verde")]
+position = Vector2(980, 240)
+escala_base = 1.2
+
+[node name="GlobuloVerde5" parent="AreaArterial/DecoracionesFondo" unique_id=710500025 instance=ExtResource("6_globulo_verde")]
+position = Vector2(500, 280)
+velocidad_flotacion = 26.0
+
+[node name="GlobuloVerde6" parent="AreaArterial/DecoracionesFondo" unique_id=710500026 instance=ExtResource("6_globulo_verde")]
+position = Vector2(250, 480)
+velocidad_flotacion = 32.0
+escala_base = 1.15
+
+[node name="GlobuloVerde7" parent="AreaArterial/DecoracionesFondo" unique_id=710500027 instance=ExtResource("6_globulo_verde")]
+position = Vector2(850, 490)
+velocidad_flotacion = 25.0
+escala_base = 0.95
+
+[node name="GlobuloRojo1" parent="AreaArterial/DecoracionesFondo" unique_id=710500028 instance=ExtResource("5_globulo_rojo")]
+position = Vector2(650, 360)
+velocidad_flotacion = 20.0
+escala_base = 0.8
+
+[node name="GlobuloRojo2" parent="AreaArterial/DecoracionesFondo" unique_id=710500029 instance=ExtResource("5_globulo_rojo")]
+position = Vector2(1050, 420)
+velocidad_flotacion = 26.0
 
 [node name="LimitesArteria" type="Node2D" parent="AreaArterial" unique_id=710500004]
 
-[node name="LimiteSuperior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500005]
-position = Vector2(576, 16)
+[node name="ParedLimiteSuperior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500005]
+collision_mask = 3
 
-[node name="ColisionLimiteSuperior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteSuperior" unique_id=710500006]
-shape = SubResource("RectangleShape2D_limite_horizontal")
+[node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/ParedLimiteSuperior" unique_id=710500006]
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 423, 1070, 395, 1020, 339, 960, 325, 890, 326, 820, 338, 750, 355, 690, 370, 635, 362, 595, 332, 560, 327, 530, 338, 490, 379, 430, 377, 360, 355, 300, 332, 240, 347, 180, 357, 120, 385, 60, 401, 15, 421, 0, 421)
 
-[node name="LimiteInferior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500007]
-position = Vector2(576, 632)
+[node name="ParedLimiteInferior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500007]
+collision_mask = 3
 
-[node name="ColisionLimiteInferior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteInferior" unique_id=710500008]
-shape = SubResource("RectangleShape2D_limite_horizontal")
+[node name="ColisionParedInferior" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/ParedLimiteInferior" unique_id=710500008]
+polygon = PackedVector2Array(0, 468, 67, 573, 180, 622, 300, 644, 600, 644, 855, 643, 967, 617, 1080, 585, 1136, 563, 1152, 563, 1152, 648, 0, 648)
 
-[node name="LimiteIzquierdo" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500009]
-position = Vector2(16, 324)
+[node name="ParedLimiteIzquierdo" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500009]
+collision_mask = 3
 
-[node name="ColisionLimiteIzquierdo" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteIzquierdo" unique_id=710500010]
-shape = SubResource("RectangleShape2D_limite_vertical")
+[node name="ColisionParedIzquierda" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/ParedLimiteIzquierdo" unique_id=710500010]
+polygon = PackedVector2Array(0, 421, 15, 421, 11, 468, 0, 468)
 
-[node name="LimiteDerecho" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500011]
-position = Vector2(1136, 324)
+[node name="ParedLimiteDerecho" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710500011]
+collision_mask = 3
 
-[node name="ColisionLimiteDerecho" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteDerecho" unique_id=710500012]
-shape = SubResource("RectangleShape2D_limite_vertical")
+[node name="ColisionParedDerecha" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/ParedLimiteDerecho" unique_id=710500012]
+polygon = PackedVector2Array(1152, 423, 1135, 423, 1136, 563, 1152, 563)
 
 [node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=710500013]
-navigation_polygon = SubResource("NavigationPolygon_arteria")
+navigation_polygon = SubResource("NavigationPolygon_lecho_arterial")
 
 [node name="Entidades" type="Node2D" parent="." unique_id=710500014]
 z_index = 1
@@ -68,5 +125,78 @@ y_sort_enabled = true
 
 [node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=710500015]
 y_sort_enabled = true
+
+[node name="CapasPrimerPlano" type="Node2D" parent="." unique_id=710500030]
+z_index = 10
+
+[node name="BurbujaAbajo" type="Sprite2D" parent="CapasPrimerPlano" unique_id=710500031]
+texture = ExtResource("8_burbuja_abajo")
+centered = false
+script = ExtResource("7_script_oclusion")
+habilitar_palpitacion = true
+fuerza_palpitacion = 0.085
+velocidad_palpitacion = 2.0
+centro_pulso = Vector2(985, 582)
+
+[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/BurbujaAbajo" unique_id=710500032]
+collision_layer = 0
+collision_mask = 6
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/BurbujaAbajo/AreaDeteccion" unique_id=710500033]
+position = Vector2(985, 582)
+shape = SubResource("RectangleShape2D_area_burbuja_abajo")
+
+[node name="BurbujaArriba" type="Sprite2D" parent="CapasPrimerPlano" unique_id=710500034]
+texture = ExtResource("9_burbuja_arriba")
+centered = false
+script = ExtResource("7_script_oclusion")
+desplazamiento_sombra = Vector2(0, 5)
+habilitar_palpitacion = true
+fuerza_palpitacion = 0.11
+velocidad_palpitacion = 2.4
+centro_pulso = Vector2(924, 141)
+
+[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/BurbujaArriba" unique_id=710500035]
+collision_layer = 0
+collision_mask = 6
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/BurbujaArriba/AreaDeteccion" unique_id=710500036]
+position = Vector2(924, 141)
+shape = SubResource("RectangleShape2D_area_burbuja_arriba")
+
+[node name="BurbujaMedio" type="Sprite2D" parent="CapasPrimerPlano" unique_id=710500037]
+texture = ExtResource("10_burbuja_medio")
+centered = false
+script = ExtResource("7_script_oclusion")
+desplazamiento_sombra = Vector2(0, 5)
+habilitar_palpitacion = true
+fuerza_palpitacion = 0.1
+velocidad_palpitacion = 2.2
+centro_pulso = Vector2(1011, 363)
+
+[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/BurbujaMedio" unique_id=710500038]
+collision_layer = 0
+collision_mask = 6
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/BurbujaMedio/AreaDeteccion" unique_id=710500039]
+position = Vector2(1011, 363)
+shape = SubResource("RectangleShape2D_area_burbuja_medio")
+
+[node name="HongoEnfermo" type="Sprite2D" parent="CapasPrimerPlano" unique_id=710500043]
+texture = ExtResource("12_hongo_enfermo")
+centered = false
+script = ExtResource("7_script_oclusion")
+habilitar_palpitacion = true
+fuerza_palpitacion = 0.12
+velocidad_palpitacion = 2.1
+centro_pulso = Vector2(113, 520)
+
+[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/HongoEnfermo" unique_id=710500044]
+collision_layer = 0
+collision_mask = 6
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/HongoEnfermo/AreaDeteccion" unique_id=710500045]
+position = Vector2(113, 520)
+shape = SubResource("RectangleShape2D_area_hongo")
 
 [node name="InterfazBatalla" parent="." unique_id=710500016 instance=ExtResource("2_escena_interfaz")]
