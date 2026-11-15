@@ -89,14 +89,13 @@ var inmune_a_division_temporal: float = 0.2
 func _init() -> void:
 	id_enemigo = "trombo_vastago"
 	nombre_enemigo = "Trombo Vástago"
-	# Daño muy alto por ser un enemigo de embestida letal
-	poder_ataque = 48.0
+	poder_ataque = 24.0
 
 
 func _ready() -> void:
 	id_enemigo = "trombo_vastago"
 	nombre_enemigo = "Trombo Vástago"
-	poder_ataque = 48.0
+	poder_ataque = 24.0
 
 	# Configurar estadísticas según el nivel de división (Inercia Hemática)
 	_aplicar_estadisticas_por_division()
@@ -135,23 +134,23 @@ func _configurar_shader_trombo() -> void:
 func _aplicar_estadisticas_por_division() -> void:
 	match nivel_division:
 		0:
-			# Original
+			# Original: Daño calibrado (24.0) para no desbalancear
 			vida_maxima = vida_maxima_original
 			vida_actual = vida_maxima
-			poder_ataque = 48.0
+			poder_ataque = 24.0
 			experiencia_al_morir = 0 # No da XP individual al dividirse; la da en Gen 2 final
 		1:
 			# Primera división: 25% menos de vida máxima que la original (75% de vida)
 			vida_maxima = vida_maxima_original * 0.75
 			vida_actual = vida_maxima
-			poder_ataque = 36.0
+			poder_ataque = 18.0
 			experiencia_al_morir = 0 # Las copias intermedias no dan XP individual
 		2:
 			# Segunda división: 50% de la vida máxima original (Mueren definitivamente)
 			# Como se generan 4 copias finales de Gen 2, cada una da 3 XP para un total de 12 XP por todo el Trombo
 			vida_maxima = vida_maxima_original * 0.50
 			vida_actual = vida_maxima
-			poder_ataque = 28.0
+			poder_ataque = 14.0
 			experiencia_al_morir = 3
 
 	_ajustar_escala_visual_y_fisica()

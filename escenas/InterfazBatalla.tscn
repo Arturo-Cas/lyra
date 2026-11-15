@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b08kxq2gwh71a"]
 
 [ext_resource type="Script" path="res://scripts/InterfazBatalla.gd" id="1_script_interfaz"]
+[ext_resource type="Texture2D" path="res://sprites/UI/icono_pausa_grande.png" id="2_icono_pausa"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco_activo"]
 draw_center = false
@@ -8,15 +9,15 @@ border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(1, 0.85, 0.2, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-expand_margin_left = 2.0
-expand_margin_top = 2.0
-expand_margin_right = 2.0
-expand_margin_bottom = 2.0
+border_color = Color(1, 0.9, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sombra_cooldown"]
 bg_color = Color(0.08, 0.08, 0.12, 0.78)
@@ -61,6 +62,20 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_fondo"]
+bg_color = Color(0.1, 0.12, 0.18, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_vida_fill"]
+bg_color = Color(0.25, 0.85, 0.4, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [node name="InterfazBatalla" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1_script_interfaz")
@@ -79,8 +94,8 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -200.0
-offset_bottom = 270.0
+offset_left = -270.0
+offset_bottom = 290.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/margin_top = 16
@@ -94,20 +109,21 @@ theme_override_constants/separation = 12
 [node name="FilaHeroe1" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="PanelHabilidad1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="BotonHabilidad1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 10
-text = "⚡ [Q]
-Hab"
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
 
 [node name="SombreadoCooldown1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
 visible = false
@@ -128,46 +144,62 @@ show_percentage = false
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PanelRetrato1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
+[node name="ColumnaAvatar1" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="BotonHeroe1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelRetrato1"]
-custom_minimum_size = Vector2(104, 64)
+[node name="BotonHeroe1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
-theme_override_font_sizes/font_size = 11
-text = "[1] Héroe 1"
+expand_icon = true
+icon_alignment = 1
 
-[node name="MarcoResalte1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelRetrato1"]
+[node name="MarcoResalte1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
+[node name="BarraVidaAvatar1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1"]
+custom_minimum_size = Vector2(52, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
 [node name="FilaHeroe2" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="PanelHabilidad2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="BotonHabilidad2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 10
-text = "🛡️ [W]
-Hab"
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
 
 [node name="SombreadoCooldown2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
 visible = false
@@ -188,46 +220,62 @@ show_percentage = false
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PanelRetrato2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
+[node name="ColumnaAvatar2" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="BotonHeroe2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelRetrato2"]
-custom_minimum_size = Vector2(104, 64)
+[node name="BotonHeroe2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
-theme_override_font_sizes/font_size = 11
-text = "[2] Héroe 2"
+expand_icon = true
+icon_alignment = 1
 
-[node name="MarcoResalte2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelRetrato2"]
+[node name="MarcoResalte2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
+[node name="BarraVidaAvatar2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2"]
+custom_minimum_size = Vector2(52, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
 [node name="FilaHeroe3" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="PanelHabilidad3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="BotonHabilidad3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
-custom_minimum_size = Vector2(56, 64)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 10
-text = "💚 [E]
-Hab"
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
 
 [node name="SombreadoCooldown3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
 visible = false
@@ -248,34 +296,49 @@ show_percentage = false
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PanelRetrato3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
+[node name="ColumnaAvatar3" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="BotonHeroe3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelRetrato3"]
-custom_minimum_size = Vector2(104, 64)
+[node name="BotonHeroe3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
-theme_override_font_sizes/font_size = 11
-text = "[3] Héroe 3"
+expand_icon = true
+icon_alignment = 1
 
-[node name="MarcoResalte3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelRetrato3"]
+[node name="MarcoResalte3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
+[node name="BarraVidaAvatar3" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3"]
+custom_minimum_size = Vector2(52, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
 [node name="MargenSuperiorIzquierdo" type="MarginContainer" parent="ControlRaiz"]
 layout_mode = 1
 anchors_preset = 0
 offset_right = 260.0
-offset_bottom = 60.0
+offset_bottom = 68.0
 mouse_filter = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
@@ -285,17 +348,20 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="BotonPausa" type="Button" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo"]
-custom_minimum_size = Vector2(80, 36)
+custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
-theme_override_font_sizes/font_size = 14
-text = "⏸ Pausa"
+icon = ExtResource("2_icono_pausa")
+flat = true
+expand_icon = true
+icon_alignment = 1
 
 [node name="PanelMonedasHUD" type="PanelContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 36)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
 
 [node name="MargenMonedasHUD" type="MarginContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD"]
@@ -354,9 +420,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel_pausa")
 
 [node name="MargenPanel" type="MarginContainer" parent="MenuPausa/PanelCentral"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
+theme_override_constants/margin_left = 20
 theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
+theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
 
 [node name="ContenedorVertical" type="VBoxContainer" parent="MenuPausa/PanelCentral/MargenPanel"]
@@ -366,38 +432,28 @@ alignment = 1
 
 [node name="EtiquetaTitulo" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.85, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 20
 text = "JUEGO PAUSADO"
 horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Separador" type="HSeparator" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
-layout_mode = 2
 
 [node name="BotonReanudar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 14
 text = "Reanudar"
 
 [node name="BotonReiniciar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 14
-text = "Reiniciar"
+text = "Reiniciar Misión"
 
 [node name="BotonSalir" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 14
-text = "Salir"
+text = "Menú Principal"
 
 [node name="CapaVictoria" type="CanvasLayer" parent="."]
-layer = 10
+layer = 5
 
 [node name="ContenedorVictoria" type="Control" parent="CapaVictoria"]
 visible = false
