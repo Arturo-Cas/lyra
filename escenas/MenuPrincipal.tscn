@@ -1,8 +1,76 @@
 [gd_scene format=3 uid="uid://cx8v4k6b71f2a"]
 
 [ext_resource type="Script" uid="uid://7fooglojj52q" path="res://scripts/MenuPrincipal.gd" id="1_script_menu"]
+[ext_resource type="Texture2D" uid="uid://h4b8ufmns5al" path="res://sprites/UI/FondoInicio/fondo_inicio_pixelart_1152x648.png" id="2_fondo_inicio"]
+[ext_resource type="Texture2D" uid="uid://pskakpcbbkc4" path="res://sprites/UI/LogoInmunis/titulo_inmunis_completo.png" id="3_logo_inmunis"]
+[ext_resource type="Texture2D" uid="uid://b8bxygbuw3kbi" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_mediana/celula_esfera_mediana_sheet.png" id="4_cel_esf_med"]
+[ext_resource type="Texture2D" uid="uid://cubvnopb60huv" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_grande/celula_esfera_grande_sheet.png" id="5_cel_esf_gra"]
+[ext_resource type="Texture2D" uid="uid://bc0o0dt8khajs" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_esfera_pequena/celula_esfera_pequena_sheet.png" id="6_cel_esf_peq"]
+[ext_resource type="Texture2D" uid="uid://dqffsgi4giygg" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_gigante/celula_alargada_gigante_sheet.png" id="7_cel_ala_gig"]
+[ext_resource type="Texture2D" uid="uid://sx3fdmqgne1g" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_mediana/celula_alargada_mediana_sheet.png" id="8_cel_ala_med"]
+[ext_resource type="Texture2D" uid="uid://ceocpt5njb1p7" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/celula_alargada_diagonal/celula_alargada_diagonal_sheet.png" id="9_cel_ala_dia"]
+[ext_resource type="Texture2D" uid="uid://dkkmid2kyjr1f" path="res://sprites/UI/LogoInmunis/CelulasAnimadas/mitocondria_morada/mitocondria_morada_sheet.png" id="10_mitocondria"]
+[ext_resource type="Texture2D" uid="uid://fosmd4tlr7kd" path="res://sprites/UI/BotonesMenu/boton_capsula_normal_pixel.png" id="11_btn_norm"]
+[ext_resource type="Texture2D" uid="uid://nkdpaqyh28qh" path="res://sprites/UI/BotonesMenu/boton_capsula_hover_pixel.png" id="12_btn_hov"]
+[ext_resource type="Texture2D" uid="uid://dsufng5gy11va" path="res://sprites/UI/BotonesMenu/boton_capsula_pressed_pixel.png" id="13_btn_press"]
+[ext_resource type="Texture2D" uid="uid://dmr64skerc2y0" path="res://sprites/UI/BotonesMenu/icono_mision.png" id="14_ico_mision"]
+[ext_resource type="Texture2D" uid="uid://dm5actvlbn4yy" path="res://sprites/UI/BotonesMenu/icono_heroe.png" id="15_ico_heroe"]
+[ext_resource type="Texture2D" uid="uid://co4edmjn5j5wl" path="res://sprites/UI/BotonesMenu/icono_opciones.png" id="16_ico_opciones"]
+[ext_resource type="Texture2D" uid="uid://rc5bbk24fpn5" path="res://sprites/UI/BotonesMenu/icono_salir.png" id="17_ico_salir"]
 
-[node name="MenuPrincipal" type="Control" unique_id=2138669222]
+[sub_resource type="Curve" id="Curve_particulas"]
+_data = [Vector2(0, 0.2), 0.0, 1.2, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_particulas"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(0.1, 0.8, 1, 0, 0.2, 0.85, 1, 0.75, 0.1, 0.6, 0.9, 0.6, 0.05, 0.2, 0.5, 0)
+
+[sub_resource type="Animation" id="Animation_cell_loop"]
+resource_name = "idle"
+length = 0.8
+loop_mode = 1
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cells"]
+_data = {
+&"idle": SubResource("Animation_cell_loop")
+}
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
+texture = ExtResource("12_btn_hov")
+texture_margin_left = 30.0
+texture_margin_top = 10.0
+texture_margin_right = 30.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_pressed"]
+texture = ExtResource("13_btn_press")
+texture_margin_left = 30.0
+texture_margin_top = 10.0
+texture_margin_right = 30.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
+texture = ExtResource("11_btn_norm")
+texture_margin_left = 30.0
+texture_margin_top = 10.0
+texture_margin_right = 30.0
+texture_margin_bottom = 10.0
+
+[node name="MenuPrincipal" type="Control" unique_id=1255739779]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,75 +79,280 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_menu")
 
-[node name="FondoColor" type="ColorRect" parent="." unique_id=1104271552]
+[node name="FondoPixelArt" type="TextureRect" parent="." unique_id=1817855084]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.08, 0.09, 0.13, 1)
+mouse_filter = 2
+texture = ExtResource("2_fondo_inicio")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="ContenedorMargen" type="MarginContainer" parent="." unique_id=1881431591]
+[node name="ParticulasAzules" type="CPUParticles2D" parent="." unique_id=867524645]
+position = Vector2(576, 680)
+amount = 35
+lifetime = 8.5
+preprocess = 4.0
+emission_shape = 3
+emission_rect_extents = Vector2(600, 20)
+direction = Vector2(0, -1)
+spread = 15.0
+gravity = Vector2(0, -6)
+initial_velocity_min = 25.0
+initial_velocity_max = 55.0
+scale_amount_min = 3.0
+scale_amount_max = 7.0
+scale_amount_curve = SubResource("Curve_particulas")
+color_ramp = SubResource("Gradient_particulas")
+
+[node name="ContenedorLogo" type="Control" parent="." unique_id=2107086037]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 18.0
+offset_right = 300.0
+offset_bottom = 220.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="CelulasFondoLogo" type="Node2D" parent="ContenedorLogo" unique_id=241277985]
+position = Vector2(300, 95)
+scale = Vector2(0.42, 0.42)
+
+[node name="CelEsfMedIzq" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=697342584]
+position = Vector2(-340, -40)
+texture = ExtResource("4_cel_esf_med")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfMedIzq" unique_id=1003652217]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelEsfGraInfIzq" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=1864801681]
+position = Vector2(-380, 110)
+texture = ExtResource("5_cel_esf_gra")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfGraInfIzq" unique_id=2081453824]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelEsfPeqSup" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=1542815380]
+position = Vector2(-150, -120)
+texture = ExtResource("6_cel_esf_peq")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfPeqSup" unique_id=346544281]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelAlaGigSupDer" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=808385046]
+position = Vector2(370, -100)
+texture = ExtResource("7_cel_ala_gig")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaGigSupDer" unique_id=123238831]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelAlaMedSup" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=569619499]
+position = Vector2(170, -110)
+texture = ExtResource("8_cel_ala_med")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaMedSup" unique_id=227568549]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelEsfPeqDer" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=41590741]
+position = Vector2(430, 40)
+texture = ExtResource("6_cel_esf_peq")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelEsfPeqDer" unique_id=138350518]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="CelAlaDiaInf" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=936220046]
+position = Vector2(-220, 180)
+texture = ExtResource("9_cel_ala_dia")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/CelAlaDiaInf" unique_id=1928356250]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="Mitocondria" type="Sprite2D" parent="ContenedorLogo/CelulasFondoLogo" unique_id=150187013]
+position = Vector2(140, -40)
+texture = ExtResource("10_mitocondria")
+hframes = 8
+
+[node name="Anim" type="AnimationPlayer" parent="ContenedorLogo/CelulasFondoLogo/Mitocondria" unique_id=1051561647]
+libraries/ = SubResource("AnimationLibrary_cells")
+autoplay = &"idle"
+
+[node name="SpriteLogoInmunis" type="TextureRect" parent="ContenedorLogo" unique_id=1203179740]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 60
-theme_override_constants/margin_top = 40
-theme_override_constants/margin_right = 60
-theme_override_constants/margin_bottom = 40
+mouse_filter = 2
+texture = ExtResource("3_logo_inmunis")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="ContenedorVertical" type="VBoxContainer" parent="ContenedorMargen" unique_id=1706148614]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="EtiquetaTitulo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=1251109373]
-layout_mode = 2
-theme_override_font_sizes/font_size = 48
-text = "BIO-RUSH"
-horizontal_alignment = 1
-
-[node name="EtiquetaSubtitulo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=1478251503]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Guardianes Celulares"
-horizontal_alignment = 1
-
-[node name="SeparadorEspacio1" type="Control" parent="ContenedorMargen/ContenedorVertical" unique_id=1923778086]
-custom_minimum_size = Vector2(0, 20)
-layout_mode = 2
-
-[node name="EtiquetaEscuadronInfo" type="Label" parent="ContenedorMargen/ContenedorVertical" unique_id=116959374]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Escuadrón activo: Cargando..."
-horizontal_alignment = 1
-
-[node name="SeparadorEspacio2" type="Control" parent="ContenedorMargen/ContenedorVertical" unique_id=1191334035]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-
-[node name="ContenedorBotones" type="VBoxContainer" parent="ContenedorMargen/ContenedorVertical" unique_id=1308399509]
-custom_minimum_size = Vector2(280, 0)
-layout_mode = 2
-size_flags_horizontal = 4
+[node name="ContenedorBotones" type="VBoxContainer" parent="." unique_id=1683048185]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -215.0
+offset_top = -65.0
+offset_right = 215.0
+offset_bottom = 275.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/separation = 12
 
-[node name="BotonIniciarMision" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1102002054]
-custom_minimum_size = Vector2(0, 48)
+[node name="BotonIniciarMision" type="Button" parent="ContenedorBotones" unique_id=2090133560]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "INICIAR MISIÓN"
+focus_mode = 0
+theme_override_colors/font_color = Color(0.12, 0.22, 0.24, 1)
+theme_override_colors/font_hover_color = Color(0.05, 0.18, 0.15, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
+text = "1.   INICIAR MISIÓN"
+alignment = 0
 
-[node name="BotonSeleccionHeroes" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=1359743818]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "HÉROES Y EQUIPAMIENTO"
+[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonIniciarMision" unique_id=1286380557]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -18.0
+offset_right = 44.0
+offset_bottom = 18.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_ico_mision")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="BotonSalir" type="Button" parent="ContenedorMargen/ContenedorVertical/ContenedorBotones" unique_id=185332366]
-custom_minimum_size = Vector2(0, 40)
+[node name="BotonSeleccionHeroes" type="Button" parent="ContenedorBotones" unique_id=1059831139]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "SALIR"
+focus_mode = 0
+theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
+text = "2.   SELECCIÓN DE HÉROE"
+alignment = 0
+
+[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonSeleccionHeroes" unique_id=1621561869]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -18.0
+offset_right = 44.0
+offset_bottom = 18.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("15_ico_heroe")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BotonOpciones" type="Button" parent="ContenedorBotones" unique_id=466669054]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
+text = "3.   OPCIONES"
+alignment = 0
+
+[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonOpciones" unique_id=83595237]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -18.0
+offset_right = 44.0
+offset_bottom = 18.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("16_ico_opciones")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BotonSalir" type="Button" parent="ContenedorBotones" unique_id=272510682]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
+text = "4.   SALIR"
+alignment = 0
+
+[node name="Icono" type="TextureRect" parent="ContenedorBotones/BotonSalir" unique_id=931838432]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -18.0
+offset_right = 44.0
+offset_bottom = 18.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("17_ico_salir")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetaEscuadron" type="Label" parent="." unique_id=1134407199]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -350.0
+offset_top = -42.0
+offset_right = 350.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.55, 0.85, 0.9, 0.85)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 13
+text = "Escuadrón activo: Cargando..."
+horizontal_alignment = 1
+vertical_alignment = 1
