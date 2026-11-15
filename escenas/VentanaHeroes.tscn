@@ -340,6 +340,13 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="IconoPasiva1" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
 [node name="VBoxInfoT1" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1" unique_id=987123493]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -379,6 +386,13 @@ theme_override_constants/margin_bottom = 10
 [node name="HBoxT2" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2" unique_id=987123499]
 layout_mode = 2
 theme_override_constants/separation = 12
+
+[node name="IconoPasiva2" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
 
 [node name="VBoxInfoT2" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2" unique_id=987123500]
 layout_mode = 2
@@ -420,6 +434,13 @@ theme_override_constants/margin_bottom = 10
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="IconoActivable1" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
+
 [node name="VBoxInfoT3" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3" unique_id=987123507]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -459,6 +480,13 @@ theme_override_constants/margin_bottom = 10
 [node name="HBoxT4" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4" unique_id=987123513]
 layout_mode = 2
 theme_override_constants/separation = 12
+
+[node name="IconoActivable2" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+stretch_mode = 5
 
 [node name="VBoxInfoT4" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4" unique_id=987123514]
 layout_mode = 2

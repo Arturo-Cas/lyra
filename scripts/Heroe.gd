@@ -320,6 +320,11 @@ func _ready() -> void:
 	if es_lyra():
 		cambiar_modo_combate(ModoCombate.REPOSO)
 
+	# Conectar al evento global de subida de nivel para reproducir efecto visual
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_signal("heroe_subio_nivel"):
+		gestor.heroe_subio_nivel.connect(_al_heroe_subio_nivel_global)
+
 	# --- ESPERA DE SINCRONIZACIÓN CON EL SERVIDOR DE NAVEGACIÓN ---
 	await get_tree().physics_frame
 
@@ -2248,5 +2253,66 @@ func _emitir_pulso_aura_curacion(cantidad: float) -> void:
 		if h != self and is_instance_valid(h) and global_position.distance_to(h.global_position) <= 180.0:
 			if h.has_method("curar_vida"):
 				h.curar_vida(cantidad)
+
+
+# ==============================================================================
+# EFECTO VISUAL DE SUBIDA DE NIVEL (FLECHA AZUL CLARO HACIA ARRIBA + NIVEL)
+# ==============================================================================
+func _al_heroe_subio_nivel_global(id_h: String, nuevo_nivel: int) -> void:
+	if id_h == id_heroe or (id_heroe == "lyra" and id_h == "lyra") or (id_heroe == "macrofago" and id_h == "macrofago") or (id_heroe == "dendritica" and id_h == "dendritica"):
+		mostrar_efecto_subir_nivel(nuevo_nivel)
+
+
+func mostrar_efecto_subir_nivel(_nuevo_nivel: int) -> void:
+	if not is_inside_tree():
+		return
+
+	# Contenedor del efecto flotante
+	var contenedor_fx: Node2D = Node2D.new()
+	contenedor_fx.name = "EfectoSubirNivel"
+	contenedor_fx.position = Vector2(0.0, -25.0)
+	contenedor_fx.z_index = 10 # Por encima de personajes e interfaz flotante de vida
+	add_child(contenedor_fx)
+
+	# Sprite con la flecha azul claro gruesa y la palabra 'NIVEL'
+	var spr: Sprite2D = Sprite2D.new()
+	spr.name = "SpriteFlecha"
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var r_tex: String = "res://sprites/UI/efecto_subir_nivel.png"
+	if ResourceLoader.exists(r_tex):
+		spr.texture = load(r_tex)
+	spr.scale = Vector2(0.6, 0.6)
+	spr.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	contenedor_fx.add_child(spr)
+
+	# Texto flotante del número de nivel (ej. "¡LVL 3!" en dorado/cian)
+	var label_nivel: Label = Label.new()
+	label_nivel.text = "¡LVL %d!" % _nuevo_nivel
+	label_nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_nivel.position = Vector2(-40.0, 12.0)
+	label_nivel.custom_minimum_size = Vector2(80.0, 20.0)
+	label_nivel.add_theme_font_size_override("font_size", 12)
+	label_nivel.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+	label_nivel.add_theme_color_override("font_shadow_color", Color(0.0, 0.1, 0.3, 0.9))
+	label_nivel.add_theme_constant_override("shadow_offset_x", 1)
+	label_nivel.add_theme_constant_override("shadow_offset_y", 1)
+	label_nivel.modulate.a = 0.0
+	contenedor_fx.add_child(label_nivel)
+
+	# Animación: aparecer con escala, elevarse hacia arriba suavemente y desvanecerse
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	# Entrada rápida
+	tween.tween_property(spr, "scale", Vector2(1.15, 1.15), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(spr, "modulate:a", 1.0, 0.2)
+	tween.tween_property(label_nivel, "modulate:a", 1.0, 0.2)
+	# Elevación de la flecha hacia arriba
+	tween.tween_property(contenedor_fx, "position:y", -75.0, 1.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Desvanecimiento hacia el final
+	tween.chain().tween_interval(0.4)
+	tween.chain().tween_property(spr, "modulate:a", 0.0, 0.35)
+	tween.parallel().tween_property(label_nivel, "modulate:a", 0.0, 0.35)
+	tween.chain().tween_callback(contenedor_fx.queue_free)
 
 

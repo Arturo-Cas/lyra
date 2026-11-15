@@ -100,6 +100,7 @@ const TEXTURA_HAB_ESCUDO = preload("res://sprites/UI/Habilidades/icono_escudo.pn
 const TEXTURA_HAB_PROVOCAR = preload("res://sprites/UI/Habilidades/icono_provocar.png")
 const TEXTURA_HAB_CURACION = preload("res://sprites/UI/Habilidades/icono_curacion.png")
 const TEXTURA_HAB_EXPANSION = preload("res://sprites/UI/Habilidades/icono_expansion.png")
+const TEXTURA_HAB_RESONANCIA = preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
 
 # --- VINCULACIÓN FIJA E INMUTABLE POR RANURA / IDENTIDAD ---
 # Qué hace: Mantiene referencias directas por ranura fija (tamaño fijo de 3 elementos) y por ID de héroe.
@@ -395,10 +396,15 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		if boton_hab != null:
 			boton_hab.icon = TEXTURA_HAB_ESCUDO
 
-	# Caso especial Aura con curación activa (segunda activable: Expansión +150%):
-	if ranura == 2 and heroe.get("canalizando_curacion") == true:
+	# Caso especial Aura con curación activa (segunda activable: Escudo de Resonancia Vital a aliados):
+	var aura_curando: bool = false
+	if ranura == 2 and heroe != null:
+		var t_rest: float = heroe.get("_tiempo_curacion_restante") if heroe.get("_tiempo_curacion_restante") != null else 0.0
+		aura_curando = (t_rest > 0.0)
+
+	if ranura == 2 and aura_curando:
 		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_EXPANSION
+			boton_hab.icon = TEXTURA_HAB_RESONANCIA
 		var tiene_segunda_act_aura: bool = true
 		if heroe.has_method("_tiene_mejora"):
 			tiene_segunda_act_aura = heroe._tiene_mejora("segunda_activable")
@@ -415,24 +421,26 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 				etiqueta.visible = false
 			return
 
-		var expandida: bool = heroe.get("expansion_area_activa") if heroe.get("expansion_area_activa") != null else false
-		var cd_exp: float = heroe.get("cooldown_expansion_restante") if heroe.get("cooldown_expansion_restante") != null else 0.0
+		var cd_escudo_aliados: float = heroe.get("cooldown_escudo_aliados_restante") if heroe.get("cooldown_escudo_aliados_restante") != null else 0.0
+		var cd_total_escudo_aliados: float = heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") if heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") != null else 14.0
 
-		if expandida or cd_exp > 0.0:
+		if cd_escudo_aliados > 0.0:
 			if boton_hab != null:
 				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.3, 0.8, 0.5, 0.7)
+				boton_hab.modulate = Color(0.3, 0.8, 0.7, 0.7)
 			if sombra != null:
 				sombra.visible = true
 			if barra != null:
-				barra.visible = false
+				barra.visible = true
+				barra.max_value = cd_total_escudo_aliados
+				barra.value = cd_escudo_aliados
 			if etiqueta != null:
 				etiqueta.visible = true
-				etiqueta.text = "MAX" if expandida else "..."
+				etiqueta.text = "%.1fs" % cd_escudo_aliados
 		else:
 			if boton_hab != null:
 				boton_hab.disabled = false
-				boton_hab.modulate = Color(0.4, 1.4, 0.8, 1.0)
+				boton_hab.modulate = Color(0.4, 1.5, 1.2, 1.0)
 			if sombra != null:
 				sombra.visible = false
 			if barra != null:

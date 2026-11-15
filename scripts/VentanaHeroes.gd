@@ -32,6 +32,28 @@ const DATOS_BUSTOS: Dictionary = {
 	}
 }
 
+# Iconos de habilidades y pasivas para la pantalla de gestión
+const ICONOS_HABILIDADES: Dictionary = {
+	"lyra": {
+		"pasiva1": preload("res://sprites/UI/Habilidades/icono_pasiva_lyra_maestria.png"),
+		"pasiva2": preload("res://sprites/UI/Habilidades/icono_pasiva_lyra_supervivencia.png"),
+		"act1": preload("res://sprites/UI/Habilidades/icono_desatada.png"),
+		"act2": preload("res://sprites/UI/Habilidades/icono_rafaga.png")
+	},
+	"macrofago": {
+		"pasiva1": preload("res://sprites/UI/Habilidades/icono_pasiva_phagos_regeneracion.png"),
+		"pasiva2": preload("res://sprites/UI/Habilidades/icono_pasiva_phagos_contraataque.png"),
+		"act1": preload("res://sprites/UI/Habilidades/icono_escudo.png"),
+		"act2": preload("res://sprites/UI/Habilidades/icono_provocar.png")
+	},
+	"dendritica": {
+		"pasiva1": preload("res://sprites/UI/Habilidades/icono_pasiva_expansion_aura.png"),
+		"pasiva2": preload("res://sprites/UI/Habilidades/icono_pasiva_aura_vulnerabilidad.png"),
+		"act1": preload("res://sprites/UI/Habilidades/icono_curacion.png"),
+		"act2": preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
+	}
+}
+
 # IDs de los tres héroes disponibles
 const LISTA_HEROES: Array[String] = ["lyra", "macrofago", "dendritica"]
 var heroe_seleccionado_id: String = "lyra"
@@ -71,6 +93,11 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var etiqueta_act1_desc: Label = %EtiquetaAct1Desc
 @onready var etiqueta_act2_titulo: Label = %EtiquetaAct2Titulo
 @onready var etiqueta_act2_desc: Label = %EtiquetaAct2Desc
+
+@onready var icono_pasiva_1: TextureRect = %IconoPasiva1
+@onready var icono_pasiva_2: TextureRect = %IconoPasiva2
+@onready var icono_activable_1: TextureRect = %IconoActivable1
+@onready var icono_activable_2: TextureRect = %IconoActivable2
 
 # Pestañas de secciones principales: Habilidades vs Objetos
 @onready var boton_seccion_habilidades: Button = %BotonSeccionHabilidades
@@ -351,17 +378,29 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_act2_desc.text = "Disponible sólo mientras el Escudo esté activo: emite un pulso que fuerza a todos los patógenos en un área grande (240px) a fijar a Phagos como objetivo de ataque."
 
 		"dendritica":
-			etiqueta_pasiva1_titulo.text = "Pasiva 1: Resonancia Vital de Emergencia"
-			etiqueta_pasiva1_desc.text = "Cuando sus compañeros aliados O la propia Aura bajan del 30% de vida, proyecta un escudo bioenergético de emergencia y otorga +15% de velocidad."
+			etiqueta_pasiva1_titulo.text = "Pasiva 1: Expansión de Curación y Ralentización"
+			etiqueta_pasiva1_desc.text = "Aumenta en gran medida el área celular de curación (+150%, radio 2.5x) y ralentiza constantemente un 45% a todos los enemigos dentro de ella."
 
 			etiqueta_pasiva2_titulo.text = "Pasiva 2: Vulnerabilidad Enzimática"
 			etiqueta_pasiva2_desc.text = "Su ataque básico tiene una probabilidad (20%) de dejar vulnerable al enemigo, aumentando todo el daño que reciba de Aura y sus aliados un 15%."
 
 			etiqueta_act1_titulo.text = "Activable: Aura Regenerativa (Base Nivel 1) + Mejora"
-			etiqueta_act1_desc.text = "Crea un área celular en el suelo que cura a Aura y a todos los aliados dentro.\nMejora (3 pts): El área de curación ralentiza un 45% a todo enemigo que entre en ella."
+			etiqueta_act1_desc.text = "Crea un área celular en el suelo que regenera vida a Aura y a todos los aliados dentro.\nMejora (3 pts): Incrementa la eficacia curativa y mantiene la zona activa durante el avance táctico."
 
-			etiqueta_act2_titulo.text = "Segunda Activable: Expansión de Curación (+150%)"
-			etiqueta_act2_desc.text = "Disponible sólo mientras el Aura esté activa: expande el área de curación y ralentización un 150% (radio 2.5x) para cubrir casi todo el lecho vascular."
+			etiqueta_act2_titulo.text = "Segunda Activable: Escudo de Resonancia Vital"
+			etiqueta_act2_desc.text = "Disponible mientras el Aura esté activa: proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
+
+	# Asignar iconos correspondientes a la izquierda de cada descripción
+	if ICONOS_HABILIDADES.has(heroe_seleccionado_id):
+		var iconos = ICONOS_HABILIDADES[heroe_seleccionado_id]
+		if icono_pasiva_1 != null:
+			icono_pasiva_1.texture = iconos.get("pasiva1")
+		if icono_pasiva_2 != null:
+			icono_pasiva_2.texture = iconos.get("pasiva2")
+		if icono_activable_1 != null:
+			icono_activable_1.texture = iconos.get("act1")
+		if icono_activable_2 != null:
+			icono_activable_2.texture = iconos.get("act2")
 
 	# Estado de botones
 	_configurar_boton_habilidad(boton_comprar_pasiva1, datos_progreso.get("pasiva_1_desbloqueada", false), 2, pts_disp)
