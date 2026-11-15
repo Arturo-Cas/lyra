@@ -563,27 +563,6 @@ func _al_morir_heroe(heroe_instancia: CharacterBody2D) -> void:
 
 # --- MÉTODOS DE CONFIGURACIÓN Y VERIFICACIÓN ---
 func _verificar_entorno_arterial() -> void:
-	# Verificamos o instanciamos dinámicamente el fondo pixel art si no está en la escena
-	var sprite_fondo: Sprite2D = get_node_or_null("FondoNivel1") as Sprite2D
-	const RUTA_FONDO_1152: String = "res://Assets/Environments/Nivel_1/fondo_nivel_1_1152x648.png"
-	const RUTA_FONDO_480: String = "res://Assets/Environments/Nivel_1/fondo_nivel_1.png"
-
-	if sprite_fondo == null:
-		var ruta_final: String = RUTA_FONDO_1152 if ResourceLoader.exists(RUTA_FONDO_1152) else RUTA_FONDO_480
-		if ResourceLoader.exists(ruta_final):
-			sprite_fondo = Sprite2D.new()
-			sprite_fondo.name = "FondoNivel1"
-			sprite_fondo.texture = load(ruta_final) as Texture2D
-			sprite_fondo.centered = false
-			sprite_fondo.position = Vector2.ZERO
-			sprite_fondo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			sprite_fondo.z_index = -10
-			if ruta_final == RUTA_FONDO_480:
-				sprite_fondo.scale = Vector2(2.4, 2.4)
-			add_child(sprite_fondo)
-			move_child(sprite_fondo, 0)
-			print("[NivelBatalla] Fondo artístico pixel art instanciado y ubicado detrás de las entidades.")
-
 	# Ocultamos los ColorRects provisionales de AreaArterial para ver el fondo limpio
 	var fondo_arteria: ColorRect = get_node_or_null("AreaArterial/FondoArteria") as ColorRect
 	if fondo_arteria != null:

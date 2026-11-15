@@ -288,7 +288,7 @@ func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
 		TipoEfecto.RAYO_CONDUCTOR_PLASMA:
 			return "%.1f%% Rayo Plasma Encadenado" % val
 		TipoEfecto.BURBUJA_SALVAVIDAS:
-			return "Burbuja Esmeralda c/10s (Absorbe %d%%%% HP por 6s)" % int(val)
+			return "Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s)" % int(val)
 		TipoEfecto.INVISIBILIDAD_AL_MATAR:
 			return "%.1f%% Invisibilidad 2s al matar" % val
 		_:

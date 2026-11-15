@@ -2,21 +2,14 @@
 
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
-[ext_resource type="Texture2D" uid="uid://bibo31i7tx03q" path="res://sprites/Escenarios/Nivel1/nuevo_fondo_nivel1_pixelart_medio_1152x648.png" id="3_fondo_escenario"]
+[ext_resource type="Texture2D" uid="uid://dox15p3766kog" path="res://Assets/Environments/Nivel_1/fondo_nivel_1_1152x648.png" id="3_fondo_escenario"]
 [ext_resource type="Script" uid="uid://bq1wcwdpjnn84" path="res://scripts/ElementoPrimerPlanoOclusion.gd" id="4_script_oclusion"]
-[ext_resource type="Texture2D" uid="uid://cqgwex70ivxh6" path="res://sprites/Escenarios/Nivel1/foreground_veins.png" id="5_fg_veins"]
-[ext_resource type="Texture2D" uid="uid://do20ji5meqrso" path="res://sprites/Escenarios/Nivel1/foreground_veins_normal.png" id="6_fg_veins_norm"]
-[ext_resource type="Texture2D" uid="uid://bjhwat5xe2su2" path="res://sprites/Escenarios/Nivel1/foreground_comulo_izquierdo.png" id="7_fg_cumulo_izq"]
-[ext_resource type="Texture2D" uid="uid://cnpp3may7tpwh" path="res://sprites/Escenarios/Nivel1/foreground_comulo_izquierdo_normal.png" id="8_fg_cumulo_izq_norm"]
-[ext_resource type="Texture2D" uid="uid://vgwl23x8y7w1" path="res://sprites/Escenarios/Nivel1/foreground_comulo_derecho.png" id="9_fg_cumulo_der"]
-[ext_resource type="Texture2D" uid="uid://g4occ6o47xxc" path="res://sprites/Escenarios/Nivel1/foreground_comulo_derecho_normal.png" id="10_fg_cumulo_der_norm"]
+[ext_resource type="Texture2D" uid="uid://b3k6ruagh30jl" path="res://Assets/Environments/Nivel_1/Jeringa.png" id="5_jeringa"]
+[ext_resource type="Texture2D" uid="uid://dr7gwthrc8hnn" path="res://sprites/Escenarios/Nivel1/gota_liquido_espeso.png" id="6_gota_espesa"]
 [ext_resource type="Texture2D" uid="uid://bsjse25ceyf16" path="res://sprites/Escenarios/Nivel1/foreground_left.png" id="11_fg_left"]
 [ext_resource type="Texture2D" uid="uid://dmujtacfp6tbm" path="res://sprites/Escenarios/Nivel1/foreground_left_normal.png" id="12_fg_left_norm"]
 [ext_resource type="Texture2D" uid="uid://cjo60l5epsu7n" path="res://sprites/Escenarios/Nivel1/foreground_right.png" id="13_fg_right"]
 [ext_resource type="Texture2D" uid="uid://c574qh0inxfay" path="res://sprites/Escenarios/Nivel1/foreground_right_normal.png" id="14_fg_right_norm"]
-[ext_resource type="Texture2D" uid="uid://b6mcmicn8j7xl" path="res://sprites/Escenarios/Nivel1/Aguja.png" id="15_aguja"]
-[ext_resource type="Texture2D" uid="uid://dtr0ef7mw1yk8" path="res://sprites/Escenarios/Nivel1/Aguja_normal.png" id="16_aguja_norm"]
-[ext_resource type="Texture2D" uid="uid://cxu8m680yutkx" path="res://sprites/Escenarios/Nivel1/particula_gota_neon.png" id="17_gota_neon"]
 [ext_resource type="PackedScene" path="res://escenas/GlobuloRojo.tscn" id="18_globulo_rojo"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_suelo"]
@@ -25,33 +18,8 @@ polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(
 outlines = Array[PackedVector2Array]([PackedVector2Array(0, 280, 150, 285, 250, 325, 450, 335, 750, 330, 950, 330, 1050, 290, 1152, 230, 1152, 648, 0, 648)])
 parsed_collision_mask = 1
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_aguja"]
-diffuse_texture = ExtResource("15_aguja")
-normal_texture = ExtResource("16_aguja_norm")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_aguja"]
-size = Vector2(126, 84)
-
-[sub_resource type="CanvasTexture" id="CanvasTexture_veins"]
-diffuse_texture = ExtResource("5_fg_veins")
-normal_texture = ExtResource("6_fg_veins_norm")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_veins"]
-size = Vector2(360, 210)
-
-[sub_resource type="CanvasTexture" id="CanvasTexture_cumulo_izq"]
-diffuse_texture = ExtResource("7_fg_cumulo_izq")
-normal_texture = ExtResource("8_fg_cumulo_izq_norm")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_cumulo_izq"]
-size = Vector2(234, 108)
-
-[sub_resource type="CanvasTexture" id="CanvasTexture_cumulo_der"]
-diffuse_texture = ExtResource("9_fg_cumulo_der")
-normal_texture = ExtResource("10_fg_cumulo_der_norm")
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_cumulo_der"]
-size = Vector2(180, 210)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_area_jeringa"]
+size = Vector2(260, 160)
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_left"]
 diffuse_texture = ExtResource("11_fg_left")
@@ -126,80 +94,35 @@ y_sort_enabled = true
 [node name="CapasPrimerPlano" type="Node2D" parent="." unique_id=314159266]
 z_index = 10
 
-[node name="PrimerPlanoAguja" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159283]
-texture = SubResource("CanvasTexture_aguja")
+[node name="PrimerPlanoJeringa" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159283]
+texture = ExtResource("5_jeringa")
 centered = false
 script = ExtResource("4_script_oclusion")
 
-[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/PrimerPlanoAguja" unique_id=314159284]
+[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/PrimerPlanoJeringa" unique_id=314159284]
 collision_layer = 0
 collision_mask = 6
 
-[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/PrimerPlanoAguja/AreaDeteccion" unique_id=314159285]
-position = Vector2(165, 192)
-shape = SubResource("RectangleShape2D_area_aguja")
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/PrimerPlanoJeringa/AreaDeteccion" unique_id=314159285]
+position = Vector2(270, 75)
+shape = SubResource("RectangleShape2D_area_jeringa")
 
-[node name="GoteoAguja" type="CPUParticles2D" parent="CapasPrimerPlano/PrimerPlanoAguja" unique_id=314159286]
-position = Vector2(228, 234)
-amount = 4
-texture = ExtResource("17_gota_neon")
-lifetime = 1.6
+[node name="GoteoJeringa" type="CPUParticles2D" parent="CapasPrimerPlano/PrimerPlanoJeringa" unique_id=314159286]
+position = Vector2(394, 157)
+amount = 3
+texture = ExtResource("6_gota_espesa")
+lifetime = 2.4
 preprocess = 0.5
 emission_shape = 1
 emission_sphere_radius = 2.0
-direction = Vector2(0.2, 1)
-spread = 8.0
-gravity = Vector2(0, 140)
-initial_velocity_min = 15.0
-initial_velocity_max = 30.0
-color = Color(0.25, 0.9, 1, 0.95)
-
-[node name="PrimerPlanoVenasTecho" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159267]
-texture = SubResource("CanvasTexture_veins")
-centered = false
-script = ExtResource("4_script_oclusion")
-
-[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/PrimerPlanoVenasTecho" unique_id=314159268]
-collision_layer = 0
-collision_mask = 6
-
-[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/PrimerPlanoVenasTecho/AreaDeteccion" unique_id=314159269]
-position = Vector2(972, 105)
-shape = SubResource("RectangleShape2D_area_veins")
-
-[node name="PrimerPlanoCumuloIzq" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159270]
-texture = SubResource("CanvasTexture_cumulo_izq")
-centered = false
-script = ExtResource("4_script_oclusion")
-habilitar_palpitacion = true
-fuerza_palpitacion = 0.045
-velocidad_palpitacion = 1.7
-centro_pulso = Vector2(80, 324)
-
-[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/PrimerPlanoCumuloIzq" unique_id=314159271]
-collision_layer = 0
-collision_mask = 6
-
-[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/PrimerPlanoCumuloIzq/AreaDeteccion" unique_id=314159272]
-position = Vector2(117, 324)
-shape = SubResource("RectangleShape2D_area_cumulo_izq")
-
-[node name="PrimerPlanoCumuloDer" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159273]
-texture = SubResource("CanvasTexture_cumulo_der")
-centered = false
-script = ExtResource("4_script_oclusion")
-habilitar_palpitacion = true
-fuerza_palpitacion = 0.045
-velocidad_palpitacion = 1.9
-centro_pulso = Vector2(1062, 315)
-
-[node name="AreaDeteccion" type="Area2D" parent="CapasPrimerPlano/PrimerPlanoCumuloDer" unique_id=314159274]
-collision_layer = 0
-collision_mask = 6
-
-[node name="ColisionDeteccion" type="CollisionShape2D" parent="CapasPrimerPlano/PrimerPlanoCumuloDer/AreaDeteccion" unique_id=314159275]
-position = Vector2(1062, 315)
-shape = SubResource("RectangleShape2D_area_cumulo_der")
+direction = Vector2(0.05, 1)
+spread = 6.0
+gravity = Vector2(0, 55)
+initial_velocity_min = 4.0
+initial_velocity_max = 12.0
+scale_amount_min = 1.4
+scale_amount_max = 2.2
+color = Color(0.55, 1.3, 1.2, 0.95)
 
 [node name="PrimerPlanoBordeIzq" type="Sprite2D" parent="CapasPrimerPlano" unique_id=314159276]
 texture = SubResource("CanvasTexture_left")

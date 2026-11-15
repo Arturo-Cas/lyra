@@ -36,8 +36,8 @@ extends Sprite2D
 ## Activa el latido / respiración celular continua en este órgano.
 @export var habilitar_palpitacion: bool = false
 
-## Intensidad máxima de la dilatación del pulso (ej. 0.015 = 1.5% de variación).
-@export_range(0.005, 0.08, 0.005) var fuerza_palpitacion: float = 0.018
+## Intensidad máxima de la dilatación del pulso (ej. 0.08 = 8% de variación).
+@export_range(0.005, 0.25, 0.005) var fuerza_palpitacion: float = 0.018
 
 ## Velocidad o frecuencia del ciclo de palpitación (latidos por segundo).
 @export_range(0.5, 4.0, 0.1) var velocidad_palpitacion: float = 1.6
@@ -91,9 +91,9 @@ func _process(delta: float) -> void:
 		var pulso: float = (1.0 - cos(_tiempo_acumulado)) * 0.5
 		var amplitud_total: float = fuerza_palpitacion + _multiplicador_eclosion
 		
-		# Variación suave hacia afuera (crece sobre el tamaño original y vuelve a su reposo normal):
-		var factor_escala_x: float = 1.0 + (pulso * amplitud_total * 0.7)
-		var factor_escala_y: float = 1.0 + (pulso * amplitud_total)
+		# Variación visible hacia afuera con dilatación orgánica en ambos ejes:
+		var factor_escala_x: float = 1.0 + (pulso * amplitud_total * 0.9)
+		var factor_escala_y: float = 1.0 + (pulso * amplitud_total * 1.1)
 		scale = Vector2(_escala_base.x * factor_escala_x, _escala_base.y * factor_escala_y)
 
 		# Anclaje de posición respecto al centro anatómico para que el tejido palpite
