@@ -73,6 +73,12 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Escena del enemigo especial Trombo Vástago para incluir en las oleadas.
 @export var escena_trombo_vastago: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 
+## Escena del Jefe de Nivel (si se asigna, se instanciará como encuentro de jefe).
+@export var escena_jefe: PackedScene = null
+
+## Posición en el mapa donde aparecerá el Jefe (por defecto el centro-derecha del lecho arterial).
+@export var posicion_spawn_jefe: Vector2 = Vector2(850.0, 324.0)
+
 ## Intervalo en segundos entre cada oleada de patógenos.
 @export var intervalo_oleada: float = 6.0
 
@@ -312,10 +318,44 @@ func _iniciar_generador_oleadas() -> void:
 
 	print("[NivelBatalla] Generador de oleadas iniciado. Intervalo: ", intervalo_oleada, " s.")
 
+	# Si el nivel tiene configurado un encuentro de jefe, lo instanciamos:
+	if escena_jefe != null:
+		_instanciar_jefe_nivel()
+	
 	# Disparamos la primera oleada inmediatamente al empezar el nivel:
 	_al_disparar_oleada()
 	
 
+
+
+# ==============================================================================
+# INSTANCIACIÓN DE JEFE DE NIVEL: _instanciar_jefe_nivel()
+# ==============================================================================
+# Qué hace: Instancia la escena del jefe principal configurada para este nivel.
+# Para qué sirve: Desplegar el jefe del mundo en el contenedor de entidades con Y-Sort
+#                 y conectarlo a la lista de enemigos activos para el combate y victoria.
+# Cómo funciona: Instancia escena_jefe, lo añade a contenedor_enemigos, conecta su señal
+#                enemigo_muerto y le asigna su posición inicial destacada en el mapa.
+func _instanciar_jefe_nivel() -> void:
+	if escena_jefe == null:
+		return
+	
+	var nuevo_jefe: CharacterBody2D = escena_jefe.instantiate() as CharacterBody2D
+	if nuevo_jefe == null:
+		push_error("[NivelBatalla] Error al instanciar escena_jefe.")
+		return
+	
+	nuevo_jefe.name = "JefeMundo"
+	contenedor_enemigos.add_child(nuevo_jefe)
+	nuevo_jefe.global_position = posicion_spawn_jefe
+	
+	# Conectamos su señal de muerte a la rutina del nivel:
+	if nuevo_jefe.has_signal("enemigo_muerto"):
+		nuevo_jefe.enemigo_muerto.connect(_al_morir_enemigo)
+	
+	# Lo registramos en la lista de enemigos activos de la batalla:
+	enemigos_en_batalla.append(nuevo_jefe)
+	print("[NivelBatalla] ¡JEFE DE MUNDO DESPLEGADO EN COMBATE! Posición: ", posicion_spawn_jefe)
 
 
 # ==============================================================================

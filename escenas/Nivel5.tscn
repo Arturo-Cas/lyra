@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
 [ext_resource type="Texture2D" uid="uid://bqb1ui38dt7rx" path="res://sprites/Escenarios/JefeMundo1/fondo_jefe_mundo1_pixelart_1152x648.png" id="3_fondo_jefe"]
+[ext_resource type="PackedScene" uid="uid://dckag817s26m7" path="res://escenas/Enemigos/JefeMundo1.tscn" id="4_jefe_mundo1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
 size = Vector2(1152, 32)
@@ -18,6 +19,9 @@ parsed_collision_mask = 1
 
 [node name="Nivel5" type="Node2D" unique_id=710500001]
 script = ExtResource("1_script_nivel")
+escena_jefe = ExtResource("4_jefe_mundo1")
+enemigos_por_oleada = 1
+oleadas_totales = 1
 solo_spawn_derecho = false
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(520, 420), Vector2(576, 455), Vector2(632, 420)])
 numero_nivel_actual = 5
