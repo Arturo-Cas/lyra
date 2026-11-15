@@ -18,6 +18,10 @@
 [ext_resource type="Texture2D" uid="uid://bpgi5myye30w2" path="res://Assets/Heroes/Phagos/Secuencias_48x48/Phagos assets Idle/spritesheet.png" id="16_phagos_sheet"]
 [ext_resource type="Texture2D" uid="uid://6i38m8ol2pmx" path="res://sprites/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png" id="17_aura_sheet"]
 [ext_resource type="Texture2D" uid="uid://bsn2u73ruv87y" path="res://sprites/UI/LogoCoatl/coatl_games_pixel.png" id="18_coatl_logo"]
+[ext_resource type="Texture2D" uid="uid://dmr64skerc2y0" path="res://sprites/UI/BotonesMenu/icono_mision.png" id="19_ico_mision"]
+[ext_resource type="Texture2D" uid="uid://dm5actvlbn4yy" path="res://sprites/UI/BotonesMenu/icono_heroe.png" id="20_ico_heroe"]
+[ext_resource type="Texture2D" uid="uid://co4edmjn5j5wl" path="res://sprites/UI/BotonesMenu/icono_opciones.png" id="21_ico_opciones"]
+[ext_resource type="Texture2D" uid="uid://rc5bbk24fpn5" path="res://sprites/UI/BotonesMenu/icono_salir.png" id="22_ico_salir"]
 
 [sub_resource type="Curve" id="Curve_particulas"]
 _data = [Vector2(0, 0.2), 0.0, 1.2, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
@@ -280,24 +284,24 @@ _data = {
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
 texture = ExtResource("12_btn_norm")
-texture_margin_left = 30.0
-texture_margin_top = 10.0
+texture_margin_left = 6.0
+texture_margin_top = 6.0
 texture_margin_right = 30.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_pressed"]
 texture = ExtResource("14_btn_press")
-texture_margin_left = 30.0
-texture_margin_top = 10.0
+texture_margin_left = 6.0
+texture_margin_top = 6.0
 texture_margin_right = 30.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
 texture = ExtResource("13_btn_hov")
-texture_margin_left = 30.0
-texture_margin_top = 10.0
+texture_margin_left = 6.0
+texture_margin_top = 6.0
 texture_margin_right = 30.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 6.0
 
 [node name="MenuPrincipal" type="Control" unique_id=1700870018]
 layout_mode = 3
@@ -519,11 +523,14 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
 theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_constants/h_separation = 16
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "1.   INICIAR MISIÓN"
+text = "INICIAR MISIÓN"
+icon = ExtResource("19_ico_mision")
+alignment = 0
 
 [node name="BotonSeleccionHeroes" type="Button" parent="ContenedorBotones" unique_id=2108644087]
 custom_minimum_size = Vector2(0, 52)
@@ -531,11 +538,14 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
 theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_constants/h_separation = 16
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "2.   SELECCIÓN DE HÉROE"
+text = "SELECCIÓN DE HÉROE"
+icon = ExtResource("20_ico_heroe")
+alignment = 0
 
 [node name="BotonOpciones" type="Button" parent="ContenedorBotones" unique_id=366038106]
 custom_minimum_size = Vector2(0, 52)
@@ -543,11 +553,14 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
 theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_constants/h_separation = 16
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "3.   OPCIONES"
+text = "OPCIONES"
+icon = ExtResource("21_ico_opciones")
+alignment = 0
 
 [node name="BotonSalir" type="Button" parent="ContenedorBotones" unique_id=1676274221]
 custom_minimum_size = Vector2(0, 52)
@@ -555,11 +568,14 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
 theme_override_colors/font_hover_color = Color(0.1, 0.2, 0.25, 1)
+theme_override_constants/h_separation = 16
 theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "4.   SALIR"
+text = "SALIR"
+icon = ExtResource("22_ico_salir")
+alignment = 0
 
 [node name="LogoCoatlGames" type="TextureRect" parent="." unique_id=1984712034]
 layout_mode = 1
