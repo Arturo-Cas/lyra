@@ -12,7 +12,6 @@ const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 @onready var boton_seleccion_heroes: Button = $ContenedorBotones/BotonSeleccionHeroes
 @onready var boton_opciones: Button = $ContenedorBotones/BotonOpciones
 @onready var boton_salir: Button = $ContenedorBotones/BotonSalir
-@onready var etiqueta_escuadron: Label = $EtiquetaEscuadron
 
 # --- REFERENCIA AL CONTENEDOR DEL LOGO Y CÉLULAS ---
 @onready var contenedor_logo: Control = $ContenedorLogo
@@ -46,8 +45,6 @@ func _ready() -> void:
 	
 	# Inicializar héroe visible (Lyra primero)
 	_mostrar_heroe_activo(0)
-	
-	_actualizar_informacion_escuadron()
 
 
 func _process(delta: float) -> void:
@@ -85,20 +82,6 @@ func _mostrar_heroe_activo(indice: int) -> void:
 					_tween_heroe.tween_property(heroe, "modulate:a", 0.0, DURACION_TRANSICION_HEROE).from(heroe.modulate.a)
 				else:
 					heroe.modulate.a = 0.0
-
-
-# --- ACTUALIZACIÓN DE INTERFAZ ---
-func _actualizar_informacion_escuadron() -> void:
-	var heroes_activos: Array[Dictionary] = GestorGlobal.obtener_datos_escuadron()
-	var nombres_heroes: Array[String] = []
-	
-	for datos_heroe in heroes_activos:
-		nombres_heroes.append(datos_heroe.get("nombre", "Héroe"))
-	
-	if nombres_heroes.size() > 0:
-		etiqueta_escuadron.text = "Escuadrón activo: " + ", ".join(nombres_heroes)
-	else:
-		etiqueta_escuadron.text = "Escuadrón activo: Ninguno seleccionado (Requiere 3)"
 
 
 # --- CALLBACKS DE BOTONES ---
