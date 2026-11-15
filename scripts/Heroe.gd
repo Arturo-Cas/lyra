@@ -158,6 +158,11 @@ var temporizador_recarga_supervivencia: float = 0.0
 ## Bandera que indica si el escudo de absorción de Phagos está actualmente activo.
 var escudo_activo: bool = false
 
+# --- SISTEMA DE RALENTIZACIÓN / MODIFICADORES DE VELOCIDAD ---
+var esta_ralentizado: bool = false
+var temporizador_ralentizacion: float = 0.0
+var factor_ralentizacion: float = 1.0
+
 ## Temporizador que cuenta el tiempo restante del escudo activo antes de disiparse.
 var temporizador_escudo: float = 0.0
 
@@ -535,7 +540,14 @@ func _physics_process(delta: float) -> void:
 	# Paso 8: Procesar escudo de emergencia y buff de velocidad de Resonancia Vital (Aura)
 	procesar_resonancia_vital_buffs(delta)
 
-	# Paso 9: Procesar efectos pasivos de artefactos (Invisibilidad, regeneración continua, burbuja)
+	# Paso 9: Procesar temporizador de ralentización
+	if esta_ralentizado:
+		temporizador_ralentizacion -= delta
+		if temporizador_ralentizacion <= 0.0:
+			esta_ralentizado = false
+			factor_ralentizacion = 1.0
+
+	# Paso 10: Procesar efectos pasivos de artefactos (Invisibilidad, regeneración continua, burbuja)
 	procesar_efectos_pasivos_equipamiento(delta)
 
 
@@ -613,7 +625,7 @@ func procesar_movimiento_fisico() -> void:
 			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
 
 			# Multiplicamos la dirección unitaria por la velocidad configurada (píxeles por segundo):
-			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia)
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia) * (factor_ralentizacion if esta_ralentizado else 1.0)
 			velocity = direccion * vel_final
 
 			# Orientación visual del sprite según la marcha horizontal:
@@ -628,7 +640,7 @@ func procesar_movimiento_fisico() -> void:
 			_tiempo_sin_avance = 0.0
 		else:
 			var direccion_directa: Vector2 = global_position.direction_to(posicion_objetivo)
-			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia)
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia) * (factor_ralentizacion if esta_ralentizado else 1.0)
 			velocity = direccion_directa * vel_final
 			if direccion_directa.x != 0.0:
 				orientar_personaje(direccion_directa.x < 0.0)
@@ -957,6 +969,14 @@ func recibir_dano(cantidad: float) -> void:
 		heroe_muerto.emit(self)
 		# queue_free() libera de forma segura el nodo de la memoria de Godot:
 		queue_free()
+
+
+## Aplica un efecto de ralentización temporal al héroe (usado por trampas o ataques de enemigos)
+func aplicar_ralentizacion(factor: float = 0.5, duracion: float = 1.0) -> void:
+	esta_ralentizado = true
+	factor_ralentizacion = clampf(factor, 0.2, 0.95)
+	temporizador_ralentizacion = max(temporizador_ralentizacion, duracion)
+	print("[Heroe] %s ralentizado (factor: %.2f) por %.1fs" % [name, factor_ralentizacion, duracion])
 
 
 # ==============================================================================

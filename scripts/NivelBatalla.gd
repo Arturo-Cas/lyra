@@ -278,17 +278,20 @@ func _aplicar_efecto_mejora_a_escuadron(datos_mejora: Dictionary) -> void:
 # ==============================================================================
 # PREPARACIÓN DEL CONTENEDOR DE ENEMIGOS: _preparar_contenedor_enemigos()
 # ==============================================================================
-# Qué hace: Crea un nodo Node2D en español ("ContenedorEnemigos") dentro del árbol de entidades.
-# Para qué sirve: Mantener ordenadas las instancias de patógenos y habilitar Y-Sort visual.
-# Cómo funciona: Instancia el nodo, activa y_sort_enabled = true y lo agrega a $Entidades.
+# Qué hace: Configura el nodo de entidades compartidas para alojar héroes y enemigos.
+# Para qué sirve: Resolver el Y-Sort de manera global y transparente: al compartir
+#                 el mismo padre con y_sort_enabled = true (el nodo 'Entidades'),
+#                 cualquier entidad (héroe o enemigo) que esté físicamente por debajo
+#                 (mayor coordenada Y) se renderizará por delante de quien esté por detrás.
+# Cómo funciona: Asigna directamente 'entidades' como contenedor receptor, garantizando
+#                un único nivel de ordenamiento Z/Y-Sort plano sin subcontenedores aislados.
 func _preparar_contenedor_enemigos() -> void:
-	# Verificamos si ya existe el contenedor en la escena; si no, lo creamos dinámicamente.
-	contenedor_enemigos = entidades.find_child("ContenedorEnemigos", false, false) as Node2D
-	if contenedor_enemigos == null:
-		contenedor_enemigos = Node2D.new()
-		contenedor_enemigos.name = "ContenedorEnemigos"
-		contenedor_enemigos.y_sort_enabled = true
-		entidades.add_child(contenedor_enemigos)
+	# Aseguramos que Entidades tenga Y-Sort activado
+	if entidades != null:
+		entidades.y_sort_enabled = true
+		
+	# Para compatibilidad con referencias previas, asignamos 'entidades' directamente:
+	contenedor_enemigos = entidades
 
 
 # ==============================================================================
@@ -441,12 +444,10 @@ func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
 
 	# Obtener todos los héroes vivos en el escuadrón
 	var heroes_vivos: Array[Node2D] = []
-	if contenedor_escuadron != null:
-		for hijo in contenedor_escuadron.get_children():
-			if hijo is CharacterBody2D and is_instance_valid(hijo):
-				if not hijo.is_queued_for_deletion():
-					if "vida_actual" in hijo and hijo.get("vida_actual") > 0.0:
-						heroes_vivos.append(hijo)
+	for h in heroes_en_batalla:
+		if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if "vida_actual" in h and h.get("vida_actual") > 0.0:
+				heroes_vivos.append(h)
 
 	# Si no hay héroes identificados, devolvemos el coágulo derecho por defecto
 	if heroes_vivos.is_empty():
@@ -723,7 +724,8 @@ func _instanciar_escuadron() -> void:
 		var nombre_sanitizado: String = datos_heroe.get("nombre", "Heroe").replace(" ", "")
 		nuevo_heroe.name = "Heroe_%d_%s" % [indice + 1, nombre_sanitizado]
 		
-		contenedor_escuadron.add_child(nuevo_heroe)
+		# Agregamos al héroe directamente a 'entidades' para compartir el mismo plano Y-Sort que los enemigos:
+		entidades.add_child(nuevo_heroe)
 		
 		# Determinamos la posición inicial respetando personalizaciones del nivel (ej. centro en Nivel 2)
 		if posiciones_iniciales_personalizadas.size() > indice:

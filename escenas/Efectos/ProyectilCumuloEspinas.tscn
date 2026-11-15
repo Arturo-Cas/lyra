@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://proyectilcumuloespinas01"]
+
+[ext_resource type="Script" path="res://scripts/Efectos/ProyectilCumuloEspinas.gd" id="1_script_proy"]
+[ext_resource type="Texture2D" path="res://sprites/Efectos/CumuloEspinas/cumulo_espinas_proyectil.png" id="2_tex_proy"]
+
+[node name="ProyectilCumuloEspinas" type="Node2D" unique_id=940000010]
+z_index = 5
+script = ExtResource("1_script_proy")
+
+[node name="SpriteProyectil" type="Sprite2D" parent="." unique_id=940000011]
+texture_filter = 1
+texture = ExtResource("2_tex_proy")
