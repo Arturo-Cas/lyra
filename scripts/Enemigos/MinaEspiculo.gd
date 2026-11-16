@@ -73,6 +73,9 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	
 	if body.is_in_group("heroes") or body.name in ["Lyra", "Phagos", "Aura"] or body.has_method("inmovilizar"):
+		if body.has_method("es_inmune_a_trampas") and body.es_inmune_a_trampas():
+			# El héroe salió recientemente de una inmovilización y goza de inmunidad temporal contra trampas
+			return
 		_activar_trampa(body)
 
 func _activar_trampa(heroe: CharacterBody2D) -> void:

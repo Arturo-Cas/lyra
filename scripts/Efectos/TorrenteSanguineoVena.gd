@@ -10,6 +10,8 @@ extends Node2D
 @export var textura_plasma: Texture2D
 @export var cantidad_globulos: int = 24
 @export var velocidad_flujo: float = 85.0
+## Si se asignan puntos personalizados en el inspector, se usan en vez de los puntos por defecto de Nivel 6
+@export var puntos_trayectoria_personalizados: Array[Vector2] = []
 
 # Curva guía exacta definida por la línea y punto verde del conductor:
 # Comienza en el fondo del túnel (x ~ 215, y ~ 181), recorre el conductor y culmina exactamente en el punto verde (x = 827, y = 260)
@@ -35,7 +37,8 @@ var curva_torrente: Curve2D = Curve2D.new()
 var lista_celulas: Array[Dictionary] = []
 
 func _ready() -> void:
-	for p in puntos_trayectoria:
+	var pts: Array[Vector2] = puntos_trayectoria_personalizados if puntos_trayectoria_personalizados.size() > 1 else puntos_trayectoria
+	for p in pts:
 		curva_torrente.add_point(p)
 
 	# Instanciamos los glóbulos y motas de plasma flotantes
@@ -66,7 +69,8 @@ func _ready() -> void:
 
 func obtener_curva() -> Curve2D:
 	if curva_torrente.get_point_count() == 0:
-		for p in puntos_trayectoria:
+		var pts: Array[Vector2] = puntos_trayectoria_personalizados if puntos_trayectoria_personalizados.size() > 1 else puntos_trayectoria
+		for p in pts:
 			curva_torrente.add_point(p)
 	return curva_torrente
 

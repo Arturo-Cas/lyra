@@ -75,24 +75,38 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not habilitar_palpitacion:
-		return
+	if habilitar_palpitacion:
+		_tiempo_acumulado += delta * velocidad_palpitacion
+		# Onda fisiológica unipolar suave: oscila entre 0.0 (estado normal) y 1.0 (dilatación máxima)
+		# usando (1.0 - cos(t)) * 0.5 para que comience en 0.0, crezca suavemente y regrese al tamaño normal:
+		var pulso: float = (1.0 - cos(_tiempo_acumulado)) * 0.5
+		var amplitud_total: float = fuerza_palpitacion + _multiplicador_eclosion
+		
+		# Variación visible hacia afuera con dilatación orgánica en ambos ejes:
+		var factor_escala_x: float = 1.0 + (pulso * amplitud_total * 0.9)
+		var factor_escala_y: float = 1.0 + (pulso * amplitud_total * 1.1)
+		scale = Vector2(_escala_base.x * factor_x_con_eclosion(factor_escala_x), _escala_base.y * factor_y_con_eclosion(factor_escala_y))
 
-	_tiempo_acumulado += delta * velocidad_palpitacion
-	var pulso: float = sin(_tiempo_acumulado)
+		# Anclaje de posición respecto al centro anatómico para que el tejido palpite
+		# expandiéndose hacia el centro de la pantalla desde su base orgánica:
+		if centro_pulso != Vector2.ZERO:
+			position = _posicion_base + Vector2(
+				centro_pulso.x * (1.0 - factor_escala_x),
+				centro_pulso.y * (1.0 - factor_escala_y)
+			)
 
-	# Deformación anisotrópica suave: dilatación en X y ligera contracción en Y (volumen orgánico constante)
-	var factor_x: float = 1.0 + (pulso * fuerza_palpitacion)
-	var factor_y: float = 1.0 - (pulso * fuerza_palpitacion * 0.45)
+		# Sincronizamos la sombra gemela:
+		if _sprite_sombra != null and is_instance_valid(_sprite_sombra):
+			_sprite_sombra.scale = scale
+			_sprite_sombra.position = position + desplazamiento_sombra
 
-	if _multiplicador_eclosion > 0.001:
-		factor_x += _multiplicador_eclosion * 0.18
-		factor_y += _multiplicador_eclosion * 0.18
 
-	scale = Vector2(_escala_base.x * factor_x, _escala_base.y * factor_y)
+func factor_x_con_eclosion(base_fx: float) -> float:
+	return base_fx + (_multiplicador_eclosion * 0.18 if _multiplicador_eclosion > 0.001 else 0.0)
 
-	if _sprite_sombra and is_instance_valid(_sprite_sombra):
-		_sprite_sombra.scale = scale
+
+func factor_y_con_eclosion(base_fy: float) -> float:
+	return base_fy + (_multiplicador_eclosion * 0.18 if _multiplicador_eclosion > 0.001 else 0.0)
 
 
 func _crear_sombra_relieve() -> void:

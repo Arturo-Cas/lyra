@@ -40,7 +40,7 @@ espiculo_emerge_por_vena = true
 solo_spawn_derecho = false
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(320, 480), Vector2(380, 520), Vector2(260, 540)])
 numero_nivel_actual = 6
-ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
+ruta_siguiente_nivel = "res://escenas/Nivel7.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=810565612]
 

@@ -38,7 +38,7 @@ oleadas_totales = 3
 solo_spawn_derecho = false
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(380, 460), Vector2(460, 490), Vector2(340, 520)])
 numero_nivel_actual = 5
-ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
+ruta_siguiente_nivel = "res://escenas/Nivel6.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=710500002]
 

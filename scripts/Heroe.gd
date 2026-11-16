@@ -220,6 +220,9 @@ var acciones_desactivadas: bool = false
 var esta_inmovilizado: bool = false
 var temporizador_inmovilizacion: float = 0.0
 var efecto_visual_trampa: Node2D = null
+## Inmunidad temporal post-inmovilización contra nuevas trampas/minas
+var temporizador_inmunidad_inmovilizacion: float = 0.0
+const DURACION_INMUNIDAD_TRAMPAS: float = 4.0
 
 # Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
 # Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
@@ -530,11 +533,13 @@ func _physics_process(delta: float) -> void:
 	# Paso 1: Procesar desplazamiento físico con move_and_slide().
 	procesar_movimiento_fisico()
 	
-	# Paso 1.5: Procesar inmovilización
+	# Paso 1.5: Procesar inmovilización e inmunidad a trampas
 	if esta_inmovilizado:
 		temporizador_inmovilizacion -= delta
 		if temporizador_inmovilizacion <= 0.0:
 			liberar_inmovilizacion()
+	elif temporizador_inmunidad_inmovilizacion > 0.0:
+		temporizador_inmunidad_inmovilizacion -= delta
 	
 	# Paso 2: Escanear enemigos periódicamente si está quieto.
 	temporizador_escaneo_enemigos -= delta
@@ -1029,11 +1034,17 @@ func inmovilizar(duracion: float) -> void:
 	print("[Heroe] ¡%s ha sido ATRAPADO e INMOVILIZADO por %.1fs!" % [name, duracion])
 
 
-## Libera al héroe del estado de inmovilización
+## Libera al héroe del estado de inmovilización y le otorga unos segundos de inmunidad a trampas
 func liberar_inmovilizacion() -> void:
 	esta_inmovilizado = false
 	temporizador_inmovilizacion = 0.0
-	print("[Heroe] %s se ha liberado de la inmovilización." % name)
+	temporizador_inmunidad_inmovilizacion = DURACION_INMUNIDAD_TRAMPAS
+	print("[Heroe] %s se ha liberado de la inmovilización. Inmunidad temporal a trampas activa por %.1fs." % [name, DURACION_INMUNIDAD_TRAMPAS])
+
+
+## Consulta si el héroe es actualmente inmune a quedar inmovilizado por trampas
+func es_inmune_a_trampas() -> bool:
+	return esta_inmovilizado or temporizador_inmunidad_inmovilizacion > 0.0
 
 
 # ==============================================================================
