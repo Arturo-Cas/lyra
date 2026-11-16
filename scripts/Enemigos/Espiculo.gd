@@ -239,15 +239,27 @@ func _finalizar_salto() -> void:
 		if animation_player != null and animation_player.has_animation("salto"):
 			animation_player.play("salto")
 
-## Engendra la mina destructible con espinas inmovilizadoras
+## Engendra la mina destructible con espinas inmovilizadoras (máximo 5 minas activas en pantalla)
 func _engendrar_mina_suelo() -> void:
 	if escena_mina == null:
 		return
+	
+	# Verificar si ya existen 5 minas activas en la batalla
+	var minas_actuales = get_tree().get_nodes_in_group("minas_espiculo")
+	var minas_vivas: int = 0
+	for m in minas_actuales:
+		if is_instance_valid(m) and not m.is_queued_for_deletion():
+			minas_vivas += 1
+
+	if minas_vivas >= 5:
+		print("[Espiculo] Límite de 5 minas alcanzado (%d en campo). No se engendra más por ahora." % minas_vivas)
+		return
+
 	var mina: Area2D = escena_mina.instantiate()
 	mina.global_position = global_position
 	# Agregar al contenedor padre de entidades para que quede en el suelo
 	get_parent().add_child(mina)
-	print("[Espiculo] Soltó una mina espinada en el suelo en ", global_position)
+	print("[Espiculo] Soltó una mina espinada en el suelo en %s (Total activas: %d)" % [global_position, minas_vivas + 1])
 
 ## Secuencia de dos ráfagas: 4 espinas en cruz, luego 4 espinas en diagonal
 func _ejecutar_secuencia_ataque_espinas() -> void:

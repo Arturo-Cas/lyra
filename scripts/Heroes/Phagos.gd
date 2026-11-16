@@ -194,7 +194,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 
 ## Ejecución de ataque cuerpo a cuerpo (embestida / golpe de escudo)
-func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 	if not esta_totalmente_inmovil or not listo_para_atacar or atacando:
 		return false
@@ -213,7 +213,7 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 
 	# El impacto del golpe de escudo ocurre en el ápice de la embestida (0.16s)
 	# Si el jugador cancela el movimiento antes del ápice, no se aplica daño gratuito
-	var objetivo_ref: CharacterBody2D = objetivo
+	var objetivo_ref: Node2D = objetivo
 	var temporizador_impacto = get_tree().create_timer(0.16)
 	temporizador_impacto.timeout.connect(func():
 		if atacando and not dano_aplicado_en_este_ataque and objetivo_ref != null and is_instance_valid(objetivo_ref) and not objetivo_ref.is_queued_for_deletion():

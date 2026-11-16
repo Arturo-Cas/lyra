@@ -142,6 +142,10 @@ var temporizador_busqueda: float = 0.0
 var material_hit_flash: ShaderMaterial = null
 var tween_hit_flash: Tween = null
 
+# Indicador visual de objetivo fijado manualmente por el jugador (Flecha roja flotante sutil)
+var circulo_objetivo_rojo: Node2D = null
+var esta_marcado_como_objetivo: bool = false
+
 # Efecto visual de burbujas de veneno (CPUParticles2D)
 var particulas_veneno: CPUParticles2D = null
 
@@ -191,6 +195,12 @@ func _ready() -> void:
 
 	# Agregamos esta entidad al grupo "enemigos" de Godot para facilitar su rastreo por el gestor de combate.
 	add_to_group("enemigos")
+
+	# Permitir selección directa con clic/toque del ratón
+	input_pickable = true
+
+	# Inicializamos el círculo rojo indicador de objetivo manual
+	_inicializar_circulo_objetivo_rojo()
 
 	# --- PROFUNDIDAD VISUAL Y-SORT ---
 	# Qué hace: Habilita el ordenamiento dinámico de profundidad en el eje vertical Y.
@@ -611,9 +621,65 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 		# Otorgar experiencia al héroe que eliminó a este enemigo:
 		_otorgar_experiencia_a_asesino()
 
+		# Si este enemigo estaba marcado manualmente como objetivo en el GestorGlobal, limpiamos la selección
+		var gestor = get_node_or_null("/root/GestorGlobal")
+		if gestor != null and "objetivo_enemigo_marcado" in gestor:
+			if gestor.objetivo_enemigo_marcado == self:
+				gestor.limpiar_objetivo_marcado()
+
 		enemigo_muerto.emit(self)
 		# queue_free() solicita a Godot liberar y destruir este nodo de la memoria de forma segura.
 		queue_free()
+
+
+## Detección de clic o toque directo sobre el cuerpo del enemigo para marcarlo como objetivo prioritario
+func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
+		# Si hay un héroe seleccionado actualmente para moverlo, no se puede seleccionar un enemigo
+		var nivel_actual = get_tree().current_scene
+		if nivel_actual != null and "heroe_seleccionado" in nivel_actual and nivel_actual.heroe_seleccionado != null:
+			return
+
+		var gestor = get_node_or_null("/root/GestorGlobal")
+		if gestor != null and "fijar_objetivo_marcado" in gestor:
+			if gestor.objetivo_enemigo_marcado == self:
+				# Si ya estaba marcado, un segundo clic lo desmarca
+				gestor.limpiar_objetivo_marcado()
+			else:
+				gestor.fijar_objetivo_marcado(self)
+		get_viewport().set_input_as_handled()
+
+
+## Activa o desactiva visualmente el indicador rojo de objetivo manual
+func establecer_marcado_como_objetivo(marcado: bool) -> void:
+	esta_marcado_como_objetivo = marcado
+	if circulo_objetivo_rojo != null:
+		circulo_objetivo_rojo.visible = marcado
+
+
+## Inicializa la flecha roja indicadora de objetivo manual por encima del enemigo
+func _inicializar_circulo_objetivo_rojo() -> void:
+	if circulo_objetivo_rojo == null:
+		var script_flecha = load("res://scripts/Efectos/FlechaObjetivoRojo.gd")
+		if script_flecha != null:
+			circulo_objetivo_rojo = script_flecha.new()
+		else:
+			circulo_objetivo_rojo = Node2D.new()
+		circulo_objetivo_rojo.name = "FlechaObjetivoRojo"
+		add_child(circulo_objetivo_rojo)
+
+	# Calcular altura por encima del enemigo
+	var altura: float = -34.0
+	if colision_circular != null and colision_circular.shape is CircleShape2D:
+		altura = -abs((colision_circular.shape as CircleShape2D).radius * 1.5) - 12.0
+	elif sprite_enemigo != null and sprite_enemigo.texture != null:
+		var alto_sprite: float = (sprite_enemigo.texture.get_height() / float(max(1, sprite_enemigo.vframes))) * sprite_enemigo.scale.y
+		altura = -alto_sprite - 8.0
+
+	if circulo_objetivo_rojo.has_method("configurar_altura"):
+		circulo_objetivo_rojo.configurar_altura(altura)
+
+	circulo_objetivo_rojo.visible = esta_marcado_como_objetivo
 
 
 ## Inicializa el ShaderMaterial para el destello blanco puro de impacto

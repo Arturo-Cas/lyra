@@ -169,6 +169,9 @@ signal heroe_subio_nivel(id_heroe: String, nuevo_nivel: int)
 signal heroe_experiencia_actualizada(id_heroe: String, exp_actual: int, exp_requerida: int)
 signal habilidades_heroe_actualizadas(id_heroe: String)
 
+## Emitida cuando el jugador marca manualmente a un enemigo u objetivo como blanco prioritario (o null si se desmarca)
+signal objetivo_marcado_cambiado(nuevo_objetivo: Node2D)
+
 
 # --- ESTADO VOLÁTIL DE LA PARTIDA EN CURSO ---
 # Guarda el estado de salud de los héroes entre niveles durante una partida corrida.
@@ -177,6 +180,29 @@ var estado_vida_escuadron: Dictionary = {}
 
 # Guarda la mejora de estadística/perk seleccionada por nivel para que no se vuelva a pedir al reiniciar nivel
 var mejoras_seleccionadas_por_nivel: Dictionary = {}
+
+## Referencia al enemigo u objetivo marcado manualmente por el jugador con clic
+var objetivo_enemigo_marcado: Node2D = null:
+	set(valor):
+		if objetivo_enemigo_marcado != valor:
+			# Notificamos al objetivo previo para que apague su indicador si correspondía
+			if objetivo_enemigo_marcado != null and is_instance_valid(objetivo_enemigo_marcado) and objetivo_enemigo_marcado.has_method("establecer_marcado_como_objetivo"):
+				objetivo_enemigo_marcado.establecer_marcado_como_objetivo(false)
+			objetivo_enemigo_marcado = valor
+			if objetivo_enemigo_marcado != null and is_instance_valid(objetivo_enemigo_marcado) and objetivo_enemigo_marcado.has_method("establecer_marcado_como_objetivo"):
+				objetivo_enemigo_marcado.establecer_marcado_como_objetivo(true)
+			objetivo_marcado_cambiado.emit(objetivo_enemigo_marcado)
+
+## Permite fijar o deseleccionar el objetivo manual
+func fijar_objetivo_marcado(enemigo: Node2D) -> void:
+	if enemigo == objetivo_enemigo_marcado:
+		# Si se vuelve a tocar el mismo objetivo, lo alternamos o mantenemos activo
+		return
+	objetivo_enemigo_marcado = enemigo
+
+## Limpia el objetivo marcado (por ejemplo al morir el enemigo o cambiar de nivel)
+func limpiar_objetivo_marcado() -> void:
+	objetivo_enemigo_marcado = null
 
 
 # --- MÉTODOS DE CICLO DE VIDA ---

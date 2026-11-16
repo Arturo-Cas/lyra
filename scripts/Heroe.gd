@@ -190,8 +190,9 @@ var listo_para_atacar: bool = false
 # --- OBJETIVO ENEMIGO EN COMBATE ---
 # Qué hace: Guarda la referencia al nodo enemigo actualmente fijado como blanco.
 # Para qué sirve: Saber hacia quién disparar o golpear cuando el héroe está quieto y en rango.
-# Cómo funciona: Se actualiza buscando periódicamente el enemigo vivo más cercano dentro del alcance.
-var enemigo_objetivo: CharacterBody2D = null
+# Cómo funciona: Se actualiza buscando periódicamente el enemigo vivo más cercano dentro del alcance,
+# o priorizando el objetivo fijado manualmente por el jugador si está dentro de su alcance.
+var enemigo_objetivo: Node2D = null
 
 # Temporizador para la búsqueda periódica de enemigos en rango.
 var temporizador_escaneo_enemigos: float = 0.0
@@ -734,20 +735,39 @@ func actualizar_enemigo_en_rango() -> void:
 	# Verificamos si el héroe está totalmente inmóvil para permitir sacar armas:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 
-	# Escaneamos a todos los enemigos vivos en el grupo "enemigos" para seleccionar siempre al más cercano
-	# (o cambiar de objetivo dinámicamente si otro enemigo se acerca más).
 	enemigo_objetivo = null
 	var distancia_minima: float = rango_efectivo
-	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 
-	for nodo in enemigos:
-		if nodo is CharacterBody2D and is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
-			# Comprobamos que el enemigo esté vivo (vida_actual > 0).
-			if "vida_actual" in nodo and nodo.vida_actual > 0.0:
-				var dist: float = global_position.distance_to(nodo.global_position)
-				if dist <= distancia_minima:
-					distancia_minima = dist
-					enemigo_objetivo = nodo
+	# 1. MECÁNICA DE OBJETIVO MARCADO POR EL JUGADOR:
+	# Si el jugador marcó manualmente un objetivo y dicho objetivo está dentro del rango efectivo del héroe,
+	# el héroe prioriza atacar a ese objetivo aunque existan otros enemigos más cercanos.
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "objetivo_enemigo_marcado" in gestor:
+		var marcado = gestor.objetivo_enemigo_marcado
+		if marcado != null and is_instance_valid(marcado) and not marcado.is_queued_for_deletion():
+			var sigue_vivo: bool = true
+			if "vida_actual" in marcado:
+				sigue_vivo = marcado.vida_actual > 0.0
+			if sigue_vivo:
+				var dist_marcado: float = global_position.distance_to(marcado.global_position)
+				if dist_marcado <= rango_efectivo:
+					enemigo_objetivo = marcado
+					distancia_minima = dist_marcado
+
+	# 2. Si no hay objetivo marcado o no está a rango, selecciona al enemigo vivo más cercano:
+	if enemigo_objetivo == null:
+		var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+		for nodo in enemigos:
+			if (nodo is Node2D) and is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
+				# Comprobamos que el enemigo esté vivo (vida_actual > 0 o nodo válido con método recibir_dano)
+				var vivo: bool = true
+				if "vida_actual" in nodo:
+					vivo = nodo.vida_actual > 0.0
+				if vivo and nodo.has_method("recibir_dano"):
+					var dist: float = global_position.distance_to(nodo.global_position)
+					if dist <= distancia_minima:
+						distancia_minima = dist
+						enemigo_objetivo = nodo
 
 	# Si es Lyra: solo saca armas si está totalmente detenida y encontró blanco vivo:
 	if es_lyra():
@@ -814,7 +834,7 @@ func procesar_estado_combate(delta: float) -> void:
 #    ejecuta la animación correspondiente y evalúa los contadores de 3er golpe (módulo % 3).
 # 4. Si es otro héroe, inflige su daño base directo.
 # 5. Reinicia el temporizador de cadencia.
-func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	# Doble validación de seguridad de inmovilidad estricta:
 	if not listo_para_atacar or esta_moviendose or velocity != Vector2.ZERO:
 		return false
@@ -1461,9 +1481,13 @@ func ejecutar_habilidad_lyra() -> void:
 
 	# Si tenemos un enemigo fijado como objetivo o escaneado en rango, apuntamos directamente a sus coordenadas:
 	if enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
-		var centro_enemigo: Vector2 = enemigo_objetivo.global_position + Vector2(0.0, -16.0)
+		var centro_enemigo: Vector2 = enemigo_objetivo.global_position
 		if enemigo_objetivo.has_node("ColisionCircular"):
 			centro_enemigo = enemigo_objetivo.get_node("ColisionCircular").global_position
+		elif enemigo_objetivo.has_node("CollisionShape2D"):
+			centro_enemigo = enemigo_objetivo.get_node("CollisionShape2D").global_position
+		elif not (enemigo_objetivo is Area2D):
+			centro_enemigo += Vector2(0.0, -16.0)
 		direccion_disparo = posicion_disparo.direction_to(centro_enemigo)
 
 	# 3. Cargar e instanciar la escena del proyectil perforante:

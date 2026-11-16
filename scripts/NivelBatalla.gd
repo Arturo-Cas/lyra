@@ -78,6 +78,9 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Si es verdadero en el Nivel 6, los Espículos emergen deslizándose por la vena desde el fondo del túnel
 @export var espiculo_emerge_por_vena: bool = false
 
+## Escena del enemigo Coraza Hemática (Mundo 2)
+@export var escena_coraza_hematica: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
+
 ## Escena del Jefe de Nivel (si se asigna, se instanciará como encuentro de jefe).
 @export var escena_jefe: PackedScene = null
 
@@ -149,6 +152,9 @@ var limite_derecho: StaticBody2D = null
 # Contenedor dedicado con Y-Sort para alojar a los enemigos generados por las oleadas:
 var contenedor_enemigos: Node2D = null
 
+## Acceso cacheado al singleton GestorGlobal
+@onready var gestor: Node = get_node_or_null("/root/GestorGlobal")
+
 
 # ==============================================================================
 # CICLO DE VIDA: INICIALIZACIÓN
@@ -181,6 +187,8 @@ func _ready() -> void:
 	
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
+	if gestor != null and "limpiar_objetivo_marcado" in gestor:
+		gestor.limpiar_objetivo_marcado()
 
 	# Sistema de selección de mejoras al inicio de cada nivel (excepto en el Nivel 1):
 	if not es_primer_nivel:
@@ -399,10 +407,13 @@ func _al_disparar_oleada() -> void:
 		# Alternar enemigos según mundo y configuración (Espículo en Mundo 2 / Nivel 6)
 		# Regla estricta: Solo puede salir 1 Espículo por oleada
 		var es_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (i == 0)
-		var es_trombo: bool = (not es_espiculo) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
+		var es_coraza: bool = (not es_espiculo) and (escena_coraza_hematica != null) and (numero_nivel_actual >= 7) and (i == 1 or (enemigos_por_oleada <= 2 and i == 0))
+		var es_trombo: bool = (not es_espiculo) and (not es_coraza) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
 		var plantilla_enemigo: PackedScene
 		if es_espiculo:
 			plantilla_enemigo = escena_espiculo
+		elif es_coraza:
+			plantilla_enemigo = escena_coraza_hematica
 		elif es_trombo:
 			plantilla_enemigo = escena_trombo_vastago
 		else:
@@ -413,7 +424,7 @@ func _al_disparar_oleada() -> void:
 			continue
 
 		# Asignamos un nombre único y descriptivo en español:
-		var prefijo: String = "Espiculo" if es_espiculo else ("TromboVastago" if es_trombo else "Enemigo")
+		var prefijo: String = "Espiculo" if es_espiculo else ("CorazaHematica" if es_coraza else ("TromboVastago" if es_trombo else "Enemigo"))
 		nuevo_enemigo.name = "%s_O%d_P%d" % [prefijo, numero_oleada_actual, i + 1]
 
 		# Seleccionamos el punto de spawn:
@@ -544,7 +555,11 @@ func _animar_eclosion_coagulo(posicion_spawn: Vector2, enemigo: CharacterBody2D)
 		tween_enemigo.parallel().tween_property(enemigo, "scale", escala_final, 0.30)
 		tween_enemigo.parallel().tween_property(enemigo, "modulate:a", 1.0, 0.25)
 
-func _al_morir_enemigo(enemigo_instancia: CharacterBody2D) -> void:
+func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
+	if gestor != null and "objetivo_enemigo_marcado" in gestor:
+		if gestor.objetivo_enemigo_marcado == enemigo_instancia:
+			gestor.limpiar_objetivo_marcado()
+
 	if enemigo_instancia in enemigos_en_batalla:
 		enemigos_en_batalla.erase(enemigo_instancia)
 		print("[NivelBatalla] Patógeno eliminado del lecho arterial: ", enemigo_instancia.name, " | Restantes: ", enemigos_en_batalla.size())
@@ -1172,4 +1187,3 @@ func _transicionar_a_siguiente_nivel() -> void:
 	else:
 		push_warning("[NivelBatalla] La escena '%s' no fue encontrada. Regresando al Menú Principal." % ruta_siguiente_nivel)
 		get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
-

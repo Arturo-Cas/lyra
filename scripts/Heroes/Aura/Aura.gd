@@ -79,7 +79,7 @@ var destino_movimiento_pendiente: Vector2 = Vector2.ZERO
 var tiene_movimiento_pendiente: bool = false
 var _rayo_activo: bool = false
 var dano_aplicado_en_este_ataque: bool = false
-var objetivo_ataque_actual: CharacterBody2D = null
+var objetivo_ataque_actual: Node2D = null
 var ultima_posicion_objetivo_ataque: Vector2 = Vector2.ZERO
 
 
@@ -208,7 +208,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 
 ## Ejecución de ataque a distancia con báculo (Rayo Bio-energético)
-func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 	if not esta_totalmente_inmovil or not listo_para_atacar or atacando or ejecutando_cast_curar:
 		return false
@@ -544,7 +544,7 @@ func _ocultar_rayo() -> void:
 
 
 ## Encadena un rayo de plasma a otro enemigo cercano (Efecto Colimador Cuántico)
-func _encadenar_rayo_plasma_desde(enemigo_impactado: CharacterBody2D) -> void:
+func _encadenar_rayo_plasma_desde(enemigo_impactado: Node2D) -> void:
 	if enemigo_impactado == null or not is_instance_valid(enemigo_impactado):
 		return
 
@@ -553,12 +553,12 @@ func _encadenar_rayo_plasma_desde(enemigo_impactado: CharacterBody2D) -> void:
 		return
 
 	var lista_enemigos = arbol.get_nodes_in_group("enemigos")
-	var siguiente_blanco: CharacterBody2D = null
+	var siguiente_blanco: Node2D = null
 	var distancia_minima: float = 240.0
 	var pos_origen: Vector2 = enemigo_impactado.global_position
 
 	for otro in lista_enemigos:
-		if otro is CharacterBody2D and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
+		if (otro is CharacterBody2D or otro is Area2D) and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
 			if "vida_actual" in otro and otro.vida_actual > 0.0:
 				var d: float = pos_origen.distance_to(otro.global_position)
 				if d < distancia_minima:

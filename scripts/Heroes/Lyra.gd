@@ -229,7 +229,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 
 ## Sobrescritura del ataque a objetivo: implementa el sistema híbrido y pasivas de Lyra
-func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
+func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
 	if not esta_totalmente_inmovil or not listo_para_atacar or ejecutando_rafaga:
 		return false
@@ -308,7 +308,7 @@ func _obtener_posicion_disparo() -> Vector2:
 
 
 ## Instancia y dispara un proyectil hacia el objetivo
-func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercero: bool, con_veneno: bool) -> void:
+func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, con_veneno: bool) -> void:
 	if ESCENA_PROYECTIL == null:
 		return
 
@@ -323,9 +323,13 @@ func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercer
 		get_tree().current_scene.add_child(instancia_saeta)
 
 	var spawn_pos: Vector2 = _obtener_posicion_disparo()
-	var centro_objetivo: Vector2 = objetivo.global_position + Vector2(0.0, -14.0)
+	var centro_objetivo: Vector2 = objetivo.global_position
 	if objetivo.has_node("ColisionCircular"):
 		centro_objetivo = objetivo.get_node("ColisionCircular").global_position
+	elif objetivo.has_node("CollisionShape2D"):
+		centro_objetivo = objetivo.get_node("CollisionShape2D").global_position
+	elif not (objetivo is Area2D):
+		centro_objetivo += Vector2(0.0, -14.0)
 
 	var dir_disparo: Vector2 = spawn_pos.direction_to(centro_objetivo)
 
@@ -412,7 +416,7 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 		flechas_restantes_rafaga -= 1
 
 		# Buscar objetivo en rango o apuntar de frente
-		var objetivo_blanco: CharacterBody2D = enemigo_objetivo if (enemigo_objetivo != null and is_instance_valid(enemigo_objetivo)) else null
+		var objetivo_blanco: Node2D = enemigo_objetivo if (enemigo_objetivo != null and is_instance_valid(enemigo_objetivo)) else null
 		if objetivo_blanco == null:
 			# Escaneo rápido si el anterior murió durante la ráfaga
 			actualizar_enemigo_en_rango()

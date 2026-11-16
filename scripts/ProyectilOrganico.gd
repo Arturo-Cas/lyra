@@ -10,7 +10,7 @@ extends Area2D
 # --- DEFINICIÓN DE SEÑALES ---
 # Qué hace: Notifica cuando la saeta orgánica impacta contra una entidad patógena.
 # Para qué sirve: Desencadenar efectos visuales, sonoros o registros de combate.
-signal impacto_realizado(enemigo: CharacterBody2D, posicion_impacto: Vector2)
+signal impacto_realizado(enemigo: Node2D, posicion_impacto: Vector2)
 
 # --- CONFIGURACIONES DE VUELO Y COMBATE ---
 ## Velocidad de desplazamiento de la saeta en píxeles por segundo.
@@ -56,9 +56,11 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 4
 
-	# Conectamos el evento nativo de superposición:
+	# Conectamos el evento nativo de superposición para cuerpos (CharacterBody2D) y áreas (Area2D como minas):
 	if not body_entered.is_connected(_al_impactar_cuerpo):
 		body_entered.connect(_al_impactar_cuerpo)
+	if not area_entered.is_connected(_al_impactar_cuerpo):
+		area_entered.connect(_al_impactar_cuerpo)
 
 	# Actualizamos los colores visuales según los modificadores de combate:
 	actualizar_apariencia_proyectil()
@@ -149,7 +151,7 @@ func actualizar_apariencia_proyectil() -> void:
 # Qué hace: Aplica el daño y los efectos alterados al enemigo impactado y libera la saeta.
 # Para qué sirve: Ejecutar la mecánica de knockback + aturdimiento (cada 3er disparo) o veneno (Desatada).
 func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
-	if cuerpo is CharacterBody2D and cuerpo.is_in_group("enemigos"):
+	if (cuerpo is CharacterBody2D or cuerpo is Area2D) and cuerpo.is_in_group("enemigos"):
 		# 1. Aplicamos el daño ofensivo directo al patógeno:
 		if cuerpo.has_method("recibir_dano"):
 			cuerpo.recibir_dano(dano_impacto, heroe_emisor)
@@ -181,15 +183,15 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 			if bono_rayo > 0.0:
 				var tirada_plasma: float = randf() * 100.0
 				if tirada_plasma <= bono_rayo:
-					_encadenar_rayo_plasma(cuerpo as CharacterBody2D)
+					_encadenar_rayo_plasma(cuerpo)
 
 		# Notificamos la señal de impacto y destruimos el proyectil:
-		impacto_realizado.emit(cuerpo as CharacterBody2D, global_position)
+		impacto_realizado.emit(cuerpo, global_position)
 		queue_free()
 
 
 ## Busca el enemigo más cercano al objetivo impactado y dispara un relámpago de plasma que lo electrocuta
-func _encadenar_rayo_plasma(enemigo_impactado: CharacterBody2D) -> void:
+func _encadenar_rayo_plasma(enemigo_impactado: Node2D) -> void:
 	if enemigo_impactado == null or not is_instance_valid(enemigo_impactado):
 		return
 
@@ -198,12 +200,12 @@ func _encadenar_rayo_plasma(enemigo_impactado: CharacterBody2D) -> void:
 		return
 
 	var lista_enemigos = arbol.get_nodes_in_group("enemigos")
-	var siguiente_blanco: CharacterBody2D = null
+	var siguiente_blanco: Node2D = null
 	var distancia_minima: float = 240.0 # Rango de salto del rayo de plasma
 	var pos_origen: Vector2 = enemigo_impactado.global_position
 
 	for otro in lista_enemigos:
-		if otro is CharacterBody2D and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
+		if (otro is CharacterBody2D or otro is Area2D) and is_instance_valid(otro) and otro != enemigo_impactado and not otro.is_queued_for_deletion():
 			if "vida_actual" in otro and otro.vida_actual > 0.0:
 				var d: float = pos_origen.distance_to(otro.global_position)
 				if d < distancia_minima:

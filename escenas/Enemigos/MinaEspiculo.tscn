@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://cpcrp0lbh5j0i" path="res://sprites/Enemigos/Espiculo/mina_espiculo.png" id="2_textura_mina"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mina"]
-radius = 16.0
+radius = 24.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.1, 0.1, 0.1, 0.7)

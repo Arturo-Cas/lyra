@@ -12,7 +12,7 @@ extends Area2D
 # Qué hace: Declara el evento de impacto con un enemigo.
 # Para qué sirve: Notificar a otros sistemas o reproducir efectos cuando la saeta alcanza un objetivo.
 # Cómo funciona: Se emite pasando el nodo del enemigo impactado y la posición global del impacto.
-signal enemigo_atravesado(enemigo: CharacterBody2D, posicion_impacto: Vector2)
+signal enemigo_atravesado(enemigo: Node2D, posicion_impacto: Vector2)
 
 # --- VARIABLES CONFIGURABLES DEL PROYECTIL ---
 # Qué hace: Define la velocidad, alcance máximo, daño y vector de desplazamiento del proyectil.
@@ -35,7 +35,7 @@ var direccion_vuelo: Vector2 = Vector2.RIGHT
 var distancia_recorrida: float = 0.0
 
 ## Arreglo que almacena los enemigos ya dañados para garantizar que cada uno reciba daño una sola vez al ser atravesado.
-var enemigos_impactados: Array[CharacterBody2D] = []
+var enemigos_impactados: Array[Node2D] = []
 
 # --- REFERENCIAS A NODOS HIJOS (ESTRUCTURA EN ESPAÑOL) ---
 @onready var colision_proyectil: CollisionShape2D = $ColisionProyectil
@@ -55,8 +55,11 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 4
 
-	# Conectamos la detección de cuerpos físicos:
-	body_entered.connect(_al_colisionar_cuerpo)
+	# Conectamos la detección de cuerpos físicos y áreas:
+	if not body_entered.is_connected(_al_colisionar_cuerpo):
+		body_entered.connect(_al_colisionar_cuerpo)
+	if not area_entered.is_connected(_al_colisionar_cuerpo):
+		area_entered.connect(_al_colisionar_cuerpo)
 
 	# Si no se asignó una línea visual desde la escena, la creamos proceduralmente:
 	if linea_visual == null:
@@ -117,7 +120,7 @@ func disparar(origen: Vector2, direccion: Vector2, dano: float) -> void:
 # 5. NO destruye el proyectil: continúa su vuelo recto atravesando a todos los patógenos en su línea.
 func _al_colisionar_cuerpo(cuerpo: Node2D) -> void:
 	# Verificamos si el cuerpo colisionado es un enemigo válido:
-	if cuerpo is CharacterBody2D and cuerpo.is_in_group("enemigos"):
+	if (cuerpo is CharacterBody2D or cuerpo is Area2D) and cuerpo.is_in_group("enemigos"):
 		# Verificamos que no haya sido ya impactado por este mismo proyectil:
 		if not (cuerpo in enemigos_impactados):
 			enemigos_impactados.append(cuerpo)
