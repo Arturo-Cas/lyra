@@ -73,6 +73,11 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Escena del enemigo especial Trombo Vástago para incluir en las oleadas.
 @export var escena_trombo_vastago: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 
+## Escena del enemigo Espículo (Mundo 2)
+@export var escena_espiculo: PackedScene = preload("res://escenas/Enemigos/Espiculo.tscn")
+## Si es verdadero en el Nivel 6, los Espículos emergen deslizándose por la vena desde el fondo del túnel
+@export var espiculo_emerge_por_vena: bool = false
+
 ## Escena del Jefe de Nivel (si se asigna, se instanciará como encuentro de jefe).
 @export var escena_jefe: PackedScene = null
 
@@ -391,21 +396,44 @@ func _al_disparar_oleada() -> void:
 	print("[NivelBatalla] Generando Oleada #", numero_oleada_actual, " con ", enemigos_por_oleada, " patógenos...")
 
 	for i in range(enemigos_por_oleada):
-		# Alternar o incluir Trombo Vástago en la oleada si la escena está disponible:
-		var es_trombo: bool = (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
-		var plantilla_enemigo: PackedScene = (escena_trombo_vastago if es_trombo else escena_enemigo) if escena_enemigo != null else ESCENA_ENEMIGO
+		# Alternar enemigos según mundo y configuración (Espículo en Mundo 2 / Nivel 6)
+		# Regla estricta: Solo puede salir 1 Espículo por oleada
+		var es_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (i == 0)
+		var es_trombo: bool = (not es_espiculo) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
+		var plantilla_enemigo: PackedScene
+		if es_espiculo:
+			plantilla_enemigo = escena_espiculo
+		elif es_trombo:
+			plantilla_enemigo = escena_trombo_vastago
+		else:
+			plantilla_enemigo = escena_enemigo if escena_enemigo != null else ESCENA_ENEMIGO
+
 		var nuevo_enemigo: CharacterBody2D = plantilla_enemigo.instantiate() as CharacterBody2D
 		if nuevo_enemigo == null:
 			continue
 
 		# Asignamos un nombre único y descriptivo en español:
-		var prefijo: String = "TromboVastago" if es_trombo else "Enemigo"
+		var prefijo: String = "Espiculo" if es_espiculo else ("TromboVastago" if es_trombo else "Enemigo")
 		nuevo_enemigo.name = "%s_O%d_P%d" % [prefijo, numero_oleada_actual, i + 1]
 
 		# Seleccionamos el punto de spawn:
-		# Si es Trombo Vástago, nacerá en el coágulo más alejado de los héroes
 		var punto_spawn: Vector2
-		if es_trombo:
+		if es_espiculo and espiculo_emerge_por_vena:
+			# Si emerge por la vena del túnel, buscamos la curva del torrente
+			var nodo_torrente = get_node_or_null("AreaArterial/TorrenteSanguineo")
+			if nodo_torrente != null and nodo_torrente.has_method("obtener_curva"):
+				var curva: Curve2D = nodo_torrente.obtener_curva()
+				contenedor_enemigos.add_child(nuevo_enemigo)
+				if nuevo_enemigo.has_method("iniciar_viaje_vena"):
+					nuevo_enemigo.iniciar_viaje_vena(curva)
+				if nuevo_enemigo.has_signal("enemigo_muerto"):
+					nuevo_enemigo.enemigo_muerto.connect(_al_morir_enemigo)
+				enemigos_en_batalla.append(nuevo_enemigo)
+				print("[NivelBatalla] Espículo viajando por la vena desde el túnel: ", nuevo_enemigo.name)
+				continue
+			else:
+				punto_spawn = Vector2(250.0, 310.0)
+		elif es_trombo:
 			punto_spawn = obtener_coagulo_mas_alejado_de_heroes()
 		else:
 			var lista_spawns: Array[Vector2] = PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS

@@ -216,6 +216,11 @@ var esta_moviendose: bool = false
 var modo_marcha_victoria: bool = false
 var acciones_desactivadas: bool = false
 
+# --- SISTEMA DE INMOVILIZACIÓN / ATRAPAMIENTO (MINA DE ESPÍCULO) ---
+var esta_inmovilizado: bool = false
+var temporizador_inmovilizacion: float = 0.0
+var efecto_visual_trampa: Node2D = null
+
 # Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
 # Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
 const UMBRAL_LLEGADA: float = 4.0
@@ -525,6 +530,12 @@ func _physics_process(delta: float) -> void:
 	# Paso 1: Procesar desplazamiento físico con move_and_slide().
 	procesar_movimiento_fisico()
 	
+	# Paso 1.5: Procesar inmovilización
+	if esta_inmovilizado:
+		temporizador_inmovilizacion -= delta
+		if temporizador_inmovilizacion <= 0.0:
+			liberar_inmovilizacion()
+	
 	# Paso 2: Escanear enemigos periódicamente si está quieto.
 	temporizador_escaneo_enemigos -= delta
 	if temporizador_escaneo_enemigos <= 0.0:
@@ -603,6 +614,12 @@ func _physics_process(delta: float) -> void:
 #    - Según el signo de direccion.x, invierte horizontalmente el SpritePersonaje (flip_h).
 # 6. move_and_slide(): Resuelve la física cinemática en Godot 4.
 func procesar_movimiento_fisico() -> void:
+	# Si está inmovilizado por una mina de Espículo, no puede desplazarse
+	if esta_inmovilizado:
+		velocity = Vector2.ZERO
+		esta_moviendose = false
+		return
+
 	# Si está en marcha cinemática de victoria, marcha continua hacia la derecha sin freno
 	if modo_marcha_victoria:
 		var vel_marcha: float = maxf(velocidad_movimiento, 140.0)
@@ -909,11 +926,14 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 # 4. Si el daño dejaría a Lyra con vida <= 0 y su pasiva de supervivencia está disponible:
 #    invoca 'activar_escudo_supervivencia()', dejando su vida en 1.0 e iniciando la ventana de inmunidad.
 # 5. Si no aplica supervivencia, reduce vida_actual y si llega a 0, emite señal heroe_muerto y queue_free().
-func recibir_dano(cantidad: float) -> void:
+func recibir_dano(cantidad: float, fuente_dano: Node = null) -> void:
 	# Si Lyra está bajo la ventana de inmunidad otorgada por su pasiva de supervivencia, ignora el daño:
 	if es_inmune_al_dano or domo_anti_muerte_activo:
 		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector/domo!")
 		return
+
+	if fuente_dano != null and is_instance_valid(fuente_dano):
+		ultimo_atacante = fuente_dano
 
 	var dano_a_procesar: float = cantidad
 
@@ -998,6 +1018,22 @@ func aplicar_ralentizacion(factor: float = 0.5, duracion: float = 1.0) -> void:
 	factor_ralentizacion = clampf(factor, 0.2, 0.95)
 	temporizador_ralentizacion = max(temporizador_ralentizacion, duracion)
 	print("[Heroe] %s ralentizado (factor: %.2f) por %.1fs" % [name, factor_ralentizacion, duracion])
+
+
+## Aplica inmovilización total (usada por la Mina de Espículo)
+func inmovilizar(duracion: float) -> void:
+	esta_inmovilizado = true
+	temporizador_inmovilizacion = max(temporizador_inmovilizacion, duracion)
+	velocity = Vector2.ZERO
+	esta_moviendose = false
+	print("[Heroe] ¡%s ha sido ATRAPADO e INMOVILIZADO por %.1fs!" % [name, duracion])
+
+
+## Libera al héroe del estado de inmovilización
+func liberar_inmovilizacion() -> void:
+	esta_inmovilizado = false
+	temporizador_inmovilizacion = 0.0
+	print("[Heroe] %s se ha liberado de la inmovilización." % name)
 
 
 # ==============================================================================
@@ -1179,6 +1215,9 @@ func configurar_con_datos(datos: Dictionary) -> void:
 #    actualice internamente el grafo de navegación poligonal.
 # 4. Activa 'esta_moviendose = true' para que _physics_process ejecute la traslación.
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	if esta_inmovilizado:
+		print("[Heroe] ", name, " ¡está INMOVILIZADO por una trampa de espinas y no puede moverse!")
+		return
 	print("[Heroe] Héroe ", name, " recibiendo orden de moverse a: ", nuevo_destino)
 	posicion_objetivo = nuevo_destino
 	_tiempo_sin_avance = 0.0

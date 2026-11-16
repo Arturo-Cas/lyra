@@ -10,6 +10,9 @@ extends Sprite2D
 
 # --- PARÁMETROS CONFIGURABLES ---
 @export_group("Configuración de Oclusión")
+## Habilita el cambio de opacidad cuando hay entidades debajo.
+@export var habilitar_oclusion: bool = true
+
 ## Opacidad mínima cuando hay entidades pasando por debajo (0.0 = invisible, 1.0 = opaco).
 @export_range(0.1, 1.0, 0.05) var opacidad_oculta: float = 0.35
 
@@ -64,95 +67,75 @@ func _ready() -> void:
 	if habilitar_sombra and texture != null:
 		_crear_sombra_relieve()
 
-	# Verificamos si existe el área de detección como nodo hijo
-	if has_node(nombre_area_deteccion):
+	# Verificamos si existe el área de detección como nodo hijo únicamente si la oclusión está activa
+	if habilitar_oclusion and has_node(nombre_area_deteccion):
 		_area_deteccion = get_node(nombre_area_deteccion) as Area2D
 		if _area_deteccion:
-			_area_deteccion.body_entered.connect(_al_entrar_cuerpo)
-			_area_deteccion.body_exited.connect(_al_salir_cuerpo)
-	else:
-		push_warning("ElementoPrimerPlanoOclusion: No se encontró el nodo hijo '%s' en %s" % [nombre_area_deteccion, name])
-
-
-## Estimulación temporal del tejido cuando emerge un patógeno (eclosión orgánica)
-func animar_impulso_eclosion(amplitud_extra: float = 0.04, duracion: float = 0.4) -> void:
-	var tween_impulso = create_tween()
-	tween_impulso.set_trans(Tween.TRANS_SINE)
-	tween_impulso.set_ease(Tween.EASE_OUT)
-	tween_impulso.tween_property(self, "_multiplicador_eclosion", amplitud_extra, duracion * 0.35)
-	tween_impulso.tween_property(self, "_multiplicador_eclosion", 0.0, duracion * 0.65)
+			_conectar_senales_area()
 
 
 func _process(delta: float) -> void:
-	if habilitar_palpitacion:
-		_tiempo_acumulado += delta * velocidad_palpitacion
-		# Onda fisiológica unipolar suave: oscila entre 0.0 (estado normal) y 1.0 (dilatación máxima)
-		# usando (1.0 - cos(t)) * 0.5 para que comience en 0.0, crezca suavemente y regrese al tamaño normal:
-		var pulso: float = (1.0 - cos(_tiempo_acumulado)) * 0.5
-		var amplitud_total: float = fuerza_palpitacion + _multiplicador_eclosion
-		
-		# Variación visible hacia afuera con dilatación orgánica en ambos ejes:
-		var factor_escala_x: float = 1.0 + (pulso * amplitud_total * 0.9)
-		var factor_escala_y: float = 1.0 + (pulso * amplitud_total * 1.1)
-		scale = Vector2(_escala_base.x * factor_escala_x, _escala_base.y * factor_escala_y)
+	if not habilitar_palpitacion:
+		return
 
-		# Anclaje de posición respecto al centro anatómico para que el tejido palpite
-		# expandiéndose hacia el centro de la pantalla desde su base orgánica:
-		if centro_pulso != Vector2.ZERO:
-			position = _posicion_base + Vector2(
-				centro_pulso.x * (1.0 - factor_escala_x),
-				centro_pulso.y * (1.0 - factor_escala_y)
-			)
+	_tiempo_acumulado += delta * velocidad_palpitacion
+	var pulso: float = sin(_tiempo_acumulado)
 
-		# Sincronizamos la sombra gemela:
-		if _sprite_sombra != null and is_instance_valid(_sprite_sombra):
-			_sprite_sombra.scale = scale
-			_sprite_sombra.position = position + desplazamiento_sombra
+	# Deformación anisotrópica suave: dilatación en X y ligera contracción en Y (volumen orgánico constante)
+	var factor_x: float = 1.0 + (pulso * fuerza_palpitacion)
+	var factor_y: float = 1.0 - (pulso * fuerza_palpitacion * 0.45)
+
+	if _multiplicador_eclosion > 0.001:
+		factor_x += _multiplicador_eclosion * 0.18
+		factor_y += _multiplicador_eclosion * 0.18
+
+	scale = Vector2(_escala_base.x * factor_x, _escala_base.y * factor_y)
+
+	if _sprite_sombra and is_instance_valid(_sprite_sombra):
+		_sprite_sombra.scale = scale
 
 
-## Instancia un sprite gemelo detrás (Z-index menor) con tinte oscuro y desplazamiento
 func _crear_sombra_relieve() -> void:
 	_sprite_sombra = Sprite2D.new()
 	_sprite_sombra.name = "SombraRelieve"
 	_sprite_sombra.texture = texture
 	_sprite_sombra.centered = centered
-	_sprite_sombra.position = position + desplazamiento_sombra
+	_sprite_sombra.offset = offset
+	_sprite_sombra.flip_h = flip_h
+	_sprite_sombra.flip_v = flip_v
+	_sprite_sombra.position = desplazamiento_sombra
 	_sprite_sombra.modulate = color_sombra
-	_sprite_sombra.z_as_relative = false
-	_sprite_sombra.z_index = z_index - 1
-
-	get_parent().call_deferred("add_child", _sprite_sombra)
-	get_parent().call_deferred("move_child", _sprite_sombra, get_index())
+	_sprite_sombra.z_index = -1
+	_sprite_sombra.show_behind_parent = true
+	add_child(_sprite_sombra)
 
 
-## Método disparado cuando cualquier CharacterBody2D entra en el área.
-func _al_entrar_cuerpo(cuerpo: Node2D) -> void:
-	if _es_entidad_valida(cuerpo):
-		_cuerpos_solapados += 1
-		if _cuerpos_solapados == 1:
-			_transicionar_opacidad(opacidad_oculta)
+func _conectar_senales_area() -> void:
+	if not _area_deteccion.body_entered.is_connected(_al_entrar_cuerpo):
+		_area_deteccion.body_entered.connect(_al_entrar_cuerpo)
+	if not _area_deteccion.body_exited.is_connected(_al_salir_cuerpo):
+		_area_deteccion.body_exited.connect(_al_salir_cuerpo)
 
 
-## Método disparado cuando una entidad abandona el área.
-func _al_salir_cuerpo(cuerpo: Node2D) -> void:
-	if _es_entidad_valida(cuerpo):
-		_cuerpos_solapados = maxi(0, _cuerpos_solapados - 1)
-		if _cuerpos_solapados == 0:
-			_transicionar_opacidad(opacidad_normal)
+func _al_entrar_cuerpo(_cuerpo: Node2D) -> void:
+	if not habilitar_oclusion:
+		return
+	_cuerpos_solapados += 1
+	if _cuerpos_solapados == 1:
+		_animar_opacidad(opacidad_oculta)
 
 
-func _es_entidad_valida(nodo: Node2D) -> bool:
-	return nodo.is_in_group("heroes") or nodo.is_in_group("enemigos") or nodo.is_in_group("player")
+func _al_salir_cuerpo(_cuerpo: Node2D) -> void:
+	if not habilitar_oclusion:
+		return
+	_cuerpos_solapados = max(0, _cuerpos_solapados - 1)
+	if _cuerpos_solapados == 0:
+		_animar_opacidad(opacidad_normal)
 
 
-func _transicionar_opacidad(alfa_destino: float) -> void:
+func _animar_opacidad(opacidad_objetivo: float) -> void:
 	if _tween_opacidad and _tween_opacidad.is_valid():
 		_tween_opacidad.kill()
-	
+
 	_tween_opacidad = create_tween()
-	_tween_opacidad.set_trans(Tween.TRANS_SINE)
-	_tween_opacidad.set_ease(Tween.EASE_OUT)
-	_tween_opacidad.tween_property(self, "modulate:a", alfa_destino, duracion_transicion)
-	if _sprite_sombra != null and is_instance_valid(_sprite_sombra):
-		var alfa_sombra: float = color_sombra.a * (alfa_destino / opacidad_normal)
-		_tween_opacidad.parallel().tween_property(_sprite_sombra, "modulate:a", alfa_sombra, duracion_transicion)
+	_tween_opacidad.tween_property(self, "modulate:a", opacidad_objetivo, duracion_transicion).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)

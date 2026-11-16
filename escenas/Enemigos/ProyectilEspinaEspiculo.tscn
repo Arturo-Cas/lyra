@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://bv5nd05o5oro7"]
+
+[ext_resource type="Script" path="res://scripts/Enemigos/ProyectilEspinaEspiculo.gd" id="1_script_espina"]
+[ext_resource type="Texture2D" uid="uid://kwdfd1qfnbtr" path="res://sprites/Enemigos/Espiculo/espina_proyectil.png" id="2_textura_espina"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_espina"]
+radius = 6.0
+height = 20.0
+
+[node name="ProyectilEspinaEspiculo" type="Area2D" unique_id=987112001]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_script_espina")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=987112002]
+texture_filter = 1
+texture = ExtResource("2_textura_espina")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=987112003]
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_espina")

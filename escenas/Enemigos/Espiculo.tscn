@@ -1,0 +1,139 @@
+[gd_scene format=3 uid="uid://cfnxhmcx0o0v4"]
+
+[ext_resource type="Script" path="res://scripts/Enemigos/Espiculo.gd" id="1_script_espiculo"]
+[ext_resource type="Texture2D" uid="uid://dwnrldsvmqh2t" path="res://sprites/Enemigos/Espiculo/espiculo_spritesheet.png" id="2_sheet_espiculo"]
+[ext_resource type="Texture2D" uid="uid://c12ej0shypfbv" path="res://sprites/Escenarios/Mundo2/textura_luz_radial.png" id="3_textura_luz"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_espiculo"]
+radius = 18.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_contacto"]
+radius = 22.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+
+[sub_resource type="Animation" id="Animation_salto"]
+resource_name = "salto"
+length = 0.54
+loop_mode = 1
+step = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [0, 1, 2]
+}
+
+[sub_resource type="Animation" id="Animation_ataque"]
+resource_name = "ataque"
+length = 1.08
+step = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.54, 0.72, 0.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [3, 4, 5, 6, 7, 8]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_espiculo"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"ataque": SubResource("Animation_ataque"),
+&"salto": SubResource("Animation_salto")
+}
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.1, 0.1, 0.1, 0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.9, 0.15, 0.25, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="Espiculo" type="CharacterBody2D" unique_id=987334001]
+y_sort_enabled = true
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script_espiculo")
+
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=987334002]
+position = Vector2(0, -14)
+shape = SubResource("CircleShape2D_espiculo")
+
+[node name="SpriteEnemigo" type="Sprite2D" parent="." unique_id=987334003]
+texture_filter = 1
+position = Vector2(0, -18)
+texture = ExtResource("2_sheet_espiculo")
+hframes = 9
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=987334004]
+libraries = {
+&"": SubResource("AnimationLibrary_espiculo")
+}
+autoplay = "salto"
+
+[node name="AreaContactoEspinas" type="Area2D" parent="." unique_id=987334005]
+position = Vector2(0, -14)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AreaContactoEspinas" unique_id=987334006]
+shape = SubResource("CircleShape2D_contacto")
+
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=987334007]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -42.0
+offset_right = 22.0
+offset_bottom = -37.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+max_value = 160.0
+value = 160.0
+show_percentage = false
+
+[node name="LuzVena" type="PointLight2D" parent="." unique_id=987334008]
+visible = false
+position = Vector2(0, -18)
+color = Color(1, 0.45, 0.2, 1)
+energy = 1.6
+texture = ExtResource("3_textura_luz")
+texture_scale = 1.8

@@ -303,9 +303,9 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		barra_hp.max_value = v_max
 		barra_hp.value = v_act
 
-	var esta_lista: bool = heroe.habilidad_lista
-	var tiempo_restante: float = heroe.tiempo_recarga_actual
-	var tiempo_total: float = heroe.tiempo_recarga_habilidad
+	var esta_lista: bool = heroe.get("habilidad_lista") if heroe.get("habilidad_lista") != null else true
+	var tiempo_restante: float = heroe.get("tiempo_recarga_actual") if heroe.get("tiempo_recarga_actual") != null else 0.0
+	var tiempo_total: float = heroe.get("tiempo_recarga_habilidad") if heroe.get("tiempo_recarga_habilidad") != null else 1.0
 
 	# Caso especial Lyra en estado Desatada (sub-habilidad Ráfaga de Flechas):
 	if ranura == 0 and heroe.has_method("es_lyra") and heroe.es_lyra() and heroe.get("desatada_activa") == true:

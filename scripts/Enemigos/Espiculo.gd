@@ -1,0 +1,287 @@
+# ==============================================================================
+# SCRIPT DEL ENEMIGO: Espiculo.gd
+# ==============================================================================
+# Bola con picos patógena del Mundo 2:
+# 1. Desplazamiento exclusivo mediante saltos parabólicos en arco persiguiendo al héroe objetivo.
+# 2. Daño por contacto pasivo: Si un héroe lo toca en el suelo, recibe daño de espinas.
+# 3. Al caer del salto:
+#    - Si cae sobre su objetivo (colisión directa en aterrizaje): Daño aumentado (impacto aplastante).
+#    - Si cae cerca del objetivo (área media-alta):
+#         * Reproduce animación de ataque.
+#         * Lanza ráfaga 1: 4 espinas en cruz (+X, -X, +Y, -Y).
+#         * Breve pausa, lanza ráfaga 2: 4 espinas en diagonal (45°, 135°, 225°, 315°).
+#    - En CADA caída, engendra una MinaEspiculo en el suelo.
+# 4. Soporta aparición cinemática por la vena (flujo desde el fondo del túnel con escala gradual).
+# ==============================================================================
+extends "res://scripts/Enemigo.gd"
+
+# --- CONFIGURACIÓN DE COMBATE Y HABILIDADES ---
+@export_group("Comportamiento de Espículo")
+@export var altura_salto_parabola: float = 160.0
+@export var velocidad_salto: float = 135.0
+@export var tiempo_espera_entre_saltos: float = 0.8
+@export var dano_impacto_aumentado: float = 45.0
+@export var dano_contacto_pasivo: float = 12.0
+@export var dano_espina: float = 16.0
+@export var radio_cercania_ataque_distancia: float = 240.0
+@export var radio_impacto_directo: float = 34.0
+
+@export var escena_mina: PackedScene = preload("res://escenas/Enemigos/MinaEspiculo.tscn")
+@export var escena_proyectil_espina: PackedScene = preload("res://escenas/Enemigos/ProyectilEspinaEspiculo.tscn")
+
+# Estados de la máquina de estados de Espículo
+enum EstadoEspiculo { ESPERANDO, EN_SALTO, ATACANDO_RAFAGA, EN_VENA }
+var estado_actual: EstadoEspiculo = EstadoEspiculo.ESPERANDO
+
+# Control del salto en parábola
+var pos_inicio_salto: Vector2 = Vector2.ZERO
+var pos_destino_salto: Vector2 = Vector2.ZERO
+var tiempo_vuelo_total: float = 1.0
+var tiempo_vuelo_actual: float = 0.0
+var temporizador_espera_salto: float = 0.5
+var temporizador_contacto_dano: float = 0.0
+
+# Animación y nodos
+@onready var sprite_espiculo: Sprite2D = $SpriteEnemigo
+@onready var area_contacto_espinas: Area2D = $AreaContactoEspinas
+@onready var luz_vena: PointLight2D = get_node_or_null("LuzVena")
+
+# Soporte para recorrido en la vena (Aparición)
+var viaja_por_vena: bool = false
+var progreso_vena: float = 0.0
+var velocidad_vena: float = 0.075
+var curva_vena: Curve2D = null
+
+func _ready() -> void:
+	super._ready()
+	id_enemigo = "espiculo"
+	nombre_enemigo = "Espículo"
+	vida_maxima = 160.0
+	vida_actual = vida_maxima
+	defensa = 3.0
+	poder_ataque = dano_impacto_aumentado
+	experiencia_al_morir = 12
+	
+	if area_contacto_espinas != null:
+		area_contacto_espinas.body_entered.connect(_on_contacto_body_entered)
+
+## Configura al enemigo para que emerja recorriendo la vena desde el túnel
+func iniciar_viaje_vena(curva: Curve2D) -> void:
+	curva_vena = curva
+	viaja_por_vena = true
+	estado_actual = EstadoEspiculo.EN_VENA
+	progreso_vena = 0.0
+	scale = Vector2(0.18, 0.18)
+	if luz_vena != null:
+		luz_vena.visible = true
+	if curva_vena != null:
+		global_position = curva_vena.sample_baked(0.0)
+	if animation_player != null and animation_player.has_animation("salto"):
+		animation_player.play("salto")
+
+func _physics_process(delta: float) -> void:
+	# Si está en la cinemática de la vena
+	if viaja_por_vena and curva_vena != null:
+		progreso_vena += velocidad_vena * delta
+		var len_curva: float = curva_vena.get_baked_length()
+		var dist: float = progreso_vena * len_curva
+		global_position = curva_vena.sample_baked(dist)
+		
+		# Crecimiento de escala desde 0.18 hasta 1.0
+		var escala: float = lerpf(0.18, 1.0, clampf(progreso_vena, 0.0, 1.0))
+		scale = Vector2(escala, escala)
+		
+		# Parpadeo de la luz bioluminiscente de aviso mientras viaja
+		if luz_vena != null:
+			var pulso: float = 1.3 + sin(Time.get_ticks_msec() * 0.012) * 0.9 + sin(Time.get_ticks_msec() * 0.035) * 0.4
+			luz_vena.energy = maxf(0.3, pulso)
+			luz_vena.texture_scale = lerpf(0.8, 2.2, progreso_vena)
+		
+		# Leve giro flotante en el torrente
+		rotation = sin(Time.get_ticks_msec() * 0.008) * 0.2
+		
+		if progreso_vena >= 1.0:
+			viaja_por_vena = false
+			rotation = 0.0
+			scale = Vector2.ONE
+			if luz_vena != null:
+				var tw: Tween = create_tween()
+				tw.tween_property(luz_vena, "energy", 0.0, 0.3)
+				tw.tween_callback(func(): luz_vena.visible = false)
+			estado_actual = EstadoEspiculo.ESPERANDO
+			temporizador_espera_salto = 0.3
+			print("[Espiculo] ¡Emergió con éxito de la vena en el punto y entra en combate!")
+		return
+
+	# Procesar retroceso y aturdimiento base heredado
+	if esta_aturdido:
+		super._physics_process(delta)
+		return
+
+	# Daño por contacto continuo si algún héroe está tocando sus espinas en el suelo
+	if estado_actual != EstadoEspiculo.EN_SALTO:
+		temporizador_contacto_dano -= delta
+		if temporizador_contacto_dano <= 0.0:
+			temporizador_contacto_dano = 0.4
+			_procesar_contacto_espinas()
+
+	match estado_actual:
+		EstadoEspiculo.ESPERANDO:
+			temporizador_espera_salto -= delta
+			if temporizador_espera_salto <= 0.0:
+				_iniciar_siguiente_salto()
+
+		EstadoEspiculo.EN_SALTO:
+			tiempo_vuelo_actual += delta
+			var t: float = clampf(tiempo_vuelo_actual / tiempo_vuelo_total, 0.0, 1.0)
+			
+			# Traslación lineal en plano
+			var pos_lineal: Vector2 = pos_inicio_salto.lerp(pos_destino_salto, t)
+			# Arco parabólico vertical
+			var arco: float = 4.0 * t * (1.0 - t) * altura_salto_parabola
+			global_position = pos_lineal - Vector2(0.0, arco)
+			
+			# Orientación visual hacia donde salta
+			if sprite_espiculo != null:
+				sprite_espiculo.flip_h = (pos_destino_salto.x < pos_inicio_salto.x)
+
+			if t >= 1.0:
+				_finalizar_salto()
+
+		EstadoEspiculo.ATACANDO_RAFAGA:
+			# Durante el ataque de espinas se queda en el suelo reproduciendo la animación
+			pass
+
+## Escanea si hay algún héroe en contacto directo para dañarlo pasivamente
+func _procesar_contacto_espinas() -> void:
+	if area_contacto_espinas == null:
+		return
+	var bodies: Array[Node2D] = area_contacto_espinas.get_overlapping_bodies()
+	for b in bodies:
+		if b.is_in_group("heroes") or b.name in ["Lyra", "Phagos", "Aura"]:
+			if b.has_method("recibir_dano"):
+				b.recibir_dano(dano_contacto_pasivo, self)
+
+func _on_contacto_body_entered(body: Node2D) -> void:
+	if estado_actual == EstadoEspiculo.EN_SALTO:
+		return
+	if body.is_in_group("heroes") or body.name in ["Lyra", "Phagos", "Aura"]:
+		if body.has_method("recibir_dano"):
+			body.recibir_dano(dano_contacto_pasivo, self)
+
+## Calcula hacia dónde saltar para perseguir a su objetivo
+func _iniciar_siguiente_salto() -> void:
+	var objetivo: Node2D = _obtener_heroe_objetivo()
+	pos_inicio_salto = global_position
+	
+	if objetivo != null and is_instance_valid(objetivo):
+		# Salto directo hacia la posición del héroe
+		pos_destino_salto = objetivo.global_position
+	else:
+		# Salto hacia un punto aleatorio cercano si no hay objetivo detectado
+		pos_destino_salto = global_position + Vector2(randf_range(-100, 100), randf_range(-60, 60))
+	
+	# Restricción dentro del área navegable o límites de pantalla (Y entre 300 y 620, X entre 40 y 1110)
+	pos_destino_salto.x = clampf(pos_destino_salto.x, 60.0, 1100.0)
+	pos_destino_salto.y = clampf(pos_destino_salto.y, 310.0, 610.0)
+
+	var dist: float = pos_inicio_salto.distance_to(pos_destino_salto)
+	tiempo_vuelo_total = maxf(0.65, dist / velocidad_salto)
+	tiempo_vuelo_actual = 0.0
+	estado_actual = EstadoEspiculo.EN_SALTO
+	
+	if animation_player != null and animation_player.has_animation("salto"):
+		animation_player.play("salto")
+
+## Se ejecuta al culminar la parábola del salto
+func _finalizar_salto() -> void:
+	global_position = pos_destino_salto
+	
+	# 1. HABILIDAD: Dejar SIEMPRE una mina en el suelo en cada caída
+	_engendrar_mina_suelo()
+	
+	# 2. Evaluar colisión con el objetivo
+	var objetivo: Node2D = _obtener_heroe_objetivo()
+	var impacto_directo: bool = false
+	var cerca_objetivo: bool = false
+	
+	if objetivo != null and is_instance_valid(objetivo):
+		var dist_caida: float = global_position.distance_to(objetivo.global_position)
+		if dist_caida <= radio_impacto_directo:
+			impacto_directo = true
+			if objetivo.has_method("recibir_dano"):
+				objetivo.recibir_dano(dano_impacto_aumentado, self)
+				print("[Espiculo] ¡APLASTAMIENTO! Cayó directo sobre %s infligiendo %.1f" % [objetivo.name, dano_impacto_aumentado])
+		elif dist_caida <= radio_cercania_ataque_distancia:
+			cerca_objetivo = true
+	
+	# Si no cayó sobre él, pero cayó cerca: Realizar el doble ataque a distancia de espinas
+	if not impacto_directo and cerca_objetivo:
+		_ejecutar_secuencia_ataque_espinas()
+	else:
+		# Esperar y volver a saltar
+		estado_actual = EstadoEspiculo.ESPERANDO
+		temporizador_espera_salto = tiempo_espera_entre_saltos
+		if animation_player != null and animation_player.has_animation("salto"):
+			animation_player.play("salto")
+
+## Engendra la mina destructible con espinas inmovilizadoras
+func _engendrar_mina_suelo() -> void:
+	if escena_mina == null:
+		return
+	var mina: Area2D = escena_mina.instantiate()
+	mina.global_position = global_position
+	# Agregar al contenedor padre de entidades para que quede en el suelo
+	get_parent().add_child(mina)
+	print("[Espiculo] Soltó una mina espinada en el suelo en ", global_position)
+
+## Secuencia de dos ráfagas: 4 espinas en cruz, luego 4 espinas en diagonal
+func _ejecutar_secuencia_ataque_espinas() -> void:
+	estado_actual = EstadoEspiculo.ATACANDO_RAFAGA
+	if animation_player != null and animation_player.has_animation("ataque"):
+		animation_player.play("ataque")
+	
+	# Ráfaga 1: 4 espinas en cruz (+X, -X, +Y, -Y)
+	_disparar_espinas([Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN])
+	
+	# Breve espera antes del segundo ataque
+	await get_tree().create_timer(0.45).timeout
+	if not is_instance_valid(self) or vida_actual <= 0.0:
+		return
+		
+	# Ráfaga 2: 4 espinas en diagonal (45°, 135°, 225°, 315°)
+	var d1: Vector2 = Vector2(1, 1).normalized()
+	var d2: Vector2 = Vector2(-1, 1).normalized()
+	var d3: Vector2 = Vector2(1, -1).normalized()
+	var d4: Vector2 = Vector2(-1, -1).normalized()
+	_disparar_espinas([d1, d2, d3, d4])
+	
+	# Espera breve para terminar animación y volver a perseguir
+	await get_tree().create_timer(0.35).timeout
+	if not is_instance_valid(self) or vida_actual <= 0.0:
+		return
+	
+	estado_actual = EstadoEspiculo.ESPERANDO
+	temporizador_espera_salto = tiempo_espera_entre_saltos
+
+func _disparar_espinas(direcciones: Array[Vector2]) -> void:
+	if escena_proyectil_espina == null:
+		return
+	for dir in direcciones:
+		var p: Area2D = escena_proyectil_espina.instantiate()
+		p.global_position = global_position
+		if p.has_method("inicializar"):
+			p.inicializar(dir, dano_espina, self)
+		get_parent().add_child(p)
+
+func _obtener_heroe_objetivo() -> Node2D:
+	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var mas_cercano: Node2D = null
+	var menor_dist: float = 999999.0
+	for h in heroes:
+		if h is Node2D and is_instance_valid(h):
+			var dist: float = global_position.distance_to(h.global_position)
+			if dist < menor_dist:
+				menor_dist = dist
+				mas_cercano = h
+	return mas_cercano

@@ -336,12 +336,12 @@ func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190
 
 
 ## Sobrescritura de recibir_dano para implementar Pasiva 1 (Regeneración pasiva sin necesidad de escudo) y Pasiva 2 (Reflejo solo con escudo)
-func recibir_dano(cantidad: float) -> void:
+func recibir_dano(cantidad: float, fuente_dano: Node = null) -> void:
 	var vida_previa: float = vida_actual
 	var estaba_escudo_activo: bool = escudo_activo
 
 	# Procesamiento de mitigación base de Heroe.gd
-	super.recibir_dano(cantidad)
+	super.recibir_dano(cantidad, fuente_dano)
 
 	# Si Phagos sigue con vida tras recibir el impacto:
 	if vida_actual > 0.0:
