@@ -52,7 +52,8 @@ func _process(delta: float) -> void:
 			tiempo_acumulado_dano -= intervalo_dano
 			var cantidad_dano: float = dano_continuo_por_segundo * intervalo_dano
 			if heroe_atrapado.has_method("recibir_dano"):
-				heroe_atrapado.recibir_dano(cantidad_dano, self)
+				var atacante = self if is_instance_valid(self) else null
+				heroe_atrapado.recibir_dano(cantidad_dano, atacante)
 		
 		# Mantener al héroe sobre la mina
 		heroe_atrapado.global_position = heroe_atrapado.global_position.move_toward(global_position, 100.0 * delta)

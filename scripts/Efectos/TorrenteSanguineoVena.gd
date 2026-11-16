@@ -12,23 +12,23 @@ extends Node2D
 @export var velocidad_flujo: float = 85.0
 
 # Curva guía exacta definida por la línea y punto verde del conductor:
-# Comienza en el fondo del túnel (x ~ 215, y ~ 200), recorre el conductor y culmina en el punto verde (x ~ 835, y ~ 273)
+# Comienza en el fondo del túnel (x ~ 215, y ~ 181), recorre el conductor y culmina exactamente en el punto verde (x = 827, y = 260)
 var puntos_trayectoria: Array[Vector2] = [
-	Vector2(215.0, 199.0),
-	Vector2(260.0, 241.0),
-	Vector2(305.0, 264.0),
-	Vector2(350.0, 284.0),
-	Vector2(395.0, 297.0),
-	Vector2(440.0, 303.0),
-	Vector2(485.0, 311.0),
-	Vector2(530.0, 313.0),
-	Vector2(575.0, 324.0),
-	Vector2(620.0, 320.0),
-	Vector2(665.0, 309.0),
-	Vector2(710.0, 298.0),
-	Vector2(755.0, 293.0),
-	Vector2(800.0, 287.0),
-	Vector2(835.0, 273.0)
+	Vector2(215.0, 181.0),
+	Vector2(260.0, 224.0),
+	Vector2(305.0, 248.0),
+	Vector2(350.0, 269.0),
+	Vector2(395.0, 283.0),
+	Vector2(440.0, 289.0),
+	Vector2(485.0, 297.0),
+	Vector2(530.0, 299.0),
+	Vector2(575.0, 311.0),
+	Vector2(620.0, 307.0),
+	Vector2(665.0, 295.0),
+	Vector2(710.0, 284.0),
+	Vector2(755.0, 279.0),
+	Vector2(800.0, 272.0),
+	Vector2(827.0, 260.0)
 ]
 
 var curva_torrente: Curve2D = Curve2D.new()

@@ -25,6 +25,7 @@ extends "res://scripts/Enemigo.gd"
 @export var dano_espina: float = 16.0
 @export var radio_cercania_ataque_distancia: float = 240.0
 @export var radio_impacto_directo: float = 34.0
+@export var velocidad_vena: float = 0.12 # ~8 segundos de recorrido continuo visible por la vena
 
 @export var escena_mina: PackedScene = preload("res://escenas/Enemigos/MinaEspiculo.tscn")
 @export var escena_proyectil_espina: PackedScene = preload("res://escenas/Enemigos/ProyectilEspinaEspiculo.tscn")
@@ -49,7 +50,6 @@ var temporizador_contacto_dano: float = 0.0
 # Soporte para recorrido en la vena (Aparición)
 var viaja_por_vena: bool = false
 var progreso_vena: float = 0.0
-var velocidad_vena: float = 0.075
 var curva_vena: Curve2D = null
 
 func _ready() -> void:
@@ -72,8 +72,12 @@ func iniciar_viaje_vena(curva: Curve2D) -> void:
 	estado_actual = EstadoEspiculo.EN_VENA
 	progreso_vena = 0.0
 	scale = Vector2(0.18, 0.18)
+	z_index = 5 # Dibujarse por encima del fondo del torrente durante el recorrido
+	if barra_vida != null:
+		barra_vida.visible = false
 	if luz_vena != null:
 		luz_vena.visible = true
+		luz_vena.energy = 1.8
 	if curva_vena != null:
 		global_position = curva_vena.sample_baked(0.0)
 	if animation_player != null and animation_player.has_animation("salto"):
@@ -91,11 +95,14 @@ func _physics_process(delta: float) -> void:
 		var escala: float = lerpf(0.18, 1.0, clampf(progreso_vena, 0.0, 1.0))
 		scale = Vector2(escala, escala)
 		
-		# Parpadeo de la luz bioluminiscente de aviso mientras viaja
+		# Parpadeo de la luz bioluminiscente y destello del sprite de aviso mientras viaja
+		var destello_pulso: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.015)
+		if sprite_espiculo != null:
+			sprite_espiculo.modulate = Color(1.0 + destello_pulso * 1.5, 0.7 + destello_pulso * 0.8, 0.7 + destello_pulso * 0.8, 0.95)
 		if luz_vena != null:
-			var pulso: float = 1.3 + sin(Time.get_ticks_msec() * 0.012) * 0.9 + sin(Time.get_ticks_msec() * 0.035) * 0.4
-			luz_vena.energy = maxf(0.3, pulso)
-			luz_vena.texture_scale = lerpf(0.8, 2.2, progreso_vena)
+			var pulso: float = 2.0 + sin(Time.get_ticks_msec() * 0.015) * 1.5
+			luz_vena.energy = maxf(0.5, pulso)
+			luz_vena.texture_scale = lerpf(1.2, 3.0, progreso_vena)
 		
 		# Leve giro flotante en el torrente
 		rotation = sin(Time.get_ticks_msec() * 0.008) * 0.2
@@ -104,14 +111,21 @@ func _physics_process(delta: float) -> void:
 			viaja_por_vena = false
 			rotation = 0.0
 			scale = Vector2.ONE
+			z_index = 0
+			if sprite_espiculo != null:
+				sprite_espiculo.modulate = Color.WHITE
+			if barra_vida != null:
+				barra_vida.visible = true
+			# Fijar exactamente en el punto de salida (punto verde)
+			global_position = curva_vena.sample_baked(len_curva)
 			if luz_vena != null:
 				var tw: Tween = create_tween()
 				tw.tween_property(luz_vena, "energy", 0.0, 0.3)
 				tw.tween_callback(func(): luz_vena.visible = false)
 			estado_actual = EstadoEspiculo.ESPERANDO
 			temporizador_espera_salto = 0.3
-			print("[Espiculo] ¡Emergió con éxito de la vena en el punto y entra en combate!")
-		return
+			print("[Espiculo] ¡Emergió con éxito en el punto verde exacto (", global_position, ") y entra en combate!")
+			return
 
 	# Procesar retroceso y aturdimiento base heredado
 	if esta_aturdido:

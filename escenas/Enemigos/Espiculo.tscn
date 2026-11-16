@@ -112,6 +112,19 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AreaContactoEspinas" unique_id=987334006]
 shape = SubResource("CircleShape2D_contacto")
 
+[node name="AreaDeteccion" type="Area2D" parent="." unique_id=987334009]
+position = Vector2(0, -14)
+collision_layer = 0
+collision_mask = 2
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="AreaDeteccion" unique_id=987334010]
+shape = SubResource("CircleShape2D_contacto")
+
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=987334011]
+path_desired_distance = 12.0
+target_desired_distance = 28.0
+radius = 16.0
+
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=987334007]
 anchors_preset = 7
 anchor_left = 0.5

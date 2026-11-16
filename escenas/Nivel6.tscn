@@ -53,7 +53,7 @@ material = SubResource("ShaderMaterial_flujo_vena")
 texture = ExtResource("5_textura_flujo")
 centered = false
 
-[node name="TorrenteParticulasVena" type="Node2D" parent="AreaArterial" unique_id=1298298390]
+[node name="TorrenteSanguineo" type="Node2D" parent="AreaArterial" unique_id=1298298390]
 script = ExtResource("10_script_torrente")
 textura_globulo = ExtResource("8_particula_globulo")
 textura_plasma = ExtResource("9_particula_plasma")

@@ -32,14 +32,14 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 func _on_body_entered(body: Node2D) -> void:
-	if body == entidad_dueno:
+	if entidad_dueno != null and is_instance_valid(entidad_dueno) and body == entidad_dueno:
 		return
 	
 	# Daño a héroe
 	if body.is_in_group("heroes") or body.name in ["Lyra", "Phagos", "Aura"] or body.has_method("recibir_dano"):
 		if body.has_method("recibir_dano"):
-			body.recibir_dano(dano, entidad_dueno)
-			# Efecto visual de impacto sutil
+			var dueno_valido = entidad_dueno if (entidad_dueno != null and is_instance_valid(entidad_dueno)) else null
+			body.recibir_dano(dano, dueno_valido)
 			_crear_efecto_impacto()
 		queue_free()
 

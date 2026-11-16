@@ -926,7 +926,7 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 # 4. Si el daño dejaría a Lyra con vida <= 0 y su pasiva de supervivencia está disponible:
 #    invoca 'activar_escudo_supervivencia()', dejando su vida en 1.0 e iniciando la ventana de inmunidad.
 # 5. Si no aplica supervivencia, reduce vida_actual y si llega a 0, emite señal heroe_muerto y queue_free().
-func recibir_dano(cantidad: float, fuente_dano: Node = null) -> void:
+func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	# Si Lyra está bajo la ventana de inmunidad otorgada por su pasiva de supervivencia, ignora el daño:
 	if es_inmune_al_dano or domo_anti_muerte_activo:
 		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector/domo!")

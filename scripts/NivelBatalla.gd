@@ -419,8 +419,10 @@ func _al_disparar_oleada() -> void:
 		# Seleccionamos el punto de spawn:
 		var punto_spawn: Vector2
 		if es_espiculo and espiculo_emerge_por_vena:
-			# Si emerge por la vena del túnel, buscamos la curva del torrente
-			var nodo_torrente = get_node_or_null("AreaArterial/TorrenteSanguineo")
+			# Si emerge por la vena del túnel, buscamos el nodo del torrente de partículas o el lecho arterial
+			var nodo_torrente = get_node_or_null("AreaArterial/TorrenteParticulasVena")
+			if nodo_torrente == null:
+				nodo_torrente = get_node_or_null("AreaArterial/TorrenteSanguineo")
 			if nodo_torrente != null and nodo_torrente.has_method("obtener_curva"):
 				var curva: Curve2D = nodo_torrente.obtener_curva()
 				contenedor_enemigos.add_child(nuevo_enemigo)
