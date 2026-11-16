@@ -212,6 +212,10 @@ var posicion_objetivo: Vector2 = Vector2.ZERO
 # Bandera booleana que indica si el personaje está actualmente desplazándose hacia un destino.
 var esta_moviendose: bool = false
 
+# Bandera para cinemática de victoria y desactivación total de acciones
+var modo_marcha_victoria: bool = false
+var acciones_desactivadas: bool = false
+
 # Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
 # Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
 const UMBRAL_LLEGADA: float = 4.0
@@ -599,6 +603,14 @@ func _physics_process(delta: float) -> void:
 #    - Según el signo de direccion.x, invierte horizontalmente el SpritePersonaje (flip_h).
 # 6. move_and_slide(): Resuelve la física cinemática en Godot 4.
 func procesar_movimiento_fisico() -> void:
+	# Si está en marcha cinemática de victoria, marcha continua hacia la derecha sin freno
+	if modo_marcha_victoria:
+		var vel_marcha: float = maxf(velocidad_movimiento, 140.0)
+		velocity = Vector2.RIGHT * vel_marcha
+		orientar_personaje(false)
+		move_and_slide()
+		return
+
 	# Si no tenemos orden activa de movernos, garantizamos velocidad vectorial estrictamente en cero.
 	if not esta_moviendose:
 		velocity = Vector2.ZERO
@@ -741,6 +753,10 @@ func actualizar_enemigo_en_rango() -> void:
 # 3. Si la condición NO se cumple (el héroe está caminando):
 #    - `listo_para_atacar = false`, bloqueando cualquier acción ofensiva durante el movimiento.
 func procesar_estado_combate(delta: float) -> void:
+	if acciones_desactivadas or modo_marcha_victoria:
+		listo_para_atacar = false
+		return
+
 	# Verificamos la regla de oro: velocidad estrictamente igual a cero y sin ruta activa.
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and (velocity == Vector2.ZERO)
 
@@ -1291,6 +1307,9 @@ func procesar_enfriamiento_habilidad(delta: float) -> void:
 #    por cada héroe (Lyra, Phagos, Aura) en las siguientes tareas.
 # 6. Devuelve 'true' confirmando que la habilidad fue disparada con éxito.
 func activar_habilidad() -> bool:
+	if acciones_desactivadas or modo_marcha_victoria:
+		return false
+
 	# Verificamos que el héroe esté con vida y la habilidad esté lista para usarse:
 	if vida_actual <= 0.0 or not habilidad_lista:
 		return false

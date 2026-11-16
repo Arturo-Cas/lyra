@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/InterfazBatalla.gd" id="1_script_interfaz"]
 [ext_resource type="Texture2D" path="res://sprites/UI/icono_pausa_grande.png" id="2_icono_pausa"]
+[ext_resource type="Texture2D" uid="uid://coc2mxohtggr1" path="res://sprites/UI/Banners/texto_victoria.png" id="3_texto_victoria"]
+[ext_resource type="Texture2D" uid="uid://cosvaanbnfdxt" path="res://sprites/UI/Banners/texto_derrota.png" id="4_texto_derrota"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco_activo"]
 draw_center = false
@@ -57,6 +59,42 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.3, 0.8, 1.0, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_derrota"]
+bg_color = Color(0.08, 0.04, 0.05, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.15, 0.2, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_reiniciar_derrota"]
+bg_color = Color(0.65, 0.18, 0.12, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.4, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_salir_derrota"]
+bg_color = Color(0.18, 0.2, 0.26, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.45, 0.55, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -404,17 +442,17 @@ grow_vertical = 2
 color = Color(0.02, 0.03, 0.06, 0.75)
 
 [node name="PanelCentral" type="PanelContainer" parent="MenuPausa"]
-custom_minimum_size = Vector2(280, 260)
+custom_minimum_size = Vector2(300, 290)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -140.0
-offset_top = -130.0
-offset_right = 140.0
-offset_bottom = 130.0
+offset_left = -150.0
+offset_top = -145.0
+offset_right = 150.0
+offset_bottom = 145.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel_pausa")
@@ -428,15 +466,29 @@ theme_override_constants/margin_bottom = 20
 
 [node name="ContenedorVertical" type="VBoxContainer" parent="MenuPausa/PanelCentral/MargenPanel"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="EtiquetaTitulo" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1.0, 0.88, 0.2, 1)
+theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "JUEGO PAUSADO"
 horizontal_alignment = 1
+
+[node name="EtiquetaNivelPausa" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.85, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+text = "NIVEL 1"
+horizontal_alignment = 1
+
+[node name="SeparadorPausa" type="HSeparator" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
+layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="BotonReanudar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical"]
 custom_minimum_size = Vector2(0, 40)
@@ -476,7 +528,22 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.75)
 
+[node name="BannerVictoria" type="TextureRect" parent="CapaVictoria/ContenedorVictoria"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 50.0
+offset_right = 240.0
+offset_bottom = 170.0
+grow_horizontal = 2
+texture = ExtResource("3_texto_victoria")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="EtiquetaVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria"]
+visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -592,3 +659,87 @@ theme_override_colors/font_hover_color = Color(0.6, 1, 1, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_boton_continuar")
 text = "CONTINUAR"
+
+[node name="CapaDerrota" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="ContenedorDerrota" type="Control" parent="CapaDerrota"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FundidoNegro" type="ColorRect" parent="CapaDerrota/ContenedorDerrota"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.01, 0.02, 0.82)
+
+[node name="BannerDerrota" type="TextureRect" parent="CapaDerrota/ContenedorDerrota"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 80.0
+offset_right = 240.0
+offset_bottom = 200.0
+grow_horizontal = 2
+texture = ExtResource("4_texto_derrota")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PanelDerrota" type="PanelContainer" parent="CapaDerrota/ContenedorDerrota"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -20.0
+offset_right = 180.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_derrota")
+
+[node name="MargenDerrota" type="MarginContainer" parent="CapaDerrota/ContenedorDerrota/PanelDerrota"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxBotonesDerrota" type="VBoxContainer" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BotonReiniciarDerrota" type="Button" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.85, 0.85, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_reiniciar_derrota")
+text = "REINTENTAR NIVEL"
+
+[node name="BotonSalirDerrota" type="Button" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_salir_derrota")
+text = "MENÚ PRINCIPAL"

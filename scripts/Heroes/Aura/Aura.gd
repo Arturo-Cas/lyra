@@ -267,7 +267,7 @@ func ejecutar_ataque_a_objetivo(objetivo: CharacterBody2D) -> bool:
 # HABILIDAD ACTIVA: AURA REGENERATIVA (CURACIÓN COLECTIVA)
 # ==============================================================================
 func activar_habilidad() -> bool:
-	if vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
 		return false
 
 	if _tiempo_curacion_restante <= 0.0:

@@ -122,6 +122,9 @@ var temporizador_oleadas: Timer = null
 ## Bandera de control para evitar ejecuciones múltiples del estado de victoria.
 var victoria_activada: bool = false
 
+## Bandera de control para evitar ejecuciones múltiples del estado de derrota.
+var derrota_activada: bool = false
+
 # --- REFERENCIAS A NODOS HIJOS MEDIANTE @onready ---
 @onready var area_arterial: Node2D = $AreaArterial
 @onready var entidades: Node2D = $Entidades
@@ -601,6 +604,47 @@ func _al_morir_heroe(heroe_instancia: CharacterBody2D) -> void:
 
 	print("[NivelBatalla] ¡Héroe caído en combate!: ", heroe_instancia.name)
 
+	# Verificación de condición de derrota: si no queda ningún héroe vivo en pie:
+	verificar_condicion_derrota()
+
+
+# ==============================================================================
+# VERIFICACIÓN DE CONDICIÓN DE DERROTA: verificar_condicion_derrota()
+# ==============================================================================
+func verificar_condicion_derrota() -> void:
+	if victoria_activada or derrota_activada:
+		return
+
+	# Comprobamos si queda algún héroe vivo en la lista o ranuras:
+	var heroes_vivos: int = 0
+	for h in heroes_en_batalla:
+		if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if "vida_actual" in h and h.vida_actual > 0.0:
+				heroes_vivos += 1
+
+	if heroes_vivos == 0:
+		activar_secuencia_derrota()
+
+
+# ==============================================================================
+# SECUENCIA DE DERROTA: activar_secuencia_derrota()
+# ==============================================================================
+func activar_secuencia_derrota() -> void:
+	if victoria_activada or derrota_activada:
+		return
+
+	derrota_activada = true
+	print("[NivelBatalla] ¡CONDICIÓN DE DERROTA CUMPLIDA! Todos los héroes han caído.")
+
+	# Detenemos inmediatamente la generación de más oleadas de enemigos:
+	if temporizador_oleadas != null:
+		temporizador_oleadas.stop()
+
+	deseleccionar_heroe_actual()
+
+	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_derrota_y_fundido"):
+		interfaz_batalla.mostrar_derrota_y_fundido(duracion_fundido_negro)
+
 
 # --- MÉTODOS DE CONFIGURACIÓN Y VERIFICACIÓN ---
 func _verificar_entorno_arterial() -> void:
@@ -786,6 +830,10 @@ func _configurar_interfaz() -> void:
 	# Conectamos la solicitud de activación de habilidad del héroe activo (compatibilidad):
 	if interfaz_batalla.has_signal("activar_habilidad_solicitada"):
 		interfaz_batalla.activar_habilidad_solicitada.connect(_al_solicitar_habilidad_ui)
+
+	# Informamos a la interfaz en qué nivel nos encontramos para el menú de pausa:
+	if interfaz_batalla.has_method("establecer_texto_nivel"):
+		interfaz_batalla.establecer_texto_nivel("NIVEL %d" % numero_nivel_actual)
 
 
 # --- LÓGICA DE SELECCIÓN DE HÉROES POR RANURA FIJA ---
@@ -980,9 +1028,15 @@ func activar_secuencia_victoria() -> void:
 	# Deseleccionamos inmediatamente al héroe activo para cancelar indicadores tácticos:
 	deseleccionar_heroe_actual()
 
-	# 1. Marcha automática de los héroes supervivientes hacia la derecha:
+	# 1. Marcha automática de los héroes supervivientes hacia la derecha y desactivación de acciones:
 	for heroe in heroes_en_batalla:
 		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
+			# Desactivamos acciones y habilidades del héroe:
+			if "acciones_desactivadas" in heroe:
+				heroe.acciones_desactivadas = true
+			if "modo_marcha_victoria" in heroe:
+				heroe.modo_marcha_victoria = true
+
 			# Fijamos un objetivo hacia el extremo este/derecho de la pantalla (más allá del borde visible):
 			var destino_derecha: Vector2 = Vector2(heroe.global_position.x + 800.0, heroe.global_position.y)
 			
@@ -992,6 +1046,11 @@ func activar_secuencia_victoria() -> void:
 			# Aseguramos que mire visualmente hacia la derecha:
 			if heroe.has_method("orientar_personaje"):
 				heroe.orientar_personaje(false)
+
+			# Efecto de difuminado suave al cruzar la salida de la pantalla:
+			var tw_fade_heroe: Tween = create_tween()
+			tw_fade_heroe.tween_interval(1.8)
+			tw_fade_heroe.tween_property(heroe, "modulate:a", 0.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	# 2. Imán veloz de Victoria: Todos los drops y monedas en el mapa se dirigen rápidamente a los héroes
 	var drops_activos = get_tree().get_nodes_in_group("drops_en_mapa")

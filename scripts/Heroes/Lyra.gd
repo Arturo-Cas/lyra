@@ -345,7 +345,7 @@ func _disparar_proyectil_hacia(objetivo: CharacterBody2D, dano: float, es_tercer
 ## - Si NO está desatada: entra en estado Desatada (cooldown de 9s se inicia al expirar).
 ## - Si YA está desatada: ejecuta la Ráfaga Rápida de Flechas.
 func activar_habilidad() -> bool:
-	if vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
 		return false
 
 	if not desatada_activa:

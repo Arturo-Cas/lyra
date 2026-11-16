@@ -62,12 +62,14 @@ signal activar_habilidad_solicitada()
 @onready var icono_moneda_hud: TextureRect = %IconoMonedaHUD
 @onready var etiqueta_moneda_hud: Label = %EtiquetaMonedaHUD
 @onready var menu_pausa: ColorRect = $MenuPausa
+@onready var etiqueta_nivel_pausa: Label = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/EtiquetaNivelPausa
 @onready var boton_reanudar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReanudar
 @onready var boton_reiniciar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReiniciar
 @onready var boton_salir_menu: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonSalir
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
+@onready var banner_victoria: TextureRect = $CapaVictoria/ContenedorVictoria/BannerVictoria
 @onready var etiqueta_victoria: Label = $CapaVictoria/ContenedorVictoria/EtiquetaVictoria
 @onready var fundido_negro: ColorRect = $CapaVictoria/ContenedorVictoria/FundidoNegro
 @onready var panel_recompensas: PanelContainer = $CapaVictoria/ContenedorVictoria/PanelRecompensas
@@ -78,6 +80,19 @@ signal activar_habilidad_solicitada()
 @onready var etiqueta_monedas_victoria: Label = $CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas/EtiquetaMonedasVictoria
 @onready var boton_continuar_victoria: Button = $CapaVictoria/ContenedorVictoria/BotonContinuar
 var _callback_transicion_nivel: Callable = Callable()
+
+# --- SECUENCIA DE DERROTA ---
+@onready var capa_derrota: CanvasLayer = $CapaDerrota
+@onready var contenedor_derrota: Control = $CapaDerrota/ContenedorDerrota
+@onready var fundido_negro_derrota: ColorRect = $CapaDerrota/ContenedorDerrota/FundidoNegro
+@onready var banner_derrota: TextureRect = $CapaDerrota/ContenedorDerrota/BannerDerrota
+@onready var panel_derrota: PanelContainer = $CapaDerrota/ContenedorDerrota/PanelDerrota
+@onready var boton_reiniciar_derrota: Button = $CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota/BotonReiniciarDerrota
+@onready var boton_salir_derrota: Button = $CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota/BotonSalirDerrota
+
+# Control de bloqueo de acciones al terminar partida:
+var victoria_activa: bool = false
+var derrota_activa: bool = false
 
 # --- ARREGLOS DE NODOS AGRUPADOS POR RANURA FIJA (0, 1, 2) ---
 var lista_filas: Array[HBoxContainer] = []
@@ -486,6 +501,10 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 # - Ranura 2 (Aura): Tecla 3 para seleccionar / Tecla E para habilidad.
 # - Tecla Espacio: Habilidad del héroe seleccionado actualmente.
 func _unhandled_key_input(event: InputEvent) -> void:
+	# Si la victoria o la derrota están activas, bloqueamos estrictamente toda acción de los héroes:
+	if victoria_activa or derrota_activa:
+		return
+
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		# Selección fija por número de ranura:
 		if event.keycode == KEY_1 or event.keycode == KEY_KP_1:
@@ -520,6 +539,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 # ACTIVACIÓN DIRECTA EN RANURA FIJA: activar_habilidad_ranura_fija(ranura)
 # ==============================================================================
 func activar_habilidad_ranura_fija(ranura: int) -> void:
+	if victoria_activa or derrota_activa:
+		return
+
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
@@ -679,10 +701,31 @@ func _al_pulsar_pausa() -> void:
 
 
 func pausar_juego() -> void:
+	# Actualizar la información del nivel en el menú de pausa si no se había configurado:
+	_actualizar_texto_nivel_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = true
 	get_tree().paused = true
 	print("[InterfazBatalla] Juego pausado.")
+
+
+## Configura el texto que se muestra en el menú de pausa identificando el nivel actual
+func establecer_texto_nivel(texto: String) -> void:
+	if etiqueta_nivel_pausa != null:
+		etiqueta_nivel_pausa.text = texto
+
+
+func _actualizar_texto_nivel_pausa() -> void:
+	if etiqueta_nivel_pausa == null:
+		return
+	var padre = get_parent()
+	if padre != null and "numero_nivel_actual" in padre:
+		var num: int = int(padre.numero_nivel_actual)
+		etiqueta_nivel_pausa.text = "NIVEL %d" % num
+	elif padre != null:
+		var nombre_escena: String = padre.name
+		if "Nivel" in nombre_escena:
+			etiqueta_nivel_pausa.text = nombre_escena.to_upper()
 
 
 func reanudar_juego() -> void:
@@ -723,6 +766,7 @@ func mostrar_victoria_y_fundido(
 	xp_ganada: int = 0,
 	monedas_ganadas: int = 0
 ) -> void:
+	victoria_activa = true
 	_callback_transicion_nivel = callback_al_terminar
 
 	if boton_pausa != null:
@@ -733,15 +777,17 @@ func mostrar_victoria_y_fundido(
 	if contenedor_victoria != null:
 		contenedor_victoria.visible = true
 
-	# 1. Animación de entrada de la etiqueta "¡VICTORIA!"
-	if etiqueta_victoria != null:
-		etiqueta_victoria.modulate.a = 0.0
-		etiqueta_victoria.scale = Vector2(0.7, 0.7)
-		etiqueta_victoria.pivot_offset = etiqueta_victoria.size * 0.5
+	# 1. Animación de entrada del Banner "¡VICTORIA!"
+	var nodo_banner_o_etiqueta: Control = banner_victoria if banner_victoria != null else etiqueta_victoria
+	if nodo_banner_o_etiqueta != null:
+		nodo_banner_o_etiqueta.visible = true
+		nodo_banner_o_etiqueta.modulate.a = 0.0
+		nodo_banner_o_etiqueta.scale = Vector2(0.7, 0.7)
+		nodo_banner_o_etiqueta.pivot_offset = nodo_banner_o_etiqueta.size * 0.5
 
 		var tween_texto: Tween = create_tween().set_parallel(true)
-		tween_texto.tween_property(etiqueta_victoria, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween_texto.tween_property(etiqueta_victoria, "scale", Vector2(1.05, 1.05), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween_texto.tween_property(nodo_banner_o_etiqueta, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween_texto.tween_property(nodo_banner_o_etiqueta, "scale", Vector2(1.05, 1.05), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	# 2. Oscurecimiento de fondo progresivo
 	if fundido_negro != null:
@@ -767,6 +813,56 @@ func mostrar_victoria_y_fundido(
 		var tw_btn = create_tween()
 		tw_btn.tween_interval(0.8)
 		tw_btn.tween_property(boton_continuar_victoria, "modulate:a", 1.0, 0.4)
+
+
+# ==============================================================================
+# SECUENCIA DE DERROTA VISUAL: mostrar_derrota_y_fundido()
+# ==============================================================================
+# Qué hace:
+# Despliega la ventana de Derrota con el banner estilizado "DERROTA", oscurece
+# el fondo con un matiz carmesí sombrío y presenta únicamente dos opciones:
+# 1. "REINTENTAR NIVEL" (reiniciar_partida)
+# 2. "MENÚ PRINCIPAL" (salir_al_menu_principal)
+func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
+	derrota_activa = true
+
+	if boton_pausa != null:
+		boton_pausa.visible = false
+	if menu_pausa != null:
+		menu_pausa.visible = false
+
+	if contenedor_derrota != null:
+		contenedor_derrota.visible = true
+
+	# Conexión de botones de derrota
+	if boton_reiniciar_derrota != null and not boton_reiniciar_derrota.pressed.is_connected(reiniciar_partida):
+		boton_reiniciar_derrota.pressed.connect(reiniciar_partida)
+	if boton_salir_derrota != null and not boton_salir_derrota.pressed.is_connected(salir_al_menu_principal):
+		boton_salir_derrota.pressed.connect(salir_al_menu_principal)
+
+	# 1. Animación del banner "DERROTA"
+	if banner_derrota != null:
+		banner_derrota.modulate.a = 0.0
+		banner_derrota.scale = Vector2(0.65, 0.65)
+		banner_derrota.pivot_offset = banner_derrota.size * 0.5
+
+		var tween_banner: Tween = create_tween().set_parallel(true)
+		tween_banner.tween_property(banner_derrota, "modulate:a", 1.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween_banner.tween_property(banner_derrota, "scale", Vector2(1.0, 1.0), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# 2. Fundido oscuro
+	if fundido_negro_derrota != null:
+		fundido_negro_derrota.modulate.a = 0.0
+		var tween_fade: Tween = create_tween()
+		tween_fade.tween_interval(0.2)
+		tween_fade.tween_property(fundido_negro_derrota, "modulate:a", 1.0, duracion_fade).set_trans(Tween.TRANS_LINEAR)
+
+	# 3. Aparición suave del panel de opciones (Reintentar / Menú Principal)
+	if panel_derrota != null:
+		panel_derrota.modulate.a = 0.0
+		var tw_panel = create_tween()
+		tw_panel.tween_interval(0.5)
+		tw_panel.tween_property(panel_derrota, "modulate:a", 1.0, 0.5)
 
 
 ## Llena el panel de victoria con los sprites de los items, icono de XP y monedas
