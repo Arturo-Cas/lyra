@@ -14,26 +14,30 @@ extends "res://scripts/Enemigo.gd"
 
 @export_group("Coraza Hemática")
 @export var intervalo_poner_huevo: float = 14.0
-@export var duracion_puesta_huevo: float = 2.4
+@export var duracion_puesta_huevo: float = 1.8
 @export var escena_huevo: PackedScene = preload("res://escenas/Enemigos/HuevoCoraza.tscn")
-@export var velocidad_embestida: float = 180.0
+@export var velocidad_embestida: float = 240.0
+@export var distancia_embestida_fija: float = 120.0
+@export var alcance_inicio_embestida: float = 110.0
 
 var temporizador_huevo: float = 8.0 # Primer huevo a los 8 segundos
 var poniendo_huevo: bool = false
 var temporizador_estado_puesta: float = 0.0
 var en_embestida: bool = false
-var objetivo_embestida: Vector2 = Vector2.ZERO
+var dir_embestida_fija: Vector2 = Vector2.ZERO
+var punto_origen_embestida: Vector2 = Vector2.ZERO
+var heroes_golpeados_en_embestida: Array[Node] = []
 
 @onready var sprite_coraza: Sprite2D = $SpriteEnemigo
 
 func _ready() -> void:
 	# Atributos de Tanque Pesado
 	velocidad_movimiento = 38.0  # Lenta
-	poder_ataque = 10.0          # Daño bajo
+	poder_ataque = 12.0          # Daño moderado-bajo de embestida
 	defensa = 8.0               # Armadura alta
 	vida_maxima = 260.0         # Vida alta
-	alcance_ataque = 55.0       # Rango de melee
-	tiempo_entre_ataques = 2.0  # Cadencia lenta
+	alcance_ataque = alcance_inicio_embestida # Puede iniciar la embestida antes de estar pegado (distancia media)
+	tiempo_entre_ataques = 2.4  # Cadencia lenta entre embestidas
 
 	super._ready()
 
@@ -56,17 +60,30 @@ func _actualizar_tamano_circulo_rojo() -> void:
 		circulo_objetivo_rojo.configurar_altura(-38.0)
 
 func _physics_process(delta: float) -> void:
-	# Si está poniendo el huevo, queda totalmente inmóvil
+	# Si está en embestida, no puede cancelarse bajo ningún concepto: avanza en línea recta fija la distancia exacta
+	if en_embestida:
+		velocity = dir_embestida_fija * velocidad_embestida
+		move_and_slide()
+
+		# Detectar héroes atravesados durante la trayectoria recta
+		_detectar_impactos_embestida()
+
+		# Comprobar si recorrió la distancia fija establecida
+		var distancia_recorrida = global_position.distance_to(punto_origen_embestida)
+		if distancia_recorrida >= distancia_embestida_fija:
+			_finalizar_embestida()
+		return
+
+	# Si está poniendo el huevo, queda inmóvil con efecto sutil
 	if poniendo_huevo:
 		velocity = Vector2.ZERO
 		temporizador_estado_puesta -= delta
 
-		# Efecto visual de respiración celular y contracción durante la puesta
+		# Efecto visual muy suave y sutil: leve respiración orgánica y tenue brillo rosado
 		if sprite_coraza != null:
-			var pulso_freq: float = 12.0
-			var pulso_w: float = 0.35 + sin(temporizador_estado_puesta * pulso_freq) * 0.04
-			var pulso_h: float = 0.35 - cos(temporizador_estado_puesta * pulso_freq) * 0.03
-			sprite_coraza.scale = Vector2(pulso_w, pulso_h)
+			var progreso_puesta = 1.0 - (temporizador_estado_puesta / max(0.1, duracion_puesta_huevo))
+			var pulso_suave: float = sin(progreso_puesta * PI * 2.0) * 0.015
+			sprite_coraza.scale = Vector2(0.35 + pulso_suave, 0.35 - pulso_suave * 0.7)
 
 		if temporizador_estado_puesta <= 0.0:
 			_finalizar_puesta_huevo()
@@ -87,25 +104,35 @@ func _physics_process(delta: float) -> void:
 			iniciar_puesta_huevo()
 		return
 
+	# Si está dentro de alcance_inicio_embestida y listo para atacar, detenerse e iniciar embestida
+	if listo_para_atacar and not en_embestida and not poniendo_huevo and objetivo_actual != null and es_objetivo_valido_y_vivo(objetivo_actual):
+		var dist = global_position.distance_to(objetivo_actual.global_position)
+		if dist <= alcance_inicio_embestida:
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+			ejecutar_ataque()
+			return
+
 	super._physics_process(delta)
 
-## Inicia la postura y animación de poner el huevo
+## Inicia la postura y animación de poner el huevo con efecto sutil
 func iniciar_puesta_huevo() -> void:
 	poniendo_huevo = true
 	temporizador_estado_puesta = duracion_puesta_huevo
 	velocity = Vector2.ZERO
 	esta_moviendose = false
 
-	# Animación visual en Godot: contracción y cambio a color rojizo concentrado
+	# Detener animación de caminar para mantener la postura quieta
 	if animation_player != null and animation_player.has_animation("caminar"):
 		animation_player.play("caminar")
-		animation_player.speed_scale = 0.4
+		animation_player.speed_scale = 0.15
 
+	# Tinte muy tenue y suave (sin saturar ni volverse rojo intenso)
 	if sprite_coraza != null:
 		var tw = create_tween()
-		tw.tween_property(sprite_coraza, "modulate", Color(1.4, 0.6, 0.6, 1.0), 0.3)
+		tw.tween_property(sprite_coraza, "modulate", Color(1.12, 0.92, 0.92, 1.0), 0.5)
 
-	print("[CorazaHemática] ¡Se detiene y comienza a poner un huevo patógeno!")
+	print("[CorazaHemática] ¡Se detiene con un suave pujo para depositar un huevo patógeno!")
 
 ## Concluye la puesta y deposita el HuevoCoraza en el suelo
 func _finalizar_puesta_huevo() -> void:
@@ -119,7 +146,7 @@ func _finalizar_puesta_huevo() -> void:
 	if sprite_coraza != null:
 		sprite_coraza.scale = Vector2(0.35, 0.35)
 		var tw = create_tween()
-		tw.tween_property(sprite_coraza, "modulate", Color.WHITE, 0.2)
+		tw.tween_property(sprite_coraza, "modulate", Color.WHITE, 0.3)
 
 	# Instanciar el huevo en la posición actual de la Coraza (un poco atrás/lado)
 	if escena_huevo != null:
@@ -153,51 +180,64 @@ func _finalizar_puesta_huevo() -> void:
 		else:
 			print("[CorazaHemática] Ya existen 2 huevos en batalla, se omite instanciación.")
 
-## Sobrescritura de ataque: Embestida cuerpo a cuerpo pesada
+## Sobrescritura de ataque: Embestida fija en línea recta a distancia media
 func ejecutar_ataque() -> bool:
-	if not listo_para_atacar or esta_moviendose or velocity != Vector2.ZERO or poniendo_huevo or en_embestida:
+	if not listo_para_atacar or poniendo_huevo or en_embestida:
 		return false
 
 	if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
 		return false
 
+	# Fijar la dirección recta en el instante de inicio hacia el objetivo
+	dir_embestida_fija = global_position.direction_to(objetivo_actual.global_position)
+	if dir_embestida_fija == Vector2.ZERO:
+		dir_embestida_fija = Vector2.LEFT if (sprite_enemigo != null and sprite_enemigo.flip_h) else Vector2.RIGHT
+
 	en_embestida = true
 	listo_para_atacar = false
+	punto_origen_embestida = global_position
+	heroes_golpeados_en_embestida.clear()
 
-	# Orientar hacia el héroe
-	var dir: Vector2 = global_position.direction_to(objetivo_actual.global_position)
-	if sprite_enemigo != null and dir.x != 0.0:
-		sprite_enemigo.flip_h = dir.x < 0.0
+	# Orientar el sprite hacia el sentido de la embestida recta
+	if sprite_enemigo != null and dir_embestida_fija.x != 0.0:
+		sprite_enemigo.flip_h = dir_embestida_fija.x < 0.0
 
-	# Reproducir animación de ataque (embestida)
+	# Reproducir animación de ataque
 	if animation_player != null and animation_player.has_animation("ataque"):
 		animation_player.play("ataque")
 
-	# Impulso de embestida física mediante Tween
-	var posicion_impacto: Vector2 = global_position + dir * 45.0
-	var tw = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "global_position", posicion_impacto, 0.28)
-	tw.tween_callback(func():
-		# Impacto al final de la embestida
-		if objetivo_actual != null and es_objetivo_valido_y_vivo(objetivo_actual):
-			var dist = global_position.distance_to(objetivo_actual.global_position)
-			if dist <= (alcance_ataque + 30.0):
-				if objetivo_actual.has_method("recibir_dano"):
-					if "ultimo_atacante" in objetivo_actual:
-						objetivo_actual.ultimo_atacante = self
-					objetivo_actual.recibir_dano(poder_ataque)
-
-				# Pequeño retroceso al héroe por la embestida
-				if objetivo_actual.has_method("aplicar_retroceso"):
-					objetivo_actual.aplicar_retroceso(dir * 120.0)
-
-		en_embestida = false
-		temporizador_ataque = tiempo_entre_ataques
-
-		# Retomar animación de caminar
-		if animation_player != null and animation_player.has_animation("caminar"):
-			animation_player.play("caminar")
-	)
-
 	ataque_ejecutado.emit(poder_ataque, global_position)
+	print("[CorazaHemática] ¡Inicia embestida en línea recta fija hacia %s!" % dir_embestida_fija)
 	return true
+
+## Detecta colisiones contra héroes durante la trayectoria de embestida recta
+func _detectar_impactos_embestida() -> void:
+	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	for heroe in heroes:
+		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
+			if not (heroe in heroes_golpeados_en_embestida):
+				var dist = global_position.distance_to(heroe.global_position)
+				# Radio de impacto frontal
+				if dist <= 38.0:
+					heroes_golpeados_en_embestida.append(heroe)
+					if heroe.has_method("recibir_dano"):
+						if "ultimo_atacante" in heroe:
+							heroe.ultimo_atacante = self
+						heroe.recibir_dano(poder_ataque)
+
+					# Empuje/retroceso en la misma dirección de la embestida
+					if heroe.has_method("aplicar_retroceso"):
+						heroe.aplicar_retroceso(dir_embestida_fija * 140.0)
+
+					print("[CorazaHemática] ¡Embestida impactó a %s infligiendo %.1f!" % [heroe.name, poder_ataque])
+
+## Concluye la embestida una vez alcanzada la distancia fija
+func _finalizar_embestida() -> void:
+	en_embestida = false
+	velocity = Vector2.ZERO
+	temporizador_ataque = tiempo_entre_ataques
+	heroes_golpeados_en_embestida.clear()
+
+	# Retomar animación de caminar
+	if animation_player != null and animation_player.has_animation("caminar"):
+		animation_player.play("caminar")
