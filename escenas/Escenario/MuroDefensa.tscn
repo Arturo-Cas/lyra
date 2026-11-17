@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://c5murodefensa01"]
+
+[ext_resource type="Script" path="res://scripts/Escenario/MuroDefensa.gd" id="1_script_muro"]
+[ext_resource type="Texture2D" uid="uid://dfmurodef1152" path="res://sprites/Escenarios/Mundo2/muro_defensa_1152x648.png" id="2_textura_muro"]
+
+[sub_resource type="SegmentShape2D" id="SegmentShape2D_base"]
+a = Vector2(0, 275)
+b = Vector2(1152, 430)
+
+[node name="MuroDefensa" type="StaticBody2D" unique_id=988112233]
+collision_layer = 1
+collision_mask = 4
+script = ExtResource("1_script_muro")
+
+[node name="SpriteMuro" type="Sprite2D" parent="." unique_id=988112234]
+texture_filter = 1
+texture = ExtResource("2_textura_muro")
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=988112235]
+shape = SubResource("SegmentShape2D_base")

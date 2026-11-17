@@ -152,6 +152,10 @@ var limite_derecho: StaticBody2D = null
 # Contenedor dedicado con Y-Sort para alojar a los enemigos generados por las oleadas:
 var contenedor_enemigos: Node2D = null
 
+## Referencia al Muro defensivo (en niveles 9 y 10)
+var muro_defensa: Node2D = null
+var barra_ui_muro: Control = null
+
 ## Acceso cacheado al singleton GestorGlobal
 @onready var gestor: Node = get_node_or_null("/root/GestorGlobal")
 
@@ -172,6 +176,9 @@ func _ready() -> void:
 
 	# Verificamos los límites y obstáculos del escenario arterial.
 	_verificar_entorno_arterial()
+
+	# Configurar el Muro de defensa si existe en el nivel (Niveles 9 y 10)
+	_configurar_muro_defensa()
 	
 	# FASE 5 - TAREA 1: Configuración y horneado de la malla de navegación 2D.
 	_configurar_malla_navegacion()
@@ -302,6 +309,15 @@ func _aplicar_efecto_mejora_a_escuadron(datos_mejora: Dictionary) -> void:
 # Cómo funciona: Asigna directamente 'entidades' como contenedor receptor, garantizando
 #                un único nivel de ordenamiento Z/Y-Sort plano sin subcontenedores aislados.
 func _preparar_contenedor_enemigos() -> void:
+	# Aseguramos que Entidades exista o creamos un respaldo defensivo
+	if entidades == null:
+		entidades = get_node_or_null("Entidades")
+		if entidades == null:
+			entidades = Node2D.new()
+			entidades.name = "Entidades"
+			entidades.y_sort_enabled = true
+			add_child(entidades)
+
 	# Aseguramos que Entidades tenga Y-Sort activado
 	if entidades != null:
 		entidades.y_sort_enabled = true
@@ -660,6 +676,12 @@ func verificar_condicion_derrota() -> void:
 	if victoria_activada or derrota_activada:
 		return
 
+	# Si el muro está presente y fue destruido:
+	if muro_defensa != null and is_instance_valid(muro_defensa):
+		if "vida_actual" in muro_defensa and muro_defensa.vida_actual <= 0.0:
+			activar_secuencia_derrota()
+			return
+
 	# Comprobamos si queda algún héroe vivo en la lista o ranuras:
 	var heroes_vivos: int = 0
 	for h in heroes_en_batalla:
@@ -689,6 +711,106 @@ func activar_secuencia_derrota() -> void:
 
 	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_derrota_y_fundido"):
 		interfaz_batalla.mostrar_derrota_y_fundido(duracion_fundido_negro)
+
+
+# ==============================================================================
+# CONFIGURACIÓN DEL MURO DEFENSIVO (NIVELES 9 Y 10)
+# ==============================================================================
+func _configurar_muro_defensa() -> void:
+	muro_defensa = find_child("MuroDefensa", true, false)
+	if muro_defensa == null:
+		return
+
+	print("[NivelBatalla] Muro de defensa detectado. Conectando señales y barra de vida...")
+	if muro_defensa.has_signal("muro_destruido"):
+		muro_defensa.muro_destruido.connect(func():
+			activar_secuencia_derrota()
+		)
+
+	# Crear y configurar la barra de vida superior del Muro
+	_crear_barra_superior_muro()
+
+func _crear_barra_superior_muro() -> void:
+	if muro_defensa == null:
+		return
+
+	# Contenedor principal de la barra del Muro ubicado hasta arriba al centro
+	var panel_muro = PanelContainer.new()
+	panel_muro.name = "PanelBarraMuro"
+	panel_muro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_muro.z_index = 25 # Por encima del escenario
+
+	# Posicionar centrado arriba: X de 326 a 826 (ancho 500 px), Y de 12 a 44
+	panel_muro.custom_minimum_size = Vector2(500.0, 32.0)
+	panel_muro.position = Vector2((1152.0 - 500.0) * 0.5, 12.0)
+
+	var estilo_fondo = StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.05, 0.06, 0.85)
+	estilo_fondo.border_width_left = 2
+	estilo_fondo.border_width_right = 2
+	estilo_fondo.border_width_top = 2
+	estilo_fondo.border_width_bottom = 2
+	estilo_fondo.border_color = Color(0.7, 0.25, 0.25, 0.9)
+	estilo_fondo.corner_radius_top_left = 6
+	estilo_fondo.corner_radius_top_right = 6
+	estilo_fondo.corner_radius_bottom_right = 6
+	estilo_fondo.corner_radius_bottom_left = 6
+	panel_muro.add_theme_stylebox_override("panel", estilo_fondo)
+
+	var vbox = VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel_muro.add_child(vbox)
+
+	var label_titulo = Label.new()
+	label_titulo.text = "MURO"
+	label_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label_titulo.add_theme_font_size_override("font_size", 13)
+	label_titulo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.85))
+	label_titulo.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label_titulo.add_theme_constant_override("shadow_offset_x", 1)
+	label_titulo.add_theme_constant_override("shadow_offset_y", 1)
+	vbox.add_child(label_titulo)
+
+	var progress = ProgressBar.new()
+	progress.name = "ProgresoMuro"
+	progress.custom_minimum_size = Vector2(480.0, 10.0)
+	progress.show_percentage = false
+	progress.max_value = muro_defensa.vida_maxima
+	progress.value = muro_defensa.vida_actual
+
+	var estilo_fill = StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.85, 0.22, 0.28, 1.0) # Rojo carmesí vital
+	estilo_fill.corner_radius_top_left = 3
+	estilo_fill.corner_radius_top_right = 3
+	estilo_fill.corner_radius_bottom_right = 3
+	estilo_fill.corner_radius_bottom_left = 3
+	progress.add_theme_stylebox_override("fill", estilo_fill)
+
+	var estilo_bar_bg = StyleBoxFlat.new()
+	estilo_bar_bg.bg_color = Color(0.2, 0.1, 0.12, 0.9)
+	estilo_bar_bg.corner_radius_top_left = 3
+	estilo_bar_bg.corner_radius_top_right = 3
+	estilo_bar_bg.corner_radius_bottom_right = 3
+	estilo_bar_bg.corner_radius_bottom_left = 3
+	progress.add_theme_stylebox_override("background", estilo_bar_bg)
+
+	vbox.add_child(progress)
+
+	# Conectar evento de cambio de vida del muro
+	if muro_defensa.has_signal("vida_muro_cambiada"):
+		muro_defensa.vida_muro_cambiada.connect(func(act: float, _max_v: float):
+			progress.value = act
+		)
+
+	# Añadir a la interfaz o directamente al nivel
+	if interfaz_batalla != null:
+		interfaz_batalla.add_child(panel_muro)
+	else:
+		add_child(panel_muro)
+
+	barra_ui_muro = panel_muro
 
 
 # --- MÉTODOS DE CONFIGURACIÓN Y VERIFICACIÓN ---
@@ -814,7 +936,8 @@ func _instanciar_escuadron() -> void:
 		nuevo_heroe.name = "Heroe_%d_%s" % [indice + 1, nombre_sanitizado]
 		
 		# Agregamos al héroe directamente a 'entidades' para compartir el mismo plano Y-Sort que los enemigos:
-		entidades.add_child(nuevo_heroe)
+		var padre_heroe: Node = entidades if (entidades != null and is_instance_valid(entidades)) else (contenedor_escuadron if (contenedor_escuadron != null and is_instance_valid(contenedor_escuadron)) else self)
+		padre_heroe.add_child(nuevo_heroe)
 		
 		# Determinamos la posición inicial respetando personalizaciones del nivel (ej. centro en Nivel 2)
 		if posiciones_iniciales_personalizadas.size() > indice:

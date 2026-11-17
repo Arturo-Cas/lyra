@@ -123,6 +123,10 @@ var listo_para_atacar: bool = false
 var objetivo_actual: Node2D = null
 var esta_moviendose: bool = false
 
+## Temporizador para alternar ataques contra el Muro en niveles de defensa
+var temporizador_ataque_muro: float = 0.0
+var atacando_muro_temporal: bool = false
+
 ## Intervalo en segundos para refrescar la búsqueda del héroe vivo más cercano.
 ## Esto optimiza el rendimiento evitando escanear todo el árbol en cada frame de física.
 const INTERVALO_BUSQUEDA_OBJETIVO: float = 0.25
@@ -208,6 +212,9 @@ func _ready() -> void:
 	# Cómo funciona: Compara la posición global Y del origen (pies) de cada nodo.
 	y_sort_enabled = true
 	z_index = 0
+
+	# Inicializamos el temporizador de ataque al Muro con un desfase aleatorio (ej. 8 a 15 segundos)
+	temporizador_ataque_muro = randf_range(8.0, 16.0)
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima
@@ -308,14 +315,33 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	# Paso 4: Refresco periódico de detección del héroe vivo más cercano:
+	# Control del temporizador de ataque al Muro (para niveles de defensa como 9 y 10)
+	if not atacando_muro_temporal:
+		temporizador_ataque_muro -= delta
+		if temporizador_ataque_muro <= 0.0:
+			var nivel_act = get_tree().current_scene
+			if nivel_act != null and "muro_defensa" in nivel_act and nivel_act.muro_defensa != null:
+				if is_instance_valid(nivel_act.muro_defensa) and nivel_act.muro_defensa.vida_actual > 0.0:
+					atacando_muro_temporal = true
+					objetivo_actual = nivel_act.muro_defensa
+					# Dura atacando el muro entre 5 y 8 segundos, o hasta asestar un par de golpes
+					temporizador_ataque_muro = randf_range(5.5, 8.5)
+	else:
+		temporizador_ataque_muro -= delta
+		if temporizador_ataque_muro <= 0.0:
+			atacando_muro_temporal = false
+			temporizador_ataque_muro = randf_range(9.0, 16.0) # Vuelve a atacar héroes
+			objetivo_actual = null
+			actualizar_heroe_mas_cercano()
+
+	# Refresco periódico de detección del héroe vivo más cercano (si no está atacando el muro):
 	# Si el objetivo actual se volvió invisible o ya no es válido, soltar objetivo inmediatamente
 	if objetivo_actual != null and not es_objetivo_valido_y_vivo(objetivo_actual):
 		objetivo_actual = null
 		actualizar_heroe_mas_cercano()
 
 	temporizador_busqueda -= delta
-	if temporizador_busqueda <= 0.0:
+	if temporizador_busqueda <= 0.0 and not atacando_muro_temporal:
 		temporizador_busqueda = INTERVALO_BUSQUEDA_OBJETIVO
 		# Si no tenemos objetivo o el actual ya no es válido/murió, buscamos uno nuevo en el nivel.
 		if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
@@ -439,7 +465,11 @@ func procesar_movimiento_hacia_objetivo() -> void:
 		esta_moviendose = false
 		return
 
-	var distancia_al_heroe: float = global_position.distance_to(objetivo_actual.global_position)
+	var pos_destino_objetivo: Vector2 = objetivo_actual.global_position
+	if objetivo_actual.has_method("obtener_punto_ataque_cercano"):
+		pos_destino_objetivo = objetivo_actual.obtener_punto_ataque_cercano(global_position)
+
+	var distancia_al_heroe: float = global_position.distance_to(pos_destino_objetivo)
 
 	# REGLA DE DETENCIÓN ESTRICTA: ¿Estamos dentro del radio de alcance de ataque?
 	# Al entrar en rango, frenamos por completo para respetar "Nadie ataca mientras camina".
@@ -450,10 +480,10 @@ func procesar_movimiento_hacia_objetivo() -> void:
 
 	# Si disponemos del nodo AgenteNavegacion, utilizamos la ruta inteligente por NavMesh:
 	if agente_navegacion != null:
-		# Actualizamos la posición de destino en el agente para seguir la ubicación del héroe:
+		# Actualizamos la posición de destino en el agente para seguir la ubicación del héroe o muro:
 		var destino_anterior: Vector2 = agente_navegacion.target_position
-		if destino_anterior.distance_squared_to(objetivo_actual.global_position) > 16.0:
-			agente_navegacion.target_position = objetivo_actual.global_position
+		if destino_anterior.distance_squared_to(pos_destino_objetivo) > 16.0:
+			agente_navegacion.target_position = pos_destino_objetivo
 
 		# Si el agente considera que la navegación al objetivo ya culminó, nos detenemos:
 		if agente_navegacion.is_navigation_finished():
@@ -477,7 +507,7 @@ func procesar_movimiento_hacia_objetivo() -> void:
 	else:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente de navegación):
 		var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
-		var direccion_directa: Vector2 = global_position.direction_to(objetivo_actual.global_position)
+		var direccion_directa: Vector2 = global_position.direction_to(pos_destino_objetivo)
 		velocity = direccion_directa * vel_efectiva
 		esta_moviendose = true
 
@@ -513,10 +543,13 @@ func procesar_estado_combate(delta: float) -> void:
 		else:
 			listo_para_atacar = true
 
-		# TAREA 3: Cuando está quieto, con enfriamiento listo y un objetivo en rango, ataca al héroe periódicamente.
+		# TAREA 3: Cuando está quieto, con enfriamiento listo y un objetivo en rango, ataca al héroe o muro periódicamente.
 		if listo_para_atacar and objetivo_actual != null and es_objetivo_valido_y_vivo(objetivo_actual):
-			var distancia: float = global_position.distance_to(objetivo_actual.global_position)
-			if distancia <= (alcance_ataque + 6.0): # Pequeño margen para compensar micro-posicionamiento
+			var pos_obj: Vector2 = objetivo_actual.global_position
+			if objetivo_actual.has_method("obtener_punto_ataque_cercano"):
+				pos_obj = objetivo_actual.obtener_punto_ataque_cercano(global_position)
+			var distancia: float = global_position.distance_to(pos_obj)
+			if distancia <= (alcance_ataque + 16.0): # Margen de contacto
 				ejecutar_ataque()
 	else:
 		# REGLA ESTRICTA DE DISEÑO: Mientras camina, nadie ataca.
