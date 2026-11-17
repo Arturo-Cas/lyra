@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		esta_moviendose = false
 
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if _rayo_activo:
 		_actualizar_geometria_rayo()
@@ -184,9 +184,9 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
-## Sobrescritura de la rutina de combate: sólo procesa temporizador y ataca estando 100% inmóvil
+## Sobrescritura de la rutina de combate: sólo procesa temporizador y ataca estando inmóvil
 func procesar_estado_combate(delta: float) -> void:
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if not esta_totalmente_inmovil or ejecutando_cast_curar:
 		listo_para_atacar = false
@@ -209,7 +209,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 ## Ejecución de ataque a distancia con báculo (Rayo Bio-energético)
 func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 	if not esta_totalmente_inmovil or not listo_para_atacar or atacando or ejecutando_cast_curar:
 		return false
 

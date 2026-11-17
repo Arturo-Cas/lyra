@@ -100,9 +100,9 @@ func _instanciar_proyectil(enemigo: Node2D) -> void:
 
 	var offset_origen = Vector2(8.0 if not sprite.flip_h else -8.0, 2.0)
 	var pos_salida = global_position + offset_origen
-	var dir = (enemigo.global_position - pos_salida).normalized()
+	var pos_destino = enemigo.global_position
 
-	flecha.inicializar(pos_salida, dir, dano_flecha)
+	flecha.inicializar(pos_salida, pos_destino, dano_flecha)
 
 	# Añadir al nivel
 	var raiz = get_tree().current_scene

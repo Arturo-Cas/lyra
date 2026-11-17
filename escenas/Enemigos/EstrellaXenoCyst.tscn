@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://c5xenostar001"]
+
+[ext_resource type="Script" path="res://scripts/Enemigos/EstrellaXenoCyst.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/XenoCyst/estrella_clean.png" id="2_textura"]
+[ext_resource type="Texture2D" path="res://sprites/Escenarios/Mundo2/textura_luz_radial.png" id="3_textura_luz"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_estrella"]
+radius = 24.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.1, 0.05, 0.05, 0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.9, 0.2, 0.25, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="EstrellaXenoCyst" type="Node2D" groups=["enemigos"]]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_textura")
+
+[node name="LuzGema" type="PointLight2D" parent="."]
+color = Color(1.2, 0.1, 0.15, 1)
+energy = 1.0
+texture = ExtResource("3_textura_luz")
+texture_scale = 0.25
+
+[node name="BarraVida" type="ProgressBar" parent="."]
+offset_left = -16.0
+offset_top = -30.0
+offset_right = 16.0
+offset_bottom = -26.0
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+max_value = 120.0
+value = 120.0
+show_percentage = false
+
+[node name="AreaInterceptora" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 2
+
+[node name="Colision" type="CollisionShape2D" parent="AreaInterceptora"]
+shape = SubResource("CircleShape2D_estrella")

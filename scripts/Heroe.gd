@@ -694,11 +694,11 @@ func procesar_movimiento_fisico() -> void:
 		var delta_avance: float = global_position.distance_to(_ultima_posicion_avance)
 		_ultima_posicion_avance = global_position
 
-		# Si avanza menos de 1 px por frame (chocó contra una pared divisoria o límite):
-		if delta_avance < 0.8:
+		# Si avanza menos de 0.6 px por frame (chocó contra una pared divisoria o límite):
+		if delta_avance < 0.6:
 			_tiempo_sin_avance += get_physics_process_delta_time()
-			# Si permanece atascado por más de 0.25 segundos sin poder avanzar:
-			if _tiempo_sin_avance >= 0.25:
+			# Si permanece atascado por más de 0.50 segundos sin poder avanzar:
+			if _tiempo_sin_avance >= 0.50:
 				print("[Heroe] ", name, " destino inalcanzable o bloqueado por colisión. Deteniendo marcha en borde libre.")
 				velocity = Vector2.ZERO
 				esta_moviendose = false
@@ -800,7 +800,7 @@ func procesar_estado_combate(delta: float) -> void:
 		return
 
 	# Verificamos la regla de oro: velocidad estrictamente igual a cero y sin ruta activa.
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and (velocity == Vector2.ZERO)
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if esta_totalmente_inmovil:
 		if temporizador_ataque > 0.0:
@@ -835,8 +835,8 @@ func procesar_estado_combate(delta: float) -> void:
 # 4. Si es otro héroe, inflige su daño base directo.
 # 5. Reinicia el temporizador de cadencia.
 func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
-	# Doble validación de seguridad de inmovilidad estricta:
-	if not listo_para_atacar or esta_moviendose or velocity != Vector2.ZERO:
+	# Doble validación de seguridad de inmovilidad:
+	if not listo_para_atacar or (esta_moviendose and velocity.length_squared() >= 4.0):
 		return false
 
 	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():

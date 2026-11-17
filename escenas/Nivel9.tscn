@@ -110,7 +110,7 @@ velocidad_pulso = 2.5
 [node name="ArquerosMercurio" type="Node2D" parent="." unique_id=2028456599]
 
 [node name="Arquero1" parent="ArquerosMercurio" unique_id=636080402 instance=ExtResource("12_escena_arquero")]
-position = Vector2(170, 118)
+position = Vector2(148, 106)
 scale = Vector2(0.85, 0.85)
 
 [node name="Arquero2" parent="ArquerosMercurio" unique_id=2031177587 instance=ExtResource("12_escena_arquero")]
@@ -118,7 +118,7 @@ position = Vector2(430, 95)
 scale = Vector2(0.85, 0.85)
 
 [node name="Arquero3" parent="ArquerosMercurio" unique_id=1953885434 instance=ExtResource("12_escena_arquero")]
-position = Vector2(690, 150)
+position = Vector2(675, 148)
 scale = Vector2(0.85, 0.85)
 
 [node name="Arquero4" parent="ArquerosMercurio" unique_id=803984720 instance=ExtResource("12_escena_arquero")]

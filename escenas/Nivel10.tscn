@@ -2,16 +2,17 @@
 
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
-[ext_resource type="Texture2D" uid="uid://b7defensamundo2bg" path="res://sprites/Escenarios/Mundo2/fondo_defensa_mundo2_1152x648.png" id="3_fondo_defensa"]
+[ext_resource type="Texture2D" uid="uid://cmdqvkr67ggqb" path="res://sprites/Escenarios/Mundo2/fondo_defensa_mundo2_1152x648.png" id="3_fondo_defensa"]
 [ext_resource type="Shader" uid="uid://whbejkd425g5" path="res://scripts/Shaders/flujo_sangre_vena.gdshader" id="4_shader_flujo"]
-[ext_resource type="Texture2D" uid="uid://cvenasangredef" path="res://sprites/Escenarios/Mundo2/capa_vena_sangre_defensa.png" id="5_textura_flujo_defensa"]
+[ext_resource type="Texture2D" uid="uid://omw2no20rjiv" path="res://sprites/Escenarios/Mundo2/capa_vena_sangre_defensa.png" id="5_textura_flujo_defensa"]
 [ext_resource type="Texture2D" uid="uid://c12ej0shypfbv" path="res://sprites/Escenarios/Mundo2/textura_luz_radial.png" id="6_textura_luz"]
 [ext_resource type="Script" uid="uid://c166e6lwaj8iq" path="res://scripts/Efectos/LuzBioluminiscente.gd" id="7_script_luz"]
 [ext_resource type="Texture2D" uid="uid://n4yjcouxft2x" path="res://sprites/Escenarios/Mundo2/particula_globulo_flujo.png" id="8_particula_globulo"]
 [ext_resource type="Texture2D" uid="uid://b6n2ophtv5dnk" path="res://sprites/Escenarios/Mundo2/particula_plasma_suave.png" id="9_particula_plasma"]
 [ext_resource type="Script" uid="uid://c0aft8ulbbtn" path="res://scripts/Efectos/TorrenteSanguineoVena.gd" id="10_script_torrente"]
-[ext_resource type="PackedScene" uid="uid://c5murodefensa01" path="res://escenas/Escenario/MuroDefensa.tscn" id="11_escena_muro"]
-[ext_resource type="PackedScene" uid="uid://c5arqmercurio01" path="res://escenas/Aliados/ArqueroMercurio.tscn" id="12_escena_arquero"]
+[ext_resource type="PackedScene" uid="uid://bovu3kch4u7jk" path="res://escenas/Escenario/MuroDefensa.tscn" id="11_escena_muro"]
+[ext_resource type="PackedScene" uid="uid://63fv30pw68su" path="res://escenas/Aliados/ArqueroMercurio.tscn" id="12_escena_arquero"]
+[ext_resource type="PackedScene" uid="uid://x1o7sfchifyq" path="res://escenas/Enemigos/XenoCyst.tscn" id="13_jefe_xenocyst"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flujo_vena_defensa"]
 shader = ExtResource("4_shader_flujo")
@@ -35,7 +36,9 @@ size = Vector2(32, 648)
 
 [node name="Nivel10" type="Node2D" unique_id=840119650]
 script = ExtResource("1_script_nivel")
-espiculo_emerge_por_vena = false
+escena_jefe = ExtResource("13_jefe_xenocyst")
+posicion_spawn_jefe = Vector2(160, 560)
+oleadas_totales = 0
 solo_spawn_derecho = false
 solo_spawn_inferior = true
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(280, 480), Vector2(340, 530), Vector2(220, 550)])
@@ -74,7 +77,7 @@ velocidad_pulso = 2.3
 
 [node name="LuzEstrella2" type="PointLight2D" parent="AreaArterial/LucesBioluminiscentes" unique_id=1522874552]
 position = Vector2(281, 72)
-color = Color(1, 0.90, 0.50, 1)
+color = Color(1, 0.9, 0.5, 1)
 energy = 1.4
 texture = ExtResource("6_textura_luz")
 texture_scale = 2.5
@@ -101,7 +104,7 @@ velocidad_pulso = 3.1
 
 [node name="LuzEstrella5" type="PointLight2D" parent="AreaArterial/LucesBioluminiscentes" unique_id=1522874555]
 position = Vector2(1059, 53)
-color = Color(1, 0.90, 0.50, 1)
+color = Color(1, 0.9, 0.5, 1)
 energy = 1.2
 texture = ExtResource("6_textura_luz")
 texture_scale = 2.0
@@ -110,24 +113,23 @@ velocidad_pulso = 2.5
 
 [node name="ArquerosMercurio" type="Node2D" parent="." unique_id=2028456599]
 
-[node name="Arquero1" parent="ArquerosMercurio" instance=ExtResource("12_escena_arquero")]
-position = Vector2(170, 118)
+[node name="Arquero1" parent="ArquerosMercurio" unique_id=70101638 instance=ExtResource("12_escena_arquero")]
+position = Vector2(148, 106)
 scale = Vector2(0.85, 0.85)
 
-[node name="Arquero2" parent="ArquerosMercurio" instance=ExtResource("12_escena_arquero")]
+[node name="Arquero2" parent="ArquerosMercurio" unique_id=573392801 instance=ExtResource("12_escena_arquero")]
 position = Vector2(430, 95)
 scale = Vector2(0.85, 0.85)
 
-[node name="Arquero3" parent="ArquerosMercurio" instance=ExtResource("12_escena_arquero")]
-position = Vector2(690, 150)
+[node name="Arquero3" parent="ArquerosMercurio" unique_id=1721811021 instance=ExtResource("12_escena_arquero")]
+position = Vector2(675, 148)
 scale = Vector2(0.85, 0.85)
 
-[node name="Arquero4" parent="ArquerosMercurio" instance=ExtResource("12_escena_arquero")]
+[node name="Arquero4" parent="ArquerosMercurio" unique_id=891037325 instance=ExtResource("12_escena_arquero")]
 position = Vector2(960, 165)
 scale = Vector2(0.85, 0.85)
 
-[node name="MuroDefensa" parent="." instance=ExtResource("11_escena_muro")]
-unique_id=988112233
+[node name="MuroDefensa" parent="." unique_id=949907045 instance=ExtResource("11_escena_muro")]
 
 [node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=1587391807]
 navigation_polygon = SubResource("NavigationPolygon_defensa")
@@ -136,7 +138,6 @@ navigation_polygon = SubResource("NavigationPolygon_defensa")
 
 [node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837461]
 position = Vector2(576, 256)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedSuperior" type="CollisionShape2D" parent="LimitesMundo/ParedSuperior" unique_id=102837462]
@@ -144,7 +145,6 @@ shape = SubResource("RectangleShape2D_limite_horizontal")
 
 [node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
 position = Vector2(576, 664)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
@@ -152,7 +152,6 @@ shape = SubResource("RectangleShape2D_limite_horizontal")
 
 [node name="ParedIzquierda" type="StaticBody2D" parent="LimitesMundo" unique_id=102837465]
 position = Vector2(-16, 324)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedIzquierda" type="CollisionShape2D" parent="LimitesMundo/ParedIzquierda" unique_id=102837466]
@@ -160,7 +159,6 @@ shape = SubResource("RectangleShape2D_limite_vertical")
 
 [node name="ParedDerecha" type="StaticBody2D" parent="LimitesMundo" unique_id=102837467]
 position = Vector2(1168, 324)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]

@@ -179,6 +179,20 @@ func _animar_dispersion_escupido(enemigo_nacido: CharacterBody2D, punto_origen: 
 			# Ahora sí, en el suelo puede comenzar a acechar y combatir
 			if "listo_para_atacar" in enemigo_nacido:
 				enemigo_nacido.listo_para_atacar = true
+
+			# En niveles de defensa (9 y 10), su primer objetivo inmediato es el Muro defensivo
+			var nivel_actual = get_tree().current_scene
+			if nivel_actual != null and "muro_defensa" in nivel_actual and nivel_actual.muro_defensa != null:
+				var muro = nivel_actual.muro_defensa
+				if is_instance_valid(muro) and muro.vida_actual > 0.0:
+					if "atacando_muro_temporal" in enemigo_nacido:
+						enemigo_nacido.atacando_muro_temporal = true
+					if "objetivo_actual" in enemigo_nacido:
+						enemigo_nacido.objetivo_actual = muro
+					# Ataca al muro durante unos segundos (ej. 5 a 8s) y luego cambia a un héroe
+					if "temporizador_ataque_muro" in enemigo_nacido:
+						enemigo_nacido.temporizador_ataque_muro = randf_range(5.0, 8.0)
+					print("[HuevoCoraza] Patógeno recién nacido fija prioritariamente al Muro como primer objetivo.")
 	)
 
 ## Recepción de daño directo de los héroes

@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://c5xenoeye001"]
+
+[ext_resource type="Script" path="res://scripts/Enemigos/OjoFlotanteXenoCyst.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/XenoCyst/ojo_clean.png" id="2_textura"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ojo"]
+radius = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.1, 0.05, 0.05, 0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+bg_color = Color(0.9, 0.25, 0.25, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="OjoFlotanteXenoCyst" type="Node2D" groups=["enemigos"]]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_textura")
+
+[node name="BarraVida" type="ProgressBar" parent="."]
+offset_left = -14.0
+offset_top = -24.0
+offset_right = 14.0
+offset_bottom = -20.0
+theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
+max_value = 140.0
+value = 140.0
+show_percentage = false
+
+[node name="AreaImpacto" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 2
+
+[node name="Colision" type="CollisionShape2D" parent="AreaImpacto"]
+shape = SubResource("CircleShape2D_ojo")

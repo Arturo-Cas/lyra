@@ -108,7 +108,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	# Descontar cooldown de la segunda activable (Provocación / Taunt)
 	if cooldown_provocacion_restante > 0.0:
@@ -170,9 +170,9 @@ func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 
 
-## Sobrescritura de la rutina de combate: sólo procesa temporizador y ataca estando 100% inmóvil
+## Sobrescritura de la rutina de combate: sólo procesa temporizador y ataca estando inmóvil
 func procesar_estado_combate(delta: float) -> void:
-	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if not esta_totalmente_inmovil:
 		listo_para_atacar = false

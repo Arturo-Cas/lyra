@@ -213,8 +213,8 @@ func _ready() -> void:
 	y_sort_enabled = true
 	z_index = 0
 
-	# Inicializamos el temporizador de ataque al Muro con un desfase aleatorio (ej. 8 a 15 segundos)
-	temporizador_ataque_muro = randf_range(8.0, 16.0)
+	# Inicializamos el temporizador de ataque al Muro con un desfase inicial corto (ej. 2.5 a 5.0 segundos)
+	temporizador_ataque_muro = randf_range(2.5, 5.0)
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima
@@ -324,13 +324,14 @@ func _physics_process(delta: float) -> void:
 				if is_instance_valid(nivel_act.muro_defensa) and nivel_act.muro_defensa.vida_actual > 0.0:
 					atacando_muro_temporal = true
 					objetivo_actual = nivel_act.muro_defensa
-					# Dura atacando el muro entre 5 y 8 segundos, o hasta asestar un par de golpes
-					temporizador_ataque_muro = randf_range(5.5, 8.5)
+					# Dura atacando el muro entre 5 y 8 segundos
+					temporizador_ataque_muro = randf_range(5.0, 8.0)
 	else:
 		temporizador_ataque_muro -= delta
 		if temporizador_ataque_muro <= 0.0:
 			atacando_muro_temporal = false
-			temporizador_ataque_muro = randf_range(9.0, 16.0) # Vuelve a atacar héroes
+			# Vuelve a atacar héroes brevemente (3.5 a 6.5s) antes de retornar al muro
+			temporizador_ataque_muro = randf_range(3.5, 6.5)
 			objetivo_actual = null
 			actualizar_heroe_mas_cercano()
 
@@ -473,7 +474,12 @@ func procesar_movimiento_hacia_objetivo() -> void:
 
 	# REGLA DE DETENCIÓN ESTRICTA: ¿Estamos dentro del radio de alcance de ataque?
 	# Al entrar en rango, frenamos por completo para respetar "Nadie ataca mientras camina".
-	if distancia_al_heroe <= alcance_ataque:
+	var distancia_efectiva_parada: float = alcance_ataque
+	if objetivo_actual.has_method("obtener_punto_ataque_cercano"):
+		# Para estructuras grandes fijas como el Muro defensivo, permitir detenerse con holgura
+		distancia_efectiva_parada = maxf(alcance_ataque, 28.0)
+
+	if distancia_al_heroe <= distancia_efectiva_parada:
 		velocity = Vector2.ZERO
 		esta_moviendose = false
 		return

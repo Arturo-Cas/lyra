@@ -27,6 +27,8 @@ var en_embestida: bool = false
 var dir_embestida_fija: Vector2 = Vector2.ZERO
 var punto_origen_embestida: Vector2 = Vector2.ZERO
 var heroes_golpeados_en_embestida: Array[Node] = []
+var tiempo_en_embestida: float = 0.0
+var duracion_maxima_embestida: float = 0.75
 
 @onready var sprite_coraza: Sprite2D = $SpriteEnemigo
 
@@ -40,6 +42,8 @@ func _ready() -> void:
 	tiempo_entre_ataques = 2.4  # Cadencia lenta entre embestidas
 
 	super._ready()
+	id_enemigo = "coraza_hematica"
+	nombre_enemigo = "Coraza Hemática"
 
 	# Reajustar escala de Coraza Hemática para reflejar tamaño adecuado (más pequeño)
 	if sprite_enemigo != null:
@@ -60,18 +64,35 @@ func _actualizar_tamano_circulo_rojo() -> void:
 		circulo_objetivo_rojo.configurar_altura(-38.0)
 
 func _physics_process(delta: float) -> void:
-	# Si está en embestida, no puede cancelarse bajo ningún concepto: avanza en línea recta fija la distancia exacta
+	# Si está en embestida, no puede cancelarse manualmente: avanza en línea recta fija la distancia exacta
 	if en_embestida:
+		tiempo_en_embestida += delta
+
+		# Mantener orientación fija hacia donde arrancó la embestida (evita que se voltee al chocar de lado)
+		if sprite_enemigo != null and dir_embestida_fija.x != 0.0:
+			sprite_enemigo.flip_h = dir_embestida_fija.x < 0.0
+
 		velocity = dir_embestida_fija * velocidad_embestida
 		move_and_slide()
 
-		# Detectar héroes atravesados durante la trayectoria recta
+		# Detectar impactos durante la trayectoria recta
 		_detectar_impactos_embestida()
 
 		# Comprobar si recorrió la distancia fija establecida
 		var distancia_recorrida = global_position.distance_to(punto_origen_embestida)
-		if distancia_recorrida >= distancia_embestida_fija:
+		if distancia_recorrida >= distancia_embestida_fija or tiempo_en_embestida >= duracion_maxima_embestida:
 			_finalizar_embestida()
+			return
+
+		# Si colisionó frontalmente con un obstáculo sólido o el muro y se frenó, terminar embestida
+		if get_slide_collision_count() > 0:
+			for i in range(get_slide_collision_count()):
+				var col = get_slide_collision(i)
+				var normal = col.get_normal()
+				# Si la normal se opone al avance de embestida (producto punto negativo)
+				if normal.dot(dir_embestida_fija) < -0.35:
+					_finalizar_embestida()
+					return
 		return
 
 	# Si está poniendo el huevo, queda inmóvil con efecto sutil
@@ -201,6 +222,7 @@ func ejecutar_ataque() -> bool:
 		dir_embestida_fija = Vector2.LEFT if (sprite_enemigo != null and sprite_enemigo.flip_h) else Vector2.RIGHT
 
 	en_embestida = true
+	tiempo_en_embestida = 0.0
 	listo_para_atacar = false
 	punto_origen_embestida = global_position
 	heroes_golpeados_en_embestida.clear()
@@ -244,11 +266,13 @@ func _detectar_impactos_embestida() -> void:
 		var muro = nivel.muro_defensa
 		if is_instance_valid(muro) and not (muro in heroes_golpeados_en_embestida):
 			var punto_muro: Vector2 = muro.obtener_punto_ataque_cercano(global_position) if muro.has_method("obtener_punto_ataque_cercano") else muro.global_position
-			if global_position.distance_to(punto_muro) <= 42.0:
+			if global_position.distance_to(punto_muro) <= 52.0:
 				heroes_golpeados_en_embestida.append(muro)
 				if muro.has_method("recibir_dano"):
 					muro.recibir_dano(poder_ataque)
 				print("[CorazaHemática] ¡Embestida impactó al Muro infligiendo %.1f!" % poder_ataque)
+				# Concluir la embestida al impactar contra el Muro para no quedar corriendo contra la pared
+				_finalizar_embestida()
 
 ## Concluye la embestida una vez alcanzada la distancia fija
 func _finalizar_embestida() -> void:

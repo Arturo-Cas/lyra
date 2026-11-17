@@ -1,0 +1,591 @@
+# ==============================================================================
+# SCRIPT DEL JEFE XENO-CYST (MUNDO 2 - NIVEL 10): XenoCyst.gd
+# ==============================================================================
+# Controla todas las fases, partes subordinadas (estrellas y ojos flotantes),
+# transiciones visuales de raíz a forma libre y patrones tácticos de combate.
+# ==============================================================================
+extends "res://scripts/Enemigo.gd"
+
+enum FaseJefe {
+	APARECIENDO,
+	FASE_1_ENRAIZADO,
+	TRANSICIONANDO_FORMA_LIBRE,
+	FASE_2_FORMA_LIBRE,
+	DERROTADO
+}
+
+var fase_actual: FaseJefe = FaseJefe.APARECIENDO
+
+# Escenas de partes y esbirros
+@export var escena_estrella: PackedScene = preload("res://escenas/Enemigos/EstrellaXenoCyst.tscn")
+@export var escena_ojo: PackedScene = preload("res://escenas/Enemigos/OjoFlotanteXenoCyst.tscn")
+@export var escena_trombo: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
+@export var escena_tentaculos: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
+@export var escena_coraza: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
+@export var escena_espiculo: PackedScene = preload("res://escenas/Enemigos/Espiculo.tscn")
+
+# Colecciones de partes vivas
+var estrellas_activas: Array[Node] = []
+var ojos_activos: Array[Node] = []
+
+# Temporizadores de Fase 1
+var temporizador_orden_ataque: float = 12.0
+var temporizador_ataque_heroe_ojo: float = 8.0
+
+# Variables de Fase 2 (Forma libre <= 35% HP)
+var posicion_inicial_jefe: Vector2 = Vector2(576, 560)
+var tiempo_patron_fase2: float = 4.0
+var patron_fase2_actual: int = 0 # 0 = Orden/Spawn, 1 = Caida, 2 = Rayo persecutor
+var en_movimiento_especial: bool = false
+
+# Rayo persecutor (Movimiento 3)
+var duracion_rayo_restante: float = 0.0
+var heroe_objetivo_rayo: Node = null
+var cambios_objetivo_rayo_restantes: int = 1
+var tiempo_entre_tics_rayo: float = 0.0
+
+# Líneas y efectos
+@onready var sprite_enraizado: Sprite2D = $SpriteEnraizado
+@onready var sprite_bola: Sprite2D = $SpriteBola
+@onready var anim_enraizado: AnimationPlayer = $AnimEnraizado
+@onready var anim_bola: AnimationPlayer = $AnimBola
+@onready var contenedor_rayos_ojos: Node2D = $RayosOjos
+@onready var luz_ojo_central: PointLight2D = $LuzOjoCentral
+@onready var rayo_ataque_linea: Line2D = $RayoAtaqueLinea
+@onready var rayo_ataque_nucleo: Line2D = $RayoAtaqueNucleo
+@onready var rayos_secundarios: Line2D = $RayoSecundario
+
+func _ready() -> void:
+	nombre_enemigo = "Xeno-Cyst"
+	vida_maxima = 2800.0
+	vida_actual = vida_maxima
+	poder_ataque = 40.0
+	velocidad_movimiento = 0.0 # Enraizado al inicio
+	defensa = 4.0
+	experiencia_al_morir = 600
+
+	super._ready()
+
+	# Configurar visibilidad inicial: aparece haciéndose visible poco a poco
+	modulate.a = 0.0
+	sprite_enraizado.visible = true
+	sprite_enraizado.modulate.a = 1.0
+	sprite_bola.visible = false
+	sprite_bola.modulate.a = 0.0
+	if luz_ojo_central:
+		luz_ojo_central.energy = 0.0
+
+	if anim_enraizado and anim_enraizado.has_animation("idle_enraizado"):
+		anim_enraizado.play("idle_enraizado")
+
+	# Generar partes satélite (estrellas y ojos flotantes)
+	call_deferred("_inicializar_partes")
+
+	# Animación de aparición gradual (fade in)
+	var tw = create_tween()
+	tw.tween_property(self, "modulate:a", 1.0, 3.0)
+	tw.tween_callback(func():
+		fase_actual = FaseJefe.FASE_1_ENRAIZADO
+		print("[Xeno-Cyst] Emergió completamente y comienza el combate enraizado.")
+	)
+
+func _inicializar_partes() -> void:
+	posicion_inicial_jefe = global_position
+	var contenedor = get_parent()
+	if contenedor == null:
+		contenedor = self
+
+	# 1. Crear las 4 estrellas protectoras en las 4 esquinas
+	if escena_estrella != null:
+		for i in range(4):
+			var estrella = escena_estrella.instantiate()
+			contenedor.add_child(estrella)
+			estrella.global_position = global_position + Vector2(-60 + (i % 2) * 120, -50 + (i / 2) * 90)
+			estrella.configurar(self, i)
+			estrella.estrella_destruida.connect(_al_destruirse_estrella)
+			estrellas_activas.append(estrella)
+
+	# 2. Crear los ojos flotantes (4 ojos que orbitan sin patrón)
+	if escena_ojo != null:
+		for i in range(4):
+			var ojo = escena_ojo.instantiate()
+			contenedor.add_child(ojo)
+			ojo.global_position = global_position + Vector2(cos(i * PI/2), sin(i * PI/2)) * 110
+			ojo.configurar(self, i)
+			ojo.ojo_destruido.connect(_al_destruirse_ojo)
+			ojos_activos.append(ojo)
+
+func _al_destruirse_estrella(estrella) -> void:
+	estrellas_activas.erase(estrella)
+	print("[Xeno-Cyst] Estrella protectora destruida. Restantes: ", estrellas_activas.size())
+
+func _al_destruirse_ojo(ojo) -> void:
+	ojos_activos.erase(ojo)
+	print("[Xeno-Cyst] Ojo flotante destruido. Restantes: ", ojos_activos.size())
+
+func _process(delta: float) -> void:
+	_actualizar_rayos_morados_a_ojos()
+
+	match fase_actual:
+		FaseJefe.FASE_1_ENRAIZADO:
+			_procesar_fase_1(delta)
+			# Revisar umbral del 35% de vida
+			if (vida_actual / vida_maxima) <= 0.35:
+				_iniciar_transicion_forma_libre()
+
+		FaseJefe.FASE_2_FORMA_LIBRE:
+			_procesar_fase_2(delta)
+
+# ==============================================================================
+# RAYOS MORADOS QUE UNEN A LOS OJOS FLOTANTES
+# ==============================================================================
+func _actualizar_rayos_morados_a_ojos() -> void:
+	if contenedor_rayos_ojos == null:
+		return
+
+	# Limpiar líneas previas o reutilizarlas
+	var hijos_rayos = contenedor_rayos_ojos.get_children()
+	var idx = 0
+	var centro = to_local(global_position + Vector2(0, -35))
+
+	for ojo in ojos_activos:
+		if is_instance_valid(ojo):
+			var pos_ojo_local = to_local(ojo.global_position)
+			var linea: Line2D = null
+			if idx < hijos_rayos.size():
+				linea = hijos_rayos[idx] as Line2D
+			else:
+				linea = Line2D.new()
+				linea.width = 2.0
+				linea.default_color = Color(1.2, 0.4, 1.8, 0.75) # Morado brillante
+				contenedor_rayos_ojos.add_child(linea)
+
+			linea.clear_points()
+			linea.add_point(centro)
+			# Jitter orgánico de energía eléctrica
+			var mid = (centro + pos_ojo_local) * 0.5
+			var normal = (pos_ojo_local - centro).orthogonal().normalized()
+			var jitter = normal * randf_range(-4.0, 4.0)
+			linea.add_point(mid + jitter)
+			linea.add_point(pos_ojo_local)
+			linea.visible = true
+			idx += 1
+
+	# Ocultar líneas sobrantes
+	for i in range(idx, hijos_rayos.size()):
+		hijos_rayos[i].visible = false
+
+# ==============================================================================
+# SISTEMA DE INTERCEPCIÓN DE ATAQUES POR ESTRELLAS
+# ==============================================================================
+func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	# Si hay estrellas activas y el ataque proviene de un atacante directo o proyectil,
+	# una estrella disponible puede interceptar el ataque colocándose frente a él.
+	if estrellas_activas.size() > 0 and atacante_heroe != null and is_instance_valid(atacante_heroe):
+		# Buscar una estrella disponible que pueda bloquear este ataque
+		var estrella_bloqueadora: Node = null
+		for est in estrellas_activas:
+			if is_instance_valid(est) and est.has_method("intentar_bloquear"):
+				if est.heroe_bloqueado_actual == null or est.heroe_bloqueado_actual == atacante_heroe:
+					estrella_bloqueadora = est
+					break
+
+		if estrella_bloqueadora != null:
+			# La estrella intercepta el golpe, recibe el daño ella misma y cancela el daño a Xeno-Cyst
+			estrella_bloqueadora.intentar_bloquear(atacante_heroe)
+			estrella_bloqueadora.recibir_dano(cantidad, atacante_heroe)
+			print("[Xeno-Cyst] Ataque de ", atacante_heroe.name, " interceptado por estrella protectora.")
+			return
+
+	# Si no hubo estrellas disponibles o el ataque penetró las defensas:
+	super.recibir_dano(cantidad, atacante_heroe)
+
+# ==============================================================================
+# LÓGICA DE FASE 1: ENRAIZADO
+# ==============================================================================
+func _procesar_fase_1(delta: float) -> void:
+	temporizador_orden_ataque -= delta
+	if temporizador_orden_ataque <= 0.0:
+		temporizador_orden_ataque = randf_range(16.0, 20.0)
+		_ejecutar_llamada_u_orden()
+
+	temporizador_ataque_heroe_ojo -= delta
+	if temporizador_ataque_heroe_ojo <= 0.0:
+		temporizador_ataque_heroe_ojo = randf_range(9.0, 13.0)
+		_ordenar_ojo_atacar_heroe_cercano()
+
+## Da la orden a los ojos de atacar el muro y genera una oleada de enemigos (si se cumplen las condiciones de población)
+func _ejecutar_llamada_u_orden() -> void:
+	print("[Xeno-Cyst] ¡Grito de llamada emitido!")
+	# Efecto visual: Crece un poco como si gritara y luego vuelve a su tamaño original (sin palpitar en bucle)
+	var tw = create_tween()
+	tw.tween_property(self, "scale", Vector2(1.25, 1.25), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector2(1.0, 1.0), 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	# Ordenar a los ojos activos volar hacia el muro para atacarlo
+	for ojo in ojos_activos:
+		if is_instance_valid(ojo) and ojo.has_method("ordenar_atacar_muro"):
+			ojo.ordenar_atacar_muro(8.0)
+
+	# Solo puede llamar más enemigos si hay CERO espículos y COMO MÁXIMO UN solo enemigo coraza
+	if _puede_invocar_oleada():
+		_invocar_oleada_orden()
+	else:
+		print("[Xeno-Cyst] Llamada de refuerzos bloqueada por presencia de espículos o exceso de corazas.")
+
+func _puede_invocar_oleada() -> bool:
+	var conteo_espiculo: int = 0
+	var conteo_coraza: int = 0
+
+	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	for e in enemigos:
+		if not is_instance_valid(e) or e == self:
+			continue
+		if "vida_actual" in e and e.vida_actual <= 0.0:
+			continue
+
+		var id_e: String = ""
+		if "id_enemigo" in e:
+			id_e = str(e.id_enemigo).to_lower()
+		var nom_e: String = e.name.to_lower()
+
+		if id_e == "espiculo" or nom_e.find("espiculo") != -1:
+			conteo_espiculo += 1
+		elif id_e == "coraza_hematica" or nom_e.find("coraza") != -1:
+			conteo_coraza += 1
+
+	print("[Xeno-Cyst] Verificación de invocación: Espículos = %d (requiere 0), Corazas = %d (requiere <= 1)" % [conteo_espiculo, conteo_coraza])
+	# Cero espículos y máximo 1 coraza
+	return (conteo_espiculo == 0) and (conteo_coraza <= 1)
+
+func _ordenar_ojo_atacar_heroe_cercano() -> void:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	var heroe_cercano: Node = null
+	var min_dist = 999999.0
+	for h in heroes:
+		if is_instance_valid(h) and ("vida_actual" not in h or h.vida_actual > 0.0):
+			var d = global_position.distance_to(h.global_position)
+			if d < min_dist:
+				min_dist = d
+				heroe_cercano = h
+
+	if heroe_cercano != null and ojos_activos.size() > 0:
+		# Tomar un ojo aleatorio
+		var ojo_elegido = ojos_activos.pick_random()
+		if is_instance_valid(ojo_elegido) and ojo_elegido.has_method("ordenar_atacar_heroe"):
+			ojo_elegido.ordenar_atacar_heroe(heroe_cercano, 7.0)
+
+func _invocar_oleada_orden() -> void:
+	var contenedor = get_parent()
+	if contenedor == null: return
+
+	var lista_a_generar: Array[PackedScene] = []
+	# 2 trombo vástago
+	if escena_trombo:
+		lista_a_generar.append(escena_trombo)
+		lista_a_generar.append(escena_trombo)
+	# 3 tentáculos básicos
+	if escena_tentaculos:
+		lista_a_generar.append(escena_tentaculos)
+		lista_a_generar.append(escena_tentaculos)
+		lista_a_generar.append(escena_tentaculos)
+	# 1 coraza o 1 espículo (aleatorio, nunca ambos)
+	if randf() > 0.5:
+		if escena_coraza: lista_a_generar.append(escena_coraza)
+	else:
+		if escena_espiculo: lista_a_generar.append(escena_espiculo)
+
+	# Posiciones de spawn desde la parte inferior (alrededor de Xeno-Cyst)
+	for i in range(lista_a_generar.size()):
+		var esc = lista_a_generar[i]
+		var nuevo_enemigo = esc.instantiate()
+		contenedor.add_child(nuevo_enemigo)
+		var offset_spawn = Vector2(randf_range(-140.0, 140.0), randf_range(20.0, 60.0))
+		nuevo_enemigo.global_position = global_position + offset_spawn
+		if nuevo_enemigo.has_signal("enemigo_muerto"):
+			var nivel = get_tree().current_scene
+			if nivel != null and nivel.has_method("_al_morir_enemigo"):
+				nuevo_enemigo.enemigo_muerto.connect(nivel._al_morir_enemigo)
+
+# ==============================================================================
+# TRANSICIÓN DE RAÍCES A FORMA LIBRE (35% HP)
+# ==============================================================================
+func _iniciar_transicion_forma_libre() -> void:
+	fase_actual = FaseJefe.TRANSICIONANDO_FORMA_LIBRE
+	print("[Xeno-Cyst] ¡Desprendiéndose de sus raíces! Iniciando transición suave...")
+
+	# 1. Empieza a temblar violentamente
+	var pos_original = position
+	var tw_shake = create_tween()
+	tw_shake.set_loops(18)
+	tw_shake.tween_callback(func():
+		position = pos_original + Vector2(randf_range(-4, 4), randf_range(-4, 4))
+	).set_delay(0.05)
+
+	# 2. Poco a poco desvanece el sprite de las raíces mientras aparece la bola morada
+	sprite_bola.visible = true
+	sprite_bola.modulate.a = 0.0
+	if anim_bola and anim_bola.has_animation("flotando"):
+		anim_bola.play("flotando")
+
+	var tw_trans = create_tween()
+	tw_trans.tween_interval(0.4)
+	tw_trans.parallel().tween_property(sprite_enraizado, "modulate:a", 0.0, 2.0)
+	tw_trans.parallel().tween_property(sprite_bola, "modulate:a", 1.0, 2.0)
+	tw_trans.tween_callback(func():
+		position = pos_original
+		sprite_enraizado.visible = false
+		fase_actual = FaseJefe.FASE_2_FORMA_LIBRE
+		tiempo_patron_fase2 = 2.0
+		print("[Xeno-Cyst] ¡Forma libre desatada! Ahora vuela libremente.")
+	)
+
+# ==============================================================================
+# LÓGICA DE FASE 2: FORMA LIBRE
+# ==============================================================================
+func _procesar_fase_2(delta: float) -> void:
+	if en_movimiento_especial:
+		if duracion_rayo_restante > 0.0:
+			_procesar_rayo_persecutor(delta)
+		return
+
+	# Flotación suave
+	position.y += sin(Time.get_ticks_msec() * 0.003) * 0.5
+
+	tiempo_patron_fase2 -= delta
+	if tiempo_patron_fase2 <= 0.0:
+		_ejecutar_siguiente_movimiento_fase2()
+
+func _ejecutar_siguiente_movimiento_fase2() -> void:
+	en_movimiento_especial = true
+	match patron_fase2_actual:
+		0:
+			_movimiento_1_llamada_fondo()
+		1:
+			_movimiento_2_caida_precipitada()
+		2:
+			_movimiento_3_rayo_persecutor()
+
+	patron_fase2_actual = (patron_fase2_actual + 1) % 3
+
+# MOVIMIENTO 1: Se va abajo donde apareció, crece y llama una oleada
+func _movimiento_1_llamada_fondo() -> void:
+	var tw = create_tween()
+	tw.tween_property(self, "global_position", posicion_inicial_jefe, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		_ejecutar_llamada_u_orden()
+	)
+	tw.tween_interval(1.5)
+	tw.tween_callback(func():
+		en_movimiento_especial = false
+		tiempo_patron_fase2 = randf_range(3.5, 5.0)
+	)
+
+# MOVIMIENTO 2: Caída precipitada en parábola, quebrando el suelo y onda expansiva circular
+func _movimiento_2_caida_precipitada() -> void:
+	var pos_inicio = global_position
+	# Elegir un punto en el centro de combate
+	var pos_destino = Vector2(randf_range(350, 800), randf_range(380, 500))
+	var pos_cumbre = (pos_inicio + pos_destino) * 0.5 + Vector2(0, -180)
+
+	var tw = create_tween()
+	# Elevarse y caer en arco parabólico
+	tw.tween_property(self, "global_position", pos_cumbre, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", pos_destino, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		_impactar_suelo_y_crear_onda(pos_destino)
+	)
+	tw.tween_interval(1.2)
+	tw.tween_callback(func():
+		en_movimiento_especial = false
+		tiempo_patron_fase2 = randf_range(3.5, 5.0)
+	)
+
+func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
+	var contenedor = get_parent()
+	if contenedor == null: return
+
+	# 1. Efecto visual de suelo quebrado (grietas con Line2D en cruz orgánica)
+	for i in range(8):
+		var grieta = Line2D.new()
+		grieta.width = 3.0
+		grieta.default_color = Color(0.12, 0.05, 0.08, 0.9)
+		var dir = Vector2.RIGHT.rotated(i * (TAU / 8.0) + randf_range(-0.2, 0.2))
+		var p1 = dir * randf_range(15, 25)
+		var p2 = p1 + dir.rotated(randf_range(-0.4, 0.4)) * randf_range(20, 35)
+		grieta.points = PackedVector2Array([Vector2.ZERO, p1, p2])
+		grieta.global_position = pos_impacto
+		contenedor.add_child(grieta)
+		var tw_g = grieta.create_tween()
+		tw_g.tween_interval(4.0)
+		tw_g.tween_property(grieta, "modulate:a", 0.0, 1.5)
+		tw_g.tween_callback(grieta.queue_free)
+
+	# 2. Onda expansiva circular que viaja en circunferencia dañando a su paso
+	var onda = Area2D.new()
+	onda.collision_layer = 0
+	onda.collision_mask = 2
+	var col = CollisionShape2D.new()
+	var shape = CircleShape2D.new()
+	shape.radius = 10.0
+	col.shape = shape
+	onda.add_child(col)
+	onda.global_position = pos_impacto
+	contenedor.add_child(onda)
+
+	# Aro visual de la onda
+	var aro = Line2D.new()
+	aro.width = 6.0
+	aro.default_color = Color(1.8, 0.3, 0.4, 1.0)
+	var pts: Array[Vector2] = []
+	for a in range(25):
+		var ang = a * (TAU / 24.0)
+		pts.append(Vector2(cos(ang), sin(ang)))
+	aro.points = PackedVector2Array(pts)
+	onda.add_child(aro)
+
+	var radio_max: float = 380.0
+	var entidades_danadas: Array[Node] = []
+
+	var tw_onda = create_tween()
+	tw_onda.tween_method(func(r: float):
+		shape.radius = r
+		aro.scale = Vector2(r, r)
+		# Verificar colisiones con héroes y muro
+		var heroes = get_tree().get_nodes_in_group("heroes")
+		for h in heroes:
+			if is_instance_valid(h) and not (h in entidades_danadas):
+				if pos_impacto.distance_to(h.global_position) <= r:
+					entidades_danadas.append(h)
+					if h.has_method("recibir_dano"):
+						h.recibir_dano(28.0)
+
+		var nivel = get_tree().current_scene
+		if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
+			var muro = nivel.muro_defensa
+			if is_instance_valid(muro) and not (muro in entidades_danadas):
+				var pos_m = muro.obtener_punto_ataque_cercano(pos_impacto) if muro.has_method("obtener_punto_ataque_cercano") else muro.global_position
+				if pos_impacto.distance_to(pos_m) <= r:
+					entidades_danadas.append(muro)
+					if muro.has_method("recibir_dano"):
+						muro.recibir_dano(32.0)
+	, 10.0, radio_max, 1.0)
+	tw_onda.parallel().tween_property(aro, "modulate:a", 0.0, 1.0)
+	tw_onda.tween_callback(onda.queue_free)
+
+# MOVIMIENTO 3: Rayo rojo grueso continuo que persigue al héroe y destruye el suelo
+func _movimiento_3_rayo_persecutor() -> void:
+	heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
+	if heroe_objetivo_rayo == null:
+		en_movimiento_especial = false
+		tiempo_patron_fase2 = 2.0
+		return
+
+	duracion_rayo_restante = 5.0
+	cambios_objetivo_rayo_restantes = 1
+	tiempo_entre_tics_rayo = 0.0
+
+	# Brillo rojo en el ojo
+	if luz_ojo_central:
+		luz_ojo_central.color = Color(1.8, 0.1, 0.1, 1.0)
+		luz_ojo_central.energy = 2.5
+
+	if anim_bola and anim_bola.has_animation("ataque"):
+		anim_bola.play("ataque")
+
+	if rayo_ataque_linea: rayo_ataque_linea.visible = true
+	if rayo_ataque_nucleo: rayo_ataque_nucleo.visible = true
+	if rayos_secundarios: rayos_secundarios.visible = true
+
+func _procesar_rayo_persecutor(delta: float) -> void:
+	duracion_rayo_restante -= delta
+
+	if heroe_objetivo_rayo == null or not is_instance_valid(heroe_objetivo_rayo) or ("vida_actual" in heroe_objetivo_rayo and heroe_objetivo_rayo.vida_actual <= 0.0):
+		heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
+
+	# Cambiar de objetivo una vez a la mitad de duración al héroe más cercano
+	if cambios_objetivo_rayo_restantes > 0 and duracion_rayo_restante <= 2.5:
+		cambios_objetivo_rayo_restantes -= 1
+		heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
+
+	var origen = to_local(global_position + Vector2(0, -35))
+	var destino = origen + Vector2(0, 200)
+	if heroe_objetivo_rayo != null and is_instance_valid(heroe_objetivo_rayo):
+		destino = to_local(heroe_objetivo_rayo.global_position)
+
+	# Actualizar geometría del rayo principal grueso
+	if rayo_ataque_linea:
+		rayo_ataque_linea.clear_points()
+		rayo_ataque_linea.add_point(origen)
+		rayo_ataque_linea.add_point(destino)
+
+	if rayo_ataque_nucleo:
+		rayo_ataque_nucleo.clear_points()
+		rayo_ataque_nucleo.add_point(origen)
+		rayo_ataque_nucleo.add_point(destino)
+
+	# Pequeños rayos rojos que rodean al rayo principal
+	if rayos_secundarios:
+		rayos_secundarios.clear_points()
+		rayos_secundarios.add_point(origen)
+		var pasos = 4
+		for p in range(1, pasos):
+			var t = float(p) / pasos
+			var pt = origen.lerp(destino, t)
+			var perp = (destino - origen).orthogonal().normalized()
+			pt += perp * randf_range(-14.0, 14.0)
+			rayos_secundarios.add_point(pt)
+		rayos_secundarios.add_point(destino)
+
+	# Daño por tics continuos (cada 0.3s)
+	tiempo_entre_tics_rayo -= delta
+	if tiempo_entre_tics_rayo <= 0.0:
+		tiempo_entre_tics_rayo = 0.3
+		if heroe_objetivo_rayo != null and is_instance_valid(heroe_objetivo_rayo):
+			if heroe_objetivo_rayo.has_method("recibir_dano"):
+				heroe_objetivo_rayo.recibir_dano(8.0)
+
+		# Efecto de destruir el suelo mientras persigue al héroe (marcas de suelo chamuscado/roto)
+		_dejar_marca_suelo_destruido(to_global(destino))
+
+	if duracion_rayo_restante <= 0.0:
+		_finalizar_rayo_persecutor()
+
+func _dejar_marca_suelo_destruido(pos_mundo: Vector2) -> void:
+	var contenedor = get_parent()
+	if contenedor == null: return
+	var marca = Polygon2D.new()
+	marca.polygon = PackedVector2Array([Vector2(-6, -4), Vector2(6, -4), Vector2(7, 5), Vector2(-5, 5)])
+	marca.color = Color(0.2, 0.04, 0.04, 0.85)
+	marca.global_position = pos_mundo
+	contenedor.add_child(marca)
+	var tw = marca.create_tween()
+	tw.tween_interval(3.0)
+	tw.tween_property(marca, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(marca.queue_free)
+
+func _finalizar_rayo_persecutor() -> void:
+	duracion_rayo_restante = 0.0
+	if rayo_ataque_linea: rayo_ataque_linea.visible = false
+	if rayo_ataque_nucleo: rayo_ataque_nucleo.visible = false
+	if rayos_secundarios: rayos_secundarios.visible = false
+	if luz_ojo_central:
+		luz_ojo_central.energy = 0.0
+
+	if anim_bola and anim_bola.has_animation("flotando"):
+		anim_bola.play("flotando")
+
+	en_movimiento_especial = false
+	tiempo_patron_fase2 = randf_range(3.5, 5.0)
+
+func _buscar_heroe_mas_cercano() -> Node:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	var mas_cercano: Node = null
+	var min_dist: float = 999999.0
+	for h in heroes:
+		if is_instance_valid(h) and ("vida_actual" not in h or h.vida_actual > 0.0):
+			var d = global_position.distance_to(h.global_position)
+			if d < min_dist:
+				min_dist = d
+				mas_cercano = h
+	return mas_cercano
