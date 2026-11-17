@@ -32,11 +32,11 @@ func _ready() -> void:
 
 ## Entrega el punto del borde inferior del muro más cercano al atacante
 func obtener_punto_ataque_cercano(pos_atacante: Vector2) -> Vector2:
-	# El muro se extiende a lo largo de X (0 a 1152), y su base transcurre entre Y 270 y Y 430
+	# El muro se extiende a lo largo de X (0 a 1152), y su base transcurre entre Y 240 y Y 395
 	var clamped_x: float = clampf(pos_atacante.x, 20.0, 1132.0)
-	# Estimación polinomial lineal del contorno inferior: Y crece de ~280 a ~420
 	var factor_x: float = clamped_x / 1152.0
-	var base_y: float = lerpf(285.0, 425.0, factor_x)
+	# Posición Y de ataque justo al borde de la colisión del muro
+	var base_y: float = lerpf(245.0, 395.0, factor_x)
 	return Vector2(clamped_x, base_y)
 
 ## Recepción de daño directo de los patógenos

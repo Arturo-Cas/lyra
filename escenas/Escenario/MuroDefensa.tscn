@@ -4,8 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://dfmurodef1152" path="res://sprites/Escenarios/Mundo2/muro_defensa_1152x648.png" id="2_textura_muro"]
 
 [sub_resource type="SegmentShape2D" id="SegmentShape2D_base"]
-a = Vector2(0, 275)
-b = Vector2(1152, 430)
+a = Vector2(0, 240)
+b = Vector2(1152, 395)
 
 [node name="MuroDefensa" type="StaticBody2D" unique_id=988112233]
 collision_layer = 1

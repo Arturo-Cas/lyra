@@ -106,7 +106,10 @@ func _physics_process(delta: float) -> void:
 
 	# Si está dentro de alcance_inicio_embestida y listo para atacar, detenerse e iniciar embestida
 	if listo_para_atacar and not en_embestida and not poniendo_huevo and objetivo_actual != null and es_objetivo_valido_y_vivo(objetivo_actual):
-		var dist = global_position.distance_to(objetivo_actual.global_position)
+		var pos_obj: Vector2 = objetivo_actual.global_position
+		if objetivo_actual.has_method("obtener_punto_ataque_cercano"):
+			pos_obj = objetivo_actual.obtener_punto_ataque_cercano(global_position)
+		var dist = global_position.distance_to(pos_obj)
 		if dist <= alcance_inicio_embestida:
 			velocity = Vector2.ZERO
 			esta_moviendose = false
@@ -188,8 +191,12 @@ func ejecutar_ataque() -> bool:
 	if objetivo_actual == null or not es_objetivo_valido_y_vivo(objetivo_actual):
 		return false
 
+	var pos_destino: Vector2 = objetivo_actual.global_position
+	if objetivo_actual.has_method("obtener_punto_ataque_cercano"):
+		pos_destino = objetivo_actual.obtener_punto_ataque_cercano(global_position)
+
 	# Fijar la dirección recta en el instante de inicio hacia el objetivo
-	dir_embestida_fija = global_position.direction_to(objetivo_actual.global_position)
+	dir_embestida_fija = global_position.direction_to(pos_destino)
 	if dir_embestida_fija == Vector2.ZERO:
 		dir_embestida_fija = Vector2.LEFT if (sprite_enemigo != null and sprite_enemigo.flip_h) else Vector2.RIGHT
 
@@ -210,7 +217,7 @@ func ejecutar_ataque() -> bool:
 	print("[CorazaHemática] ¡Inicia embestida en línea recta fija hacia %s!" % dir_embestida_fija)
 	return true
 
-## Detecta colisiones contra héroes durante la trayectoria de embestida recta
+## Detecta colisiones contra héroes o el muro durante la trayectoria de embestida recta
 func _detectar_impactos_embestida() -> void:
 	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for heroe in heroes:
@@ -230,6 +237,18 @@ func _detectar_impactos_embestida() -> void:
 						heroe.aplicar_retroceso(dir_embestida_fija * 140.0)
 
 					print("[CorazaHemática] ¡Embestida impactó a %s infligiendo %.1f!" % [heroe.name, poder_ataque])
+
+	# Impacto contra el Muro defensivo si está en su radio de impacto
+	var nivel = get_tree().current_scene
+	if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
+		var muro = nivel.muro_defensa
+		if is_instance_valid(muro) and not (muro in heroes_golpeados_en_embestida):
+			var punto_muro: Vector2 = muro.obtener_punto_ataque_cercano(global_position) if muro.has_method("obtener_punto_ataque_cercano") else muro.global_position
+			if global_position.distance_to(punto_muro) <= 42.0:
+				heroes_golpeados_en_embestida.append(muro)
+				if muro.has_method("recibir_dano"):
+					muro.recibir_dano(poder_ataque)
+				print("[CorazaHemática] ¡Embestida impactó al Muro infligiendo %.1f!" % poder_ataque)
 
 ## Concluye la embestida una vez alcanzada la distancia fija
 func _finalizar_embestida() -> void:

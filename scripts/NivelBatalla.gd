@@ -40,6 +40,15 @@ const PUNTOS_SPAWN_OLEADAS: Array[Vector2] = [
 	Vector2(1020.0, 400.0)   # Coágulo derecho (borde inferior)
 ]
 
+# Puntos de eclosión en la parte inferior del mapa (para niveles de defensa como 9 y 10):
+const PUNTOS_SPAWN_INFERIOR: Array[Vector2] = [
+	Vector2(250.0, 615.0),
+	Vector2(450.0, 620.0),
+	Vector2(680.0, 618.0),
+	Vector2(880.0, 615.0),
+	Vector2(1020.0, 610.0)
+]
+
 # Puntos de eclosión exclusivos del coágulo derecho (para el Nivel 1):
 const PUNTOS_SPAWN_COAGULO_DERECHO: Array[Vector2] = [
 	Vector2(1040.0, 370.0),  # Coágulo derecho (centro)
@@ -98,6 +107,9 @@ var heroe_seleccionado: CharacterBody2D = null
 
 ## Restringe la aparición de enemigos exclusivamente al coágulo derecho (activo por defecto en el Nivel 1)
 @export var solo_spawn_derecho: bool = true
+
+## Si es verdadero (Niveles 9 y 10), los enemigos emergen únicamente desde la parte inferior de la pantalla
+@export var solo_spawn_inferior: bool = false
 
 ## Contador secuencial de oleadas generadas.
 var numero_oleada_actual: int = 0
@@ -445,7 +457,10 @@ func _al_disparar_oleada() -> void:
 
 		# Seleccionamos el punto de spawn:
 		var punto_spawn: Vector2
-		if es_espiculo and espiculo_emerge_por_vena:
+		if solo_spawn_inferior:
+			var idx_inf: int = (numero_oleada_actual + i) % PUNTOS_SPAWN_INFERIOR.size()
+			punto_spawn = PUNTOS_SPAWN_INFERIOR[idx_inf]
+		elif es_espiculo and espiculo_emerge_por_vena:
 			# Si emerge por la vena del túnel, buscamos el nodo del torrente de partículas o el lecho arterial
 			var nodo_torrente = get_node_or_null("AreaArterial/TorrenteParticulasVena")
 			if nodo_torrente == null:

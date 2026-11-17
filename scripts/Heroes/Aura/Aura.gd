@@ -233,7 +233,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	# y se mantiene visible hasta el final de la animación (0.9s), donde se oculta en _al_terminar_animacion.
 	var temporizador_disparo_rayo = get_tree().create_timer(0.5)
 	temporizador_disparo_rayo.timeout.connect(func():
-		if atacando:
+		if atacando and not ejecutando_cast_curar:
 			_disparar_rayo()
 			if not dano_aplicado_en_este_ataque and objetivo_ataque_actual != null and is_instance_valid(objetivo_ataque_actual) and not objetivo_ataque_actual.is_queued_for_deletion():
 				if objetivo_ataque_actual.has_method("recibir_dano"):
@@ -276,6 +276,7 @@ func activar_habilidad() -> bool:
 			return false
 
 		habilidad_lista = false
+		_ocultar_rayo()
 		ejecutar_habilidad_aura()
 		habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
 		return true
@@ -289,11 +290,21 @@ func activar_habilidad() -> bool:
 		if cooldown_escudo_aliados_restante > 0.0:
 			return false
 
+		_ocultar_rayo()
 		ejecutar_escudo_resonancia_aliados()
 		return true
 
 
 func ejecutar_habilidad_aura() -> void:
+	# Si estaba atacando, cancelamos el ataque y aseguramos limpiar el rayo
+	if atacando:
+		atacando = false
+		objetivo_ataque_actual = null
+		ultima_posicion_objetivo_ataque = Vector2.ZERO
+		temporizador_ataque = minf(tiempo_entre_ataques, 0.4)
+
+	_ocultar_rayo()
+
 	# Si estaba caminando, guardamos su destino para reanudar la trayectoria al terminar la animación
 	if esta_moviendose or not velocity.is_zero_approx():
 		tiene_movimiento_pendiente = true
@@ -511,7 +522,10 @@ func _obtener_destino_rayo_local() -> Vector2:
 	return _obtener_origen_rayo_local() + Vector2(dir_x * alcance_distancia, 0)
 
 func _actualizar_geometria_rayo() -> void:
-	if not rayo_visual:
+	if not rayo_visual or not _rayo_activo:
+		return
+	if not atacando or ejecutando_cast_curar:
+		_ocultar_rayo()
 		return
 	var origen := _obtener_origen_rayo_local()
 	var destino := _obtener_destino_rayo_local()
