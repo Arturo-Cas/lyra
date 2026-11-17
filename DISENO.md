@@ -48,6 +48,11 @@ La escena reutilizable del personaje (`Heroe.tscn`) tendrá esta jerarquía:
 1. **Movimiento Táctico:** Clic/Tap en el suelo calcula la ruta. El personaje se desplaza y esquiva obstáculos estáticos (coágulos y abismos) mediante vectores.
 2. **Condición de Estricta Inmovilidad para Atacar:** **Nadie ataca mientras camina.** Héroes y enemigos solo ejecutan acciones ofensivas cuando están totalmente detenidos en su destino.
 3. **Cambio Automático de Arma (Lyra):** Si el enemigo está lejos usa ballesta a distancia; si entra a rango cuerpo a cuerpo, muta automáticamente a la daga celular.
+4. **Reglas Globales de Balance para Enemigos Fuertes (Modo Historia):**
+   - **Clasificación de Enemigos Fuertes:** Actualmente comprende a la **Coraza Hemática** y al **Espículo**.
+   - **Límite por Tipo:** No puede haber más de **2 enemigos fuertes del mismo tipo** simultáneamente en el campo de batalla (ej. máximo 2 Corazas o máximo 2 Espículos).
+   - **Límite Total Combinado:** No puede haber más de **3 enemigos fuertes en total** activos en el campo a la vez (permitiendo combinaciones como: 2 Corazas + 1 Espículo, o 2 Espículos + 1 Coraza, pero nunca 3 del mismo tipo ni más de 3 en total).
+   - **Restricción de Consecutividad:** Los enemigos fuertes **no pueden aparecer en oleadas consecutivas**. Si una oleada genera una unidad fuerte (Espículo o Coraza), la siguiente oleada obligatoriamente generará solo enemigos estándar/básicos (Tentáculos, Trombos), otorgando una ventana de respiro táctico.
 
 ---
 

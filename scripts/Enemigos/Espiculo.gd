@@ -226,14 +226,16 @@ func _finalizar_salto() -> void:
 			if objetivo.has_method("recibir_dano"):
 				objetivo.recibir_dano(dano_impacto_aumentado, self)
 				print("[Espiculo] ¡APLASTAMIENTO! Cayó directo sobre %s infligiendo %.1f" % [objetivo.name, dano_impacto_aumentado])
-		elif dist_caida <= radio_cercania_ataque_distancia:
+		
+		# Regla: El daño por caída es pasivo; SIEMPRE que caiga dentro del rango de ataque debe ejecutar su ataque de espinas
+		if dist_caida <= radio_cercania_ataque_distancia:
 			cerca_objetivo = true
 	
-	# Si no cayó sobre él, pero cayó cerca: Realizar el doble ataque a distancia de espinas
-	if not impacto_directo and cerca_objetivo:
+	# Ejecutar el ataque de espinas si está dentro del alcance del objetivo
+	if cerca_objetivo:
 		_ejecutar_secuencia_ataque_espinas()
 	else:
-		# Esperar y volver a saltar
+		# Esperar y volver a saltar si cayó fuera de rango
 		estado_actual = EstadoEspiculo.ESPERANDO
 		temporizador_espera_salto = tiempo_espera_entre_saltos
 		if animation_player != null and animation_player.has_animation("salto"):

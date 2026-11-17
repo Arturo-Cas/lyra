@@ -114,6 +114,12 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Contador secuencial de oleadas generadas.
 var numero_oleada_actual: int = 0
 
+## Control de balance para enemigos fuertes (Espículo y Coraza Hemática):
+## - No pueden salir en oleadas consecutivas.
+## - Máximo 2 del mismo tipo en campo a la vez.
+## - Máximo 3 fuertes en total a la vez en campo.
+var ultima_oleada_con_enemigo_fuerte: int = -999
+
 ## Temporizador para la instanciación periódica de oleadas.
 var temporizador_oleadas: Timer = null
 
@@ -431,11 +437,44 @@ func _al_disparar_oleada() -> void:
 	numero_oleada_actual += 1
 	print("[NivelBatalla] Generando Oleada #", numero_oleada_actual, " con ", enemigos_por_oleada, " patógenos...")
 
+	# --- VERIFICACIÓN DE REGLAS DE BALANCE PARA ENEMIGOS FUERTES (Espículo y Coraza) ---
+	# 1. No pueden salir en oleadas consecutivas.
+	# 2. Máximo 2 del mismo tipo vivos a la vez.
+	# 3. Máximo 3 enemigos fuertes en total vivos a la vez.
+	var permitir_enemigo_fuerte_en_oleada: bool = (numero_oleada_actual > ultima_oleada_con_enemigo_fuerte + 1)
+	var conteo_fuertes: Dictionary = contar_enemigos_fuertes_activos()
+	var espiculos_vivos: int = conteo_fuertes.get("espiculo", 0)
+	var corazas_vivas: int = conteo_fuertes.get("coraza", 0)
+	var total_fuertes_vivos: int = espiculos_vivos + corazas_vivas
+	var fuerte_generado_en_esta_oleada: bool = false
+
 	for i in range(enemigos_por_oleada):
-		# Alternar enemigos según mundo y configuración (Espículo en Mundo 2 / Nivel 6)
-		# Regla estricta: Solo puede salir 1 Espículo por oleada
-		var es_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (i == 0)
-		var es_coraza: bool = (not es_espiculo) and (escena_coraza_hematica != null) and (numero_nivel_actual >= 7) and (i == 1 or (enemigos_por_oleada <= 2 and i == 0))
+		var es_espiculo: bool = false
+		var es_coraza: bool = false
+
+		if permitir_enemigo_fuerte_en_oleada and not fuerte_generado_en_esta_oleada and total_fuertes_vivos < 3:
+			# Decidir si generar un enemigo fuerte elegible
+			var puede_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (espiculos_vivos < 2)
+			var puede_coraza: bool = (escena_coraza_hematica != null) and (numero_nivel_actual >= 7) and (corazas_vivas < 2)
+
+			if puede_espiculo and puede_coraza:
+				# Si ambos pueden, elegir aleatorio o alternado
+				if randf() > 0.5:
+					es_espiculo = true
+				else:
+					es_coraza = true
+			elif puede_espiculo:
+				es_espiculo = true
+			elif puede_coraza:
+				es_coraza = true
+
+			if es_espiculo or es_coraza:
+				fuerte_generado_en_esta_oleada = true
+				ultima_oleada_con_enemigo_fuerte = numero_oleada_actual
+				if es_espiculo: espiculos_vivos += 1
+				if es_coraza: corazas_vivas += 1
+				total_fuertes_vivos += 1
+
 		var es_trombo: bool = (not es_espiculo) and (not es_coraza) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
 		var plantilla_enemigo: PackedScene
 		if es_espiculo:
@@ -510,6 +549,22 @@ func _al_disparar_oleada() -> void:
 # ==============================================================================
 # LOCALIZACIÓN DEL COÁGULO MÁS ALEJADO DE LOS HÉROES
 # ==============================================================================
+## Cuenta cuántos enemigos fuertes (Espículo y Coraza Hemática) están activos actualmente en combate
+func contar_enemigos_fuertes_activos() -> Dictionary:
+	var espiculos: int = 0
+	var corazas: int = 0
+	for e in enemigos_en_batalla:
+		if e != null and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if "vida_actual" in e and e.vida_actual <= 0.0:
+				continue
+			var id_e: String = str(e.get("id_enemigo")).to_lower() if "id_enemigo" in e else ""
+			var nom_e: String = e.name.to_lower()
+			if id_e == "espiculo" or nom_e.find("espiculo") != -1:
+				espiculos += 1
+			elif id_e == "coraza_hematica" or nom_e.find("coraza") != -1:
+				corazas += 1
+	return {"espiculo": espiculos, "coraza": corazas}
+
 ## Encuentra el punto de generación del coágulo que esté a mayor distancia de los héroes vivos.
 func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
 	var lista_posiciones_coagulos: Array[Vector2] = [
