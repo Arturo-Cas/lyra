@@ -43,7 +43,7 @@ solo_spawn_derecho = false
 solo_spawn_inferior = true
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(500, 350), Vector2(580, 370), Vector2(430, 375)])
 numero_nivel_actual = 10
-ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
+ruta_siguiente_nivel = "res://escenas/Nivel11.tscn"
 
 [node name="AreaArterial" type="Node2D" parent="." unique_id=810565612]
 

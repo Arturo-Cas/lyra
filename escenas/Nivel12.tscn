@@ -1,0 +1,138 @@
+[gd_scene format=3 uid="uid://c5y1w8x7na012"]
+
+[ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
+[ext_resource type="Texture2D" uid="uid://bc2oclvpg4u1c" path="res://sprites/Escenarios/Mundo3/fondo_mundo3_hd_suave_1152x648.png" id="3_fondo_mundo3"]
+[ext_resource type="Texture2D" uid="uid://c5hfn6mxb6yd8" path="res://sprites/Escenarios/Mundo3/limite_mundo3_pixelart_1152x648.png" id="4_limite_mundo3"]
+[ext_resource type="Texture2D" uid="uid://c07yxipr73nnn" path="res://sprites/Escenarios/Mundo3/pilar_mundo3_pixelart.png" id="5_pilar_mundo3"]
+
+[sub_resource type="Curve" id="Curve_particulas"]
+_data = [Vector2(0, 0.2), 0.0, 1.2, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_particulas"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(0.1, 0.8, 1, 0, 0.2, 0.85, 1, 0.75, 0.1, 0.6, 0.9, 0.6, 0.05, 0.2, 0.5, 0)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
+size = Vector2(1152, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_vertical"]
+size = Vector2(32, 648)
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_mundo3"]
+vertices = PackedVector2Array(1120, 345, 1120, 616, 32, 616, 32, 345)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(32, 345, 1120, 345, 1120, 616, 32, 616)])
+parsed_collision_mask = 1
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_colision_pilar"]
+radius = 42.0
+height = 110.0
+
+[node name="Nivel12" type="Node2D" unique_id=840119652]
+script = ExtResource("1_script_nivel")
+enemigos_por_oleada = 3
+oleadas_totales = 3
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(320, 480), Vector2(380, 520), Vector2(260, 540)])
+numero_nivel_actual = 12
+ruta_siguiente_nivel = "res://escenas/Nivel13.tscn"
+
+[node name="AreaArterial" type="Node2D" parent="." unique_id=810565612]
+
+[node name="FondoArteria" type="Sprite2D" parent="AreaArterial" unique_id=23476408]
+texture = ExtResource("3_fondo_mundo3")
+centered = false
+
+[node name="SpriteLimiteVisual" type="Sprite2D" parent="AreaArterial" unique_id=98712301]
+position = Vector2(0, -49)
+texture = ExtResource("4_limite_mundo3")
+centered = false
+
+[node name="ParticulasAzules" type="CPUParticles2D" parent="." unique_id=1670957162]
+position = Vector2(576, 680)
+amount = 35
+lifetime = 8.5
+preprocess = 4.0
+emission_shape = 3
+emission_rect_extents = Vector2(600, 20)
+direction = Vector2(0, -1)
+spread = 15.0
+gravity = Vector2(0, -6)
+initial_velocity_min = 25.0
+initial_velocity_max = 55.0
+scale_amount_min = 3.0
+scale_amount_max = 7.0
+scale_amount_curve = SubResource("Curve_particulas")
+color_ramp = SubResource("Gradient_particulas")
+
+[node name="LimitesMundo" type="Node2D" parent="." unique_id=2028456544]
+
+[node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837461]
+position = Vector2(576, 330)
+collision_layer = 1
+collision_mask = 6
+
+[node name="ColisionParedSuperior" type="CollisionShape2D" parent="LimitesMundo/ParedSuperior" unique_id=102837462]
+shape = SubResource("RectangleShape2D_limite_horizontal")
+
+[node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
+position = Vector2(576, 640)
+collision_layer = 1
+collision_mask = 6
+
+[node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
+shape = SubResource("RectangleShape2D_limite_horizontal")
+
+[node name="ParedIzquierda" type="StaticBody2D" parent="LimitesMundo" unique_id=102837465]
+position = Vector2(16, 510)
+collision_layer = 1
+collision_mask = 6
+
+[node name="ColisionParedIzquierda" type="CollisionShape2D" parent="LimitesMundo/ParedIzquierda" unique_id=102837466]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="ParedDerecha" type="StaticBody2D" parent="LimitesMundo" unique_id=102837467]
+position = Vector2(1136, 510)
+collision_layer = 1
+collision_mask = 6
+
+[node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="ObstaculoLimiteSinFondo" type="StaticBody2D" parent="LimitesMundo" unique_id=98712302]
+collision_layer = 1
+collision_mask = 6
+
+[node name="ColisionLimite" type="CollisionPolygon2D" parent="LimitesMundo/ObstaculoLimiteSinFondo" unique_id=98712303]
+polygon = PackedVector2Array(85, 206, 100, 194, 155, 227, 210, 239, 265, 254, 320, 251, 375, 263, 430, 263, 485, 248, 540, 263, 595, 254, 650, 248, 705, 248, 760, 266, 815, 245, 870, 242, 925, 236, 980, 215, 1025, 211, 1025, 256, 980, 295, 925, 331, 870, 340, 815, 340, 760, 340, 705, 340, 650, 340, 595, 334, 540, 334, 485, 337, 430, 331, 375, 337, 320, 340, 265, 340, 210, 325, 155, 304, 100, 244, 85, 241)
+
+[node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=1587391807]
+navigation_polygon = SubResource("NavigationPolygon_mundo3")
+
+[node name="Entidades" type="Node2D" parent="." unique_id=1981452022]
+y_sort_enabled = true
+
+[node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=1085676480]
+y_sort_enabled = true
+
+[node name="PilarMundo3" type="StaticBody2D" parent="Entidades" unique_id=98712310]
+position = Vector2(760, 485)
+collision_layer = 1
+collision_mask = 6
+
+[node name="SpritePilar" type="Sprite2D" parent="Entidades/PilarMundo3" unique_id=98712311]
+position = Vector2(0, -215)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("5_pilar_mundo3")
+
+[node name="ColisionPilar" type="CollisionShape2D" parent="Entidades/PilarMundo3" unique_id=98712312]
+position = Vector2(0, -10)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_colision_pilar")
+
+[node name="ContenedorProyectiles" type="Node2D" parent="." unique_id=1358940021]
+
+[node name="ContenedorEfectos" type="Node2D" parent="." unique_id=741029482]
+
+[node name="InterfazBatalla" parent="." unique_id=540820921 instance=ExtResource("2_escena_interfaz")]
