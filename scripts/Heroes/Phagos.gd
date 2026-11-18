@@ -61,10 +61,10 @@ const FACTOR_RALENTIZACION_ACIDA: float = 0.65 # Reduce velocidad un 35% (veloci
 var temporizador_repulsion_periodica: float = 0.0
 const INTERVALO_REPULSION_ESCUDO: float = 1.6 # Pulso de repulsión cada 1.6s
 
-# --- SEGUNDA ACTIVABLE: PROVOCACIÓN CELULAR / TAUNT EN ÁREA GRANDE ---
+# --- SEGUNDA ACTIVABLE: PROVOCACIÓN CELULAR / TAUNT GLOBAL ---
 var cooldown_provocacion_restante: float = 0.0
 const COOLDOWN_PROVOCACION: float = 6.0
-const RADIO_PROVOCACION: float = 240.0 # Área grande de atracción de enemigos
+const RADIO_PROVOCACION: float = 9999.0 # Efecto global: atrae a todos los patógenos en el mapa sin importar la distancia
 
 
 func _ready() -> void:
@@ -286,22 +286,21 @@ func ejecutar_habilidad_phagos() -> void:
 	print("[Phagos] ¡Escudo Fagocítico desplegado! Protección activa por %.1fs" % duracion_escudo_phagos)
 
 
-## Segunda activable de Phagos: Provoca a todos los enemigos en un área grande para que lo tomen como objetivo
+## Segunda activable de Phagos: Provoca a todos los enemigos a nivel global para que lo tomen como objetivo
 func ejecutar_provocacion_masiva() -> void:
 	cooldown_provocacion_restante = COOLDOWN_PROVOCACION
-	print("[Phagos] ¡PROVOCACIÓN CELULAR ACTIVADA! Los patógenos fijan a Phagos como objetivo.")
+	print("[Phagos] ¡PROVOCACIÓN CELULAR GLOBAL ACTIVADA! Todos los patógenos fijan a Phagos como objetivo.")
 
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
 	for enemigo in enemigos:
 		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
-			var dist: float = global_position.distance_to(enemigo.global_position)
-			if dist <= RADIO_PROVOCACION:
-				if "objetivo_actual" in enemigo:
-					enemigo.objetivo_actual = self
-					cantidad_atraidos += 1
-				if enemigo.has_method("forzar_objetivo"):
-					enemigo.forzar_objetivo(self)
+			# Efecto global sin restricción de distancia
+			if "objetivo_actual" in enemigo:
+				enemigo.objetivo_actual = self
+				cantidad_atraidos += 1
+			if enemigo.has_method("forzar_objetivo"):
+				enemigo.forzar_objetivo(self)
 
 	# Efecto visual y texto de provocación
 	var escena_raiz = get_tree().current_scene

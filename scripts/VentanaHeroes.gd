@@ -375,7 +375,7 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_act1_desc.text = "Crea una bio-burbuja protectora que absorbe daño y mitiga ataques.\nMejora (3 pts): El efecto de repeler y empujar a los enemigos cercanos se activa periódicamente cada 1.6s mientras el escudo esté activo."
 
 			etiqueta_act2_titulo.text = "Segunda Activable: Provocación Celular (Taunt)"
-			etiqueta_act2_desc.text = "Disponible sólo mientras el Escudo esté activo: emite un pulso que fuerza a todos los patógenos en un área grande (240px) a fijar a Phagos como objetivo de ataque."
+			etiqueta_act2_desc.text = "Disponible sólo mientras el Escudo esté activo: emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
 
 		"dendritica":
 			etiqueta_pasiva1_titulo.text = "Pasiva 1: Expansión de Curación y Ralentización"

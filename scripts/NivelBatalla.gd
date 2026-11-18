@@ -669,11 +669,39 @@ func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
 		enemigos_en_batalla.erase(enemigo_instancia)
 		print("[NivelBatalla] Patógeno eliminado del lecho arterial: ", enemigo_instancia.name, " | Restantes: ", enemigos_en_batalla.size())
 
+	# CONDICIÓN ESPECIAL NIVEL 10 / JEFE DE MUNDO:
+	# Si el enemigo que muere es el Jefe (Xeno-Cyst o JefeMundo), es la única condición de victoria.
+	# Todos los enemigos restantes en el campo mueren automáticamente.
+	var es_jefe_derrotado: bool = false
+	if enemigo_instancia != null:
+		if enemigo_instancia.get("es_jefe") == true or enemigo_instancia.name == "JefeMundo" or "xenocyst" in enemigo_instancia.name.to_lower():
+			es_jefe_derrotado = true
+
+	if es_jefe_derrotado:
+		print("[NivelBatalla] ¡Jefe de nivel derrotado! Eliminando enemigos restantes y proclamando victoria...")
+		_eliminar_todos_los_enemigos_restantes()
+		if temporizador_oleadas != null:
+			temporizador_oleadas.stop()
+		activar_secuencia_victoria()
+		return
+
 	# Comprobamos de inmediato la victoria
 	verificar_condicion_victoria()
 
 	# Y programamos una verificación diferida en el siguiente frame tras completarse queue_free() y subdivisiones
 	call_deferred("verificar_condicion_victoria")
+
+
+## Elimina de forma inmediata a todos los enemigos activos en el escenario arterial tras la derrota del Jefe
+func _eliminar_todos_los_enemigos_restantes() -> void:
+	var nodos_enemigos = get_tree().get_nodes_in_group("enemigos")
+	for enemigo in nodos_enemigos:
+		if is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
+			if enemigo.has_method("recibir_dano"):
+				enemigo.recibir_dano(99999.0)
+			else:
+				enemigo.queue_free()
+	enemigos_en_batalla.clear()
 
 
 # ==============================================================================

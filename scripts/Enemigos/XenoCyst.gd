@@ -179,9 +179,12 @@ func _actualizar_rayos_morados_a_ojos() -> void:
 		hijos_rayos[i].visible = false
 
 # ==============================================================================
-# SISTEMA DE INTERCEPCIÓN DE ATAQUES POR ESTRELLAS
+# SISTEMA DE INTERCEPCIÓN DE ATAQUES POR ESTRELLAS Y DERROTA
 # ==============================================================================
 func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	if fase_actual == FaseJefe.APARECIENDO or fase_actual == FaseJefe.DERROTADO:
+		return
+
 	# Si hay estrellas activas y el ataque proviene de un atacante directo o proyectil,
 	# una estrella disponible puede interceptar el ataque colocándose frente a él.
 	if estrellas_activas.size() > 0 and atacante_heroe != null and is_instance_valid(atacante_heroe):
@@ -202,6 +205,29 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 
 	# Si no hubo estrellas disponibles o el ataque penetró las defensas:
 	super.recibir_dano(cantidad, atacante_heroe)
+
+	# Si sus puntos de vida llegaron a 0, marcar derrotado y limpiar subordinados
+	if vida_actual <= 0.0:
+		fase_actual = FaseJefe.DERROTADO
+		_destruir_subordinados()
+
+func _destruir_subordinados() -> void:
+	for ojo in ojos_activos:
+		if is_instance_valid(ojo) and not ojo.is_queued_for_deletion():
+			ojo.queue_free()
+	ojos_activos.clear()
+
+	for est in estrellas_activas:
+		if is_instance_valid(est) and not est.is_queued_for_deletion():
+			est.queue_free()
+	estrellas_activas.clear()
+
+	if rayo_ataque_linea: rayo_ataque_linea.visible = false
+	if rayo_ataque_nucleo: rayo_ataque_nucleo.visible = false
+	if rayos_secundarios: rayos_secundarios.visible = false
+	if contenedor_rayos_ojos:
+		for hijo in contenedor_rayos_ojos.get_children():
+			hijo.queue_free()
 
 # ==============================================================================
 # LÓGICA DE FASE 1: ENRAIZADO

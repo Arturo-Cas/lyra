@@ -16,8 +16,8 @@ extends StaticBody2D
 signal muro_destruido
 signal vida_muro_cambiada(actual: float, maxima: float)
 
-@export var vida_maxima: float = 650.0
-var vida_actual: float = 650.0
+@export var vida_maxima: float = 1400.0
+var vida_actual: float = 1400.0
 var esta_destruido: bool = false
 
 @onready var sprite_muro: Sprite2D = $SpriteMuro
