@@ -21,9 +21,9 @@ size = Vector2(1152, 32)
 size = Vector2(32, 648)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_mundo3"]
-vertices = PackedVector2Array(1120, 345, 1120, 616, 32, 616, 32, 345)
+vertices = PackedVector2Array(1120, 320, 1120, 616, 32, 616, 32, 320)
 polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(32, 345, 1120, 345, 1120, 616, 32, 616)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(32, 320, 1120, 320, 1120, 616, 32, 616)])
 parsed_collision_mask = 1
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_colision_pilar"]
@@ -45,7 +45,6 @@ texture = ExtResource("3_fondo_mundo3")
 centered = false
 
 [node name="SpriteLimiteVisual" type="Sprite2D" parent="AreaArterial" unique_id=98712301]
-position = Vector2(0, -49)
 texture = ExtResource("4_limite_mundo3")
 centered = false
 
@@ -69,7 +68,7 @@ color_ramp = SubResource("Gradient_particulas")
 [node name="LimitesMundo" type="Node2D" parent="." unique_id=2028456544]
 
 [node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837461]
-position = Vector2(576, 330)
+position = Vector2(576, 310)
 collision_layer = 1
 collision_mask = 6
 
@@ -105,7 +104,7 @@ collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionLimite" type="CollisionPolygon2D" parent="LimitesMundo/ObstaculoLimiteSinFondo" unique_id=98712303]
-polygon = PackedVector2Array(85, 206, 100, 194, 155, 227, 210, 239, 265, 254, 320, 251, 375, 263, 430, 263, 485, 248, 540, 263, 595, 254, 650, 248, 705, 248, 760, 266, 815, 245, 870, 242, 925, 236, 980, 215, 1025, 211, 1025, 256, 980, 295, 925, 331, 870, 340, 815, 340, 760, 340, 705, 340, 650, 340, 595, 334, 540, 334, 485, 337, 430, 331, 375, 337, 320, 340, 265, 340, 210, 325, 155, 304, 100, 244, 85, 241)
+polygon = PackedVector2Array(0, 240, 10, 241, 70, 255, 130, 264, 190, 266, 250, 272, 310, 279, 370, 281, 430, 278, 490, 270, 550, 280, 610, 272, 670, 273, 730, 271, 790, 275, 850, 281, 910, 266, 970, 265, 1030, 264, 1090, 246, 1152, 240, 1152, 310, 1090, 315, 1030, 326, 970, 326, 910, 326, 850, 326, 790, 326, 730, 324, 670, 326, 610, 323, 550, 323, 490, 324, 430, 322, 370, 322, 310, 326, 250, 323, 190, 326, 130, 314, 70, 304, 10, 280, 0, 310)
 
 [node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=1587391807]
 navigation_polygon = SubResource("NavigationPolygon_mundo3")
