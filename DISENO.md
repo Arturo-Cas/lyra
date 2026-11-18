@@ -53,6 +53,7 @@ La escena reutilizable del personaje (`Heroe.tscn`) tendrá esta jerarquía:
    - **Límite por Tipo:** No puede haber más de **2 enemigos fuertes del mismo tipo** simultáneamente en el campo de batalla (ej. máximo 2 Corazas o máximo 2 Espículos).
    - **Límite Total Combinado:** No puede haber más de **3 enemigos fuertes en total** activos en el campo a la vez (permitiendo combinaciones como: 2 Corazas + 1 Espículo, o 2 Espículos + 1 Coraza, pero nunca 3 del mismo tipo ni más de 3 en total).
    - **Restricción de Consecutividad:** Los enemigos fuertes **no pueden aparecer en oleadas consecutivas**. Si una oleada genera una unidad fuerte (Espículo o Coraza), la siguiente oleada obligatoriamente generará solo enemigos estándar/básicos (Tentáculos, Trombos), otorgando una ventana de respiro táctico.
+5. **Inmunidad de Jefes a Empujes:** Los Jefes de Mundo (Megacariocito Aberrante, Xeno-Cyst, etc.) poseen inmunidad total al retroceso/empuje (`aplicar_retroceso`) provocado por el tercer disparo de ballesta de Lyra o la onda expansiva del escudo de Phagos. Sus posiciones en combate son inamovibles por control de masas cinemático.
 
 ---
 

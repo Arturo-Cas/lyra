@@ -29,11 +29,11 @@ var estrellas_activas: Array[Node] = []
 var ojos_activos: Array[Node] = []
 
 # Temporizadores de Fase 1
-var temporizador_orden_ataque: float = 12.0
+var temporizador_orden_ataque: float = 24.0
 var temporizador_ataque_heroe_ojo: float = 8.0
 
-# Variables de Fase 2 (Forma libre <= 35% HP)
-var posicion_inicial_jefe: Vector2 = Vector2(576, 560)
+# Variables de Fase 2 (Forma libre <= 50% HP)
+var posicion_inicial_jefe: Vector2 = Vector2(500, 460)
 var tiempo_patron_fase2: float = 4.0
 var patron_fase2_actual: int = 0 # 0 = Orden/Spawn, 1 = Caida, 2 = Rayo persecutor
 var en_movimiento_especial: bool = false
@@ -41,8 +41,10 @@ var en_movimiento_especial: bool = false
 # Rayo persecutor (Movimiento 3)
 var duracion_rayo_restante: float = 0.0
 var heroe_objetivo_rayo: Node = null
-var cambios_objetivo_rayo_restantes: int = 1
+var punto_impacto_suelo_rayo: Vector2 = Vector2.ZERO
+var velocidad_persecucion_rayo: float = 145.0 # Ligeramente menor a la velocidad de héroes como Aura (200.0)
 var tiempo_entre_tics_rayo: float = 0.0
+var tiempo_busqueda_objetivo_rayo: float = 0.0
 
 # Líneas y efectos
 @onready var sprite_enraizado: Sprite2D = $SpriteEnraizado
@@ -57,6 +59,7 @@ var tiempo_entre_tics_rayo: float = 0.0
 
 func _ready() -> void:
 	nombre_enemigo = "Xeno-Cyst"
+	es_jefe = true
 	vida_maxima = 2800.0
 	vida_actual = vida_maxima
 	poder_ataque = 40.0
@@ -129,8 +132,8 @@ func _process(delta: float) -> void:
 	match fase_actual:
 		FaseJefe.FASE_1_ENRAIZADO:
 			_procesar_fase_1(delta)
-			# Revisar umbral del 35% de vida
-			if (vida_actual / vida_maxima) <= 0.35:
+			# Revisar umbral del 50% de vida
+			if (vida_actual / vida_maxima) <= 0.50:
 				_iniciar_transicion_forma_libre()
 
 		FaseJefe.FASE_2_FORMA_LIBRE:
@@ -206,7 +209,7 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 func _procesar_fase_1(delta: float) -> void:
 	temporizador_orden_ataque -= delta
 	if temporizador_orden_ataque <= 0.0:
-		temporizador_orden_ataque = randf_range(16.0, 20.0)
+		temporizador_orden_ataque = randf_range(22.0, 28.0)
 		_ejecutar_llamada_u_orden()
 
 	temporizador_ataque_heroe_ojo -= delta
@@ -421,7 +424,7 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 		tw_g.tween_property(grieta, "modulate:a", 0.0, 1.5)
 		tw_g.tween_callback(grieta.queue_free)
 
-	# 2. Onda expansiva circular que viaja en circunferencia dañando a su paso
+	# 2. Onda expansiva con perspectiva y profundidad isométrica (elipse translúcida con gradiente de desvanecimiento)
 	var onda = Area2D.new()
 	onda.collision_layer = 0
 	onda.collision_mask = 2
@@ -433,29 +436,57 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 	onda.global_position = pos_impacto
 	contenedor.add_child(onda)
 
-	# Aro visual de la onda
-	var aro = Line2D.new()
-	aro.width = 6.0
-	aro.default_color = Color(1.8, 0.3, 0.4, 1.0)
-	var pts: Array[Vector2] = []
-	for a in range(25):
-		var ang = a * (TAU / 24.0)
-		pts.append(Vector2(cos(ang), sin(ang)))
-	aro.points = PackedVector2Array(pts)
-	onda.add_child(aro)
+	# Elipse 2.5D con relación de aspecto de suelo arterial (scale.y = 0.52 para simular profundidad de perspectiva)
+	var nodo_visual_onda = Node2D.new()
+	nodo_visual_onda.scale = Vector2(1.0, 0.52)
+	onda.add_child(nodo_visual_onda)
 
-	var radio_max: float = 380.0
+	# Aro exterior translúcido y brillante
+	var aro_exterior = Line2D.new()
+	aro_exterior.width = 10.0
+	aro_exterior.default_color = Color(1.8, 0.25, 0.35, 0.65)
+	var pts_ext: Array[Vector2] = []
+	for a in range(33):
+		var ang = a * (TAU / 32.0)
+		pts_ext.append(Vector2(cos(ang), sin(ang)))
+	aro_exterior.points = PackedVector2Array(pts_ext)
+	nodo_visual_onda.add_child(aro_exterior)
+
+	# Aro interior de pulso energético con mayor transparencia
+	var aro_interior = Line2D.new()
+	aro_interior.width = 5.0
+	aro_interior.default_color = Color(1.9, 0.7, 0.8, 0.45)
+	aro_interior.points = PackedVector2Array(pts_ext)
+	nodo_visual_onda.add_child(aro_interior)
+
+	# Disco semi-transparente de onda de choque
+	var disco = Polygon2D.new()
+	var pts_poly: Array[Vector2] = []
+	for a in range(32):
+		var ang = a * (TAU / 32.0)
+		pts_poly.append(Vector2(cos(ang), sin(ang)))
+	disco.polygon = PackedVector2Array(pts_poly)
+	disco.color = Color(1.0, 0.15, 0.25, 0.18) # Muy translúcido
+	nodo_visual_onda.add_child(disco)
+
+	var radio_max_x: float = 400.0
 	var entidades_danadas: Array[Node] = []
 
 	var tw_onda = create_tween()
 	tw_onda.tween_method(func(r: float):
 		shape.radius = r
-		aro.scale = Vector2(r, r)
-		# Verificar colisiones con héroes y muro
+		aro_exterior.scale = Vector2(r, r)
+		aro_interior.scale = Vector2(maxf(0.0, r - 18.0), maxf(0.0, r - 18.0))
+		disco.scale = Vector2(r, r)
+
+		# Colisiones en espacio elíptico (X con radio r, Y con radio r * 0.52 para simular profundidad real)
+		var radio_y = r * 0.52
 		var heroes = get_tree().get_nodes_in_group("heroes")
 		for h in heroes:
 			if is_instance_valid(h) and not (h in entidades_danadas):
-				if pos_impacto.distance_to(h.global_position) <= r:
+				var delta_pos = h.global_position - pos_impacto
+				var dist_elip = (delta_pos.x * delta_pos.x) / (r * r) + (delta_pos.y * delta_pos.y) / (radio_y * radio_y)
+				if dist_elip <= 1.0:
 					entidades_danadas.append(h)
 					if h.has_method("recibir_dano"):
 						h.recibir_dano(28.0)
@@ -465,15 +496,17 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 			var muro = nivel.muro_defensa
 			if is_instance_valid(muro) and not (muro in entidades_danadas):
 				var pos_m = muro.obtener_punto_ataque_cercano(pos_impacto) if muro.has_method("obtener_punto_ataque_cercano") else muro.global_position
-				if pos_impacto.distance_to(pos_m) <= r:
+				var delta_m = pos_m - pos_impacto
+				var dist_elip_m = (delta_m.x * delta_m.x) / (r * r) + (delta_m.y * delta_m.y) / (radio_y * radio_y)
+				if dist_elip_m <= 1.0:
 					entidades_danadas.append(muro)
 					if muro.has_method("recibir_dano"):
 						muro.recibir_dano(32.0)
-	, 10.0, radio_max, 1.0)
-	tw_onda.parallel().tween_property(aro, "modulate:a", 0.0, 1.0)
+	, 10.0, radio_max_x, 1.1)
+	tw_onda.parallel().tween_property(nodo_visual_onda, "modulate:a", 0.0, 1.1)
 	tw_onda.tween_callback(onda.queue_free)
 
-# MOVIMIENTO 3: Rayo rojo grueso continuo que persigue al héroe y destruye el suelo
+# MOVIMIENTO 3: Rayo rojo grueso continuo que persigue al héroe con velocidad finita y destruye el suelo
 func _movimiento_3_rayo_persecutor() -> void:
 	heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
 	if heroe_objetivo_rayo == null:
@@ -481,37 +514,49 @@ func _movimiento_3_rayo_persecutor() -> void:
 		tiempo_patron_fase2 = 2.0
 		return
 
-	duracion_rayo_restante = 5.0
-	cambios_objetivo_rayo_restantes = 1
+	duracion_rayo_restante = 6.0
 	tiempo_entre_tics_rayo = 0.0
+	tiempo_busqueda_objetivo_rayo = 0.0
+
+	# El rayo impacta inicialmente en el suelo frente al jefe o hacia el héroe
+	punto_impacto_suelo_rayo = global_position + Vector2(0, 80)
 
 	# Brillo rojo en el ojo
 	if luz_ojo_central:
 		luz_ojo_central.color = Color(1.8, 0.1, 0.1, 1.0)
-		luz_ojo_central.energy = 2.5
+		luz_ojo_central.energy = 2.8
 
 	if anim_bola and anim_bola.has_animation("ataque"):
 		anim_bola.play("ataque")
 
-	if rayo_ataque_linea: rayo_ataque_linea.visible = true
-	if rayo_ataque_nucleo: rayo_ataque_nucleo.visible = true
-	if rayos_secundarios: rayos_secundarios.visible = true
+	if rayo_ataque_linea:
+		rayo_ataque_linea.width = 24.0 # Mucho más grueso
+		rayo_ataque_linea.visible = true
+	if rayo_ataque_nucleo:
+		rayo_ataque_nucleo.width = 8.0 # Núcleo grueso blanco/rosado
+		rayo_ataque_nucleo.visible = true
+	if rayos_secundarios:
+		rayos_secundarios.width = 4.0
+		rayos_secundarios.visible = true
 
 func _procesar_rayo_persecutor(delta: float) -> void:
 	duracion_rayo_restante -= delta
 
-	if heroe_objetivo_rayo == null or not is_instance_valid(heroe_objetivo_rayo) or ("vida_actual" in heroe_objetivo_rayo and heroe_objetivo_rayo.vida_actual <= 0.0):
-		heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
+	# Re-evaluar continuamente el héroe vivo más cercano cada 0.5s para cambiar de objetivo si se aleja
+	tiempo_busqueda_objetivo_rayo -= delta
+	if tiempo_busqueda_objetivo_rayo <= 0.0:
+		tiempo_busqueda_objetivo_rayo = 0.5
+		heroe_objetivo_rayo = _buscar_heroe_mas_cercano_a_posicion(punto_impacto_suelo_rayo)
 
-	# Cambiar de objetivo una vez a la mitad de duración al héroe más cercano
-	if cambios_objetivo_rayo_restantes > 0 and duracion_rayo_restante <= 2.5:
-		cambios_objetivo_rayo_restantes -= 1
-		heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
+	# El punto de impacto en el suelo viaja hacia el héroe objetivo con velocidad fija (145 px/s, más lento que los 200 px/s de Aura)
+	var pos_destino_objetivo = punto_impacto_suelo_rayo
+	if heroe_objetivo_rayo != null and is_instance_valid(heroe_objetivo_rayo):
+		pos_destino_objetivo = heroe_objetivo_rayo.global_position
+
+	punto_impacto_suelo_rayo = punto_impacto_suelo_rayo.move_toward(pos_destino_objetivo, velocidad_persecucion_rayo * delta)
 
 	var origen = to_local(global_position + Vector2(0, -35))
-	var destino = origen + Vector2(0, 200)
-	if heroe_objetivo_rayo != null and is_instance_valid(heroe_objetivo_rayo):
-		destino = to_local(heroe_objetivo_rayo.global_position)
+	var destino = to_local(punto_impacto_suelo_rayo)
 
 	# Actualizar geometría del rayo principal grueso
 	if rayo_ataque_linea:
@@ -524,29 +569,33 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 		rayo_ataque_nucleo.add_point(origen)
 		rayo_ataque_nucleo.add_point(destino)
 
-	# Pequeños rayos rojos que rodean al rayo principal
+	# Pequeños rayos rojos eléctricos que rodean al rayo principal
 	if rayos_secundarios:
 		rayos_secundarios.clear_points()
 		rayos_secundarios.add_point(origen)
-		var pasos = 4
+		var pasos = 6
 		for p in range(1, pasos):
 			var t = float(p) / pasos
 			var pt = origen.lerp(destino, t)
 			var perp = (destino - origen).orthogonal().normalized()
-			pt += perp * randf_range(-14.0, 14.0)
+			pt += perp * randf_range(-22.0, 22.0)
 			rayos_secundarios.add_point(pt)
 		rayos_secundarios.add_point(destino)
 
-	# Daño por tics continuos (cada 0.3s)
+	# Daño y destrucción de suelo periódica
 	tiempo_entre_tics_rayo -= delta
 	if tiempo_entre_tics_rayo <= 0.0:
-		tiempo_entre_tics_rayo = 0.3
-		if heroe_objetivo_rayo != null and is_instance_valid(heroe_objetivo_rayo):
-			if heroe_objetivo_rayo.has_method("recibir_dano"):
-				heroe_objetivo_rayo.recibir_dano(8.0)
+		tiempo_entre_tics_rayo = 0.25
+		# Destruir el suelo en el punto de contacto
+		_dejar_marca_suelo_destruido(punto_impacto_suelo_rayo)
 
-		# Efecto de destruir el suelo mientras persigue al héroe (marcas de suelo chamuscado/roto)
-		_dejar_marca_suelo_destruido(to_global(destino))
+		# Dañar a cualquier héroe que esté colisionando con el punto de impacto del rayo (radio 32 px)
+		var heroes = get_tree().get_nodes_in_group("heroes")
+		for h in heroes:
+			if is_instance_valid(h) and ("vida_actual" in h and h.vida_actual > 0.0):
+				if punto_impacto_suelo_rayo.distance_to(h.global_position) <= 32.0:
+					if h.has_method("recibir_dano"):
+						h.recibir_dano(10.0)
 
 	if duracion_rayo_restante <= 0.0:
 		_finalizar_rayo_persecutor()
@@ -579,12 +628,15 @@ func _finalizar_rayo_persecutor() -> void:
 	tiempo_patron_fase2 = randf_range(3.5, 5.0)
 
 func _buscar_heroe_mas_cercano() -> Node:
+	return _buscar_heroe_mas_cercano_a_posicion(global_position)
+
+func _buscar_heroe_mas_cercano_a_posicion(pos_origen: Vector2) -> Node:
 	var heroes = get_tree().get_nodes_in_group("heroes")
 	var mas_cercano: Node = null
 	var min_dist: float = 999999.0
 	for h in heroes:
 		if is_instance_valid(h) and ("vida_actual" not in h or h.vida_actual > 0.0):
-			var d = global_position.distance_to(h.global_position)
+			var d = pos_origen.distance_to(h.global_position)
 			if d < min_dist:
 				min_dist = d
 				mas_cercano = h

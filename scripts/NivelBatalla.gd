@@ -405,6 +405,10 @@ func _instanciar_jefe_nivel() -> void:
 	# Conectamos su señal de muerte a la rutina del nivel:
 	if nuevo_jefe.has_signal("enemigo_muerto"):
 		nuevo_jefe.enemigo_muerto.connect(_al_morir_enemigo)
+
+	# Si es Xeno-Cyst o el Nivel 10, instanciar barra de vida del Jefe en la parte inferior
+	if numero_nivel_actual == 10 or nuevo_jefe.name == "JefeMundo":
+		_configurar_barra_ui_jefe(nuevo_jefe)
 	
 	# Lo registramos en la lista de enemigos activos de la batalla:
 	enemigos_en_batalla.append(nuevo_jefe)
@@ -441,7 +445,18 @@ func _al_disparar_oleada() -> void:
 	# 1. No pueden salir en oleadas consecutivas.
 	# 2. Máximo 2 del mismo tipo vivos a la vez.
 	# 3. Máximo 3 enemigos fuertes en total vivos a la vez.
-	var permitir_enemigo_fuerte_en_oleada: bool = (numero_oleada_actual > ultima_oleada_con_enemigo_fuerte + 1)
+	# Regla de Nivel 10: En la oleada 1 no sale ningún enemigo fuerte; en la oleada 2 sale solo una coraza.
+	var permitir_enemigo_fuerte_en_oleada: bool = false
+	if numero_nivel_actual == 10:
+		if numero_oleada_actual == 1:
+			permitir_enemigo_fuerte_en_oleada = false
+		elif numero_oleada_actual == 2:
+			permitir_enemigo_fuerte_en_oleada = true
+		else:
+			permitir_enemigo_fuerte_en_oleada = (numero_oleada_actual > ultima_oleada_con_enemigo_fuerte + 1)
+	else:
+		permitir_enemigo_fuerte_en_oleada = (numero_oleada_actual > ultima_oleada_con_enemigo_fuerte + 1)
+
 	var conteo_fuertes: Dictionary = contar_enemigos_fuertes_activos()
 	var espiculos_vivos: int = conteo_fuertes.get("espiculo", 0)
 	var corazas_vivas: int = conteo_fuertes.get("coraza", 0)
@@ -456,6 +471,10 @@ func _al_disparar_oleada() -> void:
 			# Decidir si generar un enemigo fuerte elegible
 			var puede_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (espiculos_vivos < 2)
 			var puede_coraza: bool = (escena_coraza_hematica != null) and (numero_nivel_actual >= 7) and (corazas_vivas < 2)
+
+			# En Nivel 10, oleada 2 es exclusivamente Coraza Hemática
+			if numero_nivel_actual == 10 and numero_oleada_actual == 2:
+				puede_espiculo = false
 
 			if puede_espiculo and puede_coraza:
 				# Si ambos pueden, elegir aleatorio o alternado
@@ -815,12 +834,12 @@ func _crear_barra_superior_muro() -> void:
 	panel_muro.position = Vector2((1152.0 - 500.0) * 0.5, 12.0)
 
 	var estilo_fondo = StyleBoxFlat.new()
-	estilo_fondo.bg_color = Color(0.08, 0.05, 0.06, 0.85)
+	estilo_fondo.bg_color = Color(0.06, 0.09, 0.06, 0.85)
 	estilo_fondo.border_width_left = 2
 	estilo_fondo.border_width_right = 2
 	estilo_fondo.border_width_top = 2
 	estilo_fondo.border_width_bottom = 2
-	estilo_fondo.border_color = Color(0.7, 0.25, 0.25, 0.9)
+	estilo_fondo.border_color = Color(0.2, 0.7, 0.35, 0.9)
 	estilo_fondo.corner_radius_top_left = 6
 	estilo_fondo.corner_radius_top_right = 6
 	estilo_fondo.corner_radius_bottom_right = 6
@@ -837,7 +856,7 @@ func _crear_barra_superior_muro() -> void:
 	label_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label_titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label_titulo.add_theme_font_size_override("font_size", 13)
-	label_titulo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.85))
+	label_titulo.add_theme_color_override("font_color", Color(0.85, 1.0, 0.88))
 	label_titulo.add_theme_color_override("font_shadow_color", Color.BLACK)
 	label_titulo.add_theme_constant_override("shadow_offset_x", 1)
 	label_titulo.add_theme_constant_override("shadow_offset_y", 1)
@@ -851,7 +870,7 @@ func _crear_barra_superior_muro() -> void:
 	progress.value = muro_defensa.vida_actual
 
 	var estilo_fill = StyleBoxFlat.new()
-	estilo_fill.bg_color = Color(0.85, 0.22, 0.28, 1.0) # Rojo carmesí vital
+	estilo_fill.bg_color = Color(0.2, 0.82, 0.35, 1.0) # Verde esmeralda vital
 	estilo_fill.corner_radius_top_left = 3
 	estilo_fill.corner_radius_top_right = 3
 	estilo_fill.corner_radius_bottom_right = 3
@@ -859,7 +878,7 @@ func _crear_barra_superior_muro() -> void:
 	progress.add_theme_stylebox_override("fill", estilo_fill)
 
 	var estilo_bar_bg = StyleBoxFlat.new()
-	estilo_bar_bg.bg_color = Color(0.2, 0.1, 0.12, 0.9)
+	estilo_bar_bg.bg_color = Color(0.08, 0.2, 0.1, 0.9)
 	estilo_bar_bg.corner_radius_top_left = 3
 	estilo_bar_bg.corner_radius_top_right = 3
 	estilo_bar_bg.corner_radius_bottom_right = 3
@@ -881,6 +900,100 @@ func _crear_barra_superior_muro() -> void:
 		add_child(panel_muro)
 
 	barra_ui_muro = panel_muro
+
+
+# ==============================================================================
+# BARRA DE SALUD DEL JEFE DE NIVEL (XENO-CYST): _configurar_barra_ui_jefe()
+# ==============================================================================
+func _configurar_barra_ui_jefe(jefe_instancia: CharacterBody2D) -> void:
+	if jefe_instancia == null or not is_instance_valid(jefe_instancia):
+		return
+
+	var panel_jefe = PanelContainer.new()
+	panel_jefe.name = "PanelBarraJefe"
+	panel_jefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_jefe.z_index = 25
+
+	# Barra delgada centrada abajo: ancho 520 px, alto 26 px, Y a 612 (a 36 px del borde inferior)
+	panel_jefe.custom_minimum_size = Vector2(520.0, 26.0)
+	panel_jefe.position = Vector2((1152.0 - 520.0) * 0.5, 612.0)
+
+	var estilo_fondo = StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.04, 0.05, 0.85)
+	estilo_fondo.border_width_left = 1
+	estilo_fondo.border_width_right = 1
+	estilo_fondo.border_width_top = 1
+	estilo_fondo.border_width_bottom = 1
+	estilo_fondo.border_color = Color(0.75, 0.18, 0.22, 0.9)
+	estilo_fondo.corner_radius_top_left = 4
+	estilo_fondo.corner_radius_top_right = 4
+	estilo_fondo.corner_radius_bottom_right = 4
+	estilo_fondo.corner_radius_bottom_left = 4
+	panel_jefe.add_theme_stylebox_override("panel", estilo_fondo)
+
+	var vbox = VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 1)
+	panel_jefe.add_child(vbox)
+
+	var label_nombre = Label.new()
+	var titulo: String = "XENO-CYST"
+	if "nombre_enemigo" in jefe_instancia:
+		titulo = str(jefe_instancia.nombre_enemigo).to_upper()
+	label_nombre.text = titulo
+	label_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label_nombre.add_theme_font_size_override("font_size", 11)
+	label_nombre.add_theme_color_override("font_color", Color(1.0, 0.85, 0.88))
+	label_nombre.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label_nombre.add_theme_constant_override("shadow_offset_x", 1)
+	label_nombre.add_theme_constant_override("shadow_offset_y", 1)
+	vbox.add_child(label_nombre)
+
+	var progress = ProgressBar.new()
+	progress.name = "ProgresoJefe"
+	progress.custom_minimum_size = Vector2(504.0, 7.0)
+	progress.show_percentage = false
+	progress.max_value = jefe_instancia.vida_maxima
+	progress.value = jefe_instancia.vida_actual
+
+	var estilo_fill = StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.85, 0.15, 0.2, 1.0) # Rojo carmesí del jefe
+	estilo_fill.corner_radius_top_left = 2
+	estilo_fill.corner_radius_top_right = 2
+	estilo_fill.corner_radius_bottom_right = 2
+	estilo_fill.corner_radius_bottom_left = 2
+	progress.add_theme_stylebox_override("fill", estilo_fill)
+
+	var estilo_bar_bg = StyleBoxFlat.new()
+	estilo_bar_bg.bg_color = Color(0.18, 0.08, 0.1, 0.9)
+	estilo_bar_bg.corner_radius_top_left = 2
+	estilo_bar_bg.corner_radius_top_right = 2
+	estilo_bar_bg.corner_radius_bottom_right = 2
+	estilo_bar_bg.corner_radius_bottom_left = 2
+	progress.add_theme_stylebox_override("background", estilo_bar_bg)
+
+	vbox.add_child(progress)
+
+	# Conectar evento de daño recibido para actualizar barra
+	if jefe_instancia.has_signal("dano_recibido"):
+		jefe_instancia.dano_recibido.connect(func(vida_restante: float, _cant: float):
+			progress.value = vida_restante
+		)
+
+	# Si muere el jefe, desvanecer y remover la barra
+	if jefe_instancia.has_signal("enemigo_muerto"):
+		jefe_instancia.enemigo_muerto.connect(func(_j):
+			var tw = panel_jefe.create_tween()
+			tw.tween_property(panel_jefe, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(panel_jefe.queue_free)
+		)
+
+	if interfaz_batalla != null:
+		interfaz_batalla.add_child(panel_jefe)
+	else:
+		add_child(panel_jefe)
 
 
 # --- MÉTODOS DE CONFIGURACIÓN Y VERIFICACIÓN ---

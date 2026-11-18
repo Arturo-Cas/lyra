@@ -76,6 +76,7 @@ var temporizador_ataque_distancia: float = 4.0
 
 func _ready() -> void:
 	nombre_enemigo = titulo_jefe
+	es_jefe = true
 	vida_maxima = 1200.0
 	vida_actual = vida_maxima
 	poder_ataque = 32.0

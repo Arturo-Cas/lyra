@@ -34,6 +34,9 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 ## Identificador único de la especie del enemigo (ej. "bacteria_basica", "virus_veloz").
 @export var id_enemigo: String = "bacteria_basica"
 
+## Indica si este enemigo es un Jefe de Mundo (inmune a retroceso y desplazamientos forzados)
+@export var es_jefe: bool = false
+
 ## Cantidad de experiencia otorgada al héroe que lo derrote (balanceado para campaña de 15 niveles)
 @export var experiencia_al_morir: int = 5
 
@@ -126,6 +129,7 @@ var esta_moviendose: bool = false
 ## Temporizador para alternar ataques contra el Muro en niveles de defensa
 var temporizador_ataque_muro: float = 0.0
 var atacando_muro_temporal: bool = false
+var es_nivel_10: bool = false
 
 ## Intervalo en segundos para refrescar la búsqueda del héroe vivo más cercano.
 ## Esto optimiza el rendimiento evitando escanear todo el árbol en cada frame de física.
@@ -213,8 +217,13 @@ func _ready() -> void:
 	y_sort_enabled = true
 	z_index = 0
 
-	# Inicializamos el temporizador de ataque al Muro con un desfase inicial corto (ej. 2.5 a 5.0 segundos)
-	temporizador_ataque_muro = randf_range(2.5, 5.0)
+	# En niveles de defensa (9 y 10), configuramos tiempos de ataque al muro con menor frecuencia en Nivel 10
+	var nivel_actual = get_tree().current_scene
+	es_nivel_10 = (nivel_actual != null and "numero_nivel_actual" in nivel_actual and nivel_actual.numero_nivel_actual == 10)
+	if es_nivel_10:
+		temporizador_ataque_muro = randf_range(7.0, 12.0)
+	else:
+		temporizador_ataque_muro = randf_range(2.5, 5.0)
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima
@@ -331,7 +340,10 @@ func _physics_process(delta: float) -> void:
 		if temporizador_ataque_muro <= 0.0:
 			atacando_muro_temporal = false
 			# Vuelve a atacar héroes brevemente (3.5 a 6.5s) antes de retornar al muro
-			temporizador_ataque_muro = randf_range(3.5, 6.5)
+			if es_nivel_10:
+				temporizador_ataque_muro = randf_range(8.0, 14.0)
+			else:
+				temporizador_ataque_muro = randf_range(3.5, 6.5)
 			objetivo_actual = null
 			actualizar_heroe_mas_cercano()
 
@@ -971,6 +983,9 @@ func actualizar_interfaz_visual() -> void:
 # Asigna la velocidad recibida a 'velocidad_retroceso', la cual se resolverá y desacelerará
 # por fricción en el bucle de física de _physics_process().
 func aplicar_retroceso(vector_empuje: Vector2) -> void:
+	# Los Jefes son completamente inmunes a fuerzas de retroceso/empuje
+	if es_jefe:
+		return
 	velocidad_retroceso = vector_empuje
 	print("[Enemigo] ", name, " recibió retroceso cinemático: ", vector_empuje)
 
