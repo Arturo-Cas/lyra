@@ -131,6 +131,9 @@ var temporizador_oleadas: Timer = null
 ## Posiciones personalizadas para los héroes del escuadrón (si está vacío, usa POSICIONES_INICIALES_ESCUADRON).
 @export var posiciones_iniciales_personalizadas: Array[Vector2] = []
 
+## Límites opcionales del área de clic y movimiento táctico. Si es Rect2(0,0,0,0), usa el área por defecto de 1152x648.
+@export var limites_click_personalizados: Rect2 = Rect2(0, 0, 0, 0)
+
 # --- SECUENCIA DE VICTORIA Y TRANSICIÓN ---
 @export_group("Secuencia de Victoria")
 ## Número de nivel actual para cálculo de recompensas de experiencia (ej. 1, 2, 3...)
@@ -1068,9 +1071,9 @@ func _configurar_malla_navegacion() -> void:
 		push_warning("[NivelBatalla] Advertencia: No se encontró el nodo 'RegionNavegacion'.")
 		return
 
-	# Si la región ya cuenta con polígonos convexos válidos horneados (5 polígonos), los preservamos
-	if region_navegacion.navigation_polygon != null and region_navegacion.navigation_polygon.get_polygon_count() > 1:
-		print("[NivelBatalla] NavigationPolygon activo y triangulado con polígonos convexos: ", region_navegacion.navigation_polygon.get_polygon_count())
+	# Si la región ya cuenta con un NavigationPolygon válido con polígonos asignados (o configurado en la escena), lo respetamos
+	if region_navegacion.navigation_polygon != null and (region_navegacion.navigation_polygon.get_polygon_count() > 0 or region_navegacion.navigation_polygon.get_outline_count() > 0):
+		print("[NivelBatalla] NavigationPolygon existente en escena respetado. Polígonos: ", region_navegacion.navigation_polygon.get_polygon_count(), " | Contornos: ", region_navegacion.navigation_polygon.get_outline_count())
 		return
 
 	var nav_poly: NavigationPolygon = NavigationPolygon.new()
@@ -1374,9 +1377,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if punto_mas_cercano != Vector2.ZERO:
 				destino_final = punto_mas_cercano
 
-		# Delimitamos al área útil de la ventana (1152x648):
-		destino_final.x = clamp(destino_final.x, 16.0, 1136.0)
-		destino_final.y = clamp(destino_final.y, 240.0, 632.0)
+		# Delimitamos al área útil configurada o por defecto de la ventana (1152x648):
+		if limites_click_personalizados.size != Vector2.ZERO:
+			destino_final.x = clamp(destino_final.x, limites_click_personalizados.position.x, limites_click_personalizados.end.x)
+			destino_final.y = clamp(destino_final.y, limites_click_personalizados.position.y, limites_click_personalizados.end.y)
+		else:
+			destino_final.x = clamp(destino_final.x, 16.0, 1136.0)
+			destino_final.y = clamp(destino_final.y, 240.0, 632.0)
 
 		if heroe_seleccionado.has_method("ordenar_movimiento_a"):
 			heroe_seleccionado.ordenar_movimiento_a(destino_final)
