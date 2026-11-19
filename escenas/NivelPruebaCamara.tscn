@@ -7,8 +7,8 @@
 [ext_resource type="Texture2D" uid="uid://ptsty7lidfhb" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_izquierda.png" id="5_plat_izq"]
 [ext_resource type="Texture2D" uid="uid://d03w4eajpuq2e" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_central.png" id="6_plat_cen"]
 [ext_resource type="Texture2D" uid="uid://wemc8thd8k6e" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_derecha.png" id="7_plat_der"]
-[ext_resource type="Texture2D" uid="uid://bp6xsn8ge0i30" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_filamentos.png" id="8_isla_filamentos"]
-[ext_resource type="Texture2D" uid="uid://f86slhkgg7lx" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_sinaptica.png" id="9_isla_sinaptica"]
+[ext_resource type="Texture2D" uid="uid://vd7nr2r310o4" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_filamentos_dorada.png" id="8_isla_filamentos_dorada"]
+[ext_resource type="Texture2D" uid="uid://ccmcw5i03lsy0" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_sinaptica_dorada.png" id="9_isla_sinaptica_dorada"]
 [ext_resource type="Script" uid="uid://b48nlny44cmux" path="res://scripts/PlataformaFlotantePrueba.gd" id="10_script_flotante"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
@@ -18,17 +18,17 @@ size = Vector2(2048, 32)
 size = Vector2(32, 648)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_cerebro"]
-vertices = PackedVector2Array(30, 800, 420, 800, 420, 1050, 30, 1050, 620, 800, 620, 1050, 1420, 800, 1420, 1050, 1700, 800, 1700, 1050, 2020, 800, 2020, 1050, 440, 580, 600, 580, 1440, 560, 1680, 560)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(1, 4, 5, 2), PackedInt32Array(4, 6, 7, 5), PackedInt32Array(6, 8, 9, 7), PackedInt32Array(8, 10, 11, 9), PackedInt32Array(12, 13, 4, 1), PackedInt32Array(14, 15, 8, 6)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(30, 800, 420, 800, 440, 580, 600, 580, 620, 800, 1420, 800, 1440, 560, 1680, 560, 1700, 800, 2020, 800, 2020, 1050, 30, 1050)])
+vertices = PackedVector2Array(50, 905, 250, 870, 250, 960, 50, 960, 460, 835, 460, 960, 580, 835, 580, 960, 1490, 835, 1490, 960, 1630, 835, 1630, 960, 1990, 835, 1990, 960, 460, 735, 580, 735, 475, 650, 565, 650, 1490, 735, 1630, 735, 1505, 650, 1615, 650)
+polygons = Array[PackedInt32Array]([PackedInt32Array(3, 2, 1, 0), PackedInt32Array(2, 5, 4, 1), PackedInt32Array(5, 7, 6, 4), PackedInt32Array(7, 9, 8, 6), PackedInt32Array(9, 11, 10, 8), PackedInt32Array(11, 13, 12, 10), PackedInt32Array(4, 6, 15, 14), PackedInt32Array(14, 15, 17, 16), PackedInt32Array(8, 10, 19, 18), PackedInt32Array(18, 19, 21, 20)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(50, 905, 250, 870, 460, 835, 460, 735, 475, 650, 565, 650, 580, 735, 580, 835, 1490, 835, 1490, 735, 1505, 650, 1615, 650, 1630, 735, 1630, 835, 1990, 835, 1990, 960, 50, 960)])
 parsed_collision_mask = 0
 
 [node name="NivelPruebaCamara" type="Node2D" unique_id=840119699]
 script = ExtResource("1_script_nivel")
 enemigos_por_oleada = 0
 oleadas_totales = 0
-posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(880, 920), Vector2(1024, 960), Vector2(1160, 920)])
-limites_click_personalizados = Rect2(20, 550, 2010, 520)
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(880, 900), Vector2(1024, 915), Vector2(1160, 900)])
+limites_click_personalizados = Rect2(40, 640, 1960, 330)
 numero_nivel_actual = 11
 ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 
@@ -60,65 +60,73 @@ centered = false
 [node name="IslasFlotantes" type="Node2D" parent="." unique_id=810565613]
 
 [node name="IslaIzqInferior" type="Node2D" parent="IslasFlotantes" unique_id=104]
-position = Vector2(515, 770)
+position = Vector2(-220, 775)
 script = ExtResource("10_script_flotante")
-amplitud_flotacion = 4.0
-velocidad_flotacion = 1.4
+posicion_destino = Vector2(515, 775)
+posicion_fuera_pantalla = Vector2(-220, 775)
+duracion_viaje = 1.6
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqInferior" unique_id=105]
 scale = Vector2(0.42, 0.42)
-texture = ExtResource("8_isla_filamentos")
+texture = ExtResource("8_isla_filamentos_dorada")
 
 [node name="IslaIzqSuperior" type="Node2D" parent="IslasFlotantes" unique_id=107]
-position = Vector2(525, 635)
+position = Vector2(-220, 685)
 script = ExtResource("10_script_flotante")
-amplitud_flotacion = 5.0
-velocidad_flotacion = 1.6
-desfase_tiempo = 1.4
+posicion_destino = Vector2(520, 685)
+posicion_fuera_pantalla = Vector2(-220, 685)
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqSuperior" unique_id=108]
 scale = Vector2(0.4, 0.4)
-texture = ExtResource("9_isla_sinaptica")
+texture = ExtResource("9_isla_sinaptica_dorada")
 
 [node name="IslaDerInferior" type="Node2D" parent="IslasFlotantes" unique_id=110]
-position = Vector2(1560, 765)
+position = Vector2(2280, 775)
 script = ExtResource("10_script_flotante")
-amplitud_flotacion = 4.0
-velocidad_flotacion = 1.5
-desfase_tiempo = 2.2
+desfase_tiempo = 1.5
+posicion_destino = Vector2(1560, 775)
+posicion_fuera_pantalla = Vector2(2280, 775)
+duracion_viaje = 1.6
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerInferior" unique_id=111]
 scale = Vector2(0.42, 0.42)
-texture = ExtResource("8_isla_filamentos")
+texture = ExtResource("8_isla_filamentos_dorada")
 
 [node name="IslaDerSuperior" type="Node2D" parent="IslasFlotantes" unique_id=113]
-position = Vector2(1560, 625)
+position = Vector2(2280, 685)
 script = ExtResource("10_script_flotante")
-amplitud_flotacion = 5.0
-desfase_tiempo = 3.5
+desfase_tiempo = 1.5
+posicion_destino = Vector2(1560, 685)
+posicion_fuera_pantalla = Vector2(2280, 685)
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerSuperior" unique_id=114]
 scale = Vector2(0.4, 0.4)
-texture = ExtResource("9_isla_sinaptica")
+texture = ExtResource("9_isla_sinaptica_dorada")
 
 [node name="LimitesMundo" type="Node2D" parent="." unique_id=2028456544]
 
+[node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837462]
+collision_mask = 6
+
+[node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="LimitesMundo/ParedSuperior" unique_id=102837469]
+polygon = PackedVector2Array(0, 0, 2048, 0, 2048, 835, 1630, 835, 1630, 640, 1490, 640, 1490, 835, 580, 835, 580, 640, 460, 640, 460, 835, 250, 870, 0, 915)
+
 [node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
-position = Vector2(1024, 1080)
+position = Vector2(1024, 985)
 collision_mask = 6
 
 [node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
 shape = SubResource("RectangleShape2D_limite_horizontal")
 
 [node name="ParedIzquierda" type="StaticBody2D" parent="LimitesMundo" unique_id=102837465]
-position = Vector2(10, 850)
+position = Vector2(30, 850)
 collision_mask = 6
 
 [node name="ColisionParedIzquierda" type="CollisionShape2D" parent="LimitesMundo/ParedIzquierda" unique_id=102837466]
 shape = SubResource("RectangleShape2D_limite_vertical")
 
 [node name="ParedDerecha" type="StaticBody2D" parent="LimitesMundo" unique_id=102837467]
-position = Vector2(2038, 850)
+position = Vector2(2010, 850)
 collision_mask = 6
 
 [node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]
