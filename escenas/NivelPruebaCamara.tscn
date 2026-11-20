@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://vd7nr2r310o4" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_filamentos_dorada.png" id="8_isla_filamentos_dorada"]
 [ext_resource type="Texture2D" uid="uid://ccmcw5i03lsy0" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_sinaptica_dorada.png" id="9_isla_sinaptica_dorada"]
 [ext_resource type="Script" uid="uid://b48nlny44cmux" path="res://scripts/PlataformaFlotantePrueba.gd" id="10_script_flotante"]
+[ext_resource type="Shader" uid="uid://djmjl7qlijb1i" path="res://shaders/niebla_oscuridad_jefe.gdshader" id="11_shader_niebla"]
+[ext_resource type="Script" uid="uid://db8gdgdocd22q" path="res://scripts/CapaNieblaOscuridad.gd" id="12_script_niebla"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
 size = Vector2(2048, 32)
@@ -22,6 +24,17 @@ vertices = PackedVector2Array(50, 905, 250, 870, 250, 960, 50, 960, 460, 835, 46
 polygons = Array[PackedInt32Array]([PackedInt32Array(3, 2, 1, 0), PackedInt32Array(2, 5, 4, 1), PackedInt32Array(5, 7, 6, 4), PackedInt32Array(7, 9, 8, 6), PackedInt32Array(9, 11, 10, 8), PackedInt32Array(11, 13, 12, 10), PackedInt32Array(4, 6, 15, 14), PackedInt32Array(14, 15, 17, 16), PackedInt32Array(8, 10, 19, 18), PackedInt32Array(18, 19, 21, 20)])
 outlines = Array[PackedVector2Array]([PackedVector2Array(50, 905, 250, 870, 460, 835, 460, 735, 475, 650, 565, 650, 580, 735, 580, 835, 1490, 835, 1490, 735, 1505, 650, 1615, 650, 1630, 735, 1630, 835, 1990, 835, 1990, 960, 50, 960)])
 parsed_collision_mask = 0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_niebla"]
+shader = ExtResource("11_shader_niebla")
+shader_parameter/color_abismo_profundo = Color(0.005, 0.003, 0.012, 0.99)
+shader_parameter/color_niebla_media = Color(0.04, 0.025, 0.08, 0.85)
+shader_parameter/color_niebla_cercana = Color(0.09, 0.06, 0.16, 0.65)
+shader_parameter/color_nube_roja_frontal = Color(0.88, 0.14, 0.2, 0.58)
+shader_parameter/color_nube_roja_fondo = Color(0.5, 0.06, 0.12, 0.35)
+shader_parameter/velocidad_niebla = 0.08
+shader_parameter/velocidad_rojo = 0.05
+shader_parameter/densidad_niebla = 1.0
 
 [node name="NivelPruebaCamara" type="Node2D" unique_id=840119699]
 script = ExtResource("1_script_nivel")
@@ -136,13 +149,25 @@ shape = SubResource("RectangleShape2D_limite_vertical")
 navigation_polygon = SubResource("NavigationPolygon_cerebro")
 
 [node name="Entidades" type="Node2D" parent="." unique_id=1981452022]
+z_index = 5
 y_sort_enabled = true
 
 [node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=1085676480]
+z_index = 10
 y_sort_enabled = true
 
 [node name="ContenedorProyectiles" type="Node2D" parent="." unique_id=1358940021]
+z_index = 15
 
 [node name="ContenedorEfectos" type="Node2D" parent="." unique_id=741029482]
+z_index = 20
+
+[node name="CapaNieblaOscuridad" type="ColorRect" parent="." unique_id=892348123]
+z_index = 2
+material = SubResource("ShaderMaterial_niebla")
+offset_right = 2048.0
+offset_bottom = 1152.0
+mouse_filter = 2
+script = ExtResource("12_script_niebla")
 
 [node name="InterfazBatalla" parent="." unique_id=540820921 instance=ExtResource("2_escena_interfaz")]
