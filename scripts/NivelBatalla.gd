@@ -1377,6 +1377,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if punto_mas_cercano != Vector2.ZERO:
 				destino_final = punto_mas_cercano
 
+		# Validación de islas destruidas en escenarios con islas flotantes:
+		if not _es_posicion_caminable_isla_valida(destino_final):
+			print("[NivelBatalla] Destino rechazado: La isla objetivo o su camino ha caído.")
+			deseleccionar_heroe_actual()
+			get_viewport().set_input_as_handled()
+			return
+
 		# Delimitamos al área útil configurada o por defecto de la ventana (1152x648):
 		if limites_click_personalizados.size != Vector2.ZERO:
 			destino_final.x = clamp(destino_final.x, limites_click_personalizados.position.x, limites_click_personalizados.end.x)
@@ -1390,6 +1397,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
 
+
+## Verifica si una coordenada en las islas flotantes sigue siendo accesible o si la isla/puente cayó
+func _es_posicion_caminable_isla_valida(pos: Vector2) -> bool:
+	var nodo_islas = get_node_or_null("IslasFlotantes")
+	if nodo_islas == null:
+		return true # No hay islas en este nivel
+	
+	# Islas Izquierdas: X entre 440 y 600, Y < 835
+	if pos.x >= 440.0 and pos.x <= 600.0 and pos.y < 835.0:
+		var isla_inf = nodo_islas.get_node_or_null("IslaIzqInferior")
+		var isla_sup = nodo_islas.get_node_or_null("IslaIzqSuperior")
+		# Si la isla inferior cayó, no se puede caminar ni por ella ni llegar a la superior
+		if isla_inf != null and "esta_destruida" in isla_inf and isla_inf.esta_destruida:
+			return false
+		# Si solo la superior cayó, no se puede ir a Y < 720
+		if pos.y < 720.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
+			return false
+
+	# Islas Derechas: X entre 1480 y 1640, Y < 835
+	if pos.x >= 1480.0 and pos.x <= 1640.0 and pos.y < 835.0:
+		var isla_inf = nodo_islas.get_node_or_null("IslaDerInferior")
+		var isla_sup = nodo_islas.get_node_or_null("IslaDerSuperior")
+		if isla_inf != null and "esta_destruida" in isla_inf and isla_inf.esta_destruida:
+			return false
+		if pos.y < 720.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
+			return false
+
+	return true
 
 # ==============================================================================
 # SECUENCIA CINEMÁTICA DE VICTORIA Y TRANSICIÓN: activar_secuencia_victoria()

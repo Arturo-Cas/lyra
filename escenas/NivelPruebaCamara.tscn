@@ -12,6 +12,8 @@
 [ext_resource type="Script" uid="uid://b48nlny44cmux" path="res://scripts/PlataformaFlotantePrueba.gd" id="10_script_flotante"]
 [ext_resource type="Shader" uid="uid://djmjl7qlijb1i" path="res://shaders/niebla_oscuridad_jefe.gdshader" id="11_shader_niebla"]
 [ext_resource type="Script" uid="uid://db8gdgdocd22q" path="res://scripts/CapaNieblaOscuridad.gd" id="12_script_niebla"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2jefe11" path="res://escenas/Enemigos/JefeFinalNihil.tscn" id="13_jefe_final"]
+[ext_resource type="Texture2D" uid="uid://cmirgbmsx4eje" path="res://sprites/Escenarios/Mundo3/piso_mundo3_primer_plano.png" id="14_piso_primer_plano"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
 size = Vector2(2048, 32)
@@ -149,11 +151,10 @@ shape = SubResource("RectangleShape2D_limite_vertical")
 navigation_polygon = SubResource("NavigationPolygon_cerebro")
 
 [node name="Entidades" type="Node2D" parent="." unique_id=1981452022]
-z_index = 5
+z_index = 10
 y_sort_enabled = true
 
 [node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=1085676480]
-z_index = 10
 y_sort_enabled = true
 
 [node name="ContenedorProyectiles" type="Node2D" parent="." unique_id=1358940021]
@@ -169,5 +170,12 @@ offset_right = 2048.0
 offset_bottom = 1152.0
 mouse_filter = 2
 script = ExtResource("12_script_niebla")
+
+[node name="JefeFinalNihil" parent="." unique_id=819283741 instance=ExtResource("13_jefe_final")]
+
+[node name="PisoPrimerPlano" type="Sprite2D" parent="." unique_id=819283742]
+z_index = 6
+texture = ExtResource("14_piso_primer_plano")
+centered = false
 
 [node name="InterfazBatalla" parent="." unique_id=540820921 instance=ExtResource("2_escena_interfaz")]

@@ -36,3 +36,9 @@ func alternar_niebla() -> void:
 		
 		# Animamos el parámetro 'densidad_niebla' del shader
 		tween_niebla.tween_property(mat, "shader_parameter/densidad_niebla", destino_densidad, duracion_disipacion)
+		
+		# Si se disipa la niebla, notificamos al Jefe Final para activar la Fase 1
+		if not niebla_activa:
+			var nodo_jefe = get_parent().get_node_or_null("JefeFinalNihil")
+			if nodo_jefe != null and nodo_jefe.has_method("activar_fase_combate"):
+				nodo_jefe.activar_fase_combate()

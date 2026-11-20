@@ -1037,6 +1037,51 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 		queue_free()
 
 
+## Ejecuta la muerte por caída al vacío al derrumbarse una plataforma/isla
+## Lyra u otros héroes NO pueden activar su escudo salvavidas ante una caída al vacío.
+func caer_al_vacio() -> void:
+	if vida_actual <= 0.0 or is_queued_for_deletion():
+		return
+	
+	print("[Heroe] ¡%s cae al abismo! Muerte definitiva sin escudo salvavidas." % name)
+	
+	# Desactivamos control de movimiento y colisiones
+	set_process(false)
+	set_physics_process(false)
+	collision_layer = 0
+	collision_mask = 0
+	esta_moviendose = false
+	velocity = Vector2.ZERO
+	
+	# Desactivar escudos e inmunidades
+	es_inmune_al_dano = false
+	tiene_escudo_emergencia = false
+	escudo_activo = false
+	domo_anti_muerte_activo = false
+	burbuja_salvavidas_activa = false
+	if escudo_visual != null:
+		escudo_visual.visible = false
+	if nodo_escudo_pixel_lyra != null:
+		nodo_escudo_pixel_lyra.visible = false
+	if nodo_escudo_supervivencia_lyra != null:
+		nodo_escudo_supervivencia_lyra.visible = false
+	
+	# Animación de caída hacia el abismo: encogimiento y descenso rápido
+	var tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "position:y", position.y + 350.0, 1.2)
+	tw.tween_property(self, "scale", scale * 0.1, 1.2)
+	tw.tween_property(self, "modulate:a", 0.0, 1.2)
+	tw.tween_property(self, "rotation_degrees", randf_range(-60.0, 60.0), 1.2)
+	
+	await tw.finished
+	
+	vida_actual = 0.0
+	if has_method("_cancelar_escudos_emergencia_en_aliados"):
+		call("_cancelar_escudos_emergencia_en_aliados")
+	remover_escudo_emergencia()
+	heroe_muerto.emit(self)
+	queue_free()
+
 ## Aplica un efecto de ralentización temporal al héroe (usado por trampas o ataques de enemigos)
 func aplicar_ralentizacion(factor: float = 0.5, duracion: float = 1.0) -> void:
 	esta_ralentizado = true

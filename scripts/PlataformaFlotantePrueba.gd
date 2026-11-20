@@ -21,6 +21,7 @@ var posicion_actual_base: Vector2
 var tiempo_acumulado: float = 0.0
 var tween_viaje: Tween = null
 var esta_en_destino: bool = false
+var esta_destruida: bool = false
 
 func _ready() -> void:
 	if posicion_destino == Vector2.ZERO:
@@ -50,13 +51,49 @@ func viajar_a_destino() -> void:
 	tween_viaje = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween_viaje.tween_property(self, "posicion_actual_base", posicion_destino, duracion_viaje)
 
-## Ordena a la isla retirarse fuera de la vista
-func viajar_a_fuera_pantalla() -> void:
-	if posicion_fuera_pantalla == Vector2.ZERO:
+## Simula la destrucción o caída de la isla por el ataque del jefe
+func destruir_o_caer() -> void:
+	if esta_destruida:
 		return
+	esta_destruida = true
 	if tween_viaje != null and tween_viaje.is_valid():
 		tween_viaje.kill()
 	
-	esta_en_destino = false
-	tween_viaje = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween_viaje.tween_property(self, "posicion_actual_base", posicion_fuera_pantalla, duracion_viaje * 0.8)
+	# Si un héroe está parado sobre esta isla, cae al vacío y muere inmediatamente
+	_hacer_caer_heroes_encima()
+	
+	tween_viaje = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Tiembla y cae hacia el abismo inferior
+	var destino_caida: Vector2 = posicion_actual_base + Vector2(randf_range(-40.0, 40.0), 450.0)
+	tween_viaje.tween_property(self, "position", destino_caida, 1.2)
+	tween_viaje.parallel().tween_property(self, "rotation_degrees", randf_range(-35.0, 35.0), 1.2)
+	tween_viaje.parallel().tween_property(self, "modulate:a", 0.0, 1.2)
+	await tween_viaje.finished
+	visible = false
+
+## Comprueba si hay héroes en la superficie de la isla para eliminarlos al caer
+func _hacer_caer_heroes_encima() -> void:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	for h in heroes:
+		if is_instance_valid(h) and not h.is_queued_for_deletion():
+			# Comprobamos distancia elíptica o radial a la superficie de la isla (radio ~110 px)
+			if h.global_position.distance_to(global_position) <= 110.0:
+				print("[Isla] ¡Héroe ", h.name, " estaba sobre la isla al caer! Cayendo al vacío...")
+				if h.has_method("caer_al_vacio"):
+					h.caer_al_vacio()
+				else:
+					if "vida_actual" in h:
+						h.vida_actual = 0.0
+					if h.has_method("recibir_dano"):
+						h.recibir_dano(99999.0)
+					else:
+						h.queue_free()
+
+## Restaura la isla si se reinicia la prueba
+func restaurar_isla() -> void:
+	esta_destruida = false
+	visible = true
+	modulate.a = 1.0
+	rotation_degrees = 0.0
+	position = posicion_actual_base
+

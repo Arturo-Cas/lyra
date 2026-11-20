@@ -44,6 +44,12 @@ func alternar_camara() -> void:
 	# Notificamos a las islas flotantes
 	vista_cambiada.emit(es_vista_panoramica)
 	_actualizar_islas_flotantes(es_vista_panoramica)
+	
+	# Si se abre la cámara panorámica, activamos también el combate del Jefe si sigue en Fase 0
+	if es_vista_panoramica:
+		var nodo_jefe = get_parent().get_node_or_null("JefeFinalNihil")
+		if nodo_jefe != null and nodo_jefe.has_method("activar_fase_combate"):
+			nodo_jefe.activar_fase_combate()
 
 func _actualizar_islas_flotantes(panoramica: bool) -> void:
 	var nodo_islas = get_parent().get_node_or_null("IslasFlotantes")
