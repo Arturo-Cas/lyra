@@ -1,0 +1,183 @@
+[gd_scene format=3 uid="uid://c5y1w8x7na014"]
+
+[ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
+[ext_resource type="Texture2D" uid="uid://bv864yxt4h7s2" path="res://sprites/Escenarios/Mundo3/fondo_cerebro_panoramico_2048x1152.png" id="3_fondo_cerebro"]
+[ext_resource type="Script" uid="uid://dhpvnugggwp7n" path="res://scripts/FondoAnimadoMundo3.gd" id="3_script_fondo_anim"]
+[ext_resource type="Script" uid="uid://n5beuu5hhwc0" path="res://scripts/ControladorCamaraPanoramica.gd" id="4_script_camara"]
+[ext_resource type="Texture2D" uid="uid://ptsty7lidfhb" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_izquierda.png" id="5_plat_izq"]
+[ext_resource type="Texture2D" uid="uid://d03w4eajpuq2e" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_central.png" id="6_plat_cen"]
+[ext_resource type="Texture2D" uid="uid://wemc8thd8k6e" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_derecha.png" id="7_plat_der"]
+[ext_resource type="Texture2D" uid="uid://vd7nr2r310o4" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_filamentos_dorada.png" id="8_isla_filamentos_dorada"]
+[ext_resource type="Texture2D" uid="uid://ccmcw5i03lsy0" path="res://sprites/Escenarios/Mundo3/Plataformas/isla_flotante_sinaptica_dorada.png" id="9_isla_sinaptica_dorada"]
+[ext_resource type="Script" uid="uid://b48nlny44cmux" path="res://scripts/PlataformaFlotantePrueba.gd" id="10_script_flotante"]
+[ext_resource type="Shader" uid="uid://djmjl7qlijb1i" path="res://shaders/niebla_oscuridad_jefe.gdshader" id="11_shader_niebla"]
+[ext_resource type="Script" uid="uid://db8gdgdocd22q" path="res://scripts/CapaNieblaOscuridad.gd" id="12_script_niebla"]
+[ext_resource type="PackedScene" uid="uid://b08kxq2jefe11" path="res://escenas/Enemigos/JefeFinalNihil.tscn" id="13_jefe_final"]
+[ext_resource type="Texture2D" uid="uid://cmirgbmsx4eje" path="res://sprites/Escenarios/Mundo3/piso_mundo3_primer_plano.png" id="14_piso_primer_plano"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
+size = Vector2(2048, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_vertical"]
+size = Vector2(32, 648)
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_cerebro"]
+vertices = PackedVector2Array(50, 905, 250, 870, 250, 960, 50, 960, 460, 835, 460, 960, 580, 835, 580, 960, 1490, 835, 1490, 960, 1630, 835, 1630, 960, 1990, 835, 1990, 960, 460, 735, 580, 735, 475, 650, 565, 650, 1490, 735, 1630, 735, 1505, 650, 1615, 650)
+polygons = Array[PackedInt32Array]([PackedInt32Array(3, 2, 1, 0), PackedInt32Array(2, 5, 4, 1), PackedInt32Array(5, 7, 6, 4), PackedInt32Array(7, 9, 8, 6), PackedInt32Array(9, 11, 10, 8), PackedInt32Array(11, 13, 12, 10), PackedInt32Array(4, 6, 15, 14), PackedInt32Array(14, 15, 17, 16), PackedInt32Array(8, 10, 19, 18), PackedInt32Array(18, 19, 21, 20)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(50, 905, 250, 870, 460, 835, 460, 735, 475, 650, 565, 650, 580, 735, 580, 835, 1490, 835, 1490, 735, 1505, 650, 1615, 650, 1630, 735, 1630, 835, 1990, 835, 1990, 960, 50, 960)])
+parsed_collision_mask = 0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_niebla"]
+shader = ExtResource("11_shader_niebla")
+shader_parameter/color_abismo_profundo = Color(0.005, 0.003, 0.012, 0.99)
+shader_parameter/color_niebla_media = Color(0.04, 0.025, 0.08, 0.85)
+shader_parameter/color_niebla_cercana = Color(0.09, 0.06, 0.16, 0.65)
+shader_parameter/color_nube_roja_frontal = Color(0.88, 0.14, 0.2, 0.58)
+shader_parameter/color_nube_roja_fondo = Color(0.5, 0.06, 0.12, 0.35)
+shader_parameter/velocidad_niebla = 0.08
+shader_parameter/velocidad_rojo = 0.05
+shader_parameter/densidad_niebla = 1.0
+
+[node name="Nivel14" type="Node2D" unique_id=840119654]
+script = ExtResource("1_script_nivel")
+enemigos_por_oleada = 0
+oleadas_totales = 0
+posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(880, 900), Vector2(1024, 915), Vector2(1160, 900)])
+limites_click_personalizados = Rect2(40, 640, 1960, 330)
+numero_nivel_actual = 14
+ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
+
+[node name="FondoPanoramico" type="Sprite2D" parent="." unique_id=23476408]
+texture = ExtResource("3_fondo_cerebro")
+centered = false
+script = ExtResource("3_script_fondo_anim")
+
+[node name="CamaraPanoramica" type="Camera2D" parent="." unique_id=98712399]
+position = Vector2(1024, 828)
+script = ExtResource("4_script_camara")
+
+[node name="SueloPiezasModulares" type="Node2D" parent="." unique_id=810565612]
+
+[node name="BloqueIzquierdo" type="Sprite2D" parent="SueloPiezasModulares" unique_id=101]
+position = Vector2(0, 793)
+texture = ExtResource("5_plat_izq")
+centered = false
+
+[node name="BloqueCentral" type="Sprite2D" parent="SueloPiezasModulares" unique_id=102]
+position = Vector2(646, 784)
+texture = ExtResource("6_plat_cen")
+centered = false
+
+[node name="BloqueDerecho" type="Sprite2D" parent="SueloPiezasModulares" unique_id=103]
+position = Vector2(1366, 784)
+texture = ExtResource("7_plat_der")
+centered = false
+
+[node name="IslasFlotantes" type="Node2D" parent="." unique_id=810565613]
+
+[node name="IslaIzqInferior" type="Node2D" parent="IslasFlotantes" unique_id=104]
+position = Vector2(-220, 775)
+script = ExtResource("10_script_flotante")
+posicion_destino = Vector2(515, 775)
+posicion_fuera_pantalla = Vector2(-220, 775)
+duracion_viaje = 1.6
+
+[node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqInferior" unique_id=105]
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("8_isla_filamentos_dorada")
+
+[node name="IslaIzqSuperior" type="Node2D" parent="IslasFlotantes" unique_id=107]
+position = Vector2(-220, 685)
+script = ExtResource("10_script_flotante")
+posicion_destino = Vector2(520, 685)
+posicion_fuera_pantalla = Vector2(-220, 685)
+
+[node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqSuperior" unique_id=108]
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("9_isla_sinaptica_dorada")
+
+[node name="IslaDerInferior" type="Node2D" parent="IslasFlotantes" unique_id=110]
+position = Vector2(2280, 775)
+script = ExtResource("10_script_flotante")
+desfase_tiempo = 1.5
+posicion_destino = Vector2(1560, 775)
+posicion_fuera_pantalla = Vector2(2280, 775)
+duracion_viaje = 1.6
+
+[node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerInferior" unique_id=111]
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("8_isla_filamentos_dorada")
+
+[node name="IslaDerSuperior" type="Node2D" parent="IslasFlotantes" unique_id=113]
+position = Vector2(2280, 685)
+script = ExtResource("10_script_flotante")
+desfase_tiempo = 1.5
+posicion_destino = Vector2(1560, 685)
+posicion_fuera_pantalla = Vector2(2280, 685)
+
+[node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerSuperior" unique_id=114]
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("9_isla_sinaptica_dorada")
+
+[node name="LimitesMundo" type="Node2D" parent="." unique_id=2028456544]
+
+[node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837462]
+collision_mask = 6
+
+[node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="LimitesMundo/ParedSuperior" unique_id=102837469]
+polygon = PackedVector2Array(0, 0, 2048, 0, 2048, 835, 1630, 835, 1630, 640, 1490, 640, 1490, 835, 580, 835, 580, 640, 460, 640, 460, 835, 250, 870, 0, 915)
+
+[node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
+position = Vector2(1024, 985)
+collision_mask = 6
+
+[node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
+shape = SubResource("RectangleShape2D_limite_horizontal")
+
+[node name="ParedIzquierda" type="StaticBody2D" parent="LimitesMundo" unique_id=102837465]
+position = Vector2(30, 850)
+collision_mask = 6
+
+[node name="ColisionParedIzquierda" type="CollisionShape2D" parent="LimitesMundo/ParedIzquierda" unique_id=102837466]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="ParedDerecha" type="StaticBody2D" parent="LimitesMundo" unique_id=102837467]
+position = Vector2(2010, 850)
+collision_mask = 6
+
+[node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]
+shape = SubResource("RectangleShape2D_limite_vertical")
+
+[node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=1587391807]
+navigation_polygon = SubResource("NavigationPolygon_cerebro")
+
+[node name="Entidades" type="Node2D" parent="." unique_id=1981452022]
+z_index = 10
+y_sort_enabled = true
+
+[node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=1085676480]
+y_sort_enabled = true
+
+[node name="ContenedorProyectiles" type="Node2D" parent="." unique_id=1358940021]
+z_index = 15
+
+[node name="ContenedorEfectos" type="Node2D" parent="." unique_id=741029482]
+z_index = 20
+
+[node name="CapaNieblaOscuridad" type="ColorRect" parent="." unique_id=892348123]
+z_index = 2
+material = SubResource("ShaderMaterial_niebla")
+offset_right = 2048.0
+offset_bottom = 1152.0
+mouse_filter = 2
+script = ExtResource("12_script_niebla")
+
+[node name="JefeFinalNihil" parent="." unique_id=819283741 instance=ExtResource("13_jefe_final")]
+
+[node name="PisoPrimerPlano" type="Sprite2D" parent="." unique_id=819283742]
+z_index = 6
+texture = ExtResource("14_piso_primer_plano")
+centered = false
+
+[node name="InterfazBatalla" parent="." unique_id=540820921 instance=ExtResource("2_escena_interfaz")]

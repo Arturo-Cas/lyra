@@ -1,5 +1,5 @@
-extends Node2D
 
+extends Node2D
 ## Plataforma móvil / flotante para prueba
 ## Permite un balanceo flotante suave y visual para las islas,
 ## así como un viaje de aproximación desde fuera de la pantalla al activar la cámara panorámica.
@@ -22,6 +22,8 @@ var tiempo_acumulado: float = 0.0
 var tween_viaje: Tween = null
 var esta_en_destino: bool = false
 var esta_destruida: bool = false
+var temporizador_regeneracion: float = 0.0
+@export var tiempo_reaparecer_isla: float = 12.0 # Segundos antes de regenerarse y reaparecer
 
 func _ready() -> void:
 	if posicion_destino == Vector2.ZERO:
@@ -38,12 +40,25 @@ func _ready() -> void:
 	tiempo_acumulado = desfase_tiempo
 
 func _physics_process(delta: float) -> void:
+	if esta_destruida:
+		# Si el jefe está en Fase 2 o superior, las islas quedan permanentemente retiradas
+		var nodo_jefe = get_tree().current_scene.get_node_or_null("JefeFinalNihil")
+		if nodo_jefe != null and "fase_actual" in nodo_jefe and nodo_jefe.fase_actual >= 2:
+			return
+		
+		temporizador_regeneracion -= delta
+		if temporizador_regeneracion <= 0.0:
+			regenerar_isla()
+		return
+
 	tiempo_acumulado += delta * velocidad_flotacion
 	var offset_y: float = sin(tiempo_acumulado) * amplitud_flotacion
 	position = posicion_actual_base + Vector2(0.0, offset_y)
 
 ## Ordena a la isla viajar hacia su posición deseada
 func viajar_a_destino() -> void:
+	if esta_destruida:
+		return
 	if tween_viaje != null and tween_viaje.is_valid():
 		tween_viaje.kill()
 	
@@ -51,11 +66,23 @@ func viajar_a_destino() -> void:
 	tween_viaje = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween_viaje.tween_property(self, "posicion_actual_base", posicion_destino, duracion_viaje)
 
+## Retira la isla permanentemente (por ejemplo al entrar a la fase final del jefe)
+func retirar_isla_definitiva() -> void:
+	esta_destruida = true
+	if tween_viaje != null and tween_viaje.is_valid():
+		tween_viaje.kill()
+	tween_viaje = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween_viaje.tween_property(self, "position:y", position.y + 350.0, 1.2)
+	tween_viaje.tween_property(self, "modulate:a", 0.0, 1.2)
+	await tween_viaje.finished
+	visible = false
+
 ## Simula la destrucción o caída de la isla por el ataque del jefe
 func destruir_o_caer() -> void:
 	if esta_destruida:
 		return
 	esta_destruida = true
+	temporizador_regeneracion = tiempo_reaparecer_isla
 	if tween_viaje != null and tween_viaje.is_valid():
 		tween_viaje.kill()
 	
@@ -70,6 +97,28 @@ func destruir_o_caer() -> void:
 	tween_viaje.parallel().tween_property(self, "modulate:a", 0.0, 1.2)
 	await tween_viaje.finished
 	visible = false
+
+## Reaparece y se regenera flotando de regreso
+func regenerar_isla() -> void:
+	# Si ya estamos en la fase final, no regenerar
+	var nodo_jefe = get_tree().current_scene.get_node_or_null("JefeFinalNihil")
+	if nodo_jefe != null and "fase_actual" in nodo_jefe and nodo_jefe.fase_actual >= 2:
+		return
+	
+	esta_destruida = false
+	visible = true
+	rotation_degrees = 0.0
+	position = posicion_destino + Vector2(0, 300.0)
+	modulate.a = 0.0
+	posicion_actual_base = posicion_destino
+	
+	if tween_viaje != null and tween_viaje.is_valid():
+		tween_viaje.kill()
+	
+	print("[Isla] Regenerándose y ascendiendo de regreso a su posición...")
+	tween_viaje = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween_viaje.tween_property(self, "position", posicion_destino, 2.0)
+	tween_viaje.tween_property(self, "modulate:a", 1.0, 1.8)
 
 ## Comprueba si hay héroes en la superficie de la isla para eliminarlos al caer
 func _hacer_caer_heroes_encima() -> void:

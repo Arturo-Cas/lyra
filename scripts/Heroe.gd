@@ -746,12 +746,13 @@ func puede_atacar_a_enemigo(nodo: Node2D) -> bool:
 	if "es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe:
 		var nombre_ext = nodo.get("nombre_extremidad")
 		
-		# El cuerpo/ojo del jefe final NO puede ser atacado en Fase 1 (mientras los brazos estén vivos)
+		# El cuerpo/ojo del jefe final NO puede ser atacado en Fase 1 ni durante la niebla/guardianes
 		if nombre_ext == "Ojo":
 			var jefe = nodo.get("jefe_padre")
-			if jefe != null and "fase_actual" in jefe:
-				# Fase 2 es VORTICE_CERCANO (fase_actual == 2)
-				if jefe.fase_actual != 2: # No está en Fase 2
+			if jefe != null:
+				if "ojo_vulnerable" in jefe and not jefe.ojo_vulnerable:
+					return false
+				if "fase_actual" in jefe and jefe.fase_actual != 2:
 					return false
 			elif not nodo.is_in_group("enemigos"):
 				return false

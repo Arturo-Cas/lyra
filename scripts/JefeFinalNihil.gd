@@ -3,14 +3,23 @@ extends Node2D
 ## JefeFinalNihil.gd
 ##
 ## Controlador del Jefe Final (Nihil-Genome):
-## 1. Vórtice Ocular colosal escalado a Vector2(2.5, 2.5), centrado en el abismo entre las 4 islas.
-## 2. Extremidad Izquierda (Tenaza / dragón) acoplada al cuerpo en reposo (tentáculo oculto detrás del jefe).
-##    Al atacar, se extiende e inclina hacia abajo barriendo con las tenazas.
-## 3. Extremidad Derecha (Garra) acoplada al lado derecho del cuerpo en reposo.
-## 4. Ambas extremidades y el vórtice usan `ExtremidadJefe.gd` con colisiones extendidas para permitir
-##    que héroes a melee (como Phagos) las ataquen desde las islas o cuando bajan.
-## 5. Rayo Cataclísmico destructor de 120 px de grosor.
-## 6. Piso modular en primer plano (z_index = 6) para que el jefe quede sumergido en el abismo detrás del borde.
+## 1. Vórtice Ocular colosal escalado en el abismo detrás del lecho arterial.
+## 2. Extremidades: Tenaza (izquierda) y Garra (derecha) en Fase 1.
+## 3. Anticipación con el ojo: El ojo mira con mayor anticipación y pausa antes del ataque.
+## 4. Retardo antes del primer ataque al revelarse por primera vez.
+## 5. Fase Final Dinámica (Niebla secuencial y guardianes):
+##    - Al destruir ambos brazos, las islas se retiran definitivamente, el ojo desciende al suelo (Y=820)
+##      y la cámara vuelve al zoom normal (1.0).
+##    - Inicia en 50% de vida (1000/2000 HP).
+##    - SUBFASE A: Vuelve la niebla/oscuridad. El ojo se vuelve translúcido/invulnerable.
+##      Aparece el Jefe del Mundo 1 con barra de vida oficial y pocos enemigos comunes.
+##    - Al derrotar a los enemigos y Jefe 1, se disipa la niebla y el ojo se vuelve vulnerable.
+##    - SUBFASE B: Al llegar al 25% de vida (500 HP), vuelve la niebla y el ojo se vuelve invulnerable.
+##      Aparece el Jefe del Mundo 2 (Xeno-Cyst) con barra de vida oficial y enemigos de todos los tipos.
+##    - Al derrotar a los enemigos y Jefe 2, se disipa la niebla y el ojo se vuelve vulnerable hasta 0 HP.
+##    - Al llegar a 0 HP: El ojo tiembla violentamente y se desvanece lentamente en la muerte.
+## 6. Animación del ojo en fase final: Mira a ambos lados de forma más pausada y lenta.
+## 7. Barras de salud integradas con el diseño elegante de jefes.
 
 signal fase_cambiada(nueva_fase: int)
 signal extremidad_destruida(nombre_parte: String)
@@ -19,11 +28,20 @@ signal jefe_derrotado
 enum FaseJefe {
 	FASE_0_ACECHO_NIEBLA,   # En penumbra, ojo tenue esporádico
 	FASE_1_EXTREMIDADES,    # Cámara abierta, combate con Garra y Tenaza
-	FASE_2_VORTICE_CERCANO, # Extremidades destruidas, el vórtice baja al suelo y spawnean los 2 jefes
+	FASE_2_VORTICE_CERCANO, # Ojo en el suelo y guardianes secuenciales
 	FASE_3_DERROTADO
 }
 
+enum SubfaseFinal {
+	NINGUNA,
+	NIEBLA_JEFE1,
+	VULNERABLE_HASTA_25,
+	NIEBLA_JEFE2,
+	VULNERABLE_FINAL
+}
+
 var fase_actual: FaseJefe = FaseJefe.FASE_0_ACECHO_NIEBLA
+var subfase_final: SubfaseFinal = SubfaseFinal.NINGUNA
 
 # --- SALUD ---
 var vida_max_extremidad: float = 1000.0
@@ -31,16 +49,25 @@ var vida_garra: float = 1000.0
 var vida_tentaculo: float = 1000.0
 
 var vida_max_vortice: float = 2000.0
-var vida_vortice: float = 2000.0
+var vida_vortice: float = 2000.0 # En Fase 0 y 1 tiene su vida completa al 100% (2000 HP). Se ajusta al 50% al entrar a Fase 2.
 
 var garra_viva: bool = true
 var tentaculo_vivo: bool = true
+var ojo_vulnerable: bool = false
 
 # Texturas del tentáculo y ojo
 const TEXTURA_TENTACULO_COMPLETO = preload("res://sprites/Enemigos/JefeFinal/tentaculo_sheet.png")
 const TEXTURA_TENTACULO_REPOSO = preload("res://sprites/Enemigos/JefeFinal/tentaculo_reposo_sheet.png")
 const TEXTURA_VORTICE_ORIGINAL = preload("res://sprites/Enemigos/JefeFinal/vortice_sheet.png")
 const TEXTURA_OJO_ANIMADO_16 = preload("res://sprites/Enemigos/JefeFinal/ojo_vortice_anim_sobrepuesto_exacto.png")
+
+# Enemigos y guardianes
+const ESCENA_JEFE_NIVEL5 = preload("res://escenas/Enemigos/JefeMundo1.tscn")
+const ESCENA_JEFE_NIVEL10 = preload("res://escenas/Enemigos/XenoCyst.tscn")
+const ESCENA_TENTACULOS = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
+const ESCENA_TROMBO = preload("res://escenas/Enemigos/TromboVastago.tscn")
+const ESCENA_ESPICULO = preload("res://escenas/Enemigos/Espiculo.tscn")
+const ESCENA_CORAZA = preload("res://escenas/Enemigos/CorazaHematica.tscn")
 
 # --- NODOS HIJOS ---
 @onready var nodo_vortice: CharacterBody2D = $VorticeOcular
@@ -60,34 +87,34 @@ const TEXTURA_OJO_ANIMADO_16 = preload("res://sprites/Enemigos/JefeFinal/ojo_vor
 
 @onready var panel_ui_jefe: CanvasLayer = $UI_Jefe
 
-# Referencias a los jefes invocados en Fase 2
-const ESCENA_JEFE_NIVEL5 = preload("res://escenas/Enemigos/JefeMundo1.tscn")
-const ESCENA_JEFE_NIVEL10 = preload("res://escenas/Enemigos/XenoCyst.tscn")
-
 # Posiciones base acopladas directamente a Nihil-Genome:
-# Vórtice centrado a (1024, 600)
 var posicion_base_vortice: Vector2 = Vector2(1024, 600)
-var posicion_cercana_vortice: Vector2 = Vector2(1024, 760)
+var posicion_cercana_vortice: Vector2 = Vector2(1024, 820)
 
-# Garra pegada al lado derecho del torso del monstruo (posicionada en su hueco anatómico)
 var posicion_base_garra: Vector2 = Vector2(1330, 640)
-
-# Tenaza pegada al lado izquierdo del torso del monstruo
 var posicion_base_tentaculo: Vector2 = Vector2(768, 640)
 
 # Animaciones de spritesheets
 var frame_garra: int = 0
 var frame_tentaculo: int = 0
 var frame_vortice: int = 0
-var frame_ojo_indicador: int = 0
 var animando_indicador_ojo: bool = false
 var timer_anim: float = 0.0
 
+# Animación lenta del ojo en fase final
+var timer_mirada_fase2: float = 0.0
+var frame_mirada_fase2: int = 0
+# Secuencia pausada mirando de lado a lado: 0..5 (der), 5..0 (centro), 0 (pausa), 8..13 (izq), 13..8 (centro), 0 (pausa)
+const SECUENCIA_MIRADA_LENTA: Array[int] = [
+	0, 0, 1, 2, 3, 4, 5, 5, 5, 4, 3, 2, 1, 0, 0, 0,
+	8, 9, 10, 11, 12, 13, 13, 13, 12, 11, 10, 9, 8, 0, 0, 0
+]
+
 # Máquinas de estado de ataque
 var tiempo_entre_ataques: float = 4.2
-var timer_accion: float = 2.0
+var timer_accion: float = 3.5 # Pausa de varios segundos antes del primer ataque
 var turno_ataque_extremidad: int = 0 # 0 = suelo, 1 = isla
-var extremidad_actual: int = 0 # 0 = garra, 1 = tentaculo, 2 = ojo
+var extremidad_actual: int = 0
 var ejecutando_ataque: bool = false
 
 # Efecto esporádico del ojo en niebla (Fase 0)
@@ -95,27 +122,28 @@ var timer_parpadeo_ojo: float = 2.0
 var conteo_destellos_ojo_solo: int = 0
 var parpadeando: bool = false
 
+# Seguimiento de esbirros de subfase
+var enemigos_subfase_activos: Array[Node] = []
+
 func _ready() -> void:
 	nodo_vortice.position = posicion_base_vortice
 	nodo_garra.position = posicion_base_garra
 	nodo_tentaculo.position = posicion_base_tentaculo
 	
-	# Tentáculo inicia con textura de reposo (cuello oculto tras el vórtice)
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	nodo_tentaculo.rotation = 0.0
 	nodo_garra.rotation = 0.0
 	
-	# Aseguramos que las extremidades pertenezcan al grupo "enemigos"
 	nodo_garra.add_to_group("enemigos")
 	nodo_tentaculo.add_to_group("enemigos")
 	
-	# En Fase 0 (acecho), todo el jefe permanece oculto tras la niebla y la penumbra
+	# En Fase 0 el jefe está oculto
 	sprite_garra.modulate.a = 0.0
 	sprite_tentaculo.modulate.a = 0.0
 	sprite_vortice.modulate.a = 0.0
 	if sprite_ojo_animado != null:
 		sprite_ojo_animado.modulate.a = 0.0
-		sprite_ojo_animado.frame = 0 # Frame neutral mirando al frente
+		sprite_ojo_animado.frame = 0
 	if sprite_ojo_aislado != null:
 		sprite_ojo_aislado.modulate.a = 0.0
 		sprite_ojo_aislado.visible = false
@@ -124,20 +152,19 @@ func _ready() -> void:
 	_actualizar_ui()
 
 func _process(delta: float) -> void:
-	# 1. Animación continua de spritesheets a ~7-8 fps
+	# 1. Animación continua de spritesheets
 	timer_anim += delta
 	if timer_anim >= 0.14:
 		timer_anim = 0.0
-		frame_garra = (frame_garra + 1) % 6 # Garra en loop de 6 frames
+		frame_garra = (frame_garra + 1) % 6
 		frame_tentaculo = (frame_tentaculo + 1) % 9
 		
-		# Vórtice de fondo cicla siempre continuo
 		if sprite_vortice != null:
 			frame_vortice = (frame_vortice + 1) % 9
 			sprite_vortice.frame = frame_vortice
 		
-		# Micro-vibración orgánica armónica para que el ojo acompañe el latido/respiración del vórtice
-		if sprite_ojo_animado != null and sprite_ojo_animado.visible:
+		# Micro-vibración orgánica si no estamos en fase de muerte
+		if sprite_ojo_animado != null and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
 			var ticks = Time.get_ticks_msec() * 0.006
 			var vib_x = sin(ticks * 1.5) * 1.2
 			var vib_y = cos(ticks * 2.0) * 1.5
@@ -166,9 +193,21 @@ func recibir_dano_extremidad(nombre_parte: String, _cantidad: float, vida_restan
 		if vida_tentaculo <= 0.0 and tentaculo_vivo:
 			destruir_tentaculo()
 	elif nombre_parte == "Ojo":
+		if not ojo_vulnerable:
+			print("[JefeFinal] El Ojo es inmune durante la invasión de guardianes en la niebla.")
+			return
+		
 		vida_vortice = vida_restante
-		if vida_vortice <= 0.0 and fase_actual == FaseJefe.FASE_2_VORTICE_CERCANO:
+		print("[JefeFinal] Ojo recibió daño. Vida restante: ", vida_vortice, " / ", vida_max_vortice)
+		
+		# Comprobar umbral de 25% (500 HP)
+		if subfase_final == SubfaseFinal.VULNERABLE_HASTA_25 and vida_vortice <= (vida_max_vortice * 0.25):
+			vida_vortice = vida_max_vortice * 0.25
+			_iniciar_subfase_niebla_jefe2()
+		elif subfase_final == SubfaseFinal.VULNERABLE_FINAL and vida_vortice <= 0.0:
+			vida_vortice = 0.0
 			derrotar_jefe()
+			
 	_actualizar_ui()
 
 # --- CONTROL POR TECLADO PARA PRUEBAS (Tecla 'I') ---
@@ -184,13 +223,19 @@ func _aplicar_dano_depuracion() -> void:
 			iniciar_fase_1_extremidades()
 		FaseJefe.FASE_1_EXTREMIDADES:
 			if garra_viva:
-				nodo_garra.recibir_dano(250.0)
+				nodo_garra.recibir_dano(350.0)
 			elif tentaculo_vivo:
-				nodo_tentaculo.recibir_dano(250.0)
+				nodo_tentaculo.recibir_dano(350.0)
 			else:
 				iniciar_fase_2_vortice_cercano()
 		FaseJefe.FASE_2_VORTICE_CERCANO:
-			nodo_vortice.recibir_dano(400.0)
+			if subfase_final == SubfaseFinal.NIEBLA_JEFE1 or subfase_final == SubfaseFinal.NIEBLA_JEFE2:
+				print("[JefeFinal] Eliminando enemigos de la subfase de niebla para avanzar...")
+				for e in enemigos_subfase_activos:
+					if is_instance_valid(e) and e.has_method("recibir_dano"):
+						e.recibir_dano(99999.0)
+			elif ojo_vulnerable:
+				nodo_vortice.recibir_dano(250.0)
 
 # --- FASE 0: ACECHO EN LA PENUMBRA DE LA NIEBLA ---
 func _procesar_fase_0(delta: float) -> void:
@@ -200,14 +245,11 @@ func _procesar_fase_0(delta: float) -> void:
 		_destello_ojo_niebla()
 
 func _destello_ojo_niebla() -> void:
-	# Al inicio (Fase 0):
-	# La cámara está en posicion_normal (1024, 828).
-	# Para que el ojo y el vórtice sean claramente visibles y centrados en la visión con la niebla:
-	var pos_niebla_centro = Vector2(0, 150) # Desplaza hacia abajo en coordenadas locales de VorticeOcular (Y global: 600 + 150 = 750)
+	var pos_niebla_centro = Vector2(0, 150)
 	
 	if conteo_destellos_ojo_solo < 2:
 		conteo_destellos_ojo_solo += 1
-		print("[JefeFinal] Acecho niebla #%d: Destello de SOLO EL OJO (centrado en visión)..." % conteo_destellos_ojo_solo)
+		print("[JefeFinal] Acecho niebla #%d: Destello de SOLO EL OJO..." % conteo_destellos_ojo_solo)
 		if sprite_ojo_aislado != null:
 			sprite_ojo_aislado.position = pos_niebla_centro
 			sprite_ojo_aislado.visible = true
@@ -220,7 +262,7 @@ func _destello_ojo_niebla() -> void:
 			sprite_ojo_aislado.visible = false
 			sprite_ojo_aislado.position = Vector2.ZERO
 	else:
-		print("[JefeFinal] Acecho niebla: Destello de OJO CON VÓRTICE mirando a los lados (centrado en visión)...")
+		print("[JefeFinal] Acecho niebla: Destello de OJO CON VÓRTICE mirando a los lados...")
 		animando_indicador_ojo = true
 		if sprite_ojo_animado != null:
 			sprite_ojo_animado.position = pos_niebla_centro
@@ -230,7 +272,6 @@ func _destello_ojo_niebla() -> void:
 			var tw = create_tween()
 			tw.tween_property(sprite_ojo_animado, "modulate:a", 0.40, 0.8).set_trans(Tween.TRANS_SINE)
 			
-			# Animar los 16 frames de la secuencia mirando a derecha e izquierda
 			for fr in range(16):
 				tw.tween_callback(func():
 					if sprite_ojo_animado != null:
@@ -248,23 +289,18 @@ func _destello_ojo_niebla() -> void:
 	parpadeando = false
 	timer_parpadeo_ojo = randf_range(2.5, 4.0)
 
-# --- INDICADOR DE ATAQUE: EL OJO MIRA AL LADO DEL ATAQUE ---
+# --- INDICADOR DE ATAQUE: EL OJO MIRA AL LADO DEL ATAQUE CON MAYOR ANTICIPACIÓN ---
 func mirar_hacia_lado_ataque(lado: String) -> void:
-	# lado: "derecha" (Garra) o "izquierda" (Tentaculo)
 	animando_indicador_ojo = true
-	
-	# Frames de mirada en la animación sobrepuesta:
-	# Derecha: 0 -> 1 -> 2 -> 3 -> 4 -> 5 (mira fijamente a la derecha)
-	# Izquierda: 8 -> 9 -> 10 -> 11 -> 12 -> 13 (mira fijamente a la izquierda)
-	var frames_mirada: Array = [0, 1, 2, 3, 4, 5, 5, 5] if lado == "derecha" else [8, 9, 10, 11, 12, 13, 13, 13]
+	var frames_mirada: Array = [0, 1, 2, 3, 4, 5, 5, 5, 5, 5] if lado == "derecha" else [8, 9, 10, 11, 12, 13, 13, 13, 13, 13]
 	
 	for fr in frames_mirada:
 		if sprite_ojo_animado != null:
 			sprite_ojo_animado.frame = fr
-		await get_tree().create_timer(0.09).timeout
+		await get_tree().create_timer(0.11).timeout
 	
-	# Mantiene la mirada fija durante el arranque del ataque y luego regresa suavemente al centro (frame 0)
-	await get_tree().create_timer(0.4).timeout
+	# Pausa con mayor anticipación fija hacia el objetivo
+	await get_tree().create_timer(0.9).timeout
 	animando_indicador_ojo = false
 	if sprite_ojo_animado != null:
 		sprite_ojo_animado.frame = 0
@@ -278,8 +314,12 @@ func iniciar_fase_1_extremidades() -> void:
 		return
 	
 	fase_actual = FaseJefe.FASE_1_EXTREMIDADES
-	print("[JefeFinal] ¡INICIA FASE 1: NIHIL-GENOME REVELADO EN EL ABISMO!")
+	print("[JefeFinal] ¡INICIA FASE 1: NIHIL-GENOME REVELADO! Pausa inicial antes del primer ataque...")
 	fase_cambiada.emit(1)
+	
+	# Retardo generoso antes de comenzar la ofensiva (3.5 segundos)
+	timer_accion = 3.5
+	ejecutando_ataque = false
 	
 	var tw = create_tween().set_parallel(true)
 	tw.tween_property(sprite_garra, "modulate:a", 1.0, 1.8)
@@ -312,7 +352,7 @@ func _ejecutar_siguiente_ataque() -> void:
 	match extremidad_actual:
 		0: # GARRA (Derecha)
 			mirar_hacia_lado_ataque("derecha")
-			await get_tree().create_timer(0.7).timeout
+			await get_tree().create_timer(1.2).timeout
 			if turno_ataque_extremidad == 0:
 				_ataque_suelo_garra()
 				turno_ataque_extremidad = 1
@@ -321,14 +361,14 @@ func _ejecutar_siguiente_ataque() -> void:
 				turno_ataque_extremidad = 0
 		1: # TENAZA (Izquierda)
 			mirar_hacia_lado_ataque("izquierda")
-			await get_tree().create_timer(0.7).timeout
+			await get_tree().create_timer(1.2).timeout
 			if turno_ataque_extremidad == 0:
 				_ataque_suelo_tentaculo()
 				turno_ataque_extremidad = 1
 			else:
 				_ataque_isla_tentaculo()
 				turno_ataque_extremidad = 0
-		2: # OJO CON VÓRTICE (Rayo cataclísmico potente de 120 px)
+		2: # OJO CON VÓRTICE (Rayo cataclísmico potente)
 			_ataque_barrido_rayo()
 
 # --- ATAQUES DE LA GARRA DERECHA ---
@@ -341,7 +381,7 @@ func _ataque_suelo_garra() -> void:
 	tw.tween_property(nodo_garra, "position", posicion_base_garra + Vector2(100, -90), 0.6)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 25.0, 0.6)
 	
-	# 2. Desciende con fuerza sobre el suelo derecho inclinándose hacia adentro (apuntando las garras hacia el suelo/centro)
+	# 2. Desciende con fuerza sobre el suelo derecho inclinándose hacia adentro
 	tw.tween_callback(func():
 		if "atacando_suelo" in nodo_garra:
 			nodo_garra.atacando_suelo = true
@@ -359,40 +399,40 @@ func _ataque_suelo_garra() -> void:
 			nodo_garra.atacando_suelo = false
 	)
 	
-	# 4. Retorna a su posición y rotación base
-	tw.tween_property(nodo_garra, "position", posicion_base_garra, 0.9)
-	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 0.0, 0.9)
+	# 4. Regreso a posición base en reposo
+	tw.tween_interval(0.3)
+	tw.tween_property(nodo_garra, "position", posicion_base_garra, 0.8).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 0.0, 0.8).set_ease(Tween.EASE_OUT)
 	await tw.finished
 	ejecutando_ataque = false
 
 func _ataque_isla_garra() -> void:
 	ejecutando_ataque = true
-	print("[JefeFinal] Garra atacando y derribando una isla derecha...")
-	
-	var isla_target_nombre = "IslaDerSuperior" if randf() > 0.5 else "IslaDerInferior"
-	var nodo_isla = get_parent().get_node_or_null("IslasFlotantes/" + isla_target_nombre)
-	var pos_isla = Vector2(1560, 685) if isla_target_nombre == "IslaDerSuperior" else Vector2(1560, 775)
+	var isla_objetivo = _obtener_siguiente_isla_a_destruir("derecha")
+	var pos_isla = isla_objetivo.global_position if isla_objetivo != null else Vector2(1560, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(nodo_garra, "position", pos_isla + Vector2(50, -70), 0.7)
-	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 30.0, 0.7)
-	tw.tween_property(nodo_garra, "position", pos_isla, 0.3)
+	tw.tween_property(nodo_garra, "position", posicion_base_garra + Vector2(60, -120), 0.8).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 32.0, 0.8).set_ease(Tween.EASE_OUT)
+	
+	tw.tween_callback(func(): _activar_dano_area(area_garra, true))
+	tw.tween_property(nodo_garra, "position", pos_isla, 0.45).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 55.0, 0.45).set_ease(Tween.EASE_IN)
+	
 	tw.tween_callback(func():
-		if nodo_isla != null and nodo_isla.has_method("destruir_o_caer"):
-			nodo_isla.destruir_o_caer()
+		_activar_dano_area(area_garra, false)
+		if isla_objetivo != null and is_instance_valid(isla_objetivo) and isla_objetivo.has_method("destruir_o_caer"):
+			isla_objetivo.destruir_o_caer()
 	)
-	tw.tween_interval(0.4)
-	tw.tween_property(nodo_garra, "position", posicion_base_garra, 1.0)
-	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 0.0, 1.0)
+	tw.tween_interval(0.5)
+	tw.tween_property(nodo_garra, "position", posicion_base_garra, 0.9).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 0.0, 0.9).set_ease(Tween.EASE_OUT)
 	await tw.finished
 	ejecutando_ataque = false
 
-# --- ATAQUES DE LA TENAZA IZQUIERDA ---
+# --- ATAQUES DEL TENTÁCULO IZQUIERDO ---
 func _ataque_suelo_tentaculo() -> void:
 	ejecutando_ataque = true
-	print("[JefeFinal] Tenaza extendiéndose e inclinándose hacia el suelo principal...")
-	
-	# Al atacar, muestra el tentáculo completo
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
 	
 	var tw = create_tween().set_trans(Tween.TRANS_QUAD)
@@ -400,7 +440,7 @@ func _ataque_suelo_tentaculo() -> void:
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo + Vector2(-120, -100), 0.6)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -25.0, 0.6)
 	
-	# 2. Se inclina más pronunciadamente hacia abajo apuntando las tenazas directamente al suelo
+	# 2. Se inclina más pronunciadamente hacia abajo apuntando las tenazas directamente al suelo izquierdo
 	tw.tween_callback(func():
 		if "atacando_suelo" in nodo_tentaculo:
 			nodo_tentaculo.atacando_suelo = true
@@ -418,50 +458,74 @@ func _ataque_suelo_tentaculo() -> void:
 			nodo_tentaculo.atacando_suelo = false
 	)
 	
-	# 4. Regresa y se vuelve a acoplar al monstruo en reposo
-	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 0.9)
-	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 0.9)
+	# 4. Regreso a posición base en reposo
+	tw.tween_interval(0.3)
+	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 0.9).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 0.9).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	
-	# Vuelve al sprite de reposo con tentáculo oculto
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	ejecutando_ataque = false
 
 func _ataque_isla_tentaculo() -> void:
 	ejecutando_ataque = true
-	print("[JefeFinal] Tenaza aprisionando y derribando una isla izquierda...")
-	
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
-	
-	var isla_target_nombre = "IslaIzqSuperior" if randf() > 0.5 else "IslaIzqInferior"
-	var nodo_isla = get_parent().get_node_or_null("IslasFlotantes/" + isla_target_nombre)
-	var pos_isla = Vector2(520, 685) if isla_target_nombre == "IslaIzqSuperior" else Vector2(515, 775)
+	var isla_objetivo = _obtener_siguiente_isla_a_destruir("izquierda")
+	var pos_isla = isla_objetivo.global_position if isla_objetivo != null else Vector2(520, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(nodo_tentaculo, "position", pos_isla + Vector2(-50, -80), 0.7)
-	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -30.0, 0.7)
-	tw.tween_property(nodo_tentaculo, "position", pos_isla, 0.3)
-	tw.tween_callback(func():
-		if nodo_isla != null and nodo_isla.has_method("destruir_o_caer"):
-			nodo_isla.destruir_o_caer()
-	)
-	tw.tween_interval(0.4)
-	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 1.0)
-	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 1.0)
-	await tw.finished
+	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo + Vector2(-140, -120), 0.8).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -35.0, 0.8).set_ease(Tween.EASE_OUT)
 	
+	tw.tween_callback(func(): _activar_dano_area(area_tentaculo, true))
+	tw.tween_property(nodo_tentaculo, "position", pos_isla, 0.45).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -55.0, 0.45).set_ease(Tween.EASE_IN)
+	
+	tw.tween_callback(func():
+		_activar_dano_area(area_tentaculo, false)
+		if isla_objetivo != null and is_instance_valid(isla_objetivo) and isla_objetivo.has_method("destruir_o_caer"):
+			isla_objetivo.destruir_o_caer()
+	)
+	tw.tween_interval(0.5)
+	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 0.9).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 0.9).set_ease(Tween.EASE_OUT)
+	await tw.finished
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	ejecutando_ataque = false
 
-# --- ATAQUE BARRIDO DE RAYO CATACLÍSMICO (OJO CON VÓRTICE) ---
+## Determina cuál isla atacar: primero la más lejana al suelo (la superior, Y=685);
+## si esa ya está destruida, ataca la más cercana al suelo (la inferior, Y=775).
+func _obtener_siguiente_isla_a_destruir(lado: String) -> Node:
+	var nodo_islas = get_parent().get_node_or_null("IslasFlotantes")
+	if nodo_islas == null: return null
+	
+	var isla_sup: Node = null
+	var isla_inf: Node = null
+	
+	if lado == "izquierda":
+		isla_sup = nodo_islas.get_node_or_null("IslaIzqSuperior")
+		isla_inf = nodo_islas.get_node_or_null("IslaIzqInferior")
+	else:
+		isla_sup = nodo_islas.get_node_or_null("IslaDerSuperior")
+		isla_inf = nodo_islas.get_node_or_null("IslaDerInferior")
+	
+	# Prioridad: primero la más lejana al suelo (superior, menor Y)
+	if isla_sup != null and is_instance_valid(isla_sup) and "esta_destruida" in isla_sup and not isla_sup.esta_destruida:
+		return isla_sup
+	if isla_inf != null and is_instance_valid(isla_inf) and "esta_destruida" in isla_inf and not isla_inf.esta_destruida:
+		return isla_inf
+	
+	return isla_sup if isla_sup != null else isla_inf
+
+# --- ATAQUE 3: RAYO CATACLÍSMICO DEVORADOR ---
 func _ataque_barrido_rayo() -> void:
 	ejecutando_ataque = true
-	print("[JefeFinal] Ojo cargando RAYO CATACLÍSMICO (120 px) sobre el suelo principal...")
+	print("[JefeFinal] Ojo cargando RAYO CATACLÍSMICO (120 px) desde el centro del ojo...")
 	
 	linea_rayo.visible = true
 	linea_rayo.width = 16.0
 	
-	var origen_local = Vector2(0, 0)
+	# Origen exacto centrado en la pupila del ojo (en el sprite del vórtice, el ojo está en Y = -105 px)
+	var origen_local = Vector2(0, -105)
 	var punto_inicio_suelo = Vector2(50, 900) - nodo_vortice.position
 	var punto_fin_suelo = Vector2(1980, 890) - nodo_vortice.position
 	
@@ -493,14 +557,12 @@ func _activar_dano_area(area: Area2D, activa: bool) -> void:
 
 func _on_area_dano_body_entered(body: Node2D) -> void:
 	if body.is_in_group("heroes") or body.is_in_group("aliados"):
-		# Si Lyra está en plena teletransportación / Ghost Dash y esquivó el ataque, no sufre daño
 		if "teletransportando" in body and body.teletransportando:
 			print("[JefeFinal] ¡Lyra esquivó el ataque con teletransporte/Ghost Dash!")
 			return
 		
 		if body.has_method("recibir_dano"):
 			body.recibir_dano(30.0)
-			print("[JefeFinal] ¡Ataque impactó a héroe: ", body.name, "!")
 
 # --- DESTRUCCIÓN DE EXTREMIDADES ---
 func destruir_garra() -> void:
@@ -533,16 +595,18 @@ func _verificar_transicion_fase_2() -> void:
 	if not garra_viva and not tentaculo_vivo and fase_actual == FaseJefe.FASE_1_EXTREMIDADES:
 		iniciar_fase_2_vortice_cercano()
 
-# --- FASE 2: VÓRTICE CERCANO Y SPAWN DE LOS DOS JEFES ---
+# --- FASE 2: VÓRTICE CERCANO Y SUBFASES SECUENCIALES DE NIEBLA ---
 func iniciar_fase_2_vortice_cercano() -> void:
 	fase_actual = FaseJefe.FASE_2_VORTICE_CERCANO
-	print("[JefeFinal] ¡INICIA FASE 2! El Vórtice Ocular desciende y convoca a los Jefes de Nivel 5 y 10.")
+	vida_vortice = vida_max_vortice * 0.50 # 50% de vida (1000 HP)
+	ojo_vulnerable = false
+	print("[JefeFinal] ¡INICIA FASE 2! El Ojo desciende al suelo (50% HP). Retirando islas y preparando niebla.")
 	fase_cambiada.emit(2)
 	
-	# Habilitar colisión del vórtice para recibir daño
-	nodo_vortice.add_to_group("enemigos")
+	# Retirar permanentemente todas las islas flotantes
+	_retirar_islas_permanentemente()
 	
-	# En la fase final, la cámara regresa automáticamente a la vista cercana (zoom normal 1.0)
+	# La cámara regresa a la vista cercana (zoom 1.0)
 	var cam = get_parent().get_node_or_null("CamaraPanoramica")
 	if cam != null and cam.has_method("fijar_vista_panoramica"):
 		cam.fijar_vista_panoramica(false)
@@ -554,55 +618,288 @@ func iniciar_fase_2_vortice_cercano() -> void:
 		tw.parallel().tween_property(sprite_ojo_animado, "scale", Vector2(2.8, 2.8), 2.5)
 	await tw.finished
 	
-	_invocar_jefes_guardianes()
+	# Iniciar SUBFASE A: Niebla + Jefe 1 + Esbirros básicos
+	_iniciar_subfase_niebla_jefe1()
 	_actualizar_ui()
 
-func _procesar_fase_2(_delta: float) -> void:
+func _retirar_islas_permanentemente() -> void:
+	var nodo_islas = get_parent().get_node_or_null("IslasFlotantes")
+	if nodo_islas == null: return
+	for isla in nodo_islas.get_children():
+		if isla.has_method("retirar_isla_definitiva"):
+			isla.retirar_isla_definitiva()
+
+func _iniciar_subfase_niebla_jefe1() -> void:
+	subfase_final = SubfaseFinal.NIEBLA_JEFE1
+	ojo_vulnerable = false
+	if nodo_vortice.is_in_group("enemigos"):
+		nodo_vortice.remove_from_group("enemigos")
+	
+	print("[JefeFinal] SUBFASE A: Vuelve la niebla. El ojo se vuelve translúcido e inmune.")
+	_ajustar_niebla(true)
+	
+	# Ojo y vórtice se vuelven translúcidos
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(sprite_vortice, "modulate:a", 0.18, 1.5)
+	if sprite_ojo_animado != null:
+		tw.tween_property(sprite_ojo_animado, "modulate:a", 0.22, 1.5)
+	
+	# Invocar al Jefe del Mundo 1 y pocos enemigos comunes
+	_invocar_guardian_jefe1_y_esbirros()
+	_actualizar_ui()
+
+func _invocar_guardian_jefe1_y_esbirros() -> void:
+	enemigos_subfase_activos.clear()
+	var entidades = get_parent().get_node_or_null("Entidades")
+	if entidades == null: entidades = get_parent()
+	
+	# 1. Jefe del Mundo 1
+	if ESCENA_JEFE_NIVEL5 != null:
+		var jefe1 = ESCENA_JEFE_NIVEL5.instantiate()
+		var pos_suelo = Vector2(1024, 890)
+		if "omitir_cinematica_inicial_hoyo" in jefe1:
+			jefe1.omitir_cinematica_inicial_hoyo = true
+		if "POSICION_SUELO_COMBATE" in jefe1:
+			jefe1.set("POSICION_SUELO_COMBATE", pos_suelo)
+		if "POSICION_HOYO" in jefe1:
+			jefe1.set("POSICION_HOYO", pos_suelo + Vector2(0, -180))
+		entidades.add_child(jefe1)
+		jefe1.global_position = pos_suelo
+		if "estado_actual" in jefe1:
+			jefe1.set("estado_actual", 1) # COMBATE_NORMAL
+		jefe1.scale = Vector2.ONE
+		jefe1.modulate.a = 1.0
+		
+		# Crear barra de salud dedicada
+		_crear_barra_jefe_subordinado(jefe1, "MEGACARIOCITO ABERRANTE (MUNDO 1)")
+		_registrar_enemigo_subfase(jefe1)
+	
+	# 2. Pocos enemigos comunes (2 tentáculos y 1 trombo)
+	var spawns = [Vector2(700, 890), Vector2(1350, 900), Vector2(850, 915)]
+	var tipos = [ESCENA_TENTACULOS, ESCENA_TENTACULOS, ESCENA_TROMBO]
+	for idx in range(tipos.size()):
+		var escena = tipos[idx]
+		if escena != null:
+			var e = escena.instantiate()
+			entidades.add_child(e)
+			e.global_position = spawns[idx]
+			_registrar_enemigo_subfase(e)
+
+func _iniciar_subfase_niebla_jefe2() -> void:
+	subfase_final = SubfaseFinal.NIEBLA_JEFE2
+	ojo_vulnerable = false
+	if nodo_vortice.is_in_group("enemigos"):
+		nodo_vortice.remove_from_group("enemigos")
+	
+	print("[JefeFinal] SUBFASE B: El ojo llegó a 25% HP. Vuelve la niebla, aparece Xeno-Cyst y variedad de enemigos.")
+	_ajustar_niebla(true)
+	
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(sprite_vortice, "modulate:a", 0.18, 1.5)
+	if sprite_ojo_animado != null:
+		tw.tween_property(sprite_ojo_animado, "modulate:a", 0.22, 1.5)
+	
+	_invocar_guardian_jefe2_y_esbirros()
+	_actualizar_ui()
+
+func _invocar_guardian_jefe2_y_esbirros() -> void:
+	enemigos_subfase_activos.clear()
+	var entidades = get_parent().get_node_or_null("Entidades")
+	if entidades == null: entidades = get_parent()
+	
+	# 1. Jefe del Mundo 2 (Xeno-Cyst)
+	if ESCENA_JEFE_NIVEL10 != null:
+		var jefe2 = ESCENA_JEFE_NIVEL10.instantiate()
+		entidades.add_child(jefe2)
+		var pos_suelo = Vector2(1024, 880)
+		if "posicion_inicial_jefe" in jefe2:
+			jefe2.set("posicion_inicial_jefe", pos_suelo)
+		jefe2.global_position = pos_suelo
+		jefe2.scale = Vector2.ONE
+		jefe2.modulate.a = 1.0
+		
+		_crear_barra_jefe_subordinado(jefe2, "XENO-CYST // NÚCLEO CORRUPTOR (MUNDO 2)")
+		_registrar_enemigo_subfase(jefe2)
+	
+	# 2. Enemigos de todos los tipos (Tentáculo, Trombo, Espículo, Coraza)
+	var spawns = [Vector2(650, 890), Vector2(800, 910), Vector2(1250, 890), Vector2(1400, 915)]
+	var tipos = [ESCENA_TENTACULOS, ESCENA_TROMBO, ESCENA_ESPICULO, ESCENA_CORAZA]
+	for idx in range(tipos.size()):
+		var escena = tipos[idx]
+		if escena != null:
+			var e = escena.instantiate()
+			entidades.add_child(e)
+			e.global_position = spawns[idx]
+			_registrar_enemigo_subfase(e)
+
+func _registrar_enemigo_subfase(enemigo: Node) -> void:
+	enemigos_subfase_activos.append(enemigo)
+	if enemigo.has_signal("enemigo_muerto"):
+		enemigo.enemigo_muerto.connect(func(inst):
+			enemigos_subfase_activos.erase(inst)
+			_verificar_progreso_subfase()
+		)
+	elif enemigo.has_signal("tree_exited"):
+		enemigo.tree_exited.connect(func():
+			enemigos_subfase_activos.erase(enemigo)
+			_verificar_progreso_subfase()
+		)
+
+func _verificar_progreso_subfase() -> void:
+	# Limpiar instancias nulas
+	enemigos_subfase_activos = enemigos_subfase_activos.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion())
+	print("[JefeFinal] Enemigos restantes en la subfase actual: ", enemigos_subfase_activos.size())
+	
+	if enemigos_subfase_activos.is_empty():
+		if subfase_final == SubfaseFinal.NIEBLA_JEFE1:
+			_concluir_subfase_a_vulnerable(SubfaseFinal.VULNERABLE_HASTA_25)
+		elif subfase_final == SubfaseFinal.NIEBLA_JEFE2:
+			_concluir_subfase_a_vulnerable(SubfaseFinal.VULNERABLE_FINAL)
+
+func _concluir_subfase_a_vulnerable(nueva_subfase: SubfaseFinal) -> void:
+	subfase_final = nueva_subfase
+	ojo_vulnerable = true
+	nodo_vortice.add_to_group("enemigos")
+	print("[JefeFinal] ¡Todos los enemigos de la niebla derrotados! Se disipa la niebla y el Ojo es VULNERABLE.")
+	
+	_ajustar_niebla(false)
+	
+	# Restaurar visibilidad plena del ojo y vórtice
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(sprite_vortice, "modulate:a", 1.0, 1.8)
+	if sprite_ojo_animado != null:
+		tw.tween_property(sprite_ojo_animado, "modulate:a", 1.0, 1.8)
+	_actualizar_ui()
+
+func _ajustar_niebla(activar: bool) -> void:
+	var capa = get_parent().get_node_or_null("CapaNieblaOscuridad")
+	if capa != null and capa.material is ShaderMaterial:
+		var mat = capa.material as ShaderMaterial
+		var tw = capa.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var destino: float = 1.0 if activar else 0.0
+		tw.tween_property(mat, "shader_parameter/densidad_niebla", destino, 2.2)
+
+func _procesar_fase_2(delta: float) -> void:
 	var flotacion = sin(Time.get_ticks_msec() * 0.002) * 8.0
 	nodo_vortice.position.y = posicion_cercana_vortice.y + flotacion
-
-func _invocar_jefes_guardianes() -> void:
-	var entidades = get_parent().get_node_or_null("Entidades")
-	if entidades == null:
-		entidades = get_parent()
 	
-	if ESCENA_JEFE_NIVEL5 != null:
-		var jefe5 = ESCENA_JEFE_NIVEL5.instantiate()
-		var pos_suelo_jefe5 = Vector2(760, 890)
-		if "omitir_cinematica_inicial_hoyo" in jefe5:
-			jefe5.omitir_cinematica_inicial_hoyo = true
-		if "POSICION_SUELO_COMBATE" in jefe5:
-			jefe5.set("POSICION_SUELO_COMBATE", pos_suelo_jefe5)
-		if "POSICION_HOYO" in jefe5:
-			jefe5.set("POSICION_HOYO", pos_suelo_jefe5 + Vector2(0, -180))
-		entidades.add_child(jefe5)
-		jefe5.global_position = pos_suelo_jefe5
-		if "estado_actual" in jefe5:
-			jefe5.set("estado_actual", 1) # COMBATE_NORMAL
-		jefe5.scale = Vector2.ONE
-		jefe5.modulate.a = 1.0
-		print("[JefeFinal] Guardián de Nivel 5 invocado sobre el suelo principal en ", jefe5.global_position)
-	
-	if ESCENA_JEFE_NIVEL10 != null:
-		var jefe10 = ESCENA_JEFE_NIVEL10.instantiate()
-		entidades.add_child(jefe10)
-		var pos_suelo_jefe10 = Vector2(1180, 880)
-		if "posicion_inicial_jefe" in jefe10:
-			jefe10.set("posicion_inicial_jefe", pos_suelo_jefe10)
-		jefe10.global_position = pos_suelo_jefe10
-		jefe10.scale = Vector2.ONE
-		jefe10.modulate.a = 1.0
-		print("[JefeFinal] Guardián de Nivel 10 invocado sobre el suelo principal en ", jefe10.global_position)
+	# Animación más lenta y pausada del ojo mirando a ambos lados
+	if not animando_indicador_ojo and sprite_ojo_animado != null and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
+		timer_mirada_fase2 += delta
+		if timer_mirada_fase2 >= 0.22: # ~4.5 FPS para una mirada pausada y atmosférica
+			timer_mirada_fase2 = 0.0
+			frame_mirada_fase2 = (frame_mirada_fase2 + 1) % SECUENCIA_MIRADA_LENTA.size()
+			sprite_ojo_animado.frame = SECUENCIA_MIRADA_LENTA[frame_mirada_fase2]
 
+# --- CREACIÓN DE BARRA DE SALUD OFICIAL PARA JEFES SUBORDINADOS ---
+func _crear_barra_jefe_subordinado(jefe_instancia: CharacterBody2D, nombre_mostrar: String) -> void:
+	var canvas_nivel = get_parent().get_node_or_null("InterfazBatalla")
+	var contenedor_padre: Node = canvas_nivel if canvas_nivel != null else panel_ui_jefe
+	
+	var panel = PanelContainer.new()
+	panel.name = "BarraGuardián_" + str(jefe_instancia.get_instance_id())
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 30
+	panel.custom_minimum_size = Vector2(520.0, 26.0)
+	panel.position = Vector2((1152.0 - 520.0) * 0.5, 575.0) # Arriba de la barra de habilidades
+	
+	var estilo_fondo = StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.04, 0.05, 0.90)
+	estilo_fondo.border_width_left = 1
+	estilo_fondo.border_width_right = 1
+	estilo_fondo.border_width_top = 1
+	estilo_fondo.border_width_bottom = 1
+	estilo_fondo.border_color = Color(0.85, 0.22, 0.28, 0.95)
+	estilo_fondo.corner_radius_top_left = 4
+	estilo_fondo.corner_radius_top_right = 4
+	estilo_fondo.corner_radius_bottom_right = 4
+	estilo_fondo.corner_radius_bottom_left = 4
+	panel.add_theme_stylebox_override("panel", estilo_fondo)
+	
+	var vbox = VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 1)
+	panel.add_child(vbox)
+	
+	var label = Label.new()
+	label.text = nombre_mostrar
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.90))
+	label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	vbox.add_child(label)
+	
+	var progress = ProgressBar.new()
+	progress.custom_minimum_size = Vector2(504.0, 7.0)
+	progress.show_percentage = false
+	progress.max_value = jefe_instancia.vida_maxima if "vida_maxima" in jefe_instancia else 1000.0
+	progress.value = jefe_instancia.vida_actual if "vida_actual" in jefe_instancia else progress.max_value
+	
+	var estilo_fill = StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.90, 0.16, 0.24, 1.0)
+	estilo_fill.corner_radius_top_left = 2
+	estilo_fill.corner_radius_top_right = 2
+	estilo_fill.corner_radius_bottom_right = 2
+	estilo_fill.corner_radius_bottom_left = 2
+	progress.add_theme_stylebox_override("fill", estilo_fill)
+	
+	var estilo_bar_bg = StyleBoxFlat.new()
+	estilo_bar_bg.bg_color = Color(0.18, 0.08, 0.1, 0.9)
+	estilo_bar_bg.corner_radius_top_left = 2
+	estilo_bar_bg.corner_radius_top_right = 2
+	estilo_bar_bg.corner_radius_bottom_right = 2
+	estilo_bar_bg.corner_radius_bottom_left = 2
+	progress.add_theme_stylebox_override("background", estilo_bar_bg)
+	vbox.add_child(progress)
+	
+	if jefe_instancia.has_signal("dano_recibido"):
+		jefe_instancia.dano_recibido.connect(func(vida_restante: float, _cant: float):
+			progress.value = vida_restante
+		)
+	
+	if jefe_instancia.has_signal("enemigo_muerto"):
+		jefe_instancia.enemigo_muerto.connect(func(_j):
+			var tw = panel.create_tween()
+			tw.tween_property(panel, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(panel.queue_free)
+		)
+	
+	contenedor_padre.add_child(panel)
+
+# --- DERROTA Y MUERTE DEL JEFE FINAL ---
 func derrotar_jefe() -> void:
 	fase_actual = FaseJefe.FASE_3_DERROTADO
-	print("[JefeFinal] ¡¡EL JEFE FINAL HA SIDO DERROTADO!!")
+	ojo_vulnerable = false
+	print("[JefeFinal] ¡¡NIHIL-GENOME DERROTADO!! Tiembla violentamente y se disuelve en el abismo.")
 	jefe_derrotado.emit()
+	_actualizar_ui()
 	
-	var tw = create_tween()
-	tw.tween_property(sprite_vortice, "modulate", Color(4.0, 4.0, 4.0, 1.0), 0.5)
-	tw.tween_property(self, "modulate:a", 0.0, 1.5)
-	await tw.finished
+	# Desvanecer UI
+	if panel_ui_jefe != null:
+		var tw_ui = panel_ui_jefe.create_tween()
+		var vb = panel_ui_jefe.get_node_or_null("VBox")
+		if vb != null: tw_ui.tween_property(vb, "modulate:a", 0.0, 1.0)
+	
+	# Temblor violento del ojo
+	var pos_muerte = nodo_vortice.position
+	var tw_muerte = create_tween()
+	for i in range(16):
+		var offset_shake = Vector2(randf_range(-14, 14), randf_range(-10, 10))
+		tw_muerte.tween_property(nodo_vortice, "position", pos_muerte + offset_shake, 0.08)
+	
+	tw_muerte.tween_property(nodo_vortice, "position", pos_muerte, 0.1)
+	
+	# Disolución lenta en blanco y desvanecimiento
+	var tw_disolver = create_tween().set_parallel(true)
+	tw_disolver.tween_property(sprite_vortice, "modulate", Color(4.0, 4.0, 4.0, 0.0), 3.0)
+	if sprite_ojo_animado != null:
+		tw_disolver.tween_property(sprite_ojo_animado, "modulate", Color(4.0, 4.0, 4.0, 0.0), 3.0)
+	
+	await tw_disolver.finished
 	visible = false
 
 # --- INTERFAZ DE SALUD EN PANTALLA ---
@@ -634,8 +931,16 @@ func _actualizar_ui() -> void:
 			FaseJefe.FASE_0_ACECHO_NIEBLA:
 				label_estado.text = "FASE 0: ACECHANDO EN LA NIEBLA (Presiona 'O' para iniciar combate)"
 			FaseJefe.FASE_1_EXTREMIDADES:
-				label_estado.text = "FASE 1: ATACA LAS EXTREMIDADES (Haz clic en ellas o presiona 'I')"
+				label_estado.text = "FASE 1: DESTRUYE LAS EXTREMIDADES (Haz clic en ellas o presiona 'I')"
 			FaseJefe.FASE_2_VORTICE_CERCANO:
-				label_estado.text = "FASE 2: VÓRTICE EXPUESTO Y GUARDIANES (Ataca el ojo o presiona 'I')"
+				match subfase_final:
+					SubfaseFinal.NIEBLA_JEFE1:
+						label_estado.text = "FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 1"
+					SubfaseFinal.VULNERABLE_HASTA_25:
+						label_estado.text = "FASE FINAL: ¡VÓRTICE EXPUESTO! ATACA EL OJO DIRECTAMENTE"
+					SubfaseFinal.NIEBLA_JEFE2:
+						label_estado.text = "FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 2 (XENO-CYST)"
+					SubfaseFinal.VULNERABLE_FINAL:
+						label_estado.text = "FASE FINAL: ¡REMATA EL OJO CORRUPTOR DE NIHIL-GENOME!"
 			FaseJefe.FASE_3_DERROTADO:
 				label_estado.text = "¡JEFE FINAL DERROTADO!"

@@ -411,7 +411,12 @@ func _ejecutar_siguiente_movimiento_fase2() -> void:
 # MOVIMIENTO 1: Se va abajo donde apareció, crece y llama una oleada
 func _movimiento_1_llamada_fondo() -> void:
 	var tw = create_tween()
-	tw.tween_property(self, "global_position", posicion_inicial_jefe, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	var pos_retorno = posicion_inicial_jefe
+	var nivel = get_tree().current_scene
+	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+		# En el nivel 14 mantenerse en el lecho visible
+		pos_retorno = Vector2(clampf(posicion_inicial_jefe.x, 600.0, 1400.0), clampf(posicion_inicial_jefe.y, 850.0, 920.0))
+	tw.tween_property(self, "global_position", pos_retorno, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ejecutar_llamada_u_orden()
 	)
@@ -424,8 +429,19 @@ func _movimiento_1_llamada_fondo() -> void:
 # MOVIMIENTO 2: Caída precipitada en parábola, quebrando el suelo y onda expansiva circular
 func _movimiento_2_caida_precipitada() -> void:
 	var pos_inicio = global_position
-	# Elegir un punto en el centro de combate
-	var pos_destino = Vector2(randf_range(350, 800), randf_range(380, 500))
+	# Adaptar límites del suelo si estamos en un nivel de suelo extendido (Nivel 11/14, Y > 700)
+	var es_suelo_bajo: bool = false
+	var nivel = get_tree().current_scene
+	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+		es_suelo_bajo = true
+
+	var pos_destino: Vector2
+	if es_suelo_bajo:
+		# Límites estrictos del lecho arterial principal en la vista cercana
+		pos_destino = Vector2(randf_range(500, 1500), randf_range(860, 930))
+	else:
+		pos_destino = Vector2(randf_range(350, 800), randf_range(380, 500))
+
 	var pos_cumbre = (pos_inicio + pos_destino) * 0.5 + Vector2(0, -180)
 
 	var tw = create_tween()

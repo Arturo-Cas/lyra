@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
 [ext_resource type="Texture2D" uid="uid://bv864yxt4h7s2" path="res://sprites/Escenarios/Mundo3/fondo_cerebro_panoramico_2048x1152.png" id="3_fondo_cerebro"]
+[ext_resource type="Script" uid="uid://dhpvnugggwp7n" path="res://scripts/FondoAnimadoMundo3.gd" id="3_script_fondo_anim"]
 [ext_resource type="Script" uid="uid://n5beuu5hhwc0" path="res://scripts/ControladorCamaraPanoramica.gd" id="4_script_camara"]
 [ext_resource type="Texture2D" uid="uid://ptsty7lidfhb" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_izquierda.png" id="5_plat_izq"]
 [ext_resource type="Texture2D" uid="uid://d03w4eajpuq2e" path="res://sprites/Escenarios/Mundo3/Plataformas/plataforma_principal_central.png" id="6_plat_cen"]
@@ -50,6 +51,7 @@ ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 [node name="FondoPanoramico" type="Sprite2D" parent="." unique_id=23476408]
 texture = ExtResource("3_fondo_cerebro")
 centered = false
+script = ExtResource("3_script_fondo_anim")
 
 [node name="CamaraPanoramica" type="Camera2D" parent="." unique_id=98712399]
 position = Vector2(1024, 828)
