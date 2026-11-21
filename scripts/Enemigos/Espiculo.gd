@@ -195,9 +195,19 @@ func _iniciar_siguiente_salto() -> void:
 		# Salto hacia un punto aleatorio cercano si no hay objetivo detectado
 		pos_destino_salto = global_position + Vector2(randf_range(-100, 100), randf_range(-60, 60))
 	
-	# Restricción dentro del área navegable o límites de pantalla (Y entre 300 y 620, X entre 40 y 1110)
-	pos_destino_salto.x = clampf(pos_destino_salto.x, 60.0, 1100.0)
-	pos_destino_salto.y = clampf(pos_destino_salto.y, 310.0, 610.0)
+	# Restricción dentro del área navegable o límites de pantalla
+	var nivel = get_tree().current_scene
+	var es_suelo_bajo: bool = false
+	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+		es_suelo_bajo = true
+	
+	if es_suelo_bajo:
+		# Límites del lecho arterial principal en el nivel de prueba (Y entre 840 y 940, X entre 150 y 1850)
+		pos_destino_salto.x = clampf(pos_destino_salto.x, 150.0, 1850.0)
+		pos_destino_salto.y = clampf(pos_destino_salto.y, 840.0, 940.0)
+	else:
+		pos_destino_salto.x = clampf(pos_destino_salto.x, 60.0, 1100.0)
+		pos_destino_salto.y = clampf(pos_destino_salto.y, 310.0, 610.0)
 
 	var dist: float = pos_inicio_salto.distance_to(pos_destino_salto)
 	tiempo_vuelo_total = maxf(0.65, dist / velocidad_salto)

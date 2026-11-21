@@ -292,10 +292,15 @@ func _procesar_bombardeo_hoyo(delta: float) -> void:
 		else:
 			# Fin de bombardeo, descender al combate normal
 			estado_actual = EstadoJefe.ENTRANDO_HOYO
+			ejecutando_ataque = false
+			es_ataque_distancia_activo = false
 			var tween_bajada: Tween = create_tween()
 			tween_bajada.tween_property(self, "global_position", POSICION_SUELO_COMBATE, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 			tween_bajada.chain().tween_callback(func():
 				estado_actual = EstadoJefe.COMBATE_NORMAL
+				ejecutando_ataque = false
+				es_ataque_distancia_activo = false
+				temporizador_ataque_distancia = intervalo_ataque_distancia
 				if reproductor_animacion != null and reproductor_animacion.has_animation("caminar"):
 					reproductor_animacion.play("caminar")
 			)
@@ -389,14 +394,19 @@ func _procesar_ejecucion_embestida(delta: float) -> void:
 	# Mover y detectar si choca contra los límites del mapa
 	var colision = move_and_collide(velocity * delta)
 	
-	# Límites manuales de seguridad de la pantalla si no colisiona físicamente
-	var fuera_pantalla: bool = (global_position.x <= 40.0 or global_position.x >= 1112.0 or global_position.y <= 310.0 or global_position.y >= 620.0)
+	# Límites manuales de seguridad de la pantalla si no colisiona físicamente (respetando si está en nivel 11 en suelo arterial bajo)
+	var es_nivel_suelo_bajo: bool = POSICION_SUELO_COMBATE.y > 700.0
+	var min_y_limite: float = 800.0 if es_nivel_suelo_bajo else 310.0
+	var max_y_limite: float = 950.0 if es_nivel_suelo_bajo else 620.0
+	var max_x_limite: float = 1950.0 if es_nivel_suelo_bajo else 1112.0
+	
+	var fuera_pantalla: bool = (global_position.x <= 40.0 or global_position.x >= max_x_limite or global_position.y <= min_y_limite or global_position.y >= max_y_limite)
 	
 	if colision != null or fuera_pantalla:
 		# Chocó contra la pared o límite
 		velocity = Vector2.ZERO
-		global_position.x = clampf(global_position.x, 50.0, 1100.0)
-		global_position.y = clampf(global_position.y, 320.0, 615.0)
+		global_position.x = clampf(global_position.x, 50.0, max_x_limite - 12.0)
+		global_position.y = clampf(global_position.y, min_y_limite + 10.0, max_y_limite - 5.0)
 		_preparar_siguiente_embestida()
 
 # ==============================================================================
@@ -412,11 +422,14 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 		contenedor = get_parent()
 		
 	# Spawns por izquierda y derecha
+	var es_nivel_suelo_bajo: bool = POSICION_SUELO_COMBATE.y > 700.0
+	var y_spawn_1 = 880.0 if es_nivel_suelo_bajo else 480.0
+	var y_spawn_2 = 910.0 if es_nivel_suelo_bajo else 560.0
 	var puntos_spawn = [
-		Vector2(120.0, 480.0), # Izquierda
-		Vector2(1040.0, 480.0), # Derecha
-		Vector2(140.0, 560.0),
-		Vector2(1020.0, 560.0)
+		Vector2(250.0 if es_nivel_suelo_bajo else 120.0, y_spawn_1), # Izquierda
+		Vector2(1650.0 if es_nivel_suelo_bajo else 1040.0, y_spawn_1), # Derecha
+		Vector2(320.0 if es_nivel_suelo_bajo else 140.0, y_spawn_2),
+		Vector2(1580.0 if es_nivel_suelo_bajo else 1020.0, y_spawn_2)
 	]
 	
 	# Invocar tentáculos

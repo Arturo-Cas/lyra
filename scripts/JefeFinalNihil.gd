@@ -200,31 +200,35 @@ func _procesar_fase_0(delta: float) -> void:
 		_destello_ojo_niebla()
 
 func _destello_ojo_niebla() -> void:
-	# Al inicio:
-	# 1) Primero se muestra solo el ojo (ojo_solo_pupila_roja) 2 veces de forma muy translúcida
-	# 2) Después se muestra el ojo con su vórtice animado mirando a los lados
+	# Al inicio (Fase 0):
+	# La cámara está en posicion_normal (1024, 828).
+	# Para que el ojo y el vórtice sean claramente visibles y centrados en la visión con la niebla:
+	var pos_niebla_centro = Vector2(0, 150) # Desplaza hacia abajo en coordenadas locales de VorticeOcular (Y global: 600 + 150 = 750)
+	
 	if conteo_destellos_ojo_solo < 2:
 		conteo_destellos_ojo_solo += 1
-		print("[JefeFinal] Acecho niebla #%d: Destello de SOLO EL OJO (pupila roja, translúcido)..." % conteo_destellos_ojo_solo)
+		print("[JefeFinal] Acecho niebla #%d: Destello de SOLO EL OJO (centrado en visión)..." % conteo_destellos_ojo_solo)
 		if sprite_ojo_aislado != null:
+			sprite_ojo_aislado.position = pos_niebla_centro
 			sprite_ojo_aislado.visible = true
 			sprite_ojo_aislado.modulate.a = 0.0
 			var tw = create_tween()
-			# Se muestra más translúcido (alcanza solo 0.38 de opacidad)
-			tw.tween_property(sprite_ojo_aislado, "modulate:a", 0.38, 1.1).set_trans(Tween.TRANS_SINE)
-			tw.tween_interval(0.5)
+			tw.tween_property(sprite_ojo_aislado, "modulate:a", 0.45, 1.1).set_trans(Tween.TRANS_SINE)
+			tw.tween_interval(0.6)
 			tw.tween_property(sprite_ojo_aislado, "modulate:a", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
 			await tw.finished
 			sprite_ojo_aislado.visible = false
+			sprite_ojo_aislado.position = Vector2.ZERO
 	else:
-		print("[JefeFinal] Acecho niebla: Destello de OJO CON VÓRTICE mirando a los lados...")
+		print("[JefeFinal] Acecho niebla: Destello de OJO CON VÓRTICE mirando a los lados (centrado en visión)...")
 		animando_indicador_ojo = true
 		if sprite_ojo_animado != null:
+			sprite_ojo_animado.position = pos_niebla_centro
 			sprite_ojo_animado.visible = true
 			sprite_ojo_animado.frame = 0
 			
 			var tw = create_tween()
-			tw.tween_property(sprite_ojo_animado, "modulate:a", 0.35, 0.8).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(sprite_ojo_animado, "modulate:a", 0.40, 0.8).set_trans(Tween.TRANS_SINE)
 			
 			# Animar los 16 frames de la secuencia mirando a derecha e izquierda
 			for fr in range(16):
@@ -239,6 +243,7 @@ func _destello_ojo_niebla() -> void:
 			
 			animando_indicador_ojo = false
 			sprite_ojo_animado.frame = 0
+			sprite_ojo_animado.position = Vector2.ZERO
 
 	parpadeando = false
 	timer_parpadeo_ojo = randf_range(2.5, 4.0)
@@ -569,7 +574,7 @@ func _invocar_jefes_guardianes() -> void:
 		if "POSICION_SUELO_COMBATE" in jefe5:
 			jefe5.set("POSICION_SUELO_COMBATE", pos_suelo_jefe5)
 		if "POSICION_HOYO" in jefe5:
-			jefe5.set("POSICION_HOYO", pos_suelo_jefe5 + Vector2(0, -120))
+			jefe5.set("POSICION_HOYO", pos_suelo_jefe5 + Vector2(0, -180))
 		entidades.add_child(jefe5)
 		jefe5.global_position = pos_suelo_jefe5
 		if "estado_actual" in jefe5:
