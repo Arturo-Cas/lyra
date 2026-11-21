@@ -330,7 +330,15 @@ func _invocar_oleada_orden() -> void:
 		var nuevo_enemigo = esc.instantiate()
 		contenedor.add_child(nuevo_enemigo)
 		var offset_spawn = Vector2(randf_range(-140.0, 140.0), randf_range(20.0, 60.0))
-		nuevo_enemigo.global_position = global_position + offset_spawn
+		var pos_generada = global_position + offset_spawn
+		
+		# Verificamos si estamos en un nivel con límites personalizados de suelo (ej. Nivel 11 NivelPruebaCamara)
+		var limites_suelo = Rect2(200.0, 840.0, 1600.0, 110.0) # Límites del lecho arterial principal en Nivel 11
+		if global_position.y > 700.0:
+			pos_generada.x = clampf(pos_generada.x, limites_suelo.position.x, limites_suelo.position.x + limites_suelo.size.x)
+			pos_generada.y = clampf(pos_generada.y, limites_suelo.position.y, limites_suelo.position.y + limites_suelo.size.y)
+		
+		nuevo_enemigo.global_position = pos_generada
 		if nuevo_enemigo.has_signal("enemigo_muerto"):
 			var nivel = get_tree().current_scene
 			if nivel != null and nivel.has_method("_al_morir_enemigo"):

@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/garra_garras_loop_sheet.png" id="4_garra_sheet"]
 [ext_resource type="Shader" path="res://shaders/rayo_cataclismico.gdshader" id="5_shader_rayo"]
 [ext_resource type="Script" path="res://scripts/ExtremidadJefe.gd" id="6_script_extremidad"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/ojo_solo_pupila_posicionada.png" id="7_ojo_aislado"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/ojo_vortice_anim_sobrepuesto_exacto.png" id="8_ojo_anim_superpuesto"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rayo"]
 shader = ExtResource("5_shader_rayo")
@@ -105,6 +107,16 @@ vida_maxima = 2000.0
 scale = Vector2(2.5, 2.5)
 texture = ExtResource("2_vortice_sheet")
 hframes = 9
+
+[node name="SpriteOjoAnimado" type="Sprite2D" parent="VorticeOcular"]
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("8_ojo_anim_superpuesto")
+hframes = 16
+
+[node name="SpriteOjoAislado" type="Sprite2D" parent="VorticeOcular"]
+visible = false
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("7_ojo_aislado")
 
 [node name="ColisionVortice" type="CollisionShape2D" parent="VorticeOcular"]
 shape = SubResource("CircleShape2D_vortice")

@@ -727,10 +727,59 @@ func orientar_personaje(mirar_izquierda: bool) -> void:
 # Cómo funciona:
 # 1. Obtiene los nodos del grupo "enemigos".
 # 2. Determina el rango de combate efectivo: alcance_distancia si es > 0, o alcance_cuerpo_a_cuerpo.
+## Detecta si el héroe está situado sobre alguna de las islas flotantes
+func esta_sobre_isla_flotante() -> String:
+	# Islas izquierdas: X entre 430 y 620, Y < 835
+	if global_position.x >= 430.0 and global_position.x <= 620.0 and global_position.y < 835.0:
+		return "izquierda"
+	# Islas derechas: X entre 1440 y 1680, Y < 835
+	if global_position.x >= 1440.0 and global_position.x <= 1680.0 and global_position.y < 835.0:
+		return "derecha"
+	return ""
+
+## Evalúa si el héroe tiene permitido atacar a un objetivo según las reglas de escenario
+func puede_atacar_a_enemigo(nodo: Node2D) -> bool:
+	if nodo == null or not is_instance_valid(nodo) or nodo.is_queued_for_deletion():
+		return false
+	
+	# Si es una extremidad colosal del Jefe Final Nihil
+	if "es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe:
+		var nombre_ext = nodo.get("nombre_extremidad")
+		
+		# El cuerpo/ojo del jefe final NO puede ser atacado en Fase 1 (mientras los brazos estén vivos)
+		if nombre_ext == "Ojo":
+			var jefe = nodo.get("jefe_padre")
+			if jefe != null and "fase_actual" in jefe:
+				# Fase 2 es VORTICE_CERCANO (fase_actual == 2)
+				if jefe.fase_actual != 2: # No está en Fase 2
+					return false
+			elif not nodo.is_in_group("enemigos"):
+				return false
+
+		if nombre_ext in ["Tentaculo", "Garra"]:
+			# Si el brazo está realizando un barrido sobre el suelo principal, los héroes en el suelo pueden pegarle
+			if "atacando_suelo" in nodo and nodo.atacando_suelo:
+				return true
+			
+			# En reposo/en el abismo: SOLO se puede atacar desde la isla correspondiente
+			var lado_isla = esta_sobre_isla_flotante()
+			if lado_isla == "izquierda" and nombre_ext == "Tentaculo":
+				return true
+			if lado_isla == "derecha" and nombre_ext == "Garra":
+				return true
+			
+			# Si el héroe está en el suelo principal (o en la isla opuesta), NO puede atacarlo
+			return false
+	
+	return true
+
 # 3. Recorre los enemigos y selecciona el más cercano que esté dentro de dicho rango.
 func actualizar_enemigo_en_rango() -> void:
 	# Determinamos el rango máximo de ataque del héroe (distancia o cuerpo a cuerpo).
+	var lado_isla = esta_sobre_isla_flotante()
 	var rango_efectivo: float = alcance_distancia if alcance_distancia > 0.0 else alcance_cuerpo_a_cuerpo
+	if lado_isla != "":
+		rango_efectivo = maxf(rango_efectivo, 340.0)
 
 	# Verificamos si el héroe está totalmente inmóvil para permitir sacar armas:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
@@ -748,9 +797,12 @@ func actualizar_enemigo_en_rango() -> void:
 			var sigue_vivo: bool = true
 			if "vida_actual" in marcado:
 				sigue_vivo = marcado.vida_actual > 0.0
-			if sigue_vivo:
-				var dist_marcado: float = global_position.distance_to(marcado.global_position)
-				if dist_marcado <= rango_efectivo:
+			if sigue_vivo and puede_atacar_a_enemigo(marcado):
+				var dist_marcado: float = marcado.obtener_distancia_a_punto(global_position) if marcado.has_method("obtener_distancia_a_punto") else global_position.distance_to(marcado.global_position)
+				var puede_alcanzar_marcado: bool = false
+				if lado_isla != "" and "es_extremidad_jefe" in marcado and marcado.es_extremidad_jefe:
+					puede_alcanzar_marcado = true
+				if dist_marcado <= rango_efectivo or puede_alcanzar_marcado:
 					enemigo_objetivo = marcado
 					distancia_minima = dist_marcado
 
@@ -759,13 +811,16 @@ func actualizar_enemigo_en_rango() -> void:
 		var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 		for nodo in enemigos:
 			if (nodo is Node2D) and is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
-				# Comprobamos que el enemigo esté vivo (vida_actual > 0 o nodo válido con método recibir_dano)
+				# Comprobamos que el enemigo esté vivo y que las reglas permitan atacarlo
 				var vivo: bool = true
 				if "vida_actual" in nodo:
 					vivo = nodo.vida_actual > 0.0
-				if vivo and nodo.has_method("recibir_dano"):
-					var dist: float = global_position.distance_to(nodo.global_position)
-					if dist <= distancia_minima:
+				if vivo and nodo.has_method("recibir_dano") and puede_atacar_a_enemigo(nodo):
+					var dist: float = nodo.obtener_distancia_a_punto(global_position) if nodo.has_method("obtener_distancia_a_punto") else global_position.distance_to(nodo.global_position)
+					var en_rango_isla: bool = false
+					if lado_isla != "" and "es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe:
+						en_rango_isla = true
+					if dist <= distancia_minima or en_rango_isla:
 						distancia_minima = dist
 						enemigo_objetivo = nodo
 
@@ -842,8 +897,8 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
 		return false
 
-	# Medimos la distancia vectorial hacia el enemigo objetivo:
-	var distancia: float = global_position.distance_to(objetivo.global_position)
+	# Medimos la distancia vectorial hacia el enemigo objetivo (respetando extremidades colosales de jefe):
+	var distancia: float = objetivo.obtener_distancia_a_punto(global_position) if objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(objetivo.global_position)
 
 	# Orientar el sprite hacia el enemigo:
 	var dir_x: float = objetivo.global_position.x - global_position.x

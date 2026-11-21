@@ -39,9 +39,10 @@ var estado_actual: EstadoJefe = EstadoJefe.ENTRANDO_HOYO
 @export var escena_tentaculos: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
 @export var escena_trombo: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 
-# Coordenada del hoyo en el fondo superior
-const POSICION_HOYO: Vector2 = Vector2(576.0, 195.0)
-const POSICION_SUELO_COMBATE: Vector2 = Vector2(576.0, 420.0)
+# Coordenada del hoyo en el fondo superior (configurables según el nivel o jefe invocador)
+var POSICION_HOYO: Vector2 = Vector2(576.0, 195.0)
+var POSICION_SUELO_COMBATE: Vector2 = Vector2(576.0, 420.0)
+var omitir_cinematica_inicial_hoyo: bool = false
 
 # Control de Fases de vida
 var fase_75_activada: bool = false
@@ -95,8 +96,13 @@ func _ready() -> void:
 		if reproductor_animacion.has_animation("caminar"):
 			reproductor_animacion.play("caminar")
 			
-	# Iniciamos la cinemática de salida desde el fondo del hoyo
-	_iniciar_salida_desde_hoyo()
+	# Iniciamos la cinemática de salida desde el fondo del hoyo si no está omitida
+	if not omitir_cinematica_inicial_hoyo:
+		_iniciar_salida_desde_hoyo()
+	else:
+		estado_actual = EstadoJefe.COMBATE_NORMAL
+		scale = Vector2.ONE
+		modulate.a = 1.0
 
 func _iniciar_salida_desde_hoyo() -> void:
 	estado_actual = EstadoJefe.ENTRANDO_HOYO

@@ -186,10 +186,19 @@ func procesar_estado_combate(delta: float) -> void:
 	else:
 		listo_para_atacar = true
 
-	# Solo ataca si tiene un enemigo vivo dentro de su alcance cuerpo a cuerpo
+	# Solo ataca si tiene un enemigo vivo dentro de su alcance cuerpo a cuerpo (o en rango extendido de isla hacia extremidad)
 	if listo_para_atacar and not atacando and enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion():
-		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
-		if dist <= alcance_cuerpo_a_cuerpo:
+		if has_method("puede_atacar_a_enemigo") and not call("puede_atacar_a_enemigo", enemigo_objetivo):
+			enemigo_objetivo = null
+			return
+
+		var dist: float = enemigo_objetivo.obtener_distancia_a_punto(global_position) if enemigo_objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(enemigo_objetivo.global_position)
+		var rango_mele: float = alcance_cuerpo_a_cuerpo
+		var en_isla: bool = false
+		if has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "":
+			en_isla = true
+			rango_mele = maxf(rango_mele, 450.0)
+		if dist <= rango_mele or (en_isla and "es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe):
 			ejecutar_ataque_a_objetivo(enemigo_objetivo)
 
 

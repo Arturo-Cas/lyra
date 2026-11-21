@@ -26,7 +26,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func alternar_camara() -> void:
-	es_vista_panoramica = not es_vista_panoramica
+	fijar_vista_panoramica(not es_vista_panoramica)
+
+func fijar_vista_panoramica(panoramica: bool) -> void:
+	es_vista_panoramica = panoramica
 	if tween_camara != null and tween_camara.is_valid():
 		tween_camara.kill()
 	
