@@ -524,8 +524,8 @@ func _ataque_barrido_rayo() -> void:
 	linea_rayo.visible = true
 	linea_rayo.width = 16.0
 	
-	# Origen exacto centrado en la pupila del ojo (en el sprite del vórtice, el ojo está en Y = -105 px)
-	var origen_local = Vector2(0, -105)
+	# Origen ubicado a ~2/3 de arriba hacia abajo del ojo (Y = -85 px en coords locales)
+	var origen_local = Vector2(0, -85)
 	var punto_inicio_suelo = Vector2(50, 900) - nodo_vortice.position
 	var punto_fin_suelo = Vector2(1980, 890) - nodo_vortice.position
 	
@@ -606,16 +606,21 @@ func iniciar_fase_2_vortice_cercano() -> void:
 	# Retirar permanentemente todas las islas flotantes
 	_retirar_islas_permanentemente()
 	
-	# La cámara regresa a la vista cercana (zoom 1.0)
+	# En la fase final, la cámara regresa suavemente a la vista cercana (zoom normal 1.0)
 	var cam = get_parent().get_node_or_null("CamaraPanoramica")
-	if cam != null and cam.has_method("fijar_vista_panoramica"):
-		cam.fijar_vista_panoramica(false)
+	if cam != null:
+		if "duracion_transicion" in cam:
+			cam.duracion_transicion = 5.5
+		if cam.has_method("fijar_vista_panoramica"):
+			cam.fijar_vista_panoramica(false)
 	
-	var tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(nodo_vortice, "position", posicion_cercana_vortice, 2.5)
-	tw.parallel().tween_property(sprite_vortice, "scale", Vector2(2.8, 2.8), 2.5)
+	# Descenso muy suave y majestuoso del cuerpo/vórtice hacia el suelo
+	var duracion_bajada: float = 6.0
+	var tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(nodo_vortice, "position", posicion_cercana_vortice, duracion_bajada)
+	tw.parallel().tween_property(sprite_vortice, "scale", Vector2(2.8, 2.8), duracion_bajada)
 	if sprite_ojo_animado != null:
-		tw.parallel().tween_property(sprite_ojo_animado, "scale", Vector2(2.8, 2.8), 2.5)
+		tw.parallel().tween_property(sprite_ojo_animado, "scale", Vector2(2.8, 2.8), duracion_bajada)
 	await tw.finished
 	
 	# Iniciar SUBFASE A: Niebla + Jefe 1 + Esbirros básicos
@@ -668,7 +673,11 @@ func _invocar_guardian_jefe1_y_esbirros() -> void:
 		if "estado_actual" in jefe1:
 			jefe1.set("estado_actual", 1) # COMBATE_NORMAL
 		jefe1.scale = Vector2.ONE
-		jefe1.modulate.a = 1.0
+		jefe1.modulate.a = 0.0
+		
+		# Aparición suave
+		var tw_ap = jefe1.create_tween()
+		tw_ap.tween_property(jefe1, "modulate:a", 1.0, 1.8).set_trans(Tween.TRANS_SINE)
 		
 		# Crear barra de salud dedicada
 		_crear_barra_jefe_subordinado(jefe1, "MEGACARIOCITO ABERRANTE (MUNDO 1)")
@@ -716,7 +725,11 @@ func _invocar_guardian_jefe2_y_esbirros() -> void:
 			jefe2.set("posicion_inicial_jefe", pos_suelo)
 		jefe2.global_position = pos_suelo
 		jefe2.scale = Vector2.ONE
-		jefe2.modulate.a = 1.0
+		jefe2.modulate.a = 0.0
+		
+		# Aparición suave
+		var tw_ap = jefe2.create_tween()
+		tw_ap.tween_property(jefe2, "modulate:a", 1.0, 1.8).set_trans(Tween.TRANS_SINE)
 		
 		_crear_barra_jefe_subordinado(jefe2, "XENO-CYST // NÚCLEO CORRUPTOR (MUNDO 2)")
 		_registrar_enemigo_subfase(jefe2)
@@ -874,33 +887,48 @@ func _crear_barra_jefe_subordinado(jefe_instancia: CharacterBody2D, nombre_mostr
 func derrotar_jefe() -> void:
 	fase_actual = FaseJefe.FASE_3_DERROTADO
 	ojo_vulnerable = false
-	print("[JefeFinal] ¡¡NIHIL-GENOME DERROTADO!! Tiembla violentamente y se disuelve en el abismo.")
-	jefe_derrotado.emit()
+	print("[JefeFinal] ¡¡NIHIL-GENOME DERROTADO!! Iniciando temblor violento y desvanecimiento agónico.")
 	_actualizar_ui()
 	
-	# Desvanecer UI
+	# Desvanecer UI del jefe de inmediato
 	if panel_ui_jefe != null:
 		var tw_ui = panel_ui_jefe.create_tween()
 		var vb = panel_ui_jefe.get_node_or_null("VBox")
 		if vb != null: tw_ui.tween_property(vb, "modulate:a", 0.0, 1.0)
 	
-	# Temblor violento del ojo
-	var pos_muerte = nodo_vortice.position
+	# 1. Temblor violento y evidente (shake fuerte que se intensifica)
+	var pos_muerte: Vector2 = nodo_vortice.position
 	var tw_muerte = create_tween()
-	for i in range(16):
-		var offset_shake = Vector2(randf_range(-14, 14), randf_range(-10, 10))
-		tw_muerte.tween_property(nodo_vortice, "position", pos_muerte + offset_shake, 0.08)
+	var duracion_paso: float = 0.045
+	var total_sacudidas: int = 50 # ~2.3 segundos de temblor evidente
+	for i in range(total_sacudidas):
+		var intensidad: float = lerp(16.0, 36.0, float(i) / float(total_sacudidas))
+		var offset_shake = Vector2(randf_range(-intensidad, intensidad), randf_range(-intensidad * 0.75, intensidad * 0.75))
+		tw_muerte.tween_property(nodo_vortice, "position", pos_muerte + offset_shake, duracion_paso)
 	
-	tw_muerte.tween_property(nodo_vortice, "position", pos_muerte, 0.1)
+	tw_muerte.tween_property(nodo_vortice, "position", pos_muerte, 0.08)
+	await tw_muerte.finished
 	
-	# Disolución lenta en blanco y desvanecimiento
+	# 2. Desvanecimiento y disolución paulatina en resplandor antes de la victoria
 	var tw_disolver = create_tween().set_parallel(true)
-	tw_disolver.tween_property(sprite_vortice, "modulate", Color(4.0, 4.0, 4.0, 0.0), 3.0)
+	tw_disolver.tween_property(sprite_vortice, "modulate", Color(3.5, 3.5, 3.5, 0.0), 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	if sprite_ojo_animado != null:
-		tw_disolver.tween_property(sprite_ojo_animado, "modulate", Color(4.0, 4.0, 4.0, 0.0), 3.0)
+		tw_disolver.tween_property(sprite_ojo_animado, "modulate", Color(3.5, 3.5, 3.5, 0.0), 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if sprite_ojo_aislado != null and sprite_ojo_aislado.visible:
+		tw_disolver.tween_property(sprite_ojo_aislado, "modulate", Color(3.5, 3.5, 3.5, 0.0), 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	
+	# Leve temblor residual mientras se disuelve
+	var tw_disolver_shake = create_tween()
+	for i in range(30):
+		var offset_shake = Vector2(randf_range(-12, 12), randf_range(-8, 8))
+		tw_disolver_shake.tween_property(nodo_vortice, "position", pos_muerte + offset_shake, 0.09)
+	tw_disolver_shake.tween_property(nodo_vortice, "position", pos_muerte, 0.1)
 	
 	await tw_disolver.finished
 	visible = false
+	
+	# Emitimos la señal de derrota tras completarse la secuencia visual de muerte
+	jefe_derrotado.emit()
 
 # --- INTERFAZ DE SALUD EN PANTALLA ---
 func _actualizar_ui() -> void:

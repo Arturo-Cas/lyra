@@ -237,6 +237,15 @@ func _al_terminar_animacion(nombre_anim: StringName) -> void:
 # FASES DE VIDA (<=75%, <=50%, <=25%)
 # ==============================================================================
 func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	if estado_actual == EstadoJefe.DERROTADO:
+		return
+		
+	# Si este golpe acabará con el jefe, interceptamos para ejecutar el temblor y desvanecimiento cinemático
+	var dano_recibido_calc: float = max(1.0, cantidad - defensa)
+	if (vida_actual - dano_recibido_calc) <= 0.0:
+		_ejecutar_muerte_cinematica(atacante_heroe)
+		return
+		
 	super.recibir_dano(cantidad, atacante_heroe)
 	
 	var pct_vida: float = (vida_actual / vida_maxima) * 100.0
@@ -464,3 +473,76 @@ func _obtener_heroes_vivos() -> Array[Node]:
 			if "vida_actual" in h and h.vida_actual > 0.0:
 				lista_vivos.append(h)
 	return lista_vivos
+
+
+## Secuencia cinemática de muerte con temblor evidente y desvanecimiento progresivo
+func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
+	if estado_actual == EstadoJefe.DERROTADO:
+		return
+	estado_actual = EstadoJefe.DERROTADO
+	vida_actual = 0.0
+	velocity = Vector2.ZERO
+	ejecutando_ataque = false
+	es_ataque_distancia_activo = false
+	
+	print("[JefeMundo1] ¡Megacariocito Aberrante derrotado! Iniciando temblor violento y desvanecimiento...")
+	
+	# Desactivamos colisiones para no estorbar a los héroes
+	collision_layer = 0
+	collision_mask = 0
+	if is_in_group("enemigos"):
+		remove_from_group("enemigos")
+	if area_embestida != null:
+		area_embestida.monitoring = false
+	if area_deteccion != null:
+		area_deteccion.monitoring = false
+	
+	procesar_drop_materiales()
+	if atacante_heroe != null and is_instance_valid(atacante_heroe):
+		ultimo_heroe_atacante = atacante_heroe
+	if ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
+		if ultimo_heroe_atacante.has_method("notificar_enemigo_eliminado"):
+			ultimo_heroe_atacante.notificar_enemigo_eliminado(self)
+	_otorgar_experiencia_a_asesino()
+	
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "objetivo_enemigo_marcado" in gestor:
+		if gestor.objetivo_enemigo_marcado == self:
+			gestor.limpiar_objetivo_marcado()
+	
+	if barra_vida != null and is_instance_valid(barra_vida):
+		barra_vida.visible = false
+	
+	# Temblor evidente y desvanecimiento SIMULTÁNEO
+	var pos_sprite_base: Vector2 = sprite_jefe.position if sprite_jefe != null else Vector2(0, -64)
+	var duracion_muerte: float = 3.2
+	
+	# Tween paralelo para desvanecimiento de sprite, sombra y tinte
+	var tw_desvanecer = create_tween().set_parallel(true)
+	if sprite_jefe != null:
+		# Se desvanece de manera continua y progresiva a 0 durante todo el temblor
+		tw_desvanecer.tween_property(sprite_jefe, "modulate:a", 0.0, duracion_muerte).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		# Tinte ligeramente rojizo/anaranjado de daño agónico mientras se desvanece
+		tw_desvanecer.tween_property(sprite_jefe, "modulate:r", 1.5, duracion_muerte * 0.5)
+		tw_desvanecer.tween_property(sprite_jefe, "scale", sprite_jefe.scale * 1.08, duracion_muerte)
+	if sombra_suelo != null:
+		tw_desvanecer.tween_property(sombra_suelo, "modulate:a", 0.0, duracion_muerte * 0.85)
+	
+	# Temblor que se ejecuta al mismo tiempo que el desvanecimiento
+	if sprite_jefe != null:
+		var tw_temblor = create_tween()
+		var paso_tiempo: float = 0.05
+		var cantidad_sacudidas: int = int(duracion_muerte / paso_tiempo)
+		for i in range(cantidad_sacudidas):
+			# La intensidad del temblor se mantiene evidente y aumenta hacia el clímax
+			var factor_progreso: float = float(i) / float(cantidad_sacudidas)
+			var intensidad: float = lerp(14.0, 32.0, factor_progreso)
+			var offset = Vector2(randf_range(-intensidad, intensidad), randf_range(-intensidad * 0.65, intensidad * 0.65))
+			tw_temblor.tween_property(sprite_jefe, "position", pos_sprite_base + offset, paso_tiempo)
+		tw_temblor.tween_property(sprite_jefe, "position", pos_sprite_base, 0.05)
+	
+	await tw_desvanecer.finished
+	
+	# Emitimos enemigo_muerto al terminar la animación para dar paso a la victoria
+	enemigo_muerto.emit(self)
+	queue_free()

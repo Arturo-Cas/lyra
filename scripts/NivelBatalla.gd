@@ -213,6 +213,17 @@ func _ready() -> void:
 	# Configuramos y conectamos la interfaz táctil de batalla.
 	_configurar_interfaz()
 	
+	# Si en la escena existe JefeFinalNihil (Nivel 14 / Pruebas), conectamos su evento de derrota a la victoria:
+	var nodo_jefe_final = get_node_or_null("JefeFinalNihil")
+	if nodo_jefe_final != null and nodo_jefe_final.has_signal("jefe_derrotado"):
+		nodo_jefe_final.jefe_derrotado.connect(func():
+			print("[NivelBatalla] ¡Jefe final Nihil derrotado y disuelto! Activando pantalla de victoria...")
+			_eliminar_todos_los_enemigos_restantes()
+			if temporizador_oleadas != null:
+				temporizador_oleadas.stop()
+			activar_secuencia_victoria()
+		)
+
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
 	if gestor != null and "limpiar_objetivo_marcado" in gestor:
