@@ -382,56 +382,58 @@ func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, 
 # ==============================================================================
 
 ## Sobrescritura de activar_habilidad():
-## - Si NO está desatada: entra en estado Desatada (cooldown de 9s se inicia al expirar).
-## - Si YA está desatada: ejecuta la Ráfaga Rápida de Flechas.
+## Activación primaria: entrar al estado Desatada (cooldown de 9s se inicia al expirar).
 func activar_habilidad() -> bool:
 	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
 		return false
 
-	if not desatada_activa:
-		# Activación primaria: entrar al estado Desatada
-		if not habilidad_lista:
-			return false
-		habilidad_lista = false
-		ejecutar_habilidad_desatada()
-		# Tiempo de gracia inicial (1.2s): no se dispara la ráfaga de inmediato al activar Desatada
-		cooldown_rafaga_restante = 1.2
-		tiempo_recarga_actual = 0.0
-		habilidad_activada.emit("Ráfaga de Flechas", duracion_desatada)
-		return true
-	else:
-		# Sub-habilidad activa: disparar la ráfaga de flechas
-		# Requiere tener desbloqueada la segunda activable (3 pts):
-		if not _tiene_mejora("segunda_activable"):
-			print("[Lyra] La sub-habilidad Ráfaga de Flechas no está desbloqueada aún.")
-			return false
+	if desatada_activa or not habilidad_lista:
+		return false
 
-		# Si está en cooldown o ya ejecutando, no hace nada
-		if ejecutando_rafaga or cooldown_rafaga_restante > 0.0:
-			return false
+	habilidad_lista = false
+	ejecutar_habilidad_desatada()
+	tiempo_recarga_actual = 0.0
+	habilidad_activada.emit("Desatada", duracion_desatada)
+	return true
 
-		# Regla estricta: No se activa la ráfaga si Lyra está caminando
-		var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
-		if not esta_totalmente_inmovil:
-			print("[Lyra] No puede lanzar ráfaga mientras camina.")
-			return false
 
-		# Regla estricta: Requiere tener un enemigo objetivo válido vivo dentro del alcance de combate
-		actualizar_enemigo_en_rango()
-		if enemigo_objetivo == null or not is_instance_valid(enemigo_objetivo) or enemigo_objetivo.is_queued_for_deletion():
-			print("[Lyra] Ráfaga no activada: no hay ningún enemigo en rango.")
-			return false
+## Activación de la segunda habilidad activable e independiente: Ráfaga de Flechas
+func activar_segunda_habilidad() -> bool:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+		return false
 
-		var dist: float = enemigo_objetivo.obtener_distancia_a_punto(global_position) if enemigo_objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(enemigo_objetivo.global_position)
-		var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
-		var en_isla_rafaga: bool = (has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "")
-		var rango_max_rafaga: float = maxf(alcance_distancia, 450.0) if (en_isla_rafaga and es_jefe) else alcance_distancia
-		if dist > rango_max_rafaga:
-			print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
-			return false
+	# Requiere tener desbloqueada la segunda activable (3 pts):
+	if not _tiene_mejora("segunda_activable"):
+		print("[Lyra] La segunda activable (Ráfaga de Flechas) no está desbloqueada aún.")
+		return false
 
-		iniciar_rafaga_flechas()
-		return true
+	# Si está en cooldown o ya ejecutando, no hace nada
+	if ejecutando_rafaga or cooldown_rafaga_restante > 0.0:
+		return false
+
+	# Regla estricta: No se activa la ráfaga si Lyra está caminando
+	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
+	if not esta_totalmente_inmovil:
+		print("[Lyra] No puede lanzar ráfaga mientras camina.")
+		return false
+
+	# Regla estricta: Requiere tener un enemigo objetivo válido vivo dentro del alcance de combate
+	actualizar_enemigo_en_rango()
+	if enemigo_objetivo == null or not is_instance_valid(enemigo_objetivo) or enemigo_objetivo.is_queued_for_deletion():
+		print("[Lyra] Ráfaga no activada: no hay ningún enemigo en rango.")
+		return false
+
+	var dist: float = enemigo_objetivo.obtener_distancia_a_punto(global_position) if enemigo_objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(enemigo_objetivo.global_position)
+	var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
+	var en_isla_rafaga: bool = (has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "")
+	var rango_max_rafaga: float = maxf(alcance_distancia, 450.0) if (en_isla_rafaga and es_jefe) else alcance_distancia
+	if dist > rango_max_rafaga:
+		print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
+		return false
+
+	iniciar_rafaga_flechas()
+	segunda_habilidad_activada.emit("Ráfaga de Flechas", COOLDOWN_RAFAGA)
+	return true
 
 
 ## Inicia la sucesión rápida de flechas direccionadas
@@ -440,11 +442,12 @@ func iniciar_rafaga_flechas() -> void:
 	cooldown_rafaga_restante = COOLDOWN_RAFAGA
 	flechas_restantes_rafaga = TOTAL_FLECHAS_RAFAGA
 	temporizador_rafaga = 0.0 # Dispara la primera inmediatamente
-	_cambiar_estado_sprite("desatada_attack_ranged")
+	var anim_ataque: String = "desatada_attack_ranged" if desatada_activa else "attack_ranged"
+	_cambiar_estado_sprite(anim_ataque)
 	if animation_player != null:
 		# Sincronizamos la velocidad de animación a la ráfaga (más rápida)
 		animation_player.speed_scale = 1.8
-	print("[Lyra] ¡Iniciando RÁFAGA DE FLECHAS RÁPIDA en estado Desatada! (Cooldown: ", COOLDOWN_RAFAGA, "s)")
+	print("[Lyra] ¡Iniciando RÁFAGA DE FLECHAS! (Cooldown: ", COOLDOWN_RAFAGA, "s)")
 
 
 ## Procesa los disparos secuenciales de la ráfaga
@@ -477,10 +480,16 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 				animation_player.speed_scale = 1.0
 			# Forzamos transición inmediata para evitar quedar congelada en frame terminal
 			estado_actual_anim = ""
-			if esta_moviendose or not velocity.is_zero_approx():
-				_cambiar_estado_sprite("desatada_run")
+			if desatada_activa:
+				if esta_moviendose or not velocity.is_zero_approx():
+					_cambiar_estado_sprite("desatada_run")
+				else:
+					_cambiar_estado_sprite("desatada_idle")
 			else:
-				_cambiar_estado_sprite("desatada_idle")
+				if esta_moviendose or not velocity.is_zero_approx():
+					_cambiar_estado_sprite("walk")
+				else:
+					_cambiar_estado_sprite("idle")
 			if sprite != null:
 				sprite.visible = true
 				sprite.modulate.a = 1.0
@@ -631,8 +640,9 @@ func _al_terminar_animacion(nombre_anim: StringName) -> void:
 		if ejecutando_rafaga:
 			# Durante la ráfaga de flechas, si la animación termina antes de agotar los proyectiles,
 			# reiniciamos el clip de ataque para mantener la fluidez visual
-			if animation_player != null and animation_player.has_animation("desatada_attack_ranged"):
-				animation_player.play("desatada_attack_ranged")
+			var anim_rafaga: String = "desatada_attack_ranged" if desatada_activa else "attack_ranged"
+			if animation_player != null and animation_player.has_animation(anim_rafaga):
+				animation_player.play(anim_rafaga)
 			return
 		if esta_moviendose or not velocity.is_zero_approx():
 			modo_combate_actual = ModoCombate.REPOSO

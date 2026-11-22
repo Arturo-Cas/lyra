@@ -279,29 +279,33 @@ func activar_habilidad() -> bool:
 	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
 		return false
 
-	if _tiempo_curacion_restante <= 0.0:
-		# Activación primaria: desplegar Aura Regenerativa
-		if not habilidad_lista:
-			return false
+	if not habilidad_lista:
+		return false
 
-		habilidad_lista = false
-		_ocultar_rayo()
-		ejecutar_habilidad_aura()
-		habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
-		return true
-	else:
-		# Segunda habilidad activable: Escudo de Resonancia Vital a aliados y a sí misma
-		# Solo se activa cuando su primera habilidad está activa y se desbloquea con 3 pts:
-		if not _tiene_mejora("segunda_activable"):
-			print("[Aura] Segunda activable (Escudo de Resonancia Vital) no desbloqueada aún.")
-			return false
+	habilidad_lista = false
+	_ocultar_rayo()
+	ejecutar_habilidad_aura()
+	habilidad_activada.emit("Aura Regenerativa", duracion_area_curacion)
+	return true
 
-		if cooldown_escudo_aliados_restante > 0.0:
-			return false
 
-		_ocultar_rayo()
-		ejecutar_escudo_resonancia_aliados()
-		return true
+## Activación de la segunda habilidad activable e independiente: Escudo de Resonancia Vital
+func activar_segunda_habilidad() -> bool:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+		return false
+
+	# Requiere tener desbloqueada la segunda activable (3 pts):
+	if not _tiene_mejora("segunda_activable"):
+		print("[Aura] Segunda activable (Escudo de Resonancia Vital) no desbloqueada aún.")
+		return false
+
+	if cooldown_escudo_aliados_restante > 0.0:
+		return false
+
+	_ocultar_rayo()
+	ejecutar_escudo_resonancia_aliados()
+	segunda_habilidad_activada.emit("Escudo de Resonancia Vital", COOLDOWN_ESCUDO_ALIADOS_AURA)
+	return true
 
 
 func ejecutar_habilidad_aura() -> void:
@@ -325,8 +329,6 @@ func ejecutar_habilidad_aura() -> void:
 
 	ejecutando_cast_curar = true
 	tiempo_recarga_actual = tiempo_recarga_habilidad
-	# Tiempo de gracia inicial (0.6s) para evitar que la segunda activable se dispare inmediatamente con la primera
-	cooldown_escudo_aliados_restante = 0.6
 	_ocultar_rayo()
 	_cambiar_estado_sprite("curar")
 

@@ -358,11 +358,11 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_pasiva2_titulo.text = "Pasiva 2: Escudo de Supervivencia Celular"
 			etiqueta_pasiva2_desc.text = "Al recibir un golpe letal que fuera a derrotar a Lyra, la salva dejándola con 1 PV y despliega un escudo protector morado con rayos que la vuelve completamente inmune al daño durante 3.0s."
 
-			etiqueta_act1_titulo.text = "Activable: Desatada (Base Nivel 1) + Mejora"
+			etiqueta_act1_titulo.text = "Activable 1: Desatada (Base Nivel 1) + Mejora"
 			etiqueta_act1_desc.text = "Entra en frenesí bioluminiscente aumentando daño y velocidad.\nMejora (3 pts): Al dar orden de movimiento lejana (> rango a distancia), Lyra se teletransporta instantáneamente al destino."
 
-			etiqueta_act2_titulo.text = "Segunda Activable: Ráfaga Sucesiva de Flechas"
-			etiqueta_act2_desc.text = "Disponible sólo mientras Lyra esté Desatada: desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco."
+			etiqueta_act2_titulo.text = "Activable 2: Ráfaga Sucesiva de Flechas"
+			etiqueta_act2_desc.text = "Habilidad activable independiente: desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance."
 
 		"macrofago":
 			etiqueta_pasiva1_titulo.text = "Pasiva 1: Regeneración Fagocítica Permanente"
@@ -371,11 +371,11 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_pasiva2_titulo.text = "Pasiva 2: Contraataque Ácido con Escudo"
 			etiqueta_pasiva2_desc.text = "Mientras el Escudo Fagocítico esté activo, devuelve un 35% del daño recibido en cuerpo a cuerpo y ralentiza al atacante."
 
-			etiqueta_act1_titulo.text = "Activable: Escudo Fagocítico (Base Nivel 1) + Mejora"
+			etiqueta_act1_titulo.text = "Activable 1: Escudo Fagocítico (Base Nivel 1) + Mejora"
 			etiqueta_act1_desc.text = "Crea una bio-burbuja protectora que absorbe daño y mitiga ataques.\nMejora (3 pts): El efecto de repeler y empujar a los enemigos cercanos se activa periódicamente cada 1.6s mientras el escudo esté activo."
 
-			etiqueta_act2_titulo.text = "Segunda Activable: Provocación Celular (Taunt)"
-			etiqueta_act2_desc.text = "Disponible sólo mientras el Escudo esté activo: emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
+			etiqueta_act2_titulo.text = "Activable 2: Provocación Celular (Taunt)"
+			etiqueta_act2_desc.text = "Habilidad activable independiente: emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
 
 		"dendritica":
 			etiqueta_pasiva1_titulo.text = "Pasiva 1: Expansión de Curación y Ralentización"
@@ -384,11 +384,11 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_pasiva2_titulo.text = "Pasiva 2: Vulnerabilidad Enzimática"
 			etiqueta_pasiva2_desc.text = "Su ataque básico tiene una probabilidad (20%) de dejar vulnerable al enemigo, aumentando todo el daño que reciba de Aura y sus aliados un 15%."
 
-			etiqueta_act1_titulo.text = "Activable: Aura Regenerativa (Base Nivel 1) + Mejora"
+			etiqueta_act1_titulo.text = "Activable 1: Aura Regenerativa (Base Nivel 1) + Mejora"
 			etiqueta_act1_desc.text = "Crea un área celular en el suelo que regenera vida a Aura y a todos los aliados dentro.\nMejora (3 pts): Incrementa la eficacia curativa y mantiene la zona activa durante el avance táctico."
 
-			etiqueta_act2_titulo.text = "Segunda Activable: Escudo de Resonancia Vital"
-			etiqueta_act2_desc.text = "Disponible mientras el Aura esté activa: proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
+			etiqueta_act2_titulo.text = "Activable 2: Escudo de Resonancia Vital"
+			etiqueta_act2_desc.text = "Habilidad activable independiente: proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
 
 	# Asignar iconos correspondientes a la izquierda de cada descripción
 	if ICONOS_HABILIDADES.has(heroe_seleccionado_id):

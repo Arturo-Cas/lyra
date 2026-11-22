@@ -132,8 +132,8 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -200.0
-offset_bottom = 320.0
+offset_left = -220.0
+offset_bottom = 360.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/margin_top = 14
@@ -143,34 +143,39 @@ theme_override_constants/margin_right = 12
 layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="FilaHeroe1" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="PanelHabilidad1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
-custom_minimum_size = Vector2(50, 50)
+[node name="ColumnaHabilidades1" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="BotonHabilidad1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
-custom_minimum_size = Vector2(50, 50)
+[node name="PanelHabilidad1_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad1_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1"]
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
 expand_icon = true
 icon_alignment = 1
 
-[node name="SombreadoCooldown1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+[node name="SombreadoCooldown1_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
 
-[node name="BarraCooldown1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+[node name="BarraCooldown1_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 8
@@ -179,11 +184,48 @@ max_value = 1.0
 step = 0.01
 show_percentage = false
 
-[node name="EtiquetaCooldown1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1"]
+[node name="EtiquetaCooldown1_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad1_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad1_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
+
+[node name="SombreadoCooldown1_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown1_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown1_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -194,12 +236,12 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="PanelRetrato1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="BotonHeroe1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
@@ -213,7 +255,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
 [node name="BarraVidaAvatar1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1"]
-custom_minimum_size = Vector2(60, 6)
+custom_minimum_size = Vector2(76, 6)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
@@ -226,27 +268,32 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="PanelHabilidad2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
-custom_minimum_size = Vector2(50, 50)
+[node name="ColumnaHabilidades2" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="BotonHabilidad2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
-custom_minimum_size = Vector2(50, 50)
+[node name="PanelHabilidad2_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad2_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1"]
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
 expand_icon = true
 icon_alignment = 1
 
-[node name="SombreadoCooldown2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+[node name="SombreadoCooldown2_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
 
-[node name="BarraCooldown2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+[node name="BarraCooldown2_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 8
@@ -255,11 +302,48 @@ max_value = 1.0
 step = 0.01
 show_percentage = false
 
-[node name="EtiquetaCooldown2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2"]
+[node name="EtiquetaCooldown2_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad2_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad2_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
+
+[node name="SombreadoCooldown2_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown2_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown2_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -270,12 +354,12 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="PanelRetrato2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="BotonHeroe2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
@@ -289,7 +373,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
 [node name="BarraVidaAvatar2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2"]
-custom_minimum_size = Vector2(60, 6)
+custom_minimum_size = Vector2(76, 6)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
@@ -302,27 +386,32 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="PanelHabilidad3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
-custom_minimum_size = Vector2(50, 50)
+[node name="ColumnaHabilidades3" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+theme_override_constants/separation = 4
 
-[node name="BotonHabilidad3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
-custom_minimum_size = Vector2(50, 50)
+[node name="PanelHabilidad3_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad3_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1"]
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
 expand_icon = true
 icon_alignment = 1
 
-[node name="SombreadoCooldown3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+[node name="SombreadoCooldown3_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
 
-[node name="BarraCooldown3" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+[node name="BarraCooldown3_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1"]
 visible = false
 layout_mode = 2
 size_flags_vertical = 8
@@ -331,11 +420,48 @@ max_value = 1.0
 step = 0.01
 show_percentage = false
 
-[node name="EtiquetaCooldown3" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3"]
+[node name="EtiquetaCooldown3_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad3_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad3_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2"]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 0
+expand_icon = true
+icon_alignment = 1
+
+[node name="SombreadoCooldown3_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown3_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+
+[node name="EtiquetaCooldown3_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
 text = "0.0s"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -346,12 +472,12 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="PanelRetrato3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="BotonHeroe3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3"]
-custom_minimum_size = Vector2(60, 60)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 focus_mode = 0
 mouse_filter = 0
@@ -365,7 +491,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
 
 [node name="BarraVidaAvatar3" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3"]
-custom_minimum_size = Vector2(60, 6)
+custom_minimum_size = Vector2(76, 6)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")

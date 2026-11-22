@@ -12,19 +12,29 @@ extends CanvasLayer
 # Cómo funciona: Se emiten pasando la referencia o identificador inmutable del héroe o su ranura fija.
 signal heroe_seleccionado_por_interfaz(indice_ranura: int)
 signal habilidad_heroe_solicitada(indice_ranura: int)
+signal segunda_habilidad_heroe_solicitada(indice_ranura: int)
 signal activar_habilidad_solicitada()
 
 # --- REFERENCIAS A NODOS HIJOS MEDIANTE @onready ---
 # Qué hace: Obtiene accesos directos a los componentes de cada héroe en la esquina superior derecha.
-# Para qué sirve: Cada fila contiene el icono de habilidad a la IZQUIERDA y el retrato a la DERECHA.
+# Para qué sirve: Cada fila contiene los iconos de habilidad apilados a la IZQUIERDA (arriba principal, abajo secundaria)
+#                 y el retrato ampliado a la DERECHA con su barra de salud.
 
 # Fila del Héroe 1 (Ranura 0 fija - Lyra):
 @onready var fila_heroe_1: HBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1
-@onready var panel_habilidad_1: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1
-@onready var boton_habilidad_1: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1/BotonHabilidad1
-@onready var sombreado_cooldown_1: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1/SombreadoCooldown1
-@onready var barra_cooldown_1: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1/BarraCooldown1
-@onready var etiqueta_cooldown_1: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/PanelHabilidad1/EtiquetaCooldown1
+@onready var columna_hab_1: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1
+@onready var panel_hab1_1: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1
+@onready var boton_hab1_1: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1/BotonHabilidad1_1
+@onready var sombreado_hab1_1: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1/SombreadoCooldown1_1
+@onready var barra_hab1_1: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1/BarraCooldown1_1
+@onready var etiqueta_hab1_1: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1/EtiquetaCooldown1_1
+
+@onready var panel_hab1_2: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2
+@onready var boton_hab1_2: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2/BotonHabilidad1_2
+@onready var sombreado_hab1_2: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2/SombreadoCooldown1_2
+@onready var barra_hab1_2: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2/BarraCooldown1_2
+@onready var etiqueta_hab1_2: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2/EtiquetaCooldown1_2
+
 @onready var columna_avatar_1: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1
 @onready var panel_retrato_1: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1
 @onready var boton_heroe_1: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1/BotonHeroe1
@@ -33,11 +43,19 @@ signal activar_habilidad_solicitada()
 
 # Fila del Héroe 2 (Ranura 1 fija - Phagos):
 @onready var fila_heroe_2: HBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2
-@onready var panel_habilidad_2: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2
-@onready var boton_habilidad_2: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2/BotonHabilidad2
-@onready var sombreado_cooldown_2: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2/SombreadoCooldown2
-@onready var barra_cooldown_2: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2/BarraCooldown2
-@onready var etiqueta_cooldown_2: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/PanelHabilidad2/EtiquetaCooldown2
+@onready var columna_hab_2: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2
+@onready var panel_hab2_1: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1
+@onready var boton_hab2_1: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1/BotonHabilidad2_1
+@onready var sombreado_hab2_1: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1/SombreadoCooldown2_1
+@onready var barra_hab2_1: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1/BarraCooldown2_1
+@onready var etiqueta_hab2_1: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1/EtiquetaCooldown2_1
+
+@onready var panel_hab2_2: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2
+@onready var boton_hab2_2: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2/BotonHabilidad2_2
+@onready var sombreado_hab2_2: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2/SombreadoCooldown2_2
+@onready var barra_hab2_2: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2/BarraCooldown2_2
+@onready var etiqueta_hab2_2: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2/EtiquetaCooldown2_2
+
 @onready var columna_avatar_2: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2
 @onready var panel_retrato_2: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2
 @onready var boton_heroe_2: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2/BotonHeroe2
@@ -46,16 +64,73 @@ signal activar_habilidad_solicitada()
 
 # Fila del Héroe 3 (Ranura 2 fija - Aura):
 @onready var fila_heroe_3: HBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3
-@onready var panel_habilidad_3: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3
-@onready var boton_habilidad_3: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3/BotonHabilidad3
-@onready var sombreado_cooldown_3: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3/SombreadoCooldown3
-@onready var barra_cooldown_3: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3/BarraCooldown3
-@onready var etiqueta_cooldown_3: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/PanelHabilidad3/EtiquetaCooldown3
+@onready var columna_hab_3: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3
+@onready var panel_hab3_1: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1
+@onready var boton_hab3_1: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1/BotonHabilidad3_1
+@onready var sombreado_hab3_1: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1/SombreadoCooldown3_1
+@onready var barra_hab3_1: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1/BarraCooldown3_1
+@onready var etiqueta_hab3_1: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1/EtiquetaCooldown3_1
+
+@onready var panel_hab3_2: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2
+@onready var boton_hab3_2: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2/BotonHabilidad3_2
+@onready var sombreado_hab3_2: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2/SombreadoCooldown3_2
+@onready var barra_hab3_2: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2/BarraCooldown3_2
+@onready var etiqueta_hab3_2: Label = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2/EtiquetaCooldown3_2
+
 @onready var columna_avatar_3: VBoxContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3
 @onready var panel_retrato_3: PanelContainer = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3
 @onready var boton_heroe_3: Button = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3/BotonHeroe3
 @onready var marco_resalte_3: Panel = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3/MarcoResalte3
 @onready var barra_vida_avatar_3: ProgressBar = $ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/BarraVidaAvatar3
+
+# Propiedades de compatibilidad para evitar llamadas rotas:
+var panel_habilidad_1: PanelContainer:
+	get:
+		return panel_hab1_1
+var boton_habilidad_1: Button:
+	get:
+		return boton_hab1_1
+var sombreado_cooldown_1: Panel:
+	get:
+		return sombreado_hab1_1
+var barra_cooldown_1: ProgressBar:
+	get:
+		return barra_hab1_1
+var etiqueta_cooldown_1: Label:
+	get:
+		return etiqueta_hab1_1
+
+var panel_habilidad_2: PanelContainer:
+	get:
+		return panel_hab2_1
+var boton_habilidad_2: Button:
+	get:
+		return boton_hab2_1
+var sombreado_cooldown_2: Panel:
+	get:
+		return sombreado_hab2_1
+var barra_cooldown_2: ProgressBar:
+	get:
+		return barra_hab2_1
+var etiqueta_cooldown_2: Label:
+	get:
+		return etiqueta_hab2_1
+
+var panel_habilidad_3: PanelContainer:
+	get:
+		return panel_hab3_1
+var boton_habilidad_3: Button:
+	get:
+		return boton_hab3_1
+var sombreado_cooldown_3: Panel:
+	get:
+		return sombreado_hab3_1
+var barra_cooldown_3: ProgressBar:
+	get:
+		return barra_hab3_1
+var etiqueta_cooldown_3: Label:
+	get:
+		return etiqueta_hab3_1
 
 # --- MENÚ DE PAUSA Y CONTROL ---
 @onready var boton_pausa: Button = $ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/BotonPausa
@@ -99,6 +174,20 @@ var lista_filas: Array[HBoxContainer] = []
 var lista_botones_heroes: Array[Button] = []
 var lista_marcos: Array[Panel] = []
 var lista_barras_vida_avatar: Array[ProgressBar] = []
+
+# Listas Habilidad 1 (Principal - Arriba):
+var lista_botones_hab_1: Array[Button] = []
+var lista_sombreados_hab_1: Array[Panel] = []
+var lista_barras_hab_1: Array[ProgressBar] = []
+var lista_etiquetas_hab_1: Array[Label] = []
+
+# Listas Habilidad 2 (Secundaria - Abajo):
+var lista_botones_hab_2: Array[Button] = []
+var lista_sombreados_hab_2: Array[Panel] = []
+var lista_barras_hab_2: Array[ProgressBar] = []
+var lista_etiquetas_hab_2: Array[Label] = []
+
+# Referencias para compatibilidad histórica:
 var lista_botones_habilidad: Array[Button] = []
 var lista_sombreados: Array[Panel] = []
 var lista_barras: Array[ProgressBar] = []
@@ -134,22 +223,37 @@ var ranura_seleccionada: int = -1
 # CICLO DE VIDA: _ready()
 # ==============================================================================
 # Qué hace: Agrupa los elementos en listas y conecta los eventos de pulsación táctil y ratón.
-# Para qué sirve: Inicializar la UI con los botones de habilidad al LADO IZQUIERDO de los retratos.
+# Para qué sirve: Inicializar la UI con los botones de habilidad apilados a la IZQUIERDA de los retratos.
 func _ready() -> void:
 	lista_filas = [fila_heroe_1, fila_heroe_2, fila_heroe_3]
 	lista_botones_heroes = [boton_heroe_1, boton_heroe_2, boton_heroe_3]
 	lista_marcos = [marco_resalte_1, marco_resalte_2, marco_resalte_3]
 	lista_barras_vida_avatar = [barra_vida_avatar_1, barra_vida_avatar_2, barra_vida_avatar_3]
-	lista_botones_habilidad = [boton_habilidad_1, boton_habilidad_2, boton_habilidad_3]
-	lista_sombreados = [sombreado_cooldown_1, sombreado_cooldown_2, sombreado_cooldown_3]
-	lista_barras = [barra_cooldown_1, barra_cooldown_2, barra_cooldown_3]
-	lista_etiquetas = [etiqueta_cooldown_1, etiqueta_cooldown_2, etiqueta_cooldown_3]
+
+	lista_botones_hab_1 = [boton_hab1_1, boton_hab2_1, boton_hab3_1]
+	lista_sombreados_hab_1 = [sombreado_hab1_1, sombreado_hab2_1, sombreado_hab3_1]
+	lista_barras_hab_1 = [barra_hab1_1, barra_hab2_1, barra_hab3_1]
+	lista_etiquetas_hab_1 = [etiqueta_hab1_1, etiqueta_hab2_1, etiqueta_hab3_1]
+
+	lista_botones_hab_2 = [boton_hab1_2, boton_hab2_2, boton_hab3_2]
+	lista_sombreados_hab_2 = [sombreado_hab1_2, sombreado_hab2_2, sombreado_hab3_2]
+	lista_barras_hab_2 = [barra_hab1_2, barra_hab2_2, barra_hab3_2]
+	lista_etiquetas_hab_2 = [etiqueta_hab1_2, etiqueta_hab2_2, etiqueta_hab3_2]
+
+	# Compatibilidad:
+	lista_botones_habilidad = lista_botones_hab_1
+	lista_sombreados = lista_sombreados_hab_1
+	lista_barras = lista_barras_hab_1
+	lista_etiquetas = lista_etiquetas_hab_1
 
 	# Asignar pivote al centro de los botones para efecto de escala / pulsación
 	for boton_h in lista_botones_heroes:
 		if boton_h != null:
 			boton_h.pivot_offset = boton_h.custom_minimum_size / 2.0
-	for boton_hab in lista_botones_habilidad:
+	for boton_hab in lista_botones_hab_1:
+		if boton_hab != null:
+			boton_hab.pivot_offset = boton_hab.custom_minimum_size / 2.0
+	for boton_hab in lista_botones_hab_2:
 		if boton_hab != null:
 			boton_hab.pivot_offset = boton_hab.custom_minimum_size / 2.0
 
@@ -159,11 +263,17 @@ func _ready() -> void:
 		if boton_h != null:
 			boton_h.pressed.connect(_al_pulsar_boton_heroe.bind(ranura))
 
-	# Conectamos las señales 'pressed' de los botones de habilidad (a la izquierda del retrato):
-	for ranura in range(lista_botones_habilidad.size()):
-		var boton_hab: Button = lista_botones_habilidad[ranura]
+	# Conectamos las señales 'pressed' de Habilidad 1 (Arriba - Principal):
+	for ranura in range(lista_botones_hab_1.size()):
+		var boton_hab: Button = lista_botones_hab_1[ranura]
 		if boton_hab != null:
 			boton_hab.pressed.connect(_al_pulsar_boton_habilidad_directo.bind(ranura))
+
+	# Conectamos las señales 'pressed' de Habilidad 2 (Abajo - Secundaria):
+	for ranura in range(lista_botones_hab_2.size()):
+		var boton_hab: Button = lista_botones_hab_2[ranura]
+		if boton_hab != null:
+			boton_hab.pressed.connect(_al_pulsar_boton_segunda_habilidad_directo.bind(ranura))
 
 	# Conexión del menú de pausa:
 	if boton_pausa != null:
@@ -221,7 +331,7 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 # Desactiva visualmente los botones de la ranura de ese héroe específico sin desplazar las demás.
 #
 # Para qué sirve:
-# Reflejar que el héroe ha caído: su retrato se atenúa en gris, su botón de habilidad se apaga,
+# Reflejar que el héroe ha caído: su retrato se atenúa en gris, sus botones de habilidad se apagan,
 # y las teclas asignadas a los héroes vivos siguen intactas.
 func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 	for ranura in range(ranuras_heroes.size()):
@@ -236,14 +346,26 @@ func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 					lista_botones_heroes[ranura].modulate = Color(0.4, 0.4, 0.4, 0.6)
 				if ranura < lista_marcos.size() and lista_marcos[ranura] != null:
 					lista_marcos[ranura].visible = false
-				if ranura < lista_botones_habilidad.size() and lista_botones_habilidad[ranura] != null:
-					lista_botones_habilidad[ranura].disabled = true
-					lista_botones_habilidad[ranura].modulate = Color(0.3, 0.3, 0.3, 0.5)
-				if ranura < lista_sombreados.size() and lista_sombreados[ranura] != null:
-					lista_sombreados[ranura].visible = true
-				if ranura < lista_etiquetas.size() and lista_etiquetas[ranura] != null:
-					lista_etiquetas[ranura].visible = true
-					lista_etiquetas[ranura].text = "CAÍDO"
+
+				# Habilidad 1 (Principal):
+				if ranura < lista_botones_hab_1.size() and lista_botones_hab_1[ranura] != null:
+					lista_botones_hab_1[ranura].disabled = true
+					lista_botones_hab_1[ranura].modulate = Color(0.3, 0.3, 0.3, 0.5)
+				if ranura < lista_sombreados_hab_1.size() and lista_sombreados_hab_1[ranura] != null:
+					lista_sombreados_hab_1[ranura].visible = true
+				if ranura < lista_etiquetas_hab_1.size() and lista_etiquetas_hab_1[ranura] != null:
+					lista_etiquetas_hab_1[ranura].visible = true
+					lista_etiquetas_hab_1[ranura].text = "CAÍDO"
+
+				# Habilidad 2 (Secundaria):
+				if ranura < lista_botones_hab_2.size() and lista_botones_hab_2[ranura] != null:
+					lista_botones_hab_2[ranura].disabled = true
+					lista_botones_hab_2[ranura].modulate = Color(0.3, 0.3, 0.3, 0.5)
+				if ranura < lista_sombreados_hab_2.size() and lista_sombreados_hab_2[ranura] != null:
+					lista_sombreados_hab_2[ranura].visible = true
+				if ranura < lista_etiquetas_hab_2.size() and lista_etiquetas_hab_2[ranura] != null:
+					lista_etiquetas_hab_2[ranura].visible = true
+					lista_etiquetas_hab_2[ranura].text = "CAÍDO"
 
 				if ranura_seleccionada == ranura:
 					ranura_seleccionada = -1
@@ -255,7 +377,7 @@ func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 # BUCLE DE PROCESAMIENTO: _process(delta)
 # ==============================================================================
 func _process(_delta: float) -> void:
-	for ranura in range(lista_botones_habilidad.size()):
+	for ranura in range(lista_filas.size()):
 		actualizar_cooldown_ranura(ranura)
 
 
@@ -263,33 +385,51 @@ func _process(_delta: float) -> void:
 # ACTUALIZACIÓN DE COOLDOWN POR RANURA FIJA: actualizar_cooldown_ranura(ranura)
 # ==============================================================================
 func actualizar_cooldown_ranura(ranura: int) -> void:
-	if ranura < 0 or ranura >= lista_botones_habilidad.size():
+	if ranura < 0 or ranura >= lista_filas.size():
 		return
 
-	var boton_hab: Button = lista_botones_habilidad[ranura]
-	var sombra: Panel = lista_sombreados[ranura]
-	var barra: ProgressBar = lista_barras[ranura]
-	var etiqueta: Label = lista_etiquetas[ranura]
-	var boton_h: Button = lista_botones_heroes[ranura]
+	var boton_h: Button = lista_botones_heroes[ranura] if ranura < lista_botones_heroes.size() else null
+
+	var boton_h1: Button = lista_botones_hab_1[ranura] if ranura < lista_botones_hab_1.size() else null
+	var sombra1: Panel = lista_sombreados_hab_1[ranura] if ranura < lista_sombreados_hab_1.size() else null
+	var barra1: ProgressBar = lista_barras_hab_1[ranura] if ranura < lista_barras_hab_1.size() else null
+	var etiqueta1: Label = lista_etiquetas_hab_1[ranura] if ranura < lista_etiquetas_hab_1.size() else null
+
+	var boton_h2: Button = lista_botones_hab_2[ranura] if ranura < lista_botones_hab_2.size() else null
+	var sombra2: Panel = lista_sombreados_hab_2[ranura] if ranura < lista_sombreados_hab_2.size() else null
+	var barra2: ProgressBar = lista_barras_hab_2[ranura] if ranura < lista_barras_hab_2.size() else null
+	var etiqueta2: Label = lista_etiquetas_hab_2[ranura] if ranura < lista_etiquetas_hab_2.size() else null
 
 	# Verificamos si la ranura fija tiene un héroe vivo:
 	var heroe: CharacterBody2D = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
 
 	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
-		# HÉROE NO DISPONIBLE O CAÍDO: Mantenemos la ranura fija desactivada:
-		if boton_hab != null:
-			boton_hab.disabled = true
-			boton_hab.modulate = Color(0.35, 0.35, 0.35, 0.6)
+		# HÉROE NO DISPONIBLE O CAÍDO:
 		if boton_h != null and not boton_h.disabled:
 			boton_h.disabled = true
 			boton_h.modulate = Color(0.4, 0.4, 0.4, 0.6)
-		if sombra != null:
-			sombra.visible = true
-		if barra != null:
-			barra.visible = false
-		if etiqueta != null:
-			etiqueta.visible = true
-			etiqueta.text = "X"
+		if boton_h1 != null:
+			boton_h1.disabled = true
+			boton_h1.modulate = Color(0.35, 0.35, 0.35, 0.6)
+		if sombra1 != null:
+			sombra1.visible = true
+		if barra1 != null:
+			barra1.visible = false
+		if etiqueta1 != null:
+			etiqueta1.visible = true
+			etiqueta1.text = "X"
+
+		if boton_h2 != null:
+			boton_h2.disabled = true
+			boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.6)
+		if sombra2 != null:
+			sombra2.visible = true
+		if barra2 != null:
+			barra2.visible = false
+		if etiqueta2 != null:
+			etiqueta2.visible = true
+			etiqueta2.text = "X"
+
 		if ranura < lista_barras_vida_avatar.size() and lista_barras_vida_avatar[ranura] != null:
 			lista_barras_vida_avatar[ranura].value = 0.0
 		return
@@ -303,203 +443,290 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		barra_hp.max_value = v_max
 		barra_hp.value = v_act
 
-	var esta_lista: bool = heroe.get("habilidad_lista") if heroe.get("habilidad_lista") != null else true
-	var tiempo_restante: float = heroe.get("tiempo_recarga_actual") if heroe.get("tiempo_recarga_actual") != null else 0.0
-	var tiempo_total: float = heroe.get("tiempo_recarga_habilidad") if heroe.get("tiempo_recarga_habilidad") != null else 1.0
+	# --------------------------------------------------------------------------
+	# 1. HABILIDAD PRINCIPAL (ARRIBA)
+	# --------------------------------------------------------------------------
+	var esta_lista_1: bool = heroe.get("habilidad_lista") if heroe.get("habilidad_lista") != null else true
+	var t_cd_1: float = heroe.get("tiempo_recarga_actual") if heroe.get("tiempo_recarga_actual") != null else 0.0
+	var t_total_1: float = heroe.get("tiempo_recarga_habilidad") if heroe.get("tiempo_recarga_habilidad") != null else 8.0
 
-	# Caso especial Lyra en estado Desatada (sub-habilidad Ráfaga de Flechas):
-	if ranura == 0 and heroe.has_method("es_lyra") and heroe.es_lyra() and heroe.get("desatada_activa") == true:
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_RAFAGA
-		var tiene_segunda_act: bool = true
-		if heroe.has_method("_tiene_mejora"):
-			tiene_segunda_act = heroe._tiene_mejora("segunda_activable")
-
-		if not tiene_segunda_act:
-			# No la tiene desbloqueada aún
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.7, 0.4, 0.9, 0.6)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-			return
-
-		var cd_rafaga: float = heroe.get("cooldown_rafaga_restante") if heroe.get("cooldown_rafaga_restante") != null else 0.0
-		var cd_total_rafaga: float = heroe.get("COOLDOWN_RAFAGA") if heroe.get("COOLDOWN_RAFAGA") != null else 6.0
-		var en_rafaga: bool = heroe.get("ejecutando_rafaga") if heroe.get("ejecutando_rafaga") != null else false
-
-		if cd_rafaga > 0.0 or en_rafaga:
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.8, 0.4, 0.9, 0.7)
-			if sombra != null:
-				sombra.visible = true
-			if barra != null:
-				barra.visible = true
-				barra.max_value = cd_total_rafaga
-				barra.value = cd_rafaga
-			if etiqueta != null:
-				etiqueta.visible = true
-				etiqueta.text = "%.1fs" % cd_rafaga if cd_rafaga > 0.0 else "..."
+	if ranura == 0:
+		# Lyra - Desatada
+		if boton_h1 != null:
+			boton_h1.icon = TEXTURA_HAB_DESATADA
+		if heroe.get("desatada_activa") == true:
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(1.3, 0.5, 1.4, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				var t_des: float = heroe.get("temporizador_desatada") if heroe.get("temporizador_desatada") != null else 0.0
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_des
+		elif esta_lista_1 or t_cd_1 <= 0.0:
+			if boton_h1 != null:
+				boton_h1.disabled = false
+				boton_h1.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				etiqueta1.visible = false
 		else:
-			if boton_hab != null:
-				boton_hab.disabled = false
-				boton_hab.modulate = Color(1.2, 0.4, 1.4, 1.0)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-		return
-	elif ranura == 0 and heroe.has_method("es_lyra") and heroe.es_lyra():
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_DESATADA
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(0.65, 0.65, 0.7, 0.85)
+			if sombra1 != null:
+				sombra1.visible = true
+			if barra1 != null:
+				barra1.visible = true
+				barra1.max_value = t_total_1 if t_total_1 > 0.0 else 1.0
+				barra1.value = t_cd_1
+			if etiqueta1 != null:
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_cd_1
 
-	# Caso especial Phagos con escudo activo (segunda activable: Provocación Masiva):
-	if ranura == 1 and heroe.get("escudo_activo") == true:
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_PROVOCAR
-		var tiene_segunda_act_phagos: bool = true
-		if heroe.has_method("_tiene_mejora"):
-			tiene_segunda_act_phagos = heroe._tiene_mejora("segunda_activable")
-
-		if not tiene_segunda_act_phagos:
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.4, 0.7, 1.0, 0.6)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-			return
-
-		var cd_taunt: float = heroe.get("cooldown_provocacion_restante") if heroe.get("cooldown_provocacion_restante") != null else 0.0
-		var cd_total_taunt: float = heroe.get("COOLDOWN_PROVOCACION") if heroe.get("COOLDOWN_PROVOCACION") != null else 6.0
-
-		if cd_taunt > 0.0:
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.9, 0.7, 0.3, 0.7)
-			if sombra != null:
-				sombra.visible = true
-			if barra != null:
-				barra.visible = true
-				barra.max_value = cd_total_taunt
-				barra.value = cd_taunt
-			if etiqueta != null:
-				etiqueta.visible = true
-				etiqueta.text = "%.1fs" % cd_taunt
-		else:
-			if boton_hab != null:
-				boton_hab.disabled = false
-				boton_hab.modulate = Color(1.3, 0.95, 0.3, 1.0)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-		return
 	elif ranura == 1:
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_ESCUDO
-
-	# Caso especial Aura con curación activa (segunda activable: Escudo de Resonancia Vital a aliados):
-	var aura_curando: bool = false
-	if ranura == 2 and heroe != null:
-		var t_rest: float = heroe.get("_tiempo_curacion_restante") if heroe.get("_tiempo_curacion_restante") != null else 0.0
-		aura_curando = (t_rest > 0.0)
-
-	if ranura == 2 and aura_curando:
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_RESONANCIA
-		var tiene_segunda_act_aura: bool = true
-		if heroe.has_method("_tiene_mejora"):
-			tiene_segunda_act_aura = heroe._tiene_mejora("segunda_activable")
-
-		if not tiene_segunda_act_aura:
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.4, 1.0, 0.6, 0.6)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-			return
-
-		var cd_escudo_aliados: float = heroe.get("cooldown_escudo_aliados_restante") if heroe.get("cooldown_escudo_aliados_restante") != null else 0.0
-		var cd_total_escudo_aliados: float = heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") if heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") != null else 14.0
-
-		if cd_escudo_aliados > 0.0:
-			if boton_hab != null:
-				boton_hab.disabled = true
-				boton_hab.modulate = Color(0.3, 0.8, 0.7, 0.7)
-			if sombra != null:
-				sombra.visible = true
-			if barra != null:
-				barra.visible = true
-				barra.max_value = cd_total_escudo_aliados
-				barra.value = cd_escudo_aliados
-			if etiqueta != null:
-				etiqueta.visible = true
-				etiqueta.text = "%.1fs" % cd_escudo_aliados
+		# Phagos - Escudo Fagocítico
+		if boton_h1 != null:
+			boton_h1.icon = TEXTURA_HAB_ESCUDO
+		if heroe.get("escudo_activo") == true:
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(0.4, 0.9, 1.4, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				var t_esc: float = heroe.get("temporizador_escudo") if heroe.get("temporizador_escudo") != null else 0.0
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_esc
+		elif esta_lista_1 or t_cd_1 <= 0.0:
+			if boton_h1 != null:
+				boton_h1.disabled = false
+				boton_h1.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				etiqueta1.visible = false
 		else:
-			if boton_hab != null:
-				boton_hab.disabled = false
-				boton_hab.modulate = Color(0.4, 1.5, 1.2, 1.0)
-			if sombra != null:
-				sombra.visible = false
-			if barra != null:
-				barra.visible = false
-			if etiqueta != null:
-				etiqueta.visible = false
-		return
-	elif ranura == 2:
-		if boton_hab != null:
-			boton_hab.icon = TEXTURA_HAB_CURACION
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(0.65, 0.65, 0.7, 0.85)
+			if sombra1 != null:
+				sombra1.visible = true
+			if barra1 != null:
+				barra1.visible = true
+				barra1.max_value = t_total_1 if t_total_1 > 0.0 else 1.0
+				barra1.value = t_cd_1
+			if etiqueta1 != null:
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_cd_1
 
-	if esta_lista or tiempo_restante <= 0.0:
-		if sombra != null:
-			sombra.visible = false
-		if barra != null:
-			barra.visible = false
-		if etiqueta != null:
-			etiqueta.visible = false
-		if boton_hab != null:
-			boton_hab.disabled = false
-			boton_hab.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	else:
-		if sombra != null:
-			sombra.visible = true
-		if barra != null:
-			barra.visible = true
-			barra.max_value = tiempo_total if tiempo_total > 0.0 else 1.0
-			barra.value = tiempo_restante
-		if etiqueta != null:
-			etiqueta.visible = true
-			etiqueta.text = "%.1fs" % tiempo_restante
-		if boton_hab != null:
-			boton_hab.disabled = true
-			boton_hab.modulate = Color(0.65, 0.65, 0.7, 0.85)
+	elif ranura == 2:
+		# Aura - Aura Regenerativa
+		if boton_h1 != null:
+			boton_h1.icon = TEXTURA_HAB_CURACION
+		var t_cur: float = heroe.get("_tiempo_curacion_restante") if heroe.get("_tiempo_curacion_restante") != null else 0.0
+		if t_cur > 0.0:
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(0.4, 1.4, 0.8, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_cur
+		elif esta_lista_1 or t_cd_1 <= 0.0:
+			if boton_h1 != null:
+				boton_h1.disabled = false
+				boton_h1.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			if sombra1 != null:
+				sombra1.visible = false
+			if barra1 != null:
+				barra1.visible = false
+			if etiqueta1 != null:
+				etiqueta1.visible = false
+		else:
+			if boton_h1 != null:
+				boton_h1.disabled = true
+				boton_h1.modulate = Color(0.65, 0.65, 0.7, 0.85)
+			if sombra1 != null:
+				sombra1.visible = true
+			if barra1 != null:
+				barra1.visible = true
+				barra1.max_value = t_total_1 if t_total_1 > 0.0 else 1.0
+				barra1.value = t_cd_1
+			if etiqueta1 != null:
+				etiqueta1.visible = true
+				etiqueta1.text = "%.1fs" % t_cd_1
+
+	# --------------------------------------------------------------------------
+	# 2. SEGUNDA HABILIDAD (ABAJO - INDEPENDIENTE)
+	# --------------------------------------------------------------------------
+	var tiene_segunda_act: bool = true
+	if heroe.has_method("_tiene_mejora"):
+		tiene_segunda_act = heroe._tiene_mejora("segunda_activable")
+
+	if ranura == 0:
+		# Lyra - Ráfaga de Flechas
+		if boton_h2 != null:
+			boton_h2.icon = TEXTURA_HAB_RAFAGA
+		if not tiene_segunda_act:
+			if boton_h2 != null:
+				boton_h2.disabled = true
+				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
+			if sombra2 != null:
+				sombra2.visible = true
+			if barra2 != null:
+				barra2.visible = false
+			if etiqueta2 != null:
+				etiqueta2.visible = true
+				etiqueta2.text = "🔒"
+		else:
+			var cd_raf: float = heroe.get("cooldown_rafaga_restante") if heroe.get("cooldown_rafaga_restante") != null else 0.0
+			var cd_tot_raf: float = heroe.get("COOLDOWN_RAFAGA") if heroe.get("COOLDOWN_RAFAGA") != null else 6.0
+			var en_raf: bool = heroe.get("ejecutando_rafaga") if heroe.get("ejecutando_rafaga") != null else false
+
+			if en_raf:
+				if boton_h2 != null:
+					boton_h2.disabled = true
+					boton_h2.modulate = Color(1.3, 0.6, 1.4, 1.0)
+				if sombra2 != null:
+					sombra2.visible = false
+				if barra2 != null:
+					barra2.visible = false
+				if etiqueta2 != null:
+					etiqueta2.visible = true
+					etiqueta2.text = "..."
+			elif cd_raf > 0.0:
+				if boton_h2 != null:
+					boton_h2.disabled = true
+					boton_h2.modulate = Color(0.8, 0.4, 0.9, 0.7)
+				if sombra2 != null:
+					sombra2.visible = true
+				if barra2 != null:
+					barra2.visible = true
+					barra2.max_value = cd_tot_raf if cd_tot_raf > 0.0 else 1.0
+					barra2.value = cd_raf
+				if etiqueta2 != null:
+					etiqueta2.visible = true
+					etiqueta2.text = "%.1fs" % cd_raf
+			else:
+				if boton_h2 != null:
+					boton_h2.disabled = false
+					boton_h2.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				if sombra2 != null:
+					sombra2.visible = false
+				if barra2 != null:
+					barra2.visible = false
+				if etiqueta2 != null:
+					etiqueta2.visible = false
+
+	elif ranura == 1:
+		# Phagos - Provocación Celular (Taunt)
+		if boton_h2 != null:
+			boton_h2.icon = TEXTURA_HAB_PROVOCAR
+		if not tiene_segunda_act:
+			if boton_h2 != null:
+				boton_h2.disabled = true
+				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
+			if sombra2 != null:
+				sombra2.visible = true
+			if barra2 != null:
+				barra2.visible = false
+			if etiqueta2 != null:
+				etiqueta2.visible = true
+				etiqueta2.text = "🔒"
+		else:
+			var cd_taunt: float = heroe.get("cooldown_provocacion_restante") if heroe.get("cooldown_provocacion_restante") != null else 0.0
+			var cd_tot_taunt: float = heroe.get("COOLDOWN_PROVOCACION") if heroe.get("COOLDOWN_PROVOCACION") != null else 6.0
+
+			if cd_taunt > 0.0:
+				if boton_h2 != null:
+					boton_h2.disabled = true
+					boton_h2.modulate = Color(0.9, 0.7, 0.3, 0.7)
+				if sombra2 != null:
+					sombra2.visible = true
+				if barra2 != null:
+					barra2.visible = true
+					barra2.max_value = cd_tot_taunt if cd_tot_taunt > 0.0 else 1.0
+					barra2.value = cd_taunt
+				if etiqueta2 != null:
+					etiqueta2.visible = true
+					etiqueta2.text = "%.1fs" % cd_taunt
+			else:
+				if boton_h2 != null:
+					boton_h2.disabled = false
+					boton_h2.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				if sombra2 != null:
+					sombra2.visible = false
+				if barra2 != null:
+					barra2.visible = false
+				if etiqueta2 != null:
+					etiqueta2.visible = false
+
+	elif ranura == 2:
+		# Aura - Escudo de Resonancia Vital
+		if boton_h2 != null:
+			boton_h2.icon = TEXTURA_HAB_RESONANCIA
+		if not tiene_segunda_act:
+			if boton_h2 != null:
+				boton_h2.disabled = true
+				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
+			if sombra2 != null:
+				sombra2.visible = true
+			if barra2 != null:
+				barra2.visible = false
+			if etiqueta2 != null:
+				etiqueta2.visible = true
+				etiqueta2.text = "🔒"
+		else:
+			var cd_esc: float = heroe.get("cooldown_escudo_aliados_restante") if heroe.get("cooldown_escudo_aliados_restante") != null else 0.0
+			var cd_tot_esc: float = heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") if heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") != null else 14.0
+
+			if cd_esc > 0.0:
+				if boton_h2 != null:
+					boton_h2.disabled = true
+					boton_h2.modulate = Color(0.3, 0.8, 0.7, 0.7)
+				if sombra2 != null:
+					sombra2.visible = true
+				if barra2 != null:
+					barra2.visible = true
+					barra2.max_value = cd_tot_esc if cd_tot_esc > 0.0 else 1.0
+					barra2.value = cd_esc
+				if etiqueta2 != null:
+					etiqueta2.visible = true
+					etiqueta2.text = "%.1fs" % cd_esc
+			else:
+				if boton_h2 != null:
+					boton_h2.disabled = false
+					boton_h2.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				if sombra2 != null:
+					sombra2.visible = false
+				if barra2 != null:
+					barra2.visible = false
+				if etiqueta2 != null:
+					etiqueta2.visible = false
 
 
 # ==============================================================================
 # CAPTURA DE TECLADO Y ATAJOS: _unhandled_key_input(event)
 # ==============================================================================
 # Asignaciones fijas e inmutables:
-# - Ranura 0 (Lyra): Tecla 1 para seleccionar / Tecla Q para habilidad.
-# - Ranura 1 (Phagos): Tecla 2 para seleccionar / Tecla W para habilidad.
-# - Ranura 2 (Aura): Tecla 3 para seleccionar / Tecla E para habilidad.
-# - Tecla Espacio: Habilidad del héroe seleccionado actualmente.
+# - Ranura 0 (Lyra): Tecla 1 seleccionar / Tecla Q Hab 1 (Desatada) / Tecla A Hab 2 (Ráfaga)
+# - Ranura 1 (Phagos): Tecla 2 seleccionar / Tecla W Hab 1 (Escudo) / Tecla S Hab 2 (Taunt)
+# - Ranura 2 (Aura): Tecla 3 seleccionar / Tecla E Hab 1 (Curación) / Tecla D Hab 2 (Resonancia)
+# - Tecla Espacio: Habilidad 1 del héroe seleccionado actualmente.
 func _unhandled_key_input(event: InputEvent) -> void:
 	# Si la victoria o la derrota están activas, bloqueamos estrictamente toda acción de los héroes:
 	if victoria_activa or derrota_activa:
@@ -517,7 +744,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			seleccionar_heroe_ranura(2)
 			get_viewport().set_input_as_handled()
 
-		# Habilidades directas fijas por tecla:
+		# Habilidades 1 (Principal - Arriba):
 		elif event.keycode == KEY_Q:
 			activar_habilidad_ranura_fija(0)
 			get_viewport().set_input_as_handled()
@@ -527,6 +754,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		elif event.keycode == KEY_E:
 			activar_habilidad_ranura_fija(2)
 			get_viewport().set_input_as_handled()
+
+		# Habilidades 2 (Secundaria - Abajo):
+		elif event.keycode == KEY_A:
+			activar_segunda_habilidad_ranura_fija(0)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_S:
+			activar_segunda_habilidad_ranura_fija(1)
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_D:
+			activar_segunda_habilidad_ranura_fija(2)
+			get_viewport().set_input_as_handled()
+
+		# Tecla Espacio:
 		elif event.keycode == KEY_SPACE:
 			if ranura_seleccionada != -1:
 				activar_habilidad_ranura_fija(ranura_seleccionada)
@@ -558,17 +798,51 @@ func activar_habilidad_ranura_fija(ranura: int) -> void:
 	if heroe.has_method("activar_habilidad"):
 		var exito: bool = heroe.activar_habilidad()
 		if exito:
-			print("[InterfazBatalla] ¡Habilidad del héroe en ranura fija ", ranura, " (", heroe.nombre_heroe, ") activada!")
+			print("[InterfazBatalla] ¡Habilidad 1 del héroe en ranura fija ", ranura, " (", heroe.nombre_heroe, ") activada!")
 		actualizar_cooldown_ranura(ranura)
 
 
 # ==============================================================================
-# MANEJADOR DE CLIC EN ICONO DE HABILIDAD: _al_pulsar_boton_habilidad_directo(ranura)
+# ACTIVACIÓN DIRECTA DE SEGUNDA HABILIDAD EN RANURA FIJA: activar_segunda_habilidad_ranura_fija(ranura)
+# ==============================================================================
+func activar_segunda_habilidad_ranura_fija(ranura: int) -> void:
+	if victoria_activa or derrota_activa:
+		return
+
+	if ranura < 0 or ranura >= ranuras_heroes.size():
+		return
+
+	var heroe: CharacterBody2D = ranuras_heroes[ranura]
+
+	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar segunda habilidad: personaje caído o ausente.")
+		return
+
+	segunda_habilidad_heroe_solicitada.emit(ranura)
+
+	if heroe.has_method("activar_segunda_habilidad"):
+		var exito: bool = heroe.activar_segunda_habilidad()
+		if exito:
+			print("[InterfazBatalla] ¡Segunda habilidad del héroe en ranura fija ", ranura, " (", heroe.nombre_heroe, ") activada!")
+		actualizar_cooldown_ranura(ranura)
+
+
+# ==============================================================================
+# MANEJADOR DE CLIC EN ICONO DE HABILIDAD 1: _al_pulsar_boton_habilidad_directo(ranura)
 # ==============================================================================
 func _al_pulsar_boton_habilidad_directo(ranura: int) -> void:
-	if ranura >= 0 and ranura < lista_botones_habilidad.size():
-		animar_pulso_boton(lista_botones_habilidad[ranura])
+	if ranura >= 0 and ranura < lista_botones_hab_1.size():
+		animar_pulso_boton(lista_botones_hab_1[ranura])
 	activar_habilidad_ranura_fija(ranura)
+
+
+# ==============================================================================
+# MANEJADOR DE CLIC EN ICONO DE HABILIDAD 2: _al_pulsar_boton_segunda_habilidad_directo(ranura)
+# ==============================================================================
+func _al_pulsar_boton_segunda_habilidad_directo(ranura: int) -> void:
+	if ranura >= 0 and ranura < lista_botones_hab_2.size():
+		animar_pulso_boton(lista_botones_hab_2[ranura])
+	activar_segunda_habilidad_ranura_fija(ranura)
 
 
 # ==============================================================================
@@ -645,15 +919,19 @@ func actualizar_resalte_botones(ranura_activa: int) -> void:
 # CONFIGURACIÓN DE RETRATOS Y TEXTOS DE HABILIDAD: configurar_retratos(datos_escuadron)
 # ==============================================================================
 func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
-	var iconos_atajo: Array[String] = ["[Q]", "[W]", "[E]"]
-	var simbolos: Array[String] = ["⚡", "🛡️", "💚"]
+	var iconos_atajo_1: Array[String] = ["[Q]", "[W]", "[E]"]
+	var iconos_atajo_2: Array[String] = ["[A]", "[S]", "[D]"]
 	var texturas_avatar: Array[Texture2D] = [TEXTURA_AVATAR_LYRA, TEXTURA_AVATAR_PHAGOS, TEXTURA_AVATAR_AURA]
-	var texturas_hab_base: Array[Texture2D] = [TEXTURA_HAB_DESATADA, TEXTURA_HAB_ESCUDO, TEXTURA_HAB_CURACION]
+	var texturas_hab_1: Array[Texture2D] = [TEXTURA_HAB_DESATADA, TEXTURA_HAB_ESCUDO, TEXTURA_HAB_CURACION]
+	var texturas_hab_2: Array[Texture2D] = [TEXTURA_HAB_RAFAGA, TEXTURA_HAB_PROVOCAR, TEXTURA_HAB_RESONANCIA]
+	var nombres_hab_1: Array[String] = ["Desatada", "Escudo Fagocítico", "Aura Regenerativa"]
+	var nombres_hab_2: Array[String] = ["Ráfaga de Flechas", "Provocación Celular", "Escudo de Resonancia Vital"]
 
 	for ranura in range(lista_filas.size()):
 		var fila: HBoxContainer = lista_filas[ranura]
 		var boton_retrato: Button = lista_botones_heroes[ranura]
-		var boton_hab: Button = lista_botones_habilidad[ranura]
+		var boton_h1: Button = lista_botones_hab_1[ranura] if ranura < lista_botones_hab_1.size() else null
+		var boton_h2: Button = lista_botones_hab_2[ranura] if ranura < lista_botones_hab_2.size() else null
 
 		if fila == null:
 			continue
@@ -662,7 +940,8 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 			var datos: Dictionary = datos_escuadron[ranura]
 			var nombre: String = datos.get("nombre", "Héroe %d" % (ranura + 1))
 			var rol: String = datos.get("rol", "")
-			var habilidad: String = datos.get("nombre_habilidad", "Habilidad")
+			var hab1_nombre: String = nombres_hab_1[ranura] if ranura < nombres_hab_1.size() else datos.get("nombre_habilidad", "Habilidad 1")
+			var hab2_nombre: String = nombres_hab_2[ranura] if ranura < nombres_hab_2.size() else "Segunda Habilidad"
 
 			if boton_retrato != null:
 				boton_retrato.text = ""
@@ -671,13 +950,21 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_retrato.tooltip_text = "[%d] %s (%s)" % [ranura + 1, nombre, rol]
 				boton_retrato.disabled = false
 
-			if boton_hab != null:
-				var atajo: String = iconos_atajo[ranura] if ranura < iconos_atajo.size() else ""
-				boton_hab.text = ""
-				if ranura < texturas_hab_base.size():
-					boton_hab.icon = texturas_hab_base[ranura]
-				boton_hab.tooltip_text = "Activar %s de %s (Atajo: %s)" % [habilidad, nombre, atajo]
-				boton_hab.disabled = false
+			if boton_h1 != null:
+				var atajo1: String = iconos_atajo_1[ranura] if ranura < iconos_atajo_1.size() else ""
+				boton_h1.text = ""
+				if ranura < texturas_hab_1.size():
+					boton_h1.icon = texturas_hab_1[ranura]
+				boton_h1.tooltip_text = "%s de %s (Atajo: %s)" % [hab1_nombre, nombre, atajo1]
+				boton_h1.disabled = false
+
+			if boton_h2 != null:
+				var atajo2: String = iconos_atajo_2[ranura] if ranura < iconos_atajo_2.size() else ""
+				boton_h2.text = ""
+				if ranura < texturas_hab_2.size():
+					boton_h2.icon = texturas_hab_2[ranura]
+				boton_h2.tooltip_text = "%s de %s (Atajo: %s)" % [hab2_nombre, nombre, atajo2]
+				boton_h2.disabled = false
 
 			fila.visible = true
 		else:
@@ -981,5 +1268,3 @@ func _actualizar_contador_monedas_hud() -> void:
 		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
 		if ResourceLoader.exists(ruta):
 			icono_moneda_hud.texture = load(ruta)
-
-

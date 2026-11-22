@@ -1286,6 +1286,8 @@ func _configurar_interfaz() -> void:
 	# Conectamos la activación directa de habilidad por índice de héroe (iconos pequeños del HUD):
 	if interfaz_batalla.has_signal("habilidad_heroe_solicitada"):
 		interfaz_batalla.habilidad_heroe_solicitada.connect(activar_habilidad_heroe_por_indice)
+	if interfaz_batalla.has_signal("segunda_habilidad_heroe_solicitada"):
+		interfaz_batalla.segunda_habilidad_heroe_solicitada.connect(activar_segunda_habilidad_heroe_por_indice)
 
 	# Conectamos la solicitud de activación de habilidad del héroe activo (compatibilidad):
 	if interfaz_batalla.has_signal("activar_habilidad_solicitada"):
@@ -1372,6 +1374,13 @@ func activar_habilidad_heroe_por_indice(indice: int) -> void:
 		return
 	# La activación física ya fue consumida por InterfazBatalla.activar_habilidad_ranura_fija().
 	# Esta función se mantiene para compatibilidad con llamadas externas directas sin duplicar activaciones.
+	pass
+
+
+func activar_segunda_habilidad_heroe_por_indice(indice: int) -> void:
+	if victoria_activada:
+		return
+	# La activación física ya fue consumida por InterfazBatalla.activar_segunda_habilidad_ranura_fija().
 	pass
 
 

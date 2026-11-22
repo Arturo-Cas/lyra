@@ -17,6 +17,8 @@ signal dano_recibido(vida_restante: float, cantidad_dano: float)
 signal heroe_muerto(heroe_instancia: CharacterBody2D)
 signal habilidad_activada(nombre_habilidad: String, tiempo_recarga: float)
 signal habilidad_disponible(nombre_habilidad: String)
+signal segunda_habilidad_activada(nombre_habilidad: String, tiempo_recarga: float)
+signal segunda_habilidad_disponible(nombre_habilidad: String)
 
 # --- ESTADÍSTICAS BASE Y ATRIBUTOS CONFIGURABLES ---
 # Qué hace: Define variables exportadas (@export) que aparecen en el inspector de Godot.
@@ -1500,6 +1502,15 @@ func activar_habilidad() -> bool:
 	ejecutar_efecto_habilidad()
 
 	return true
+
+
+# ==============================================================================
+# FUNCIÓN BASE DE ACTIVACIÓN SECUNDARIA: activar_segunda_habilidad()
+# ==============================================================================
+# Qué hace: Punto de entrada virtual para la segunda habilidad activable e independiente.
+# Cada héroe (Lyra, Phagos, Aura) la sobreescribe con su lógica específica.
+func activar_segunda_habilidad() -> bool:
+	return false
 
 
 # ==============================================================================

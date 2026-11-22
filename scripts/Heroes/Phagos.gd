@@ -258,28 +258,32 @@ func activar_habilidad() -> bool:
 	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
 		return false
 
-	if not escudo_activo:
-		# Activación primaria: desplegar Escudo Fagocítico
-		if not habilidad_lista:
-			return false
+	if not habilidad_lista:
+		return false
 
-		habilidad_lista = false
-		ejecutar_habilidad_phagos()
-		habilidad_activada.emit("Escudo Fagocítico", duracion_escudo_phagos)
-		return true
-	else:
-		# Segunda habilidad activable: solo se puede activar cuando el escudo azul esté activo
-		# Requiere tener desbloqueada la segunda activable (3 puntos)
-		if not _tiene_mejora("segunda_activable"):
-			print("[Phagos] Segunda activable (Provocación) no desbloqueada aún.")
-			return false
+	habilidad_lista = false
+	ejecutar_habilidad_phagos()
+	habilidad_activada.emit("Escudo Fagocítico", duracion_escudo_phagos)
+	return true
 
-		if cooldown_provocacion_restante > 0.0:
-			print("[Phagos] Provocación en recarga: %.1fs restantes." % cooldown_provocacion_restante)
-			return false
 
-		ejecutar_provocacion_masiva()
-		return true
+## Activación de la segunda habilidad activable e independiente: Provocación Celular (Taunt)
+func activar_segunda_habilidad() -> bool:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+		return false
+
+	# Requiere tener desbloqueada la segunda activable (3 puntos)
+	if not _tiene_mejora("segunda_activable"):
+		print("[Phagos] Segunda activable (Provocación) no desbloqueada aún.")
+		return false
+
+	if cooldown_provocacion_restante > 0.0:
+		print("[Phagos] Provocación en recarga: %.1fs restantes." % cooldown_provocacion_restante)
+		return false
+
+	ejecutar_provocacion_masiva()
+	segunda_habilidad_activada.emit("Provocación Celular", COOLDOWN_PROVOCACION)
+	return true
 
 
 func ejecutar_habilidad_phagos() -> void:
@@ -287,8 +291,6 @@ func ejecutar_habilidad_phagos() -> void:
 	temporizador_escudo = duracion_escudo_phagos
 	tiempo_recarga_actual = duracion_escudo_phagos + tiempo_recarga_habilidad
 	temporizador_repulsion_periodica = INTERVALO_REPULSION_ESCUDO
-	# Tiempo de gracia inicial (0.6s) para evitar que la segunda activable se dispare inmediatamente con la primera
-	cooldown_provocacion_restante = 0.6
 
 	_desplegar_efecto_visual_escudo()
 	_rechazar_enemigos_cercanos()
