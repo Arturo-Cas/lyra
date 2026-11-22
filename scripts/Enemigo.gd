@@ -125,6 +125,8 @@ var listo_para_atacar: bool = false
 # Cómo funciona: Se mantiene una referencia a la instancia del héroe (CharacterBody2D) y una bandera booleana.
 var objetivo_actual: Node2D = null
 var esta_moviendose: bool = false
+var _tiempo_atascado_pared: float = 0.0
+var _ultima_pos_atascado: Vector2 = Vector2.ZERO
 
 ## Temporizador para alternar ataques contra el Muro en niveles de defensa
 var temporizador_ataque_muro: float = 0.0
@@ -534,6 +536,33 @@ func procesar_movimiento_hacia_objetivo() -> void:
 
 	# Ejecutamos el desplazamiento cinemático en el motor de físicas de Godot 4:
 	move_and_slide()
+
+	# Detección y resolución de atascamiento contra obstáculos y paredes:
+	# Si el enemigo tiene velocidad pero no avanza físicamente durante varias décimas de segundo,
+	# le aplicamos una fuerza de deslizamiento perpendicular o a lo largo de la normal de colisión
+	if esta_moviendose and velocity.length_squared() > 100.0:
+		var avance: float = global_position.distance_to(_ultima_pos_atascado)
+		_ultima_pos_atascado = global_position
+		if avance < 0.5:
+			_tiempo_atascado_pared += get_physics_process_delta_time()
+			if _tiempo_atascado_pared > 0.25:
+				# Si colisionó con una pared, deslizarse a lo largo de ella o hacia el centro del suelo
+				if get_slide_collision_count() > 0:
+					var col = get_slide_collision(0)
+					var normal = col.get_normal()
+					# Empujar alejándolo de la pared
+					global_position += normal * 2.0
+					# Desviar la velocidad a lo largo de la pared (tangente)
+					var tangente = Vector2(-normal.y, normal.x)
+					var dir_actual = velocity.normalized()
+					if dir_actual.dot(tangente) < 0.0:
+						tangente = -tangente
+					velocity = tangente * (velocidad_movimiento * 0.9)
+					move_and_slide()
+		else:
+			_tiempo_atascado_pared = 0.0
+	else:
+		_tiempo_atascado_pared = 0.0
 
 
 # ==============================================================================

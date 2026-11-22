@@ -69,7 +69,6 @@ color_ramp = SubResource("Gradient_particulas")
 
 [node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837461]
 position = Vector2(576, 310)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedSuperior" type="CollisionShape2D" parent="LimitesMundo/ParedSuperior" unique_id=102837462]
@@ -77,7 +76,6 @@ shape = SubResource("RectangleShape2D_limite_horizontal")
 
 [node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
 position = Vector2(576, 640)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
@@ -85,7 +83,6 @@ shape = SubResource("RectangleShape2D_limite_horizontal")
 
 [node name="ParedIzquierda" type="StaticBody2D" parent="LimitesMundo" unique_id=102837465]
 position = Vector2(16, 510)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedIzquierda" type="CollisionShape2D" parent="LimitesMundo/ParedIzquierda" unique_id=102837466]
@@ -93,14 +90,12 @@ shape = SubResource("RectangleShape2D_limite_vertical")
 
 [node name="ParedDerecha" type="StaticBody2D" parent="LimitesMundo" unique_id=102837467]
 position = Vector2(1136, 510)
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]
 shape = SubResource("RectangleShape2D_limite_vertical")
 
 [node name="ObstaculoLimiteSinFondo" type="StaticBody2D" parent="LimitesMundo" unique_id=98712302]
-collision_layer = 1
 collision_mask = 6
 
 [node name="ColisionLimite" type="CollisionPolygon2D" parent="LimitesMundo/ObstaculoLimiteSinFondo" unique_id=98712303]
@@ -117,7 +112,6 @@ y_sort_enabled = true
 
 [node name="PilarMundo3" type="StaticBody2D" parent="Entidades" unique_id=98712310]
 position = Vector2(870, 485)
-collision_layer = 1
 collision_mask = 6
 
 [node name="SpritePilar" type="Sprite2D" parent="Entidades/PilarMundo3" unique_id=98712311]

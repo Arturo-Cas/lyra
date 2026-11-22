@@ -430,15 +430,15 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 	if contenedor == null:
 		contenedor = get_parent()
 		
-	# Spawns por izquierda y derecha
+	# Spawns adaptados al suelo transitable amplio del Nivel 5
 	var es_nivel_suelo_bajo: bool = POSICION_SUELO_COMBATE.y > 700.0
-	var y_spawn_1 = 880.0 if es_nivel_suelo_bajo else 480.0
-	var y_spawn_2 = 910.0 if es_nivel_suelo_bajo else 560.0
+	var y_spawn_1 = 880.0 if es_nivel_suelo_bajo else 475.0
+	var y_spawn_2 = 910.0 if es_nivel_suelo_bajo else 525.0
 	var puntos_spawn = [
-		Vector2(250.0 if es_nivel_suelo_bajo else 120.0, y_spawn_1), # Izquierda
-		Vector2(1650.0 if es_nivel_suelo_bajo else 1040.0, y_spawn_1), # Derecha
-		Vector2(320.0 if es_nivel_suelo_bajo else 140.0, y_spawn_2),
-		Vector2(1580.0 if es_nivel_suelo_bajo else 1020.0, y_spawn_2)
+		Vector2(250.0 if es_nivel_suelo_bajo else 160.0, y_spawn_1), # Extremo izquierdo del suelo
+		Vector2(1650.0 if es_nivel_suelo_bajo else 1040.0, y_spawn_1), # Extremo derecho del suelo
+		Vector2(320.0 if es_nivel_suelo_bajo else 190.0, y_spawn_2), # Extremo izquierdo alterno
+		Vector2(1580.0 if es_nivel_suelo_bajo else 1010.0, y_spawn_2) # Extremo derecho alterno
 	]
 	
 	# Invocar tentáculos

@@ -3,8 +3,7 @@
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
 [ext_resource type="Texture2D" uid="uid://bc2oclvpg4u1c" path="res://sprites/Escenarios/Mundo3/fondo_mundo3_hd_suave_1152x648.png" id="3_fondo_mundo3"]
-[ext_resource type="Texture2D" uid="uid://c5hfn6mxb6yd8" path="res://sprites/Escenarios/Mundo3/limite_mundo3_pixelart_1152x648.png" id="4_limite_mundo3"]
-[ext_resource type="Texture2D" uid="uid://c07yxipr73nnn" path="res://sprites/Escenarios/Mundo3/pilar_mundo3_pixelart.png" id="5_pilar_mundo3"]
+[ext_resource type="Script" uid="uid://cht1sh43jm25c" path="res://scripts/FondoAnimadoNivel11.gd" id="4_script_fondo_anim"]
 
 [sub_resource type="Curve" id="Curve_particulas"]
 _data = [Vector2(0, 0.2), 0.0, 1.2, 0, 0, Vector2(0.5, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
@@ -21,19 +20,16 @@ size = Vector2(1152, 32)
 size = Vector2(32, 648)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_mundo3"]
-vertices = PackedVector2Array(1120, 320, 1120, 616, 32, 616, 32, 320)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(32, 320, 1120, 320, 1120, 616, 32, 616)])
-parsed_collision_mask = 1
-
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_colision_pilar"]
-radius = 42.0
-height = 110.0
+vertices = PackedVector2Array(1110, 492, 1132, 518, 1132, 626, 20, 626, 1060, 471, 1010, 449, 960, 434, 860, 403, 910, 418, 810, 394, 760, 382, 560, 340, 610, 338, 660, 344, 710, 352, 510, 348, 460, 350, 410, 354, 360, 356, 210, 376, 260, 362, 310, 356, 160, 392, 20, 396, 60, 394, 110, 390)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32Array(5, 4, 3, 6), PackedInt32Array(7, 8, 6, 3, 9), PackedInt32Array(10, 9, 3), PackedInt32Array(11, 12, 13, 14, 10, 3, 15), PackedInt32Array(16, 15, 3, 17), PackedInt32Array(18, 17, 3), PackedInt32Array(19, 20, 21, 18, 3, 22), PackedInt32Array(22, 3, 23, 24), PackedInt32Array(22, 24, 25)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(20, 396, 60, 394, 110, 390, 160, 392, 210, 376, 260, 362, 310, 356, 360, 356, 410, 354, 460, 350, 510, 348, 560, 340, 610, 338, 660, 344, 710, 352, 760, 382, 810, 394, 860, 403, 910, 418, 960, 434, 1010, 449, 1060, 471, 1110, 492, 1132, 518, 1132, 626, 20, 626)])
+parsed_collision_mask = 0
 
 [node name="Nivel11" type="Node2D" unique_id=840119651]
 script = ExtResource("1_script_nivel")
 enemigos_por_oleada = 3
 oleadas_totales = 3
+puntos_spawn_personalizados = Array[Vector2]([Vector2(70, 480), Vector2(1080, 540), Vector2(100, 540), Vector2(1050, 560)])
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(320, 480), Vector2(380, 520), Vector2(260, 540)])
 numero_nivel_actual = 11
 ruta_siguiente_nivel = "res://escenas/Nivel12.tscn"
@@ -43,10 +39,7 @@ ruta_siguiente_nivel = "res://escenas/Nivel12.tscn"
 [node name="FondoArteria" type="Sprite2D" parent="AreaArterial" unique_id=23476408]
 texture = ExtResource("3_fondo_mundo3")
 centered = false
-
-[node name="SpriteLimiteVisual" type="Sprite2D" parent="AreaArterial" unique_id=98712301]
-texture = ExtResource("4_limite_mundo3")
-centered = false
+script = ExtResource("4_script_fondo_anim")
 
 [node name="ParticulasAzules" type="CPUParticles2D" parent="." unique_id=1670957162]
 position = Vector2(576, 680)
@@ -68,11 +61,10 @@ color_ramp = SubResource("Gradient_particulas")
 [node name="LimitesMundo" type="Node2D" parent="." unique_id=2028456544]
 
 [node name="ParedSuperior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837461]
-position = Vector2(576, 310)
 collision_mask = 6
 
-[node name="ColisionParedSuperior" type="CollisionShape2D" parent="LimitesMundo/ParedSuperior" unique_id=102837462]
-shape = SubResource("RectangleShape2D_limite_horizontal")
+[node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="LimitesMundo/ParedSuperior" unique_id=102837462]
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 514, 1100, 488, 1050, 467, 1000, 445, 950, 430, 900, 414, 850, 399, 800, 390, 750, 378, 700, 348, 650, 341, 600, 335, 550, 336, 500, 345, 450, 346, 400, 350, 350, 353, 300, 352, 250, 358, 200, 373, 150, 389, 100, 386, 50, 390, 0, 392)
 
 [node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
 position = Vector2(576, 640)
@@ -95,12 +87,6 @@ collision_mask = 6
 [node name="ColisionParedDerecha" type="CollisionShape2D" parent="LimitesMundo/ParedDerecha" unique_id=102837468]
 shape = SubResource("RectangleShape2D_limite_vertical")
 
-[node name="ObstaculoLimiteSinFondo" type="StaticBody2D" parent="LimitesMundo" unique_id=98712302]
-collision_mask = 6
-
-[node name="ColisionLimite" type="CollisionPolygon2D" parent="LimitesMundo/ObstaculoLimiteSinFondo" unique_id=98712303]
-polygon = PackedVector2Array(0, 240, 10, 241, 70, 255, 130, 264, 190, 266, 250, 272, 310, 279, 370, 281, 430, 278, 490, 270, 550, 280, 610, 272, 670, 273, 730, 271, 790, 275, 850, 281, 910, 266, 970, 265, 1030, 264, 1090, 246, 1152, 240, 1152, 310, 1090, 315, 1030, 326, 970, 326, 910, 326, 850, 326, 790, 326, 730, 324, 670, 326, 610, 323, 550, 323, 490, 324, 430, 322, 370, 322, 310, 326, 250, 323, 190, 326, 130, 314, 70, 304, 10, 280, 0, 310)
-
 [node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=1587391807]
 navigation_polygon = SubResource("NavigationPolygon_mundo3")
 
@@ -109,20 +95,6 @@ y_sort_enabled = true
 
 [node name="ContenedorEscuadron" type="Node2D" parent="Entidades" unique_id=1085676480]
 y_sort_enabled = true
-
-[node name="PilarMundo3" type="StaticBody2D" parent="Entidades" unique_id=98712310]
-position = Vector2(870, 485)
-collision_mask = 6
-
-[node name="SpritePilar" type="Sprite2D" parent="Entidades/PilarMundo3" unique_id=98712311]
-position = Vector2(0, -215)
-scale = Vector2(0.72, 0.72)
-texture = ExtResource("5_pilar_mundo3")
-
-[node name="ColisionPilar" type="CollisionShape2D" parent="Entidades/PilarMundo3" unique_id=98712312]
-position = Vector2(0, -10)
-rotation = 1.5708
-shape = SubResource("CapsuleShape2D_colision_pilar")
 
 [node name="ContenedorProyectiles" type="Node2D" parent="." unique_id=1358940021]
 

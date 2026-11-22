@@ -198,16 +198,20 @@ func _iniciar_siguiente_salto() -> void:
 	# Restricción dentro del área navegable o límites de pantalla
 	var nivel = get_tree().current_scene
 	var es_suelo_bajo: bool = false
-	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
-		es_suelo_bajo = true
+	if nivel != null and "numero_nivel_actual" in nivel:
+		if nivel.numero_nivel_actual == 14:
+			es_suelo_bajo = true
+	elif nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+		if nivel.posiciones_iniciales_personalizadas.size() > 0 and nivel.posiciones_iniciales_personalizadas[0].y > 700.0:
+			es_suelo_bajo = true
 	
 	if es_suelo_bajo:
-		# Límites del lecho arterial principal en el nivel de prueba (Y entre 840 y 940, X entre 150 y 1850)
+		# Límites del lecho arterial principal en el nivel de prueba panorámico (Y entre 840 y 940, X entre 150 y 1850)
 		pos_destino_salto.x = clampf(pos_destino_salto.x, 150.0, 1850.0)
 		pos_destino_salto.y = clampf(pos_destino_salto.y, 840.0, 940.0)
 	else:
-		pos_destino_salto.x = clampf(pos_destino_salto.x, 60.0, 1100.0)
-		pos_destino_salto.y = clampf(pos_destino_salto.y, 310.0, 610.0)
+		pos_destino_salto.x = clampf(pos_destino_salto.x, 50.0, 1100.0)
+		pos_destino_salto.y = clampf(pos_destino_salto.y, 340.0, 620.0)
 
 	var dist: float = pos_inicio_salto.distance_to(pos_destino_salto)
 	tiempo_vuelo_total = maxf(0.65, dist / velocidad_salto)

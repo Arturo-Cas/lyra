@@ -626,11 +626,12 @@ func procesar_movimiento_fisico() -> void:
 		esta_moviendose = false
 		return
 
-	# Si está en marcha cinemática de victoria, marcha continua hacia la derecha sin freno
+	# Si está en marcha cinemática de victoria, marcha continua hacia la derecha sin freno y a paso lento
 	if modo_marcha_victoria:
-		var vel_marcha: float = maxf(velocidad_movimiento, 140.0)
-		velocity = Vector2.RIGHT * vel_marcha
+		var vel_marcha_lenta: float = 65.0
+		velocity = Vector2.RIGHT * vel_marcha_lenta
 		orientar_personaje(false)
+		reproducir_caminata()
 		move_and_slide()
 		return
 
@@ -1738,6 +1739,14 @@ func cambiar_modo_combate(nuevo_modo: ModoCombate) -> void:
 # ==============================================================================
 # ANIMACIÓN DE DISPARO DE BALLESTA: reproducir_animacion_disparo_ballesta()
 # ==============================================================================
+## Reproducción de animación de caminata base (sobrescrita por cada clase de héroe)
+func reproducir_caminata() -> void:
+	pass
+
+## Reproducción de animación de reposo base (sobrescrita por cada clase de héroe)
+func reproducir_idle() -> void:
+	pass
+
 # Qué hace: Genera un efecto cinemático de retroceso (recoil) y tensión en el brazo orgánico.
 func reproducir_animacion_disparo_ballesta() -> void:
 	if brazo_organico == null:
@@ -2508,5 +2517,3 @@ func mostrar_efecto_subir_nivel(_nuevo_nivel: int) -> void:
 	tween.chain().tween_property(spr, "modulate:a", 0.0, 0.35)
 	tween.parallel().tween_property(label_nivel, "modulate:a", 0.0, 0.35)
 	tween.chain().tween_callback(contenedor_fx.queue_free)
-
-

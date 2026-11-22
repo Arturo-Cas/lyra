@@ -111,6 +111,9 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Si es verdadero (Niveles 9 y 10), los enemigos emergen únicamente desde la parte inferior de la pantalla
 @export var solo_spawn_inferior: bool = false
 
+## Puntos de spawn personalizados para oleadas normales (si no está vacío, sustituye a PUNTOS_SPAWN_OLEADAS)
+@export var puntos_spawn_personalizados: Array[Vector2] = []
+
 ## Contador secuencial de oleadas generadas.
 var numero_oleada_actual: int = 0
 
@@ -552,7 +555,13 @@ func _al_disparar_oleada() -> void:
 		elif es_trombo:
 			punto_spawn = obtener_coagulo_mas_alejado_de_heroes()
 		else:
-			var lista_spawns: Array[Vector2] = PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS
+			var lista_spawns: Array[Vector2]
+			if not puntos_spawn_personalizados.is_empty():
+				lista_spawns = puntos_spawn_personalizados
+			elif solo_spawn_derecho:
+				lista_spawns = PUNTOS_SPAWN_COAGULO_DERECHO
+			else:
+				lista_spawns = PUNTOS_SPAWN_OLEADAS
 			var indice_spawn: int = (numero_oleada_actual + i) % lista_spawns.size()
 			punto_spawn = lista_spawns[indice_spawn]
 
@@ -604,6 +613,8 @@ func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
 		POSICION_COAGULO_IZQUIERDO,
 		POSICION_COAGULO_DERECHO
 	]
+	if not puntos_spawn_personalizados.is_empty():
+		lista_posiciones_coagulos = puntos_spawn_personalizados
 
 	# Obtener todos los héroes vivos en el escuadrón
 	var heroes_vivos: Array[Node2D] = []
@@ -1460,7 +1471,7 @@ func activar_secuencia_victoria() -> void:
 	# Deseleccionamos inmediatamente al héroe activo para cancelar indicadores tácticos:
 	deseleccionar_heroe_actual()
 
-	# 1. Marcha automática de los héroes supervivientes hacia la derecha y desactivación de acciones:
+	# 1. Marcha automática lenta de los héroes hacia la derecha y desactivación de colisiones:
 	for heroe in heroes_en_batalla:
 		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
 			# Desactivamos acciones y habilidades del héroe:
@@ -1469,20 +1480,28 @@ func activar_secuencia_victoria() -> void:
 			if "modo_marcha_victoria" in heroe:
 				heroe.modo_marcha_victoria = true
 
-			# Fijamos un objetivo hacia el extremo este/derecho de la pantalla (más allá del borde visible):
-			var destino_derecha: Vector2 = Vector2(heroe.global_position.x + 800.0, heroe.global_position.y)
-			
-			if heroe.has_method("ordenar_movimiento_a"):
-				heroe.ordenar_movimiento_a(destino_derecha)
-			
-			# Aseguramos que mire visualmente hacia la derecha:
+			# Desactivamos colisiones para que puedan cruzar libremente sin atascarse
+			heroe.collision_layer = 0
+			heroe.collision_mask = 0
+
+			# Aseguramos que mire visualmente hacia la derecha y comience animación de caminata:
 			if heroe.has_method("orientar_personaje"):
 				heroe.orientar_personaje(false)
+			if heroe.has_method("reproducir_caminata"):
+				heroe.reproducir_caminata()
 
-			# Efecto de difuminado suave al cruzar la salida de la pantalla:
+			# Ocultamos la barra de vida y círculo de selección para dejar la toma limpia
+			var barra_v = heroe.get_node_or_null("BarraVida")
+			if barra_v != null:
+				barra_v.visible = false
+			var circulo_s = heroe.get_node_or_null("CirculoSeleccion")
+			if circulo_s != null:
+				circulo_s.visible = false
+
+			# Difuminado sutil del héroe mientras sale de escena
 			var tw_fade_heroe: Tween = create_tween()
-			tw_fade_heroe.tween_interval(1.8)
-			tw_fade_heroe.tween_property(heroe, "modulate:a", 0.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw_fade_heroe.tween_interval(3.0)
+			tw_fade_heroe.tween_property(heroe, "modulate:a", 0.0, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	# 2. Imán veloz de Victoria: Todos los drops y monedas en el mapa se dirigen rápidamente a los héroes
 	var drops_activos = get_tree().get_nodes_in_group("drops_en_mapa")

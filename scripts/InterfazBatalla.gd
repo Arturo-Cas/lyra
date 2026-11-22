@@ -777,42 +777,60 @@ func mostrar_victoria_y_fundido(
 	if contenedor_victoria != null:
 		contenedor_victoria.visible = true
 
-	# 1. Animación de entrada del Banner "¡VICTORIA!"
+	# Inicializamos todos los elementos de la ventana de victoria invisibles
 	var nodo_banner_o_etiqueta: Control = banner_victoria if banner_victoria != null else etiqueta_victoria
 	if nodo_banner_o_etiqueta != null:
-		nodo_banner_o_etiqueta.visible = true
+		nodo_banner_o_etiqueta.visible = false
 		nodo_banner_o_etiqueta.modulate.a = 0.0
-		nodo_banner_o_etiqueta.scale = Vector2(0.7, 0.7)
-		nodo_banner_o_etiqueta.pivot_offset = nodo_banner_o_etiqueta.size * 0.5
+	if panel_recompensas != null:
+		panel_recompensas.visible = false
+		panel_recompensas.modulate.a = 0.0
+	if boton_continuar_victoria != null:
+		boton_continuar_victoria.visible = false
+		boton_continuar_victoria.modulate.a = 0.0
 
-		var tween_texto: Tween = create_tween().set_parallel(true)
-		tween_texto.tween_property(nodo_banner_o_etiqueta, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween_texto.tween_property(nodo_banner_o_etiqueta, "scale", Vector2(1.05, 1.05), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	# 2. Oscurecimiento de fondo progresivo
+	# 1. Atenuación / oscurecimiento suave y progresivo de la pantalla
+	# Permite ver a los héroes caminando lento hacia la derecha durante 2.5 segundos mientras se atenúa
+	var tiempo_espera_marcha: float = 2.5
+	var tiempo_fade_oscuro: float = 2.0
 	if fundido_negro != null:
+		fundido_negro.visible = true
 		fundido_negro.modulate.a = 0.0
 		var tween_fade: Tween = create_tween()
-		tween_fade.tween_interval(0.3)
-		tween_fade.tween_property(fundido_negro, "modulate:a", 1.0, duracion_fade).set_trans(Tween.TRANS_LINEAR)
+		tween_fade.tween_interval(0.5)
+		tween_fade.tween_property(fundido_negro, "modulate:a", 1.0, tiempo_espera_marcha + tiempo_fade_oscuro).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# 3. Poblar datos del panel de recompensas
+	# 2. Poblar datos del panel de recompensas
 	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas)
 
-	# 4. Mostrar panel de recompensas y botón Continuar con desvanecimiento elegante
-	if panel_recompensas != null:
-		panel_recompensas.modulate.a = 0.0
-		var tw_panel = create_tween()
-		tw_panel.tween_interval(0.5)
-		tw_panel.tween_property(panel_recompensas, "modulate:a", 1.0, 0.5)
+	# 3. Tras caminar los héroes y atenuarse la pantalla, desplegar la ventana de victoria
+	var tw_mostrar_ui: Tween = create_tween()
+	tw_mostrar_ui.tween_interval(tiempo_espera_marcha + 0.6)
+	tw_mostrar_ui.tween_callback(func():
+		# Animación de entrada del Banner "¡VICTORIA!"
+		if nodo_banner_o_etiqueta != null:
+			nodo_banner_o_etiqueta.visible = true
+			nodo_banner_o_etiqueta.scale = Vector2(0.7, 0.7)
+			nodo_banner_o_etiqueta.pivot_offset = nodo_banner_o_etiqueta.size * 0.5
+			var tween_texto: Tween = create_tween().set_parallel(true)
+			tween_texto.tween_property(nodo_banner_o_etiqueta, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tween_texto.tween_property(nodo_banner_o_etiqueta, "scale", Vector2(1.05, 1.05), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	if boton_continuar_victoria != null:
-		boton_continuar_victoria.modulate.a = 0.0
-		if not boton_continuar_victoria.pressed.is_connected(_al_pulsar_continuar_victoria):
-			boton_continuar_victoria.pressed.connect(_al_pulsar_continuar_victoria)
-		var tw_btn = create_tween()
-		tw_btn.tween_interval(0.8)
-		tw_btn.tween_property(boton_continuar_victoria, "modulate:a", 1.0, 0.4)
+		# Despliegue del panel de recompensas
+		if panel_recompensas != null:
+			panel_recompensas.visible = true
+			var tw_panel = create_tween()
+			tw_panel.tween_property(panel_recompensas, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+		# Despliegue del botón Continuar
+		if boton_continuar_victoria != null:
+			boton_continuar_victoria.visible = true
+			if not boton_continuar_victoria.pressed.is_connected(_al_pulsar_continuar_victoria):
+				boton_continuar_victoria.pressed.connect(_al_pulsar_continuar_victoria)
+			var tw_btn = create_tween()
+			tw_btn.tween_interval(0.3)
+			tw_btn.tween_property(boton_continuar_victoria, "modulate:a", 1.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	)
 
 
 # ==============================================================================
