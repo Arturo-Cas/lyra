@@ -984,6 +984,14 @@ func _al_salir_cuerpo_de_deteccion(cuerpo: Node2D) -> void:
 
 
 # ==============================================================================
+## Restaura una cantidad de vida al enemigo (usado por aliados de soporte como Nexo Ígneo)
+func curar(cantidad: float) -> void:
+	if vida_actual <= 0.0 or not is_inside_tree():
+		return
+	vida_actual = minf(vida_maxima, vida_actual + cantidad)
+	actualizar_interfaz_visual()
+	mostrar_numero_dano_flotante(cantidad, Color(0.2, 1.4, 0.4))
+
 # FUNCIÓN AUXILIAR: actualizar_interfaz_visual()
 # ==============================================================================
 # Qué hace: Refresca el estado visual del nodo ProgressBar ($BarraVida).

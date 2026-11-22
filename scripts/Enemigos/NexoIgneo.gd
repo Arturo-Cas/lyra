@@ -1,0 +1,312 @@
+# ==============================================================================
+# SCRIPT DEL ENEMIGO: NexoIgneo.gd
+# ==============================================================================
+# Nexo Ígneo (Mundo 3 - Soporte Sanador / Artillero de Fuego):
+# 1. Movimiento nulo convencional: No camina. Se desplaza mediante teletransporte bajo tierra.
+#    - Ejecuta animación 'bajo_tierra' (inmersión), cambia de posición a otro punto válido del mapa,
+#      y emerge con la segunda mitad de 'bajo_tierra'.
+# 2. Habilidad de Soporte (Cura Global):
+#    - Busca activamente al aliado enemigo vivo con menor porcentaje de vida.
+#    - Ejecuta animación 'cura' y restaura vida a dicho aliado independientemente de la distancia.
+# 3. Ataque de Fuego (Bola de Fuego Parabólica):
+#    - Lanza una bola de fuego desde su cabeza en parábola hacia un héroe en rango.
+#    - Al impactar, inflige daño directo y aplica quemadura continua (DoT).
+# 4. Estado Idle cuando no está en enfriamiento de habilidades ni atacando.
+# ==============================================================================
+extends "res://scripts/Enemigo.gd"
+
+# --- CONFIGURACIÓN DE COMBATE ---
+@export_group("Habilidades de Nexo Ígneo")
+@export var rango_ataque_fuego: float = 9999.0 # Rango de ataque global
+@export var tiempo_recarga_cura: float = 6.0
+@export var cantidad_cura_aliado: float = 50.0
+@export var tiempo_recarga_desplazamiento: float = 9.0
+@export var tiempo_recarga_ataque: float = 3.2
+@export var dano_bola_fuego: float = 20.0
+
+@export var escena_bola_fuego: PackedScene = preload("res://escenas/Enemigos/BolaFuegoNexo.tscn")
+
+# Máquina de estados
+enum EstadoNexo { IDLE, CURANDO, ATACANDO, BAJO_TIERRA_ENTRANDO, BAJO_TIERRA_SALIENDO }
+var estado_actual: EstadoNexo = EstadoNexo.IDLE
+
+var cooldown_cura: float = 3.0 # Inicia con pequeño retardo para no curar inmediatamente al nacer
+var cooldown_desplazamiento: float = 5.0
+var cooldown_ataque: float = 1.5
+
+var punto_destino_teletransporte: Vector2 = Vector2.ZERO
+
+@onready var sprite_nexo: Sprite2D = $SpriteEnemigo
+
+func _ready() -> void:
+	super._ready()
+	id_enemigo = "nexo_igneo"
+	nombre_enemigo = "Nexo Ígneo"
+	vida_maxima = 220.0
+	vida_actual = vida_maxima
+	defensa = 2.0
+	poder_ataque = dano_bola_fuego
+	experiencia_al_morir = 15
+	
+	# Conectar señal de fin de animación
+	if animation_player != null:
+		animation_player.animation_finished.connect(_on_animation_player_animation_finished)
+	
+	# Fijar la escala correcta del sprite (evita que Enemigo.gd lo sobreescriba con 1.5x)
+	if sprite_nexo != null:
+		sprite_nexo.scale = Vector2(0.62, 0.62)
+	
+	# Aseguramos que la velocidad de navegación física normal sea cero para que no camine
+	velocidad_movimiento = 0.0
+
+func _physics_process(delta: float) -> void:
+	if vida_actual <= 0.0 or esta_aturdido:
+		return
+	
+	# Actualizar cooldowns si está en IDLE
+	if cooldown_cura > 0.0: cooldown_cura -= delta
+	if cooldown_desplazamiento > 0.0: cooldown_desplazamiento -= delta
+	if cooldown_ataque > 0.0: cooldown_ataque -= delta
+	
+	match estado_actual:
+		EstadoNexo.IDLE:
+			_procesar_ia_idle()
+		EstadoNexo.CURANDO:
+			pass
+		EstadoNexo.ATACANDO:
+			pass
+		EstadoNexo.BAJO_TIERRA_ENTRANDO:
+			pass
+		EstadoNexo.BAJO_TIERRA_SALIENDO:
+			pass
+
+func _procesar_ia_idle() -> void:
+	# 1. Prioridad: Desplazamiento si un héroe está demasiado cerca (< 120px) o por cooldown
+	if cooldown_desplazamiento <= 0.0:
+		if _heroe_cercano_peligro() or randf() < 0.35:
+			_iniciar_desplazamiento_bajo_tierra()
+			return
+	
+	# 2. Prioridad: Curar a un aliado si está disponible y algún aliado necesita vida
+	if cooldown_cura <= 0.0:
+		var aliado_herido = _obtener_aliado_mas_herido()
+		if aliado_herido != null:
+			_iniciar_cura(aliado_herido)
+			return
+	
+	# 3. Prioridad: Ataque a distancia si hay un héroe en rango
+	if cooldown_ataque <= 0.0:
+		var heroe_en_rango = _obtener_heroe_en_rango()
+		if heroe_en_rango != null:
+			_iniciar_ataque(heroe_en_rango)
+			return
+	
+	# Si nada está activo, asegurar animación idle
+	if animation_player != null and animation_player.current_animation != "idle":
+		animation_player.play("idle")
+
+func _heroe_cercano_peligro() -> bool:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	for h in heroes:
+		if is_instance_valid(h):
+			var tiene_vida: bool = ("vida_actual" in h and h.vida_actual > 0.0) or (h.has_method("esta_con_vida") and h.esta_con_vida())
+			if tiene_vida and global_position.distance_to(h.global_position) < 130.0:
+				return true
+	return false
+
+func _obtener_heroe_en_rango() -> Node2D:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	var mas_cercano: Node2D = null
+	var menor_dist: float = INF
+	for h in heroes:
+		if is_instance_valid(h):
+			var tiene_vida: bool = ("vida_actual" in h and h.vida_actual > 0.0) or (h.has_method("esta_con_vida") and h.esta_con_vida())
+			if tiene_vida:
+				var dist: float = global_position.distance_to(h.global_position)
+				if dist <= menor_dist:
+					menor_dist = dist
+					mas_cercano = h
+	return mas_cercano
+
+func _obtener_aliado_mas_herido() -> CharacterBody2D:
+	var nivel = get_parent()
+	while nivel != null and not ("enemigos_en_batalla" in nivel):
+		nivel = nivel.get_parent()
+	
+	var aliados: Array = []
+	if nivel != null and "enemigos_en_batalla" in nivel:
+		aliados = nivel.enemigos_en_batalla
+	else:
+		aliados = get_tree().get_nodes_in_group("enemigos")
+	
+	var mas_herido: CharacterBody2D = null
+	var menor_porcentaje: float = 0.85 # Solo cura si tiene menos del 85% de vida
+	
+	for al in aliados:
+		if is_instance_valid(al) and al != self:
+			var tiene_vida: bool = ("vida_actual" in al and al.vida_actual > 0.0) or (al.has_method("esta_con_vida") and al.esta_con_vida())
+			if tiene_vida:
+				var max_hp: float = al.vida_maxima if "vida_maxima" in al else 100.0
+				var cur_hp: float = al.vida_actual if "vida_actual" in al else 100.0
+				var pct = cur_hp / maxf(1.0, max_hp)
+				if pct < menor_porcentaje:
+					menor_porcentaje = pct
+					mas_herido = al
+				
+	return mas_herido
+
+# --- ACCIONES ---
+
+func _iniciar_cura(aliado_objetivo: CharacterBody2D) -> void:
+	estado_actual = EstadoNexo.CURANDO
+	cooldown_cura = tiempo_recarga_cura
+	
+	if animation_player != null:
+		animation_player.play("cura")
+	
+	# Programar el efecto de cura en el momento álgido de la animación (~0.8s)
+	get_tree().create_timer(0.8).timeout.connect(func():
+		if is_instance_valid(self) and vida_actual > 0.0:
+			if is_instance_valid(aliado_objetivo) and ("vida_actual" in aliado_objetivo and aliado_objetivo.vida_actual > 0.0):
+				aliado_objetivo.curar(cantidad_cura_aliado)
+				_crear_efecto_visual_cura(aliado_objetivo.global_position)
+	)
+
+func _iniciar_ataque(heroe_objetivo: Node2D) -> void:
+	estado_actual = EstadoNexo.ATACANDO
+	cooldown_ataque = tiempo_recarga_ataque
+	
+	# Girar sprite hacia el objetivo
+	if sprite_nexo != null:
+		sprite_nexo.flip_h = (heroe_objetivo.global_position.x < global_position.x)
+	
+	if animation_player != null:
+		animation_player.play("ataque")
+	
+	# Lanzar la bola de fuego en el punto de lanzamiento del orificio de la cabeza (~0.6s)
+	get_tree().create_timer(0.6).timeout.connect(func():
+		if is_instance_valid(self) and vida_actual > 0.0:
+			var target_pos = heroe_objetivo.global_position if is_instance_valid(heroe_objetivo) else global_position + Vector2(150, 0)
+			_disparar_bola_fuego(target_pos)
+	)
+
+func _disparar_bola_fuego(destino: Vector2) -> void:
+	if escena_bola_fuego == null:
+		return
+	var proyectil = escena_bola_fuego.instantiate()
+	var origen = global_position + Vector2(0, -38) # Desde el orificio con llama en la cabeza
+	get_parent().add_child(proyectil)
+	proyectil.lanzar(origen, destino, dano_bola_fuego, self)
+
+func _iniciar_desplazamiento_bajo_tierra() -> void:
+	estado_actual = EstadoNexo.BAJO_TIERRA_ENTRANDO
+	cooldown_desplazamiento = tiempo_recarga_desplazamiento
+	
+	# Calcular nuevo punto de destino en suelo válido
+	punto_destino_teletransporte = _calcular_nuevo_punto_suelo()
+	
+	if animation_player != null:
+		animation_player.play("bajo_tierra")
+	
+	# La primera mitad de bajo_tierra (inmersión) dura ~0.75s
+	get_tree().create_timer(0.75).timeout.connect(func():
+		if is_instance_valid(self) and vida_actual > 0.0:
+			global_position = punto_destino_teletransporte
+			estado_actual = EstadoNexo.BAJO_TIERRA_SALIENDO
+	)
+
+func _calcular_nuevo_punto_suelo() -> Vector2:
+	var nivel = get_parent()
+	while nivel != null and not ("puntos_spawn_personalizados" in nivel):
+		nivel = nivel.get_parent()
+	
+	# Recopilar otros Nexos Ígneos vivos en el escenario
+	var otros_nexos: Array[Node2D] = []
+	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	for e in enemigos:
+		if is_instance_valid(e) and e != self and ("id_enemigo" in e and e.id_enemigo == "nexo_igneo"):
+			if "vida_actual" in e and e.vida_actual > 0.0:
+				otros_nexos.append(e)
+	
+	# Candidatos desde puntos_spawn_personalizados si existen
+	var candidatos: Array[Vector2] = []
+	if nivel != null and "puntos_spawn_personalizados" in nivel and nivel.puntos_spawn_personalizados.size() > 0:
+		for p in nivel.puntos_spawn_personalizados:
+			candidatos.append(p)
+			candidatos.append(p + Vector2(randf_range(-45, 45), randf_range(-25, 25)))
+	
+	# Candidatos adicionales bien distribuidos en el lecho vascular
+	var puntos_suelo_mundo3: Array[Vector2] = [
+		Vector2(120.0, 480.0),
+		Vector2(180.0, 540.0),
+		Vector2(320.0, 560.0),
+		Vector2(520.0, 520.0),
+		Vector2(700.0, 500.0),
+		Vector2(850.0, 520.0),
+		Vector2(980.0, 540.0),
+		Vector2(1060.0, 550.0),
+		Vector2(450.0, 460.0),
+		Vector2(620.0, 440.0)
+	]
+	candidatos.append_array(puntos_suelo_mundo3)
+	
+	# Evaluar cada candidato: debe estar lejos de mi posición actual y lejos de otros Nexos
+	var mejor_punto: Vector2 = Vector2.ZERO
+	var mejor_puntuacion: float = -999999.0
+	
+	# Mezclar orden de candidatos para dar variabilidad
+	candidatos.shuffle()
+	
+	for cand in candidatos:
+		var dist_a_mi: float = global_position.distance_to(cand)
+		# Regla 1: Descartar si está a menos de 200px de mi posición actual (no desplazarse al mismo sitio)
+		if dist_a_mi < 200.0:
+			continue
+		
+		# Regla 2: Comprobar distancia con otros Nexos Ígneos (mínimo 220px)
+		var dist_a_otro_nexo: float = 9999.0
+		for otro in otros_nexos:
+			var d = otro.global_position.distance_to(cand)
+			if d < dist_a_otro_nexo:
+				dist_a_otro_nexo = d
+		
+		if dist_a_otro_nexo < 200.0:
+			continue
+		
+		# Puntuación equilibrada: premiar distancia respecto a mí y a otros nexos
+		var puntuacion = dist_a_mi * 0.5 + dist_a_otro_nexo * 1.0 + randf_range(0, 100)
+		if puntuacion > mejor_puntuacion:
+			mejor_puntuacion = puntuacion
+			mejor_punto = cand
+	
+	if mejor_punto != Vector2.ZERO:
+		return mejor_punto
+	
+	# Fallback si ningún candidato cumplió los filtros estrictos
+	for cand in candidatos:
+		if global_position.distance_to(cand) >= 150.0:
+			return cand
+	
+	# Si todo falla, enviar al extremo opuesto
+	var opuesto_x = 1000.0 if global_position.x < 576.0 else 160.0
+	return Vector2(opuesto_x, randf_range(480.0, 560.0))
+
+func _crear_efecto_visual_cura(pos_aliado: Vector2) -> void:
+	# Rayo/partículas verdes de sanación desde Nexo Ígneo hasta el aliado
+	var linea = Line2D.new()
+	linea.width = 4.0
+	linea.default_color = Color(0.2, 1.5, 0.4, 0.8)
+	linea.add_point(global_position + Vector2(0, -25))
+	linea.add_point(pos_aliado + Vector2(0, -15))
+	get_parent().add_child(linea)
+	
+	var tw = linea.create_tween()
+	tw.tween_property(linea, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(linea.queue_free)
+
+# Llamado al terminar animaciones
+func _on_animation_player_animation_finished(anim_name: StringName) -> void:
+	if anim_name in ["cura", "ataque", "bajo_tierra"]:
+		estado_actual = EstadoNexo.IDLE
+		if animation_player != null:
+			animation_player.play("idle")

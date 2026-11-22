@@ -90,6 +90,9 @@ var heroe_seleccionado: CharacterBody2D = null
 ## Escena del enemigo Coraza Hemática (Mundo 2)
 @export var escena_coraza_hematica: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
 
+## Escena del enemigo Nexo Ígneo (Mundo 3 - Soporte Sanador / Fuego)
+@export var escena_nexo_igneo: PackedScene = preload("res://escenas/Enemigos/NexoIgneo.tscn")
+
 ## Escena del Jefe de Nivel (si se asigna, se instanciará como encuentro de jefe).
 @export var escena_jefe: PackedScene = null
 
@@ -477,43 +480,57 @@ func _al_disparar_oleada() -> void:
 	var conteo_fuertes: Dictionary = contar_enemigos_fuertes_activos()
 	var espiculos_vivos: int = conteo_fuertes.get("espiculo", 0)
 	var corazas_vivas: int = conteo_fuertes.get("coraza", 0)
-	var total_fuertes_vivos: int = espiculos_vivos + corazas_vivas
+	var nexos_vivos: int = conteo_fuertes.get("nexo_igneo", 0)
+	var total_fuertes_vivos: int = espiculos_vivos + corazas_vivas + nexos_vivos
 	var fuerte_generado_en_esta_oleada: bool = false
 
 	for i in range(enemigos_por_oleada):
 		var es_espiculo: bool = false
 		var es_coraza: bool = false
+		var es_nexo: bool = false
 
 		if permitir_enemigo_fuerte_en_oleada and not fuerte_generado_en_esta_oleada and total_fuertes_vivos < 3:
 			# Decidir si generar un enemigo fuerte elegible
 			var puede_espiculo: bool = (escena_espiculo != null) and (numero_nivel_actual >= 6 or espiculo_emerge_por_vena) and (espiculos_vivos < 2)
 			var puede_coraza: bool = (escena_coraza_hematica != null) and (numero_nivel_actual >= 7) and (corazas_vivas < 2)
+			var puede_nexo: bool = (escena_nexo_igneo != null) and (numero_nivel_actual >= 11) and (nexos_vivos < 2)
 
 			# En Nivel 10, oleada 2 es exclusivamente Coraza Hemática
 			if numero_nivel_actual == 10 and numero_oleada_actual == 2:
 				puede_espiculo = false
 
-			if puede_espiculo and puede_coraza:
-				# Si ambos pueden, elegir aleatorio o alternado
-				if randf() > 0.5:
-					es_espiculo = true
-				else:
-					es_coraza = true
-			elif puede_espiculo:
-				es_espiculo = true
-			elif puede_coraza:
-				es_coraza = true
+			var opciones_fuertes: Array[String] = []
+			if puede_nexo:
+				opciones_fuertes.append("nexo")
+				# En niveles 11 en adelante, priorizar o dar buen peso a Nexo Ígneo
+				if numero_nivel_actual >= 11:
+					opciones_fuertes.append("nexo")
+			if puede_espiculo:
+				opciones_fuertes.append("espiculo")
+			if puede_coraza:
+				opciones_fuertes.append("coraza")
 
-			if es_espiculo or es_coraza:
+			if not opciones_fuertes.is_empty():
+				var elegida: String = opciones_fuertes[randi() % opciones_fuertes.size()]
+				if elegida == "nexo":
+					es_nexo = true
+					nexos_vivos += 1
+				elif elegida == "espiculo":
+					es_espiculo = true
+					espiculos_vivos += 1
+				elif elegida == "coraza":
+					es_coraza = true
+					corazas_vivas += 1
+
 				fuerte_generado_en_esta_oleada = true
 				ultima_oleada_con_enemigo_fuerte = numero_oleada_actual
-				if es_espiculo: espiculos_vivos += 1
-				if es_coraza: corazas_vivas += 1
 				total_fuertes_vivos += 1
 
-		var es_trombo: bool = (not es_espiculo) and (not es_coraza) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
+		var es_trombo: bool = (not es_espiculo) and (not es_coraza) and (not es_nexo) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
 		var plantilla_enemigo: PackedScene
-		if es_espiculo:
+		if es_nexo:
+			plantilla_enemigo = escena_nexo_igneo
+		elif es_espiculo:
 			plantilla_enemigo = escena_espiculo
 		elif es_coraza:
 			plantilla_enemigo = escena_coraza_hematica
@@ -527,7 +544,7 @@ func _al_disparar_oleada() -> void:
 			continue
 
 		# Asignamos un nombre único y descriptivo en español:
-		var prefijo: String = "Espiculo" if es_espiculo else ("CorazaHematica" if es_coraza else ("TromboVastago" if es_trombo else "Enemigo"))
+		var prefijo: String = "NexoIgneo" if es_nexo else ("Espiculo" if es_espiculo else ("CorazaHematica" if es_coraza else ("TromboVastago" if es_trombo else "Enemigo")))
 		nuevo_enemigo.name = "%s_O%d_P%d" % [prefijo, numero_oleada_actual, i + 1]
 
 		# Seleccionamos el punto de spawn:
@@ -552,6 +569,32 @@ func _al_disparar_oleada() -> void:
 				continue
 			else:
 				punto_spawn = Vector2(250.0, 310.0)
+		elif es_nexo:
+			# Para Nexo Ígneo: garantizar que aparezca lejos de cualquier otro Nexo Ígneo ya en combate
+			var lista_spawns: Array[Vector2] = puntos_spawn_personalizados if not puntos_spawn_personalizados.is_empty() else (PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS)
+			var nexos_existentes: Array[Node2D] = []
+			for e in enemigos_en_batalla:
+				if is_instance_valid(e) and not e.is_queued_for_deletion():
+					if ("id_enemigo" in e and e.id_enemigo == "nexo_igneo") or e.name.to_lower().find("nexo") != -1:
+						nexos_existentes.append(e)
+			
+			if nexos_existentes.is_empty():
+				var indice_spawn: int = (numero_oleada_actual + i) % lista_spawns.size()
+				punto_spawn = lista_spawns[indice_spawn]
+			else:
+				# Elegir el punto de spawn más alejado del Nexo existente
+				var mejor_pto: Vector2 = lista_spawns[0]
+				var mayor_dist: float = -1.0
+				for pto in lista_spawns:
+					var dist_min_nexo: float = 9999.0
+					for n_ex in nexos_existentes:
+						var d = n_ex.global_position.distance_to(pto)
+						if d < dist_min_nexo:
+							dist_min_nexo = d
+					if dist_min_nexo > mayor_dist:
+						mayor_dist = dist_min_nexo
+						mejor_pto = pto
+				punto_spawn = mejor_pto
 		elif es_trombo:
 			punto_spawn = obtener_coagulo_mas_alejado_de_heroes()
 		else:
@@ -595,6 +638,7 @@ func _al_disparar_oleada() -> void:
 func contar_enemigos_fuertes_activos() -> Dictionary:
 	var espiculos: int = 0
 	var corazas: int = 0
+	var nexos: int = 0
 	for e in enemigos_en_batalla:
 		if e != null and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if "vida_actual" in e and e.vida_actual <= 0.0:
@@ -605,7 +649,9 @@ func contar_enemigos_fuertes_activos() -> Dictionary:
 				espiculos += 1
 			elif id_e == "coraza_hematica" or nom_e.find("coraza") != -1:
 				corazas += 1
-	return {"espiculo": espiculos, "coraza": corazas}
+			elif id_e == "nexo_igneo" or nom_e.find("nexo") != -1:
+				nexos += 1
+	return {"espiculo": espiculos, "coraza": corazas, "nexo_igneo": nexos}
 
 ## Encuentra el punto de generación del coágulo que esté a mayor distancia de los héroes vivos.
 func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
