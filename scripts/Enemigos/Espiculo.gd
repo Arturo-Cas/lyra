@@ -199,9 +199,9 @@ func _iniciar_siguiente_salto() -> void:
 	var nivel = get_tree().current_scene
 	var es_suelo_bajo: bool = false
 	if nivel != null and "numero_nivel_actual" in nivel:
-		if nivel.numero_nivel_actual == 14:
+		if nivel.numero_nivel_actual in [11, 12, 13, 14]:
 			es_suelo_bajo = true
-	elif nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+	if not es_suelo_bajo and nivel != null and "posiciones_iniciales_personalizadas" in nivel:
 		if nivel.posiciones_iniciales_personalizadas.size() > 0 and nivel.posiciones_iniciales_personalizadas[0].y > 700.0:
 			es_suelo_bajo = true
 	

@@ -465,9 +465,13 @@ func _al_disparar_oleada() -> void:
 	# 1. No pueden salir en oleadas consecutivas.
 	# 2. Máximo 2 del mismo tipo vivos a la vez.
 	# 3. Máximo 3 enemigos fuertes en total vivos a la vez.
-	# Regla de Nivel 10: En la oleada 1 no sale ningún enemigo fuerte; en la oleada 2 sale solo una coraza.
+	# Regla especial: En niveles 11 en adelante, la oleada 2 SIEMPRE incluye al menos un Nexo Ígneo
+	var forzar_nexo_oleada_2: bool = (numero_nivel_actual >= 11 and numero_oleada_actual == 2 and escena_nexo_igneo != null)
+
 	var permitir_enemigo_fuerte_en_oleada: bool = false
-	if numero_nivel_actual == 10:
+	if forzar_nexo_oleada_2:
+		permitir_enemigo_fuerte_en_oleada = true
+	elif numero_nivel_actual == 10:
 		if numero_oleada_actual == 1:
 			permitir_enemigo_fuerte_en_oleada = false
 		elif numero_oleada_actual == 2:
@@ -509,6 +513,10 @@ func _al_disparar_oleada() -> void:
 				opciones_fuertes.append("espiculo")
 			if puede_coraza:
 				opciones_fuertes.append("coraza")
+
+			# En niveles 11 en adelante, la oleada 2 garantiza a Nexo Ígneo
+			if forzar_nexo_oleada_2:
+				opciones_fuertes = ["nexo"]
 
 			if not opciones_fuertes.is_empty():
 				var elegida: String = opciones_fuertes[randi() % opciones_fuertes.size()]
@@ -568,7 +576,9 @@ func _al_disparar_oleada() -> void:
 				print("[NivelBatalla] Espículo viajando por la vena desde el túnel: ", nuevo_enemigo.name)
 				continue
 			else:
-				punto_spawn = Vector2(250.0, 310.0)
+				var lista_fallback: Array[Vector2] = puntos_spawn_personalizados if not puntos_spawn_personalizados.is_empty() else (PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS)
+				var idx_fb: int = (numero_oleada_actual + i) % lista_fallback.size()
+				punto_spawn = lista_fallback[idx_fb]
 		elif es_nexo:
 			# Para Nexo Ígneo: garantizar que aparezca lejos de cualquier otro Nexo Ígneo ya en combate
 			var lista_spawns: Array[Vector2] = puntos_spawn_personalizados if not puntos_spawn_personalizados.is_empty() else (PUNTOS_SPAWN_COAGULO_DERECHO if solo_spawn_derecho else PUNTOS_SPAWN_OLEADAS)

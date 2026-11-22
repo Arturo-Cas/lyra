@@ -17,7 +17,7 @@ signal impacto_realizado(enemigo: Node2D, posicion_impacto: Vector2)
 @export var velocidad_vuelo: float = 520.0
 
 ## Alcance máximo en píxeles que puede viajar antes de desintegrarse.
-@export var distancia_maxima: float = 400.0
+@export var distancia_maxima: float = 1200.0
 
 ## Cantidad de daño directo que inflige el proyectil al impactar.
 var dano_impacto: float = 18.0
@@ -50,6 +50,10 @@ var heroe_emisor: CharacterBody2D = null
 # CICLO DE VIDA: _ready()
 # ==============================================================================
 func _ready() -> void:
+	# Asegurar que el proyectil se dibuje por encima de fondos, pisos y jefes
+	z_index = 15
+	z_as_relative = false
+
 	# Capa de detección física:
 	# collision_layer = 0 (el proyectil no bloquea a nadie físicamente).
 	# collision_mask = 4 (Capa 3 de Godot: "Enemigos", en binario 0b0100 = 4).

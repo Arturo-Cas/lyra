@@ -35,6 +35,7 @@ var cooldown_desplazamiento: float = 5.0
 var cooldown_ataque: float = 1.5
 
 var punto_destino_teletransporte: Vector2 = Vector2.ZERO
+var tiempo_en_estado_accion: float = 0.0 # Watchdog de seguridad para evitar bloqueos de estado
 
 @onready var sprite_nexo: Sprite2D = $SpriteEnemigo
 
@@ -60,13 +61,33 @@ func _ready() -> void:
 	velocidad_movimiento = 0.0
 
 func _physics_process(delta: float) -> void:
-	if vida_actual <= 0.0 or esta_aturdido:
+	if vida_actual <= 0.0:
 		return
 	
-	# Actualizar cooldowns si está en IDLE
+	# Procesar aturdimiento y DoT base de Enemigo.gd
+	if esta_aturdido:
+		super._physics_process(delta)
+		return
+	
+	# Llamar a la lógica de estado/efectos de Enemigo.gd
+	super._physics_process(delta)
+	
+	# Siempre actualizar cooldowns
 	if cooldown_cura > 0.0: cooldown_cura -= delta
 	if cooldown_desplazamiento > 0.0: cooldown_desplazamiento -= delta
 	if cooldown_ataque > 0.0: cooldown_ataque -= delta
+	
+	# Temporizador watchdog: si pasa más de 2.2 segundos en un estado que no sea IDLE, regresar a IDLE
+	if estado_actual != EstadoNexo.IDLE:
+		tiempo_en_estado_accion += delta
+		if tiempo_en_estado_accion >= 2.2:
+			print("[NexoIgneo] Watchdog: Recuperando estado IDLE tras posible bloqueo en estado: ", estado_actual)
+			estado_actual = EstadoNexo.IDLE
+			tiempo_en_estado_accion = 0.0
+			if animation_player != null and animation_player.has_animation("idle"):
+				animation_player.play("idle")
+	else:
+		tiempo_en_estado_accion = 0.0
 	
 	match estado_actual:
 		EstadoNexo.IDLE:
@@ -220,6 +241,13 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 	while nivel != null and not ("puntos_spawn_personalizados" in nivel):
 		nivel = nivel.get_parent()
 	
+	# Detectar si el nivel actual maneja suelo bajo (Nivel 11, 12, 13, 14 o Y > 700)
+	var es_suelo_bajo: bool = false
+	if global_position.y > 680.0:
+		es_suelo_bajo = true
+	elif nivel != null and "numero_nivel" in nivel and nivel.numero_nivel >= 11:
+		es_suelo_bajo = true
+	
 	# Recopilar otros Nexos Ígneos vivos en el escenario
 	var otros_nexos: Array[Node2D] = []
 	var enemigos = get_tree().get_nodes_in_group("enemigos")
@@ -235,20 +263,34 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 			candidatos.append(p)
 			candidatos.append(p + Vector2(randf_range(-45, 45), randf_range(-25, 25)))
 	
-	# Candidatos adicionales bien distribuidos en el lecho vascular
-	var puntos_suelo_mundo3: Array[Vector2] = [
-		Vector2(120.0, 480.0),
-		Vector2(180.0, 540.0),
-		Vector2(320.0, 560.0),
-		Vector2(520.0, 520.0),
-		Vector2(700.0, 500.0),
-		Vector2(850.0, 520.0),
-		Vector2(980.0, 540.0),
-		Vector2(1060.0, 550.0),
-		Vector2(450.0, 460.0),
-		Vector2(620.0, 440.0)
-	]
-	candidatos.append_array(puntos_suelo_mundo3)
+	# Candidatos adicionales bien distribuidos según la altura del escenario
+	if es_suelo_bajo:
+		var puntos_suelo_bajo: Array[Vector2] = [
+			Vector2(550.0, 910.0),
+			Vector2(700.0, 890.0),
+			Vector2(850.0, 920.0),
+			Vector2(1024.0, 910.0),
+			Vector2(1180.0, 890.0),
+			Vector2(1340.0, 920.0),
+			Vector2(1480.0, 900.0),
+			Vector2(920.0, 880.0),
+			Vector2(1100.0, 930.0)
+		]
+		candidatos.append_array(puntos_suelo_bajo)
+	else:
+		var puntos_suelo_mundo3: Array[Vector2] = [
+			Vector2(120.0, 480.0),
+			Vector2(180.0, 540.0),
+			Vector2(320.0, 560.0),
+			Vector2(520.0, 520.0),
+			Vector2(700.0, 500.0),
+			Vector2(850.0, 520.0),
+			Vector2(980.0, 540.0),
+			Vector2(1060.0, 550.0),
+			Vector2(450.0, 460.0),
+			Vector2(620.0, 440.0)
+		]
+		candidatos.append_array(puntos_suelo_mundo3)
 	
 	# Evaluar cada candidato: debe estar lejos de mi posición actual y lejos de otros Nexos
 	var mejor_punto: Vector2 = Vector2.ZERO
@@ -259,18 +301,18 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 	
 	for cand in candidatos:
 		var dist_a_mi: float = global_position.distance_to(cand)
-		# Regla 1: Descartar si está a menos de 200px de mi posición actual (no desplazarse al mismo sitio)
-		if dist_a_mi < 200.0:
+		# Regla 1: Descartar si está a menos de 180px de mi posición actual
+		if dist_a_mi < 180.0:
 			continue
 		
-		# Regla 2: Comprobar distancia con otros Nexos Ígneos (mínimo 220px)
+		# Regla 2: Comprobar distancia con otros Nexos Ígneos (mínimo 200px)
 		var dist_a_otro_nexo: float = 9999.0
 		for otro in otros_nexos:
 			var d = otro.global_position.distance_to(cand)
 			if d < dist_a_otro_nexo:
 				dist_a_otro_nexo = d
 		
-		if dist_a_otro_nexo < 200.0:
+		if dist_a_otro_nexo < 180.0:
 			continue
 		
 		# Puntuación equilibrada: premiar distancia respecto a mí y a otros nexos
@@ -284,12 +326,16 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 	
 	# Fallback si ningún candidato cumplió los filtros estrictos
 	for cand in candidatos:
-		if global_position.distance_to(cand) >= 150.0:
+		if global_position.distance_to(cand) >= 120.0:
 			return cand
 	
 	# Si todo falla, enviar al extremo opuesto
-	var opuesto_x = 1000.0 if global_position.x < 576.0 else 160.0
-	return Vector2(opuesto_x, randf_range(480.0, 560.0))
+	if es_suelo_bajo:
+		var opuesto_x = 1400.0 if global_position.x < 1024.0 else 600.0
+		return Vector2(opuesto_x, randf_range(880.0, 930.0))
+	else:
+		var opuesto_x = 1000.0 if global_position.x < 576.0 else 160.0
+		return Vector2(opuesto_x, randf_range(480.0, 560.0))
 
 func _crear_efecto_visual_cura(pos_aliado: Vector2) -> void:
 	# Rayo/partículas verdes de sanación desde Nexo Ígneo hasta el aliado
@@ -308,5 +354,6 @@ func _crear_efecto_visual_cura(pos_aliado: Vector2) -> void:
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 	if anim_name in ["cura", "ataque", "bajo_tierra"]:
 		estado_actual = EstadoNexo.IDLE
+		tiempo_en_estado_accion = 0.0
 		if animation_player != null:
 			animation_player.play("idle")

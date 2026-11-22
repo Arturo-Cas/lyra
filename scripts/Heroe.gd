@@ -802,8 +802,10 @@ func actualizar_enemigo_en_rango() -> void:
 			if sigue_vivo and puede_atacar_a_enemigo(marcado):
 				var dist_marcado: float = marcado.obtener_distancia_a_punto(global_position) if marcado.has_method("obtener_distancia_a_punto") else global_position.distance_to(marcado.global_position)
 				var puede_alcanzar_marcado: bool = false
-				if lado_isla != "" and "es_extremidad_jefe" in marcado and marcado.es_extremidad_jefe:
-					puede_alcanzar_marcado = true
+				var es_jefe: bool = ("es_extremidad_jefe" in marcado and marcado.es_extremidad_jefe)
+				if es_jefe:
+					if lado_isla != "" or es_lyra() or dist_marcado <= 750.0:
+						puede_alcanzar_marcado = true
 				if dist_marcado <= rango_efectivo or puede_alcanzar_marcado:
 					enemigo_objetivo = marcado
 					distancia_minima = dist_marcado
@@ -819,10 +821,12 @@ func actualizar_enemigo_en_rango() -> void:
 					vivo = nodo.vida_actual > 0.0
 				if vivo and nodo.has_method("recibir_dano") and puede_atacar_a_enemigo(nodo):
 					var dist: float = nodo.obtener_distancia_a_punto(global_position) if nodo.has_method("obtener_distancia_a_punto") else global_position.distance_to(nodo.global_position)
-					var en_rango_isla: bool = false
-					if lado_isla != "" and "es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe:
-						en_rango_isla = true
-					if dist <= distancia_minima or en_rango_isla:
+					var en_rango_jefe: bool = false
+					var es_jefe_nodo: bool = ("es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe)
+					if es_jefe_nodo:
+						if lado_isla != "" or (es_lyra() and dist <= 900.0):
+							en_rango_jefe = true
+					if dist <= distancia_minima or en_rango_jefe:
 						distancia_minima = dist
 						enemigo_objetivo = nodo
 

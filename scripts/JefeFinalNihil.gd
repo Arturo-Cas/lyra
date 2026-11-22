@@ -600,11 +600,11 @@ func iniciar_fase_2_vortice_cercano() -> void:
 	fase_actual = FaseJefe.FASE_2_VORTICE_CERCANO
 	vida_vortice = vida_max_vortice * 0.50 # 50% de vida (1000 HP)
 	ojo_vulnerable = false
-	print("[JefeFinal] ¡INICIA FASE 2! El Ojo desciende al suelo (50% HP). Retirando islas y preparando niebla.")
+	print("[JefeFinal] ¡INICIA FASE 2! El Ojo desciende al suelo (50% HP). Evacuando héroes de las islas...")
 	fase_cambiada.emit(2)
 	
-	# Retirar permanentemente todas las islas flotantes
-	_retirar_islas_permanentemente()
+	# Si hay héroes en las islas, evacuarlos al centro del suelo y esperar antes de retirar las islas
+	_evacuar_heroes_y_retirar_islas()
 	
 	# En la fase final, la cámara regresa suavemente a la vista cercana (zoom normal 1.0)
 	var cam = get_parent().get_node_or_null("CamaraPanoramica")
@@ -626,6 +626,68 @@ func iniciar_fase_2_vortice_cercano() -> void:
 	# Iniciar SUBFASE A: Niebla + Jefe 1 + Esbirros básicos
 	_iniciar_subfase_niebla_jefe1()
 	_actualizar_ui()
+
+func _evacuar_heroes_y_retirar_islas() -> void:
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	var heroes_en_islas: Array[Node2D] = []
+	
+	for h in heroes:
+		if is_instance_valid(h) and not h.is_queued_for_deletion():
+			var tiene_vida: bool = ("vida_actual" in h and h.vida_actual > 0.0) or (h.has_method("esta_con_vida") and h.esta_con_vida())
+			if tiene_vida:
+				# Si el héroe tiene el método esta_sobre_isla_flotante() o está a altura de isla (Y < 835)
+				var en_isla: bool = false
+				if h.has_method("esta_sobre_isla_flotante") and h.esta_sobre_isla_flotante() != "":
+					en_isla = true
+				elif h.global_position.y < 835.0:
+					en_isla = true
+				
+				if en_isla:
+					heroes_en_islas.append(h)
+					print("[JefeFinal] Héroe detectado en isla flotante: ", h.name, " en ", h.global_position, ". Ordenando evacuación al suelo...")
+					# Centro del suelo principal donde pueden reagruparse sin peligro de caída
+					var pos_segura_suelo = Vector2(1024.0 + randf_range(-70.0, 70.0), 915.0)
+					if h.has_method("ordenar_movimiento_a"):
+						h.ordenar_movimiento_a(pos_segura_suelo)
+	
+	# Si no había héroes en las islas, podemos retirarlas de inmediato
+	if heroes_en_islas.is_empty():
+		_retirar_islas_permanentemente()
+		return
+	
+	# Monitorear a los héroes hasta que todos hayan bajado al suelo principal (o tiempo límite de seguridad)
+	var tiempo_espera: float = 0.0
+	var limite_tiempo: float = 6.0
+	
+	while tiempo_espera < limite_tiempo:
+		await get_tree().create_timer(0.25).timeout
+		tiempo_espera += 0.25
+		
+		var todos_en_suelo: bool = true
+		for h in heroes_en_islas:
+			if is_instance_valid(h) and not h.is_queued_for_deletion():
+				var tiene_vida: bool = ("vida_actual" in h and h.vida_actual > 0.0) or (h.has_method("esta_con_vida") and h.esta_con_vida())
+				if tiene_vida:
+					var sigue_en_isla: bool = false
+					if h.has_method("esta_sobre_isla_flotante") and h.esta_sobre_isla_flotante() != "":
+						sigue_en_isla = true
+					elif h.global_position.y < 835.0:
+						sigue_en_isla = true
+					
+					if sigue_en_isla:
+						todos_en_suelo = false
+						# Reasegurar la orden de movimiento si se hubiera detenido
+						if not ("esta_moviendose" in h and h.esta_moviendose):
+							if h.has_method("ordenar_movimiento_a"):
+								h.ordenar_movimiento_a(Vector2(1024.0 + randf_range(-60.0, 60.0), 915.0))
+						break
+		
+		if todos_en_suelo:
+			print("[JefeFinal] Todos los héroes han descendido de las islas al suelo principal con éxito.")
+			break
+	
+	# Una vez todos abajo, retirar permanentemente las islas flotantes
+	_retirar_islas_permanentemente()
 
 func _retirar_islas_permanentemente() -> void:
 	var nodo_islas = get_parent().get_node_or_null("IslasFlotantes")

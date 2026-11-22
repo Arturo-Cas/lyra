@@ -62,15 +62,22 @@ func recibir_dano(cantidad: float, _atacante = null) -> void:
 func obtener_distancia_a_punto(pos_origen: Vector2) -> float:
 	# Bounding box interactiva de la extremidad
 	var col = get_node_or_null("ColisionFisica" + nombre_extremidad)
-	if col != null and col.shape is RectangleShape2D:
-		var rect_shape: RectangleShape2D = col.shape
-		var centro_global = col.global_position
-		var media_w = rect_shape.size.x * 0.5
-		var media_h = rect_shape.size.y * 0.5
-		# Punto más cercano en el rectángulo a pos_origen
-		var px = clampf(pos_origen.x, centro_global.x - media_w, centro_global.x + media_w)
-		var py = clampf(pos_origen.y, centro_global.y - media_h, centro_global.y + media_h)
-		return pos_origen.distance_to(Vector2(px, py))
+	if col == null and nombre_extremidad == "Ojo":
+		col = get_node_or_null("ColisionVortice")
+	if col != null:
+		if col.shape is RectangleShape2D:
+			var rect_shape: RectangleShape2D = col.shape
+			var centro_global = col.global_position
+			var media_w = rect_shape.size.x * 0.5
+			var media_h = rect_shape.size.y * 0.5
+			# Punto más cercano en el rectángulo a pos_origen
+			var px = clampf(pos_origen.x, centro_global.x - media_w, centro_global.x + media_w)
+			var py = clampf(pos_origen.y, centro_global.y - media_h, centro_global.y + media_h)
+			return pos_origen.distance_to(Vector2(px, py))
+		elif col.shape is CircleShape2D:
+			var circ_shape: CircleShape2D = col.shape
+			var dist_centro = pos_origen.distance_to(col.global_position)
+			return maxf(0.0, dist_centro - circ_shape.radius)
 	return pos_origen.distance_to(global_position)
 
 func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:

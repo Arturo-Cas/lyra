@@ -215,12 +215,17 @@ func procesar_estado_combate(delta: float) -> void:
 			en_isla = true
 			rango_dist_disp = maxf(rango_dist_disp, 450.0)
 		
+		var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
+		if es_jefe:
+			rango_dist_disp = maxf(rango_dist_disp, 900.0)
+		
 		# --- PRIORIDAD INMEDIATA MELEE (DAGA) ---
 		# En cuanto un enemigo entra en rango melee (<= alcance_cuerpo_a_cuerpo):
-		# 1. Si venía en modo arco o ejecutando animación de arco, la cancelamos y pasamos a daga.
-		#    Además, reiniciamos el temporizador UNA SOLA VEZ para que la daga salga inmediatamente.
-		# 2. Respetamos el enfriamiento normal (tiempo_entre_ataques) entre ataques sucesivos de daga.
-		if dist <= alcance_cuerpo_a_cuerpo:
+		# Nota: si el enemigo es una extremidad de jefe (Ojo o brazos no atacando suelo directo),
+		# Lyra no intenta darle con daga cuerpo a cuerpo salvo que esté realmente encima y sea permitido,
+		# pero para el Ojo o brazos en Fase 2 siempre ataca con arco a distancia.
+		var debe_usar_daga: bool = (dist <= alcance_cuerpo_a_cuerpo) and not es_jefe
+		if debe_usar_daga:
 			if modo_combate_actual != ModoCombate.CUERPO_DAGA:
 				modo_combate_actual = ModoCombate.CUERPO_DAGA
 				if animation_player != null:
@@ -233,7 +238,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 			if listo_para_atacar:
 				ejecutar_ataque_a_objetivo(enemigo_objetivo)
-		elif dist <= rango_dist_disp or (en_isla and "es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe):
+		elif dist <= rango_dist_disp or (en_isla and es_jefe) or (es_jefe and puede_atacar_a_enemigo(enemigo_objetivo)):
 			if modo_combate_actual != ModoCombate.DISTANCIA_BALLESTA and modo_combate_actual != ModoCombate.CUERPO_DAGA:
 				cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
 			if listo_para_atacar:
@@ -249,14 +254,15 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	if objetivo == null or not is_instance_valid(objetivo) or objetivo.is_queued_for_deletion():
 		return false
 
-	var distancia: float = global_position.distance_to(objetivo.global_position)
+	var distancia: float = objetivo.obtener_distancia_a_punto(global_position) if objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(objetivo.global_position)
+	var es_jefe: bool = ("es_extremidad_jefe" in objetivo and objetivo.es_extremidad_jefe)
 
 	# Orientar hacia el enemigo
 	var dir_x: float = objetivo.global_position.x - global_position.x
 	if abs(dir_x) > 0.1:
 		orientar_personaje(dir_x < 0.0)
 
-	if distancia <= alcance_cuerpo_a_cuerpo:
+	if distancia <= alcance_cuerpo_a_cuerpo and not es_jefe:
 		# ======================================================================
 		# MODO CUERPO A CUERPO (DAGA BIOLÓGICA)
 		# ======================================================================
@@ -277,7 +283,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 		if debe_envenenar and objetivo.has_method("aplicar_veneno"):
 			objetivo.aplicar_veneno(22.0, 3.5)
 			print("[Lyra] ¡Corte de Daga envenenó a %s! (Golpe #%d | Desatada: %s)" % [objetivo.name, contador_ataques_melee, desatada_activa])
-	elif distancia <= alcance_distancia or (has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "" and "es_extremidad_jefe" in objetivo and objetivo.es_extremidad_jefe):
+	elif distancia <= alcance_distancia or (es_jefe and puede_atacar_a_enemigo(objetivo)):
 		# ======================================================================
 		# MODO A DISTANCIA (ARCO ORGÁNICO)
 		# ======================================================================
@@ -328,15 +334,30 @@ func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, 
 	if instancia_saeta == null:
 		return
 
-	var contenedor = get_parent()
-	if contenedor != null:
-		contenedor.add_child(instancia_saeta)
+	# Buscar ContenedorProyectiles en la escena para asignación limpia con z-index adecuado
+	var arbol = get_tree()
+	var contenedor_proyectiles = null
+	if arbol != null and arbol.current_scene != null:
+		contenedor_proyectiles = arbol.current_scene.get_node_or_null("ContenedorProyectiles")
+
+	if contenedor_proyectiles != null:
+		contenedor_proyectiles.add_child(instancia_saeta)
 	else:
-		get_tree().current_scene.add_child(instancia_saeta)
+		var contenedor = get_parent()
+		if contenedor != null:
+			contenedor.add_child(instancia_saeta)
+		elif arbol != null and arbol.current_scene != null:
+			arbol.current_scene.add_child(instancia_saeta)
 
 	var spawn_pos: Vector2 = _obtener_posicion_disparo()
 	var centro_objetivo: Vector2 = objetivo.global_position
-	if objetivo.has_node("ColisionCircular"):
+	if objetivo.has_node("ColisionVortice"):
+		centro_objetivo = objetivo.get_node("ColisionVortice").global_position
+	elif objetivo.has_node("ColisionFisicaTentaculo"):
+		centro_objetivo = objetivo.get_node("ColisionFisicaTentaculo").global_position
+	elif objetivo.has_node("ColisionFisicaGarra"):
+		centro_objetivo = objetivo.get_node("ColisionFisicaGarra").global_position
+	elif objetivo.has_node("ColisionCircular"):
 		centro_objetivo = objetivo.get_node("ColisionCircular").global_position
 	elif objetivo.has_node("CollisionShape2D"):
 		centro_objetivo = objetivo.get_node("CollisionShape2D").global_position
@@ -398,8 +419,10 @@ func activar_habilidad() -> bool:
 			print("[Lyra] Ráfaga no activada: no hay ningún enemigo en rango.")
 			return false
 
-		var dist: float = global_position.distance_to(enemigo_objetivo.global_position)
-		if dist > alcance_distancia:
+		var dist: float = enemigo_objetivo.obtener_distancia_a_punto(global_position) if enemigo_objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(enemigo_objetivo.global_position)
+		var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
+		var rango_max_rafaga: float = maxf(alcance_distancia, 900.0) if es_jefe else alcance_distancia
+		if dist > rango_max_rafaga:
 			print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
 			return false
 
@@ -466,11 +489,20 @@ func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) 
 	var instancia_saeta = ESCENA_PROYECTIL.instantiate() as Area2D
 	if instancia_saeta == null:
 		return
-	var contenedor = get_parent()
-	if contenedor != null:
-		contenedor.add_child(instancia_saeta)
+
+	var arbol = get_tree()
+	var contenedor_proyectiles = null
+	if arbol != null and arbol.current_scene != null:
+		contenedor_proyectiles = arbol.current_scene.get_node_or_null("ContenedorProyectiles")
+
+	if contenedor_proyectiles != null:
+		contenedor_proyectiles.add_child(instancia_saeta)
 	else:
-		get_tree().current_scene.add_child(instancia_saeta)
+		var contenedor = get_parent()
+		if contenedor != null:
+			contenedor.add_child(instancia_saeta)
+		elif arbol != null and arbol.current_scene != null:
+			arbol.current_scene.add_child(instancia_saeta)
 
 	var spawn_pos: Vector2 = _obtener_posicion_disparo()
 	var dir_disparo: Vector2 = Vector2(-1.0 if (visual != null and visual.scale.x < 0.0) else 1.0, 0.0)
