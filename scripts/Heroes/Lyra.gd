@@ -325,7 +325,7 @@ func _obtener_posicion_disparo() -> Vector2:
 	else:
 		if punto_disparo != null:
 			return punto_disparo.global_position
-		return global_position + Vector2(22.0 * signo_x, -12.0)
+		return global_position + Vector2(25.0 * signo_x, -23.0)
 
 
 ## Instancia y dispara un proyectil hacia el objetivo

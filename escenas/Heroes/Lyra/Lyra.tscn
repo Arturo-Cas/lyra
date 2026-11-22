@@ -374,7 +374,7 @@ offset = Vector2(0, -17)
 hframes = 22
 
 [node name="PuntoDisparo" type="Marker2D" parent="." unique_id=1051240657]
-position = Vector2(22, -12)
+position = Vector2(25, -23)
 gizmo_extents = 4.0
 
 [node name="HitboxMelee" type="Area2D" parent="." unique_id=987654321]

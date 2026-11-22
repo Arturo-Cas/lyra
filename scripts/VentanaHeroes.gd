@@ -362,7 +362,7 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_act1_desc.text = "Entra en frenesí bioluminiscente aumentando daño y velocidad.\nMejora (3 pts): Al dar orden de movimiento lejana (> rango a distancia), Lyra se teletransporta instantáneamente al destino."
 
 			etiqueta_act2_titulo.text = "Activable 2: Ráfaga Sucesiva de Flechas"
-			etiqueta_act2_desc.text = "Habilidad activable independiente: desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance."
+			etiqueta_act2_desc.text = "Desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance."
 
 		"macrofago":
 			etiqueta_pasiva1_titulo.text = "Pasiva 1: Regeneración Fagocítica Permanente"
@@ -375,7 +375,7 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_act1_desc.text = "Crea una bio-burbuja protectora que absorbe daño y mitiga ataques.\nMejora (3 pts): El efecto de repeler y empujar a los enemigos cercanos se activa periódicamente cada 1.6s mientras el escudo esté activo."
 
 			etiqueta_act2_titulo.text = "Activable 2: Provocación Celular (Taunt)"
-			etiqueta_act2_desc.text = "Habilidad activable independiente: emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
+			etiqueta_act2_desc.text = "Emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
 
 		"dendritica":
 			etiqueta_pasiva1_titulo.text = "Pasiva 1: Expansión de Curación y Ralentización"
@@ -388,7 +388,7 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_act1_desc.text = "Crea un área celular en el suelo que regenera vida a Aura y a todos los aliados dentro.\nMejora (3 pts): Incrementa la eficacia curativa y mantiene la zona activa durante el avance táctico."
 
 			etiqueta_act2_titulo.text = "Activable 2: Escudo de Resonancia Vital"
-			etiqueta_act2_desc.text = "Habilidad activable independiente: proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
+			etiqueta_act2_desc.text = "Proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
 
 	# Asignar iconos correspondientes a la izquierda de cada descripción
 	if ICONOS_HABILIDADES.has(heroe_seleccionado_id):
