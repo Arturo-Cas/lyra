@@ -40,6 +40,11 @@ var modo_desatada: bool = false
 ## Referencia al héroe emisor del proyectil para aplicar robo de vida y efectos pasivos al impactar.
 var heroe_emisor: CharacterBody2D = null
 
+## Posición o nodo objetivo al que fue disparado el proyectil (para evitar impacto prematuro en jefes de gran colisión)
+var objetivo_fijado: Node2D = null
+var pos_inicial: Vector2 = Vector2.ZERO
+var distancia_minima_impacto_jefe: float = 0.0
+
 # --- REFERENCIAS A NODOS HIJOS ---
 @onready var colision_proyectil: CollisionShape2D = $ColisionProyectil
 @onready var linea_visual: Line2D = $LineaVisual
@@ -78,6 +83,17 @@ func _physics_process(delta: float) -> void:
 	global_position += direccion_vuelo * paso
 	distancia_recorrida += paso
 
+	# Si disparamos contra una extremidad colosal del jefe y ya alcanzamos la distancia mínima visible,
+	# verificamos si estamos superpuestos con ella para resolver el impacto garantizado
+	# (ya que body_entered solo se dispara una vez al cruzar el borde exterior).
+	if distancia_minima_impacto_jefe > 0.0 and distancia_recorrida >= distancia_minima_impacto_jefe:
+		if objetivo_fijado != null and is_instance_valid(objetivo_fijado):
+			var dist_centro: float = global_position.distance_to(objetivo_fijado.global_position)
+			# Si estamos dentro del área o cerca del blanco
+			if dist_centro <= 180.0 or (has_overlapping_bodies() and objetivo_fijado in get_overlapping_bodies()):
+				_al_impactar_cuerpo(objetivo_fijado)
+				return
+
 	# Si sobrepasa la distancia máxima efectiva, se desintegra:
 	if distancia_recorrida >= distancia_maxima:
 		queue_free()
@@ -88,15 +104,35 @@ func _physics_process(delta: float) -> void:
 # ==============================================================================
 # Qué hace: Configura las variables balísticas y de pasivas antes de iniciar el vuelo.
 # Para qué sirve: Recibir el daño, la dirección y si es el 3er ataque o está en modo Desatada.
-func disparar(origen: Vector2, direccion: Vector2, dano: float, es_tercero: bool, con_veneno: bool, esta_desatada: bool = false, emisor: CharacterBody2D = null) -> void:
+func disparar(origen: Vector2, direccion: Vector2, dano: float, es_tercero: bool, con_veneno: bool, esta_desatada: bool = false, emisor: CharacterBody2D = null, objetivo: Node2D = null) -> void:
 	global_position = origen
+	pos_inicial = origen
 	direccion_vuelo = direccion.normalized()
 	dano_impacto = dano
 	es_tercer_golpe = es_tercero
 	aplica_veneno = con_veneno
 	modo_desatada = esta_desatada or con_veneno
 	heroe_emisor = emisor
+	objetivo_fijado = objetivo
 	rotation = direccion_vuelo.angle()
+
+	# Si disparamos contra una extremidad colosal del jefe final, calculamos una distancia mínima de vuelo
+	# para que el proyectil viaje visiblemente hacia ella y no sea devorado instantáneamente en el frame 0
+	# por la gigantesca caja de colisión del jefe superpuesta con el jugador.
+	if objetivo != null and is_instance_valid(objetivo) and ("es_extremidad_jefe" in objetivo and objetivo.es_extremidad_jefe):
+		var pos_centro_colision: Vector2 = objetivo.global_position
+		if objetivo.has_node("ColisionFisicaTentaculo"):
+			pos_centro_colision = objetivo.get_node("ColisionFisicaTentaculo").global_position
+		elif objetivo.has_node("ColisionFisicaGarra"):
+			pos_centro_colision = objetivo.get_node("ColisionFisicaGarra").global_position
+		elif objetivo.has_node("ColisionVortice"):
+			pos_centro_colision = objetivo.get_node("ColisionVortice").global_position
+
+		var dist_al_objetivo: float = origen.distance_to(pos_centro_colision)
+		distancia_minima_impacto_jefe = clampf(dist_al_objetivo * 0.45, 40.0, 300.0)
+	else:
+		distancia_minima_impacto_jefe = 0.0
+
 	actualizar_apariencia_proyectil()
 
 
@@ -114,39 +150,39 @@ func actualizar_apariencia_proyectil() -> void:
 		# En estado Desatada, la saeta y su rastro en Line2D mutan automáticamente a color rojo brillante bio-energético
 		if es_tercer_golpe:
 			# Tercer disparo en Desatada: Saeta pesada de energía letal carmesí intenso (HDR bloom)
-			linea_visual.width = 4.8
-			linea_visual.default_color = Color(1.8, 0.15, 0.25, 1.0)
+			linea_visual.width = 6.0
+			linea_visual.default_color = Color(2.2, 0.2, 0.35, 1.0)
 			if nucleo_organico != null:
-				nucleo_organico.width = 2.0
-				nucleo_organico.default_color = Color(1.0, 0.9, 0.8, 1.0)
+				nucleo_organico.width = 3.0
+				nucleo_organico.default_color = Color(1.2, 1.0, 0.9, 1.0)
 		else:
 			# Disparo estándar en Desatada: Rastro rojo brillante con núcleo incandescente
-			linea_visual.width = 3.6
-			linea_visual.default_color = Color(1.6, 0.1, 0.2, 1.0)
+			linea_visual.width = 5.0
+			linea_visual.default_color = Color(2.0, 0.15, 0.25, 1.0)
 			if nucleo_organico != null:
-				nucleo_organico.width = 1.6
-				nucleo_organico.default_color = Color(1.0, 0.8, 0.8, 1.0)
+				nucleo_organico.width = 2.5
+				nucleo_organico.default_color = Color(1.2, 0.9, 0.9, 1.0)
 	elif es_tercer_golpe:
 		# 3er Ataque normal: Saeta bio-energética más gruesa con tinte celeste/dorado de impacto pesado:
-		linea_visual.width = 4.5
-		linea_visual.default_color = Color(0.4, 0.9, 1.3, 1.0)
+		linea_visual.width = 5.5
+		linea_visual.default_color = Color(0.5, 1.1, 1.6, 1.0)
 		if nucleo_organico != null:
-			nucleo_organico.width = 1.5
-			nucleo_organico.default_color = Color(1.0, 0.95, 0.6, 1.0)
+			nucleo_organico.width = 2.8
+			nucleo_organico.default_color = Color(1.2, 1.1, 0.7, 1.0)
 	elif aplica_veneno:
 		# Toxina bio-celular aislada: Tinte verde ácido
-		linea_visual.width = 3.5
-		linea_visual.default_color = Color(0.3, 1.3, 0.6, 1.0)
+		linea_visual.width = 4.8
+		linea_visual.default_color = Color(0.4, 1.6, 0.8, 1.0)
 		if nucleo_organico != null:
-			nucleo_organico.width = 1.5
-			nucleo_organico.default_color = Color(1.2, 0.4, 1.1, 1.0)
+			nucleo_organico.width = 2.4
+			nucleo_organico.default_color = Color(1.4, 0.5, 1.3, 1.0)
 	else:
-		# Disparo normal de ballesta orgánica: Tinte cian biológico natural:
-		linea_visual.width = 2.5
-		linea_visual.default_color = Color(0.2, 0.75, 1.0, 0.9)
+		# Disparo normal de ballesta orgánica: Tinte cian biológico natural de alta visibilidad:
+		linea_visual.width = 4.5
+		linea_visual.default_color = Color(0.3, 1.0, 1.6, 1.0)
 		if nucleo_organico != null:
-			nucleo_organico.width = 1.5
-			nucleo_organico.default_color = Color(1.0, 1.0, 1.0, 0.9)
+			nucleo_organico.width = 2.2
+			nucleo_organico.default_color = Color(1.2, 1.2, 1.2, 1.0)
 
 
 # ==============================================================================
@@ -156,6 +192,13 @@ func actualizar_apariencia_proyectil() -> void:
 # Para qué sirve: Ejecutar la mecánica de knockback + aturdimiento (cada 3er disparo) o veneno (Desatada).
 func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 	if (cuerpo is CharacterBody2D or cuerpo is Area2D) and cuerpo.is_in_group("enemigos"):
+		# Si el impacto es contra una extremidad colosal del jefe final y el proyectil aún no
+		# ha recorrido la distancia mínima visible hacia ella, ignoramos la colisión prematura
+		# para permitir que el proyectil viaje en el aire visiblemente hacia el objetivo.
+		var es_jefe: bool = ("es_extremidad_jefe" in cuerpo and cuerpo.es_extremidad_jefe)
+		if es_jefe and distancia_minima_impacto_jefe > 0.0 and distancia_recorrida < distancia_minima_impacto_jefe:
+			return
+
 		# 1. Aplicamos el daño ofensivo directo al patógeno:
 		if cuerpo.has_method("recibir_dano"):
 			cuerpo.recibir_dano(dano_impacto, heroe_emisor)

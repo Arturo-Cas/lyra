@@ -216,8 +216,6 @@ func procesar_estado_combate(delta: float) -> void:
 			rango_dist_disp = maxf(rango_dist_disp, 450.0)
 		
 		var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
-		if es_jefe:
-			rango_dist_disp = maxf(rango_dist_disp, 900.0)
 		
 		# --- PRIORIDAD INMEDIATA MELEE (DAGA) ---
 		# En cuanto un enemigo entra en rango melee (<= alcance_cuerpo_a_cuerpo):
@@ -238,7 +236,7 @@ func procesar_estado_combate(delta: float) -> void:
 
 			if listo_para_atacar:
 				ejecutar_ataque_a_objetivo(enemigo_objetivo)
-		elif dist <= rango_dist_disp or (en_isla and es_jefe) or (es_jefe and puede_atacar_a_enemigo(enemigo_objetivo)):
+		elif dist <= rango_dist_disp:
 			if modo_combate_actual != ModoCombate.DISTANCIA_BALLESTA and modo_combate_actual != ModoCombate.CUERPO_DAGA:
 				cambiar_modo_combate(ModoCombate.DISTANCIA_BALLESTA)
 			if listo_para_atacar:
@@ -262,6 +260,11 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	if abs(dir_x) > 0.1:
 		orientar_personaje(dir_x < 0.0)
 
+	var en_isla: bool = false
+	if has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "":
+		en_isla = true
+	var rango_max_disp: float = maxf(alcance_distancia, 450.0) if en_isla else alcance_distancia
+
 	if distancia <= alcance_cuerpo_a_cuerpo and not es_jefe:
 		# ======================================================================
 		# MODO CUERPO A CUERPO (DAGA BIOLÓGICA)
@@ -283,7 +286,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 		if debe_envenenar and objetivo.has_method("aplicar_veneno"):
 			objetivo.aplicar_veneno(22.0, 3.5)
 			print("[Lyra] ¡Corte de Daga envenenó a %s! (Golpe #%d | Desatada: %s)" % [objetivo.name, contador_ataques_melee, desatada_activa])
-	elif distancia <= alcance_distancia or (es_jefe and puede_atacar_a_enemigo(objetivo)):
+	elif distancia <= rango_max_disp:
 		# ======================================================================
 		# MODO A DISTANCIA (ARCO ORGÁNICO)
 		# ======================================================================
@@ -367,7 +370,7 @@ func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, 
 	var dir_disparo: Vector2 = spawn_pos.direction_to(centro_objetivo)
 
 	if instancia_saeta.has_method("disparar"):
-		instancia_saeta.disparar(spawn_pos, dir_disparo, dano, es_tercero, con_veneno, desatada_activa, self)
+		instancia_saeta.disparar(spawn_pos, dir_disparo, dano, es_tercero, con_veneno, desatada_activa, self, objetivo)
 	else:
 		instancia_saeta.global_position = spawn_pos
 		instancia_saeta.direccion_vuelo = dir_disparo
@@ -421,7 +424,8 @@ func activar_habilidad() -> bool:
 
 		var dist: float = enemigo_objetivo.obtener_distancia_a_punto(global_position) if enemigo_objetivo.has_method("obtener_distancia_a_punto") else global_position.distance_to(enemigo_objetivo.global_position)
 		var es_jefe: bool = ("es_extremidad_jefe" in enemigo_objetivo and enemigo_objetivo.es_extremidad_jefe)
-		var rango_max_rafaga: float = maxf(alcance_distancia, 900.0) if es_jefe else alcance_distancia
+		var en_isla_rafaga: bool = (has_method("esta_sobre_isla_flotante") and call("esta_sobre_isla_flotante") != "")
+		var rango_max_rafaga: float = maxf(alcance_distancia, 450.0) if (en_isla_rafaga and es_jefe) else alcance_distancia
 		if dist > rango_max_rafaga:
 			print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
 			return false

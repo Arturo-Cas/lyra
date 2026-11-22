@@ -750,27 +750,26 @@ func puede_atacar_a_enemigo(nodo: Node2D) -> bool:
 		# El cuerpo/ojo del jefe final NO puede ser atacado en Fase 1 ni durante la niebla/guardianes
 		if nombre_ext == "Ojo":
 			var jefe = nodo.get("jefe_padre")
+			if jefe == null:
+				jefe = get_tree().current_scene.get_node_or_null("JefeFinalNihil")
 			if jefe != null:
 				if "ojo_vulnerable" in jefe and not jefe.ojo_vulnerable:
 					return false
-				if "fase_actual" in jefe and jefe.fase_actual != 2:
+				if "fase_actual" in jefe and int(jefe.fase_actual) != 2: # 2 = FASE_2_VORTICE_CERCANO
 					return false
 			elif not nodo.is_in_group("enemigos"):
 				return false
 
 		if nombre_ext in ["Tentaculo", "Garra"]:
-			# Si el brazo está realizando un barrido sobre el suelo principal, los héroes en el suelo pueden pegarle
-			if "atacando_suelo" in nodo and nodo.atacando_suelo:
-				return true
-			
-			# En reposo/en el abismo: SOLO se puede atacar desde la isla correspondiente
+			# Regla estricta: Los héroes solo pueden atacar los brazos cuando están sobre una isla,
+			# y únicamente al brazo correspondiente más cercano:
+			# - Isla izquierda -> solo Tentáculo
+			# - Isla derecha -> solo Garra
 			var lado_isla = esta_sobre_isla_flotante()
 			if lado_isla == "izquierda" and nombre_ext == "Tentaculo":
 				return true
 			if lado_isla == "derecha" and nombre_ext == "Garra":
 				return true
-			
-			# Si el héroe está en el suelo principal (o en la isla opuesta), NO puede atacarlo
 			return false
 	
 	return true
@@ -781,7 +780,7 @@ func actualizar_enemigo_en_rango() -> void:
 	var lado_isla = esta_sobre_isla_flotante()
 	var rango_efectivo: float = alcance_distancia if alcance_distancia > 0.0 else alcance_cuerpo_a_cuerpo
 	if lado_isla != "":
-		rango_efectivo = maxf(rango_efectivo, 340.0)
+		rango_efectivo = maxf(rango_efectivo, 450.0)
 
 	# Verificamos si el héroe está totalmente inmóvil para permitir sacar armas:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) and velocity.is_zero_approx()
@@ -804,7 +803,7 @@ func actualizar_enemigo_en_rango() -> void:
 				var puede_alcanzar_marcado: bool = false
 				var es_jefe: bool = ("es_extremidad_jefe" in marcado and marcado.es_extremidad_jefe)
 				if es_jefe:
-					if lado_isla != "" or es_lyra() or dist_marcado <= 750.0:
+					if lado_isla != "" and dist_marcado <= 450.0:
 						puede_alcanzar_marcado = true
 				if dist_marcado <= rango_efectivo or puede_alcanzar_marcado:
 					enemigo_objetivo = marcado
@@ -824,7 +823,7 @@ func actualizar_enemigo_en_rango() -> void:
 					var en_rango_jefe: bool = false
 					var es_jefe_nodo: bool = ("es_extremidad_jefe" in nodo and nodo.es_extremidad_jefe)
 					if es_jefe_nodo:
-						if lado_isla != "" or (es_lyra() and dist <= 900.0):
+						if lado_isla != "" and dist <= 450.0:
 							en_rango_jefe = true
 					if dist <= distancia_minima or en_rango_jefe:
 						distancia_minima = dist

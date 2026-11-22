@@ -125,9 +125,12 @@ func _hacer_caer_heroes_encima() -> void:
 	var heroes = get_tree().get_nodes_in_group("heroes")
 	for h in heroes:
 		if is_instance_valid(h) and not h.is_queued_for_deletion():
-			# Comprobamos distancia elíptica o radial a la superficie de la isla (radio ~110 px)
-			if h.global_position.distance_to(global_position) <= 110.0:
-				print("[Isla] ¡Héroe ", h.name, " estaba sobre la isla al caer! Cayendo al vacío...")
+			# Verificamos si el héroe está situado específicamente sobre esta isla:
+			# Coincidencia precisa en X (|dx| <= 70.0) y en la cota superior del suelo de la isla (-35 <= dy <= 20)
+			var dx: float = absf(h.global_position.x - global_position.x)
+			var dy: float = h.global_position.y - global_position.y
+			if dx <= 70.0 and dy >= -35.0 and dy <= 20.0:
+				print("[Isla] ¡Héroe ", h.name, " estaba sobre la isla ", name, " al caer! Cayendo al vacío...")
 				if h.has_method("caer_al_vacio"):
 					h.caer_al_vacio()
 				else:

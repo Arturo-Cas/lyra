@@ -20,7 +20,10 @@ var atacando_suelo: bool = false
 
 func _ready() -> void:
 	vida_actual = vida_maxima
-	add_to_group("enemigos")
+	# Solo las partes directamente vulnerables inician en el grupo enemigos
+	# El Ojo/Vórtice NO debe estar en el grupo enemigos en Fase 0 ni Fase 1
+	if nombre_extremidad != "Ojo":
+		add_to_group("enemigos")
 	input_pickable = true
 	_inicializar_circulo_objetivo_rojo()
 	
