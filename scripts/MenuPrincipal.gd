@@ -34,7 +34,12 @@ var _tween_heroe: Tween = null
 
 # --- CICLO DE VIDA ---
 func _ready() -> void:
-	# Conectar botones
+	# Conectar botones y sonido de click táctil
+	var botones: Array[Button] = [boton_iniciar_mision, boton_seleccion_heroes, boton_opciones, boton_salir]
+	for btn in botones:
+		if is_instance_valid(btn):
+			btn.button_down.connect(_al_presionar_boton_menu)
+
 	boton_iniciar_mision.pressed.connect(_al_pulsar_iniciar_mision)
 	boton_seleccion_heroes.pressed.connect(_al_pulsar_seleccion_heroes)
 	boton_opciones.pressed.connect(_al_pulsar_opciones)
@@ -45,6 +50,11 @@ func _ready() -> void:
 	
 	# Inicializar héroe visible (Lyra primero)
 	_mostrar_heroe_activo(0)
+
+
+func _al_presionar_boton_menu() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
 
 
 func _process(delta: float) -> void:
@@ -106,6 +116,7 @@ func _al_pulsar_opciones() -> void:
 
 func _al_pulsar_salir() -> void:
 	print("[MenuPrincipal] Cerrando el juego...")
+	await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
 
 

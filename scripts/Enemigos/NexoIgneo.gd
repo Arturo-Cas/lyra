@@ -166,7 +166,7 @@ func _obtener_aliado_mas_herido() -> CharacterBody2D:
 	for al in aliados:
 		if is_instance_valid(al) and al != self:
 			var tiene_vida: bool = ("vida_actual" in al and al.vida_actual > 0.0) or (al.has_method("esta_con_vida") and al.esta_con_vida())
-			if tiene_vida:
+			if tiene_vida and al.has_method("curar"):
 				var max_hp: float = al.vida_maxima if "vida_maxima" in al else 100.0
 				var cur_hp: float = al.vida_actual if "vida_actual" in al else 100.0
 				var pct = cur_hp / maxf(1.0, max_hp)
@@ -189,8 +189,9 @@ func _iniciar_cura(aliado_objetivo: CharacterBody2D) -> void:
 	get_tree().create_timer(0.8).timeout.connect(func():
 		if is_instance_valid(self) and vida_actual > 0.0:
 			if is_instance_valid(aliado_objetivo) and ("vida_actual" in aliado_objetivo and aliado_objetivo.vida_actual > 0.0):
-				aliado_objetivo.curar(cantidad_cura_aliado)
-				_crear_efecto_visual_cura(aliado_objetivo.global_position)
+				if aliado_objetivo.has_method("curar"):
+					aliado_objetivo.curar(cantidad_cura_aliado)
+					_crear_efecto_visual_cura(aliado_objetivo.global_position)
 	)
 
 func _iniciar_ataque(heroe_objetivo: Node2D) -> void:
@@ -241,11 +242,13 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 	while nivel != null and not ("puntos_spawn_personalizados" in nivel):
 		nivel = nivel.get_parent()
 	
-	# Detectar si el nivel actual maneja suelo bajo (Nivel 11, 12, 13, 14 o Y > 700)
+	# Detectar si el nivel actual maneja suelo bajo (Nivel 13, 14 o Y > 700)
 	var es_suelo_bajo: bool = false
 	if global_position.y > 680.0:
 		es_suelo_bajo = true
-	elif nivel != null and "numero_nivel" in nivel and nivel.numero_nivel >= 11:
+	elif nivel != null and "numero_nivel_actual" in nivel and nivel.numero_nivel_actual in [13, 14]:
+		es_suelo_bajo = true
+	elif nivel != null and "posiciones_iniciales_personalizadas" in nivel and nivel.posiciones_iniciales_personalizadas.size() > 0 and nivel.posiciones_iniciales_personalizadas[0].y > 700.0:
 		es_suelo_bajo = true
 	
 	# Recopilar otros Nexos Ígneos vivos en el escenario
@@ -338,17 +341,62 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 		return Vector2(opuesto_x, randf_range(480.0, 560.0))
 
 func _crear_efecto_visual_cura(pos_aliado: Vector2) -> void:
-	# Rayo/partículas verdes de sanación desde Nexo Ígneo hasta el aliado
-	var linea = Line2D.new()
-	linea.width = 4.0
-	linea.default_color = Color(0.2, 1.5, 0.4, 0.8)
-	linea.add_point(global_position + Vector2(0, -25))
-	linea.add_point(pos_aliado + Vector2(0, -15))
-	get_parent().add_child(linea)
-	
-	var tw = linea.create_tween()
-	tw.tween_property(linea, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(linea.queue_free)
+	# Haz bio-energético doble de sanación desde Nexo Ígneo hacia el aliado
+	var contenedor_rayo = Node2D.new()
+	contenedor_rayo.name = "RayoCuracionNexo"
+	contenedor_rayo.z_index = 15
+	get_parent().add_child(contenedor_rayo)
+
+	var p_origen = global_position + Vector2(0, -25)
+	var p_destino = pos_aliado + Vector2(0, -15)
+
+	# 1. Haz exterior verde esmeralda brillante (Glow)
+	var linea_glow = Line2D.new()
+	linea_glow.width = 9.0
+	linea_glow.default_color = Color(0.2, 2.2, 0.5, 0.9)
+	linea_glow.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_glow.end_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_glow.add_point(p_origen)
+	linea_glow.add_point(p_destino)
+	contenedor_rayo.add_child(linea_glow)
+
+	# 2. Núcleo central blanco-verde incandescente
+	var linea_core = Line2D.new()
+	linea_core.width = 3.5
+	linea_core.default_color = Color(0.9, 2.5, 1.2, 1.0)
+	linea_core.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_core.end_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_core.add_point(p_origen)
+	linea_core.add_point(p_destino)
+	contenedor_rayo.add_child(linea_core)
+
+	# 3. Destellos circulares en origen y destino
+	var destello_origen = Line2D.new()
+	destello_origen.width = 14.0
+	destello_origen.default_color = Color(0.4, 2.4, 0.7, 0.85)
+	destello_origen.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	destello_origen.end_cap_mode = Line2D.LINE_CAP_ROUND
+	destello_origen.add_point(p_origen)
+	destello_origen.add_point(p_origen + Vector2(0.1, 0.0))
+	contenedor_rayo.add_child(destello_origen)
+
+	var destello_destino = Line2D.new()
+	destello_destino.width = 16.0
+	destello_destino.default_color = Color(0.3, 2.4, 0.6, 0.85)
+	destello_destino.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	destello_destino.end_cap_mode = Line2D.LINE_CAP_ROUND
+	destello_destino.add_point(p_destino)
+	destello_destino.add_point(p_destino + Vector2(0.1, 0.0))
+	contenedor_rayo.add_child(destello_destino)
+
+	var tw = contenedor_rayo.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(linea_glow, "width", 1.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(linea_core, "width", 0.5, 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(destello_origen, "width", 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(destello_destino, "width", 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(contenedor_rayo, "modulate:a", 0.0, 0.58).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(contenedor_rayo.queue_free)
 
 # Llamado al terminar animaciones
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:

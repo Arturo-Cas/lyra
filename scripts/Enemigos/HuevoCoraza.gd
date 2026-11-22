@@ -216,6 +216,29 @@ func recibir_dano(cantidad: float, atacante = null) -> void:
 	if vida_actual <= 0.0:
 		morir()
 
+## Restaura vida a la estructura celular del huevo (soporte de aliados como Nexo Ígneo)
+func curar(cantidad: float) -> void:
+	if esta_muriendo or vida_actual <= 0.0:
+		return
+	vida_actual = minf(vida_maxima, vida_actual + cantidad)
+	if barra_vida != null:
+		barra_vida.value = vida_actual
+		if vida_actual < vida_maxima:
+			barra_vida.visible = true
+
+	# Texto flotante verde de curación (+XX)
+	var script_numero = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+	if script_numero != null and script_numero.has_method("crear_numero"):
+		var escena_raiz = get_tree().current_scene
+		var contenedor = escena_raiz.get_node_or_null("Entidades") if escena_raiz != null else null
+		if contenedor == null: contenedor = get_parent()
+		script_numero.crear_numero(contenedor, global_position + Vector2(0.0, -22.0), cantidad, Color(0.3, 2.4, 0.6), "+")
+
+	# Animación visual de sanación
+	var script_anim = load("res://scripts/Efectos/AnimacionCuracionEnemigo.gd")
+	if script_anim != null and script_anim.has_method("aplicar_a_enemigo"):
+		script_anim.aplicar_a_enemigo(self, cantidad)
+
 func morir() -> void:
 	if esta_muriendo:
 		return

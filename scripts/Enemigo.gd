@@ -801,7 +801,7 @@ func ejecutar_destello_impacto(color_destello: Color = Color.WHITE, duracion: fl
 
 
 ## Genera un número flotante emergente sobre la cabeza del enemigo indicando el daño recibido
-func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1.0, 0.95, 0.9)) -> void:
+func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1.0, 0.95, 0.9), prefijo: String = "") -> void:
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz == null:
 		return
@@ -814,7 +814,7 @@ func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1
 	if script_numero != null and script_numero.has_method("crear_numero"):
 		# Posición sobre la cabeza del enemigo (global_position + offset Y)
 		var pos_cabeza: Vector2 = global_position + Vector2(0.0, -22.0)
-		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, color_numero)
+		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, color_numero, prefijo)
 
 
 ## Otorga experiencia por eliminación de este patógeno
@@ -990,7 +990,12 @@ func curar(cantidad: float) -> void:
 		return
 	vida_actual = minf(vida_maxima, vida_actual + cantidad)
 	actualizar_interfaz_visual()
-	mostrar_numero_dano_flotante(cantidad, Color(0.2, 1.4, 0.4))
+	mostrar_numero_dano_flotante(cantidad, Color(0.3, 2.4, 0.6), "+")
+	
+	# Reproduce la animación visual de sanación (destello, pulso, halo en suelo y cruces flotantes)
+	var script_anim = load("res://scripts/Efectos/AnimacionCuracionEnemigo.gd")
+	if script_anim != null and script_anim.has_method("aplicar_a_enemigo"):
+		script_anim.aplicar_a_enemigo(self, cantidad)
 
 # FUNCIÓN AUXILIAR: actualizar_interfaz_visual()
 # ==============================================================================

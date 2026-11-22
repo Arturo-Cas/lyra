@@ -6,7 +6,7 @@
 # ==============================================================================
 extends Node2D
 
-static func crear_numero(padre: Node, pos_global: Vector2, cantidad_dano: float, color_texto: Color = Color(1.0, 0.95, 0.95)) -> Node2D:
+static func crear_numero(padre: Node, pos_global: Vector2, cantidad_dano: float, color_texto: Color = Color(1.0, 0.95, 0.95), prefijo: String = "") -> Node2D:
 	if padre == null:
 		return null
 
@@ -20,7 +20,7 @@ static func crear_numero(padre: Node, pos_global: Vector2, cantidad_dano: float,
 
 	var etiqueta: Label = Label.new()
 	etiqueta.name = "Texto"
-	etiqueta.text = str(int(round(cantidad_dano)))
+	etiqueta.text = prefijo + str(int(round(cantidad_dano)))
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	etiqueta.anchors_preset = Control.PRESET_CENTER

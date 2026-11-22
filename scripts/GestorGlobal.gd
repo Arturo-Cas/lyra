@@ -205,6 +205,25 @@ func limpiar_objetivo_marcado() -> void:
 	objetivo_enemigo_marcado = null
 
 
+# --- SISTEMA DE AUDIO SFX ---
+const SFX_CLICK_BOTON: AudioStream = preload("res://audio/ui/click_boton.wav")
+var _reproductor_sfx_ui: AudioStreamPlayer = null
+
+func _inicializar_audio_ui() -> void:
+	_reproductor_sfx_ui = AudioStreamPlayer.new()
+	_reproductor_sfx_ui.name = "ReproductorSfxUI"
+	_reproductor_sfx_ui.bus = "Master"
+	add_child(_reproductor_sfx_ui)
+
+## Reproduce el sonido de click de interfaz suave y táctil
+func reproducir_sfx_click() -> void:
+	if _reproductor_sfx_ui != null and SFX_CLICK_BOTON != null:
+		_reproductor_sfx_ui.stream = SFX_CLICK_BOTON
+		# Variación microscópica de tono (pitch entre 0.98 y 1.02) para sensación orgánica
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
+		_reproductor_sfx_ui.play()
+
+
 # --- MÉTODOS DE CICLO DE VIDA ---
 
 # Función que se ejecuta automáticamente cuando el nodo entra al árbol de la escena por primera vez.
@@ -212,6 +231,7 @@ func limpiar_objetivo_marcado() -> void:
 # Para qué sirve: Asegurar que el Singleton está activo al iniciar el juego.
 # Cómo funciona: Godot invoca `_ready()` en todos los Autoloads antes de cargar la escena principal.
 func _ready() -> void:
+	_inicializar_audio_ui()
 	cargar_progreso_desde_disco()
 	print("[GestorGlobal] Singleton inicializado con éxito.")
 	print("[GestorGlobal] Escuadrón activo predeterminado: ", escuadron_seleccionado)

@@ -139,6 +139,16 @@ func _physics_process(delta: float) -> void:
 			temporizador_contacto_dano = 0.4
 			_procesar_contacto_espinas()
 
+	# Watchdog de seguridad: evitar que Espículo caiga al vacío por debajo del suelo del mapa
+	var nivel_escena = get_tree().current_scene
+	var es_escenario_bajo: bool = (global_position.y > 700.0) or (nivel_escena != null and "numero_nivel_actual" in nivel_escena and nivel_escena.numero_nivel_actual in [13, 14])
+	var limite_y_maximo: float = 950.0 if es_escenario_bajo else 625.0
+	if global_position.y > limite_y_maximo + 15.0:
+		print("[Espiculo] ¡Watchdog! Espículo cayó fuera de límites a Y=%.1f. Reubicando en suelo..." % global_position.y)
+		global_position.y = limite_y_maximo - 20.0
+		if estado_actual == EstadoEspiculo.EN_SALTO:
+			_finalizar_salto()
+
 	match estado_actual:
 		EstadoEspiculo.ESPERANDO:
 			temporizador_espera_salto -= delta
@@ -195,23 +205,37 @@ func _iniciar_siguiente_salto() -> void:
 		# Salto hacia un punto aleatorio cercano si no hay objetivo detectado
 		pos_destino_salto = global_position + Vector2(randf_range(-100, 100), randf_range(-60, 60))
 	
-	# Restricción dentro del área navegable o límites de pantalla
+	# Restricción dentro del área navegable o límites de pantalla del nivel
 	var nivel = get_tree().current_scene
-	var es_suelo_bajo: bool = false
-	if nivel != null and "numero_nivel_actual" in nivel:
-		if nivel.numero_nivel_actual in [11, 12, 13, 14]:
-			es_suelo_bajo = true
-	if not es_suelo_bajo and nivel != null and "posiciones_iniciales_personalizadas" in nivel:
-		if nivel.posiciones_iniciales_personalizadas.size() > 0 and nivel.posiciones_iniciales_personalizadas[0].y > 700.0:
-			es_suelo_bajo = true
-	
-	if es_suelo_bajo:
-		# Límites del lecho arterial principal en el nivel de prueba panorámico (Y entre 840 y 940, X entre 150 y 1850)
-		pos_destino_salto.x = clampf(pos_destino_salto.x, 150.0, 1850.0)
-		pos_destino_salto.y = clampf(pos_destino_salto.y, 840.0, 940.0)
-	else:
-		pos_destino_salto.x = clampf(pos_destino_salto.x, 50.0, 1100.0)
-		pos_destino_salto.y = clampf(pos_destino_salto.y, 340.0, 620.0)
+	var min_x: float = 50.0
+	var max_x: float = 1100.0
+	var min_y: float = 360.0
+	var max_y: float = 615.0
+
+	if nivel != null:
+		if "limites_click_personalizados" in nivel and nivel.limites_click_personalizados.size != Vector2.ZERO:
+			min_x = nivel.limites_click_personalizados.position.x + 25.0
+			max_x = nivel.limites_click_personalizados.end.x - 25.0
+			min_y = nivel.limites_click_personalizados.position.y + 10.0
+			max_y = nivel.limites_click_personalizados.end.y - 15.0
+		elif "numero_nivel_actual" in nivel and nivel.numero_nivel_actual in [13, 14]:
+			min_x = 480.0
+			max_x = 1560.0
+			min_y = 840.0
+			max_y = 940.0
+		elif "posiciones_iniciales_personalizadas" in nivel and nivel.posiciones_iniciales_personalizadas.size() > 0 and nivel.posiciones_iniciales_personalizadas[0].y > 700.0:
+			min_x = 480.0
+			max_x = 1560.0
+			min_y = 840.0
+			max_y = 940.0
+
+	pos_destino_salto.x = clampf(pos_destino_salto.x, min_x, max_x)
+	pos_destino_salto.y = clampf(pos_destino_salto.y, min_y, max_y)
+
+	# Si pos_inicio_salto quedó fuera de límites, asegurar que inicie dentro del suelo válido
+	pos_inicio_salto.x = clampf(pos_inicio_salto.x, min_x, max_x)
+	pos_inicio_salto.y = clampf(pos_inicio_salto.y, min_y, max_y)
+	global_position = pos_inicio_salto
 
 	var dist: float = pos_inicio_salto.distance_to(pos_destino_salto)
 	tiempo_vuelo_total = maxf(0.65, dist / velocidad_salto)
