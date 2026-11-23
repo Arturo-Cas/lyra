@@ -30,14 +30,15 @@ const POSICIONES_INICIALES_ESCUADRON: Array[Vector2] = [
 # Para qué sirve: Cumplir con la Tarea 4: instanciar patógenos en los extremos del mapa arterial.
 # Cómo funciona: Coordenadas en los extremos este/derecho y oeste/superior/inferior de la arteria (1152x648).
 # Puntos de eclosión en los dos grandes coágulos laterales:
-const POSICION_COAGULO_IZQUIERDO: Vector2 = Vector2(120.0, 360.0)
-const POSICION_COAGULO_DERECHO: Vector2 = Vector2(1040.0, 370.0)
+# Coordenadas calibradas holgadamente en el lecho vascular para evitar atascos en esquinas:
+const POSICION_COAGULO_IZQUIERDO: Vector2 = Vector2(145.0, 395.0)
+const POSICION_COAGULO_DERECHO: Vector2 = Vector2(1015.0, 395.0)
 
 const PUNTOS_SPAWN_OLEADAS: Array[Vector2] = [
-	Vector2(120.0, 360.0),   # Coágulo izquierdo (centro)
-	Vector2(1040.0, 370.0),  # Coágulo derecho (centro)
-	Vector2(140.0, 390.0),   # Coágulo izquierdo (borde inferior)
-	Vector2(1020.0, 400.0)   # Coágulo derecho (borde inferior)
+	Vector2(145.0, 395.0),   # Coágulo izquierdo (dentro del lecho transitable)
+	Vector2(1015.0, 395.0),  # Coágulo derecho (dentro del lecho transitable)
+	Vector2(165.0, 420.0),   # Coágulo izquierdo (zona media transitable)
+	Vector2(995.0, 420.0)    # Coágulo derecho (zona media transitable)
 ]
 
 # Puntos de eclosión en la parte inferior del mapa (para niveles de defensa como 9 y 10):
@@ -50,10 +51,11 @@ const PUNTOS_SPAWN_INFERIOR: Array[Vector2] = [
 ]
 
 # Puntos de eclosión exclusivos del coágulo derecho (para el Nivel 1):
+# Calibrados hacia el interior del lecho vascular libre para evitar el recodo superior derecho
 const PUNTOS_SPAWN_COAGULO_DERECHO: Array[Vector2] = [
-	Vector2(1040.0, 370.0),  # Coágulo derecho (centro)
-	Vector2(1020.0, 400.0),  # Coágulo derecho (borde inferior)
-	Vector2(1050.0, 340.0)   # Coágulo derecho (borde superior)
+	Vector2(1015.0, 395.0),  # Coágulo derecho (centro amplio)
+	Vector2(995.0, 420.0),   # Coágulo derecho (borde inferior amplio)
+	Vector2(1005.0, 380.0)   # Coágulo derecho (interior libre)
 ]
 
 # --- ARREGLOS DE INSTANCIAS Y CONTROL DE SELECCIÓN ---
@@ -103,7 +105,8 @@ var heroe_seleccionado: CharacterBody2D = null
 @export var intervalo_oleada: float = 6.0
 
 ## Cantidad de patógenos generados por cada oleada activa.
-@export var enemigos_por_oleada: int = 2
+## Incrementado de 2 a 3 para aumentar la presencia de enemigos débiles (Tentáculos y Trombos).
+@export var enemigos_por_oleada: int = 3
 
 ## Cantidad máxima de oleadas que se generarán antes de detener la aparición de enemigos (0 = infinito para pruebas).
 @export var oleadas_totales: int = 2
@@ -1485,6 +1488,15 @@ func _instanciar_escuadron() -> void:
 	print("[NivelBatalla] Instanciando escuadrón de ", datos_escuadron.size(), " héroes...")
 	heroes_en_batalla.clear()
 	ranuras_escuadron = [null, null, null]
+
+	# --- REGLA DE REGENERACIÓN Y RESURRECCIÓN AL INICIAR NUEVO MUNDO ---
+	# Cuando se inicia un nuevo mundo (Mundo 2 en Nivel 6, Mundo 3 en Nivel 11),
+	# todos los héroes regeneran el 100% de su vida y si alguno murió en el mundo previo,
+	# resucita y vuelve a desplegarse en combate con vida completa.
+	if numero_nivel_actual == 6 or numero_nivel_actual == 11:
+		if gestor != null and "estado_vida_escuadron" in gestor:
+			gestor.estado_vida_escuadron.clear()
+			print("[NivelBatalla] ¡Inicio de nuevo Mundo (Nivel %d)! Todos los héroes son curados al 100%% y resucitados." % numero_nivel_actual)
 
 	for indice in range(datos_escuadron.size()):
 		var datos_heroe: Dictionary = datos_escuadron[indice]

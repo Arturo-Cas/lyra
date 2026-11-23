@@ -27,7 +27,7 @@ parsed_collision_mask = 0
 
 [node name="Nivel12" type="Node2D" unique_id=840119652]
 script = ExtResource("1_script_nivel")
-enemigos_por_oleada = 3
+enemigos_por_oleada = 4
 oleadas_totales = 3
 puntos_spawn_personalizados = Array[Vector2]([Vector2(70, 480), Vector2(1080, 540), Vector2(100, 540), Vector2(1050, 560)])
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(320, 480), Vector2(380, 520), Vector2(260, 540)])

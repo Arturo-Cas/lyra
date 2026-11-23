@@ -537,28 +537,39 @@ func procesar_movimiento_hacia_objetivo() -> void:
 	# Ejecutamos el desplazamiento cinemático en el motor de físicas de Godot 4:
 	move_and_slide()
 
-	# Detección y resolución de atascamiento contra obstáculos y paredes:
-	# Si el enemigo tiene velocidad pero no avanza físicamente durante varias décimas de segundo,
-	# le aplicamos una fuerza de deslizamiento perpendicular o a lo largo de la normal de colisión
-	if esta_moviendose and velocity.length_squared() > 100.0:
+	# Detección y resolución robusta de atascamiento contra obstáculos y paredes:
+	# Si el enemigo tiene velocidad e intención de marcha pero no avanza físicamente durante varias décimas de segundo,
+	# se libera empujándolo fuera de la colisión hacia el centro transitable del lecho arterial
+	if esta_moviendose:
 		var avance: float = global_position.distance_to(_ultima_pos_atascado)
 		_ultima_pos_atascado = global_position
-		if avance < 0.5:
+		if avance < 0.6:
 			_tiempo_atascado_pared += get_physics_process_delta_time()
-			if _tiempo_atascado_pared > 0.25:
-				# Si colisionó con una pared, deslizarse a lo largo de ella o hacia el centro del suelo
+			if _tiempo_atascado_pared > 0.20:
+				# Si colisionó con una pared o vértice, usar la normal de contacto
 				if get_slide_collision_count() > 0:
 					var col = get_slide_collision(0)
 					var normal = col.get_normal()
-					# Empujar alejándolo de la pared
-					global_position += normal * 2.0
-					# Desviar la velocidad a lo largo de la pared (tangente)
+					# Empujar alejándolo de la pared hacia el área transitable
+					global_position += normal * 3.5
 					var tangente = Vector2(-normal.y, normal.x)
 					var dir_actual = velocity.normalized()
 					if dir_actual.dot(tangente) < 0.0:
 						tangente = -tangente
-					velocity = tangente * (velocidad_movimiento * 0.9)
+					velocity = tangente * (velocidad_movimiento * 1.1)
 					move_and_slide()
+				else:
+					# Si no hay colisión directa registrada pero el NavAgent o la geometría lo traba en esquina,
+					# empujar hacia el centro del lecho arterial (Y ~= 470, X ~= 576)
+					var centro_lecho = Vector2(576.0, 470.0)
+					var dir_hacia_centro = global_position.direction_to(centro_lecho)
+					global_position += dir_hacia_centro * 3.5
+					velocity = dir_hacia_centro * velocidad_movimiento
+					move_and_slide()
+				
+				# Forzar re-cálculo de ruta en el agente de navegación
+				if agente_navegacion != null and objetivo_actual != null and is_instance_valid(objetivo_actual):
+					agente_navegacion.target_position = objetivo_actual.global_position
 		else:
 			_tiempo_atascado_pared = 0.0
 	else:

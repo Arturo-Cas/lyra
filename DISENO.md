@@ -281,6 +281,25 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
     - Revisión con el motor Godot 4 en modo headless (`--check-only` y reimportación automática de recursos).
     - Preservación estricta de las mallas de navegación, zonas transitables y jerarquía visual.
 
+- [x] **Tarea 27 (Incremento Proporcional de Enemigos Débiles por Oleada en Cada Nivel):**
+  * **Ajuste de Densidad en Oleadas ([`NivelBatalla.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/NivelBatalla.gd)):**
+    - Se incrementó la variable base exportada `@export var enemigos_por_oleada: int` de **2 a 3**, aumentando automáticamente la densidad de patógenos débiles (EnemigoTentáculos y TromboVástago) en todos los niveles que emplean la configuración base (Niveles 1 al 9).
+    - En los niveles avanzados con lecho arterial extendido ([`Nivel11.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel11.tscn), [`Nivel12.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel12.tscn) y [`Nivel13.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel13.tscn)), se incrementó `enemigos_por_oleada` de **3 a 4**, agregando más enemigos débiles a cada oleada.
+  * **Respeto a las Reglas de Oro de Balance (DISENO.md):**
+    - Se mantienen intactos los límites de enemigos fuertes (máximo 2 del mismo tipo y máximo 3 en total en pantalla, sin apariciones en oleadas consecutivas). Todo el incremento de spawns se traduce exclusivamente en mayor presencia de enemigos débiles para el escuadrón.
+  * **Verificación de Compilación y Sintaxis:**
+    - Validación satisfactoria con `Godot.exe --headless --check-only` sin errores ni advertencias.
+
+- [x] **Tarea 28 (Solución de Atasco en Extremos del Lecho y Regeneración al Iniciar Mundo):**
+  * **Resolución de Atascos en Niveles 1 al 4 ([`NivelBatalla.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/NivelBatalla.gd) y [`Enemigo.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Enemigo.gd)):**
+    - Se recalibraron los puntos de spawn de oleadas (`PUNTOS_SPAWN_OLEADAS` y `PUNTOS_SPAWN_COAGULO_DERECHO`) situándolos holgadamente hacia el interior del lecho vascular (alejándolos de las curvas estrechas superiores `(1050, 340)` y `(120, 360)` hacia zonas libres `(1015, 395)` y `(145, 395)`).
+    - Se potenció la rutina de desatasco automático en [`Enemigo.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/Enemigo.gd): si una unidad queda atrapada o sin avance durante más de 0.20s, se aplica una fuerza de desvío y vector de escape hacia el centro libre del lecho vascular arterial `(576, 470)`, forzando además la actualización de ruta del `NavigationAgent2D`.
+  * **Regla de Curación y Resurrección de Héroes por Mundo ([`NivelBatalla.gd`](file:///c:/Users/Arturo/Documents/Godot/lyra/scripts/NivelBatalla.gd)):**
+    - Al ingresar al inicio de cada nuevo mundo (**Mundo 2** en Nivel 6 y **Mundo 3** en Nivel 11), el estado persistente de salud (`estado_vida_escuadron`) se restablece automáticamente a pleno.
+    - Todos los héroes supervivientes recuperan el 100% de su salud máxima, y cualquier héroe que haya caído en el mundo anterior resucita y vuelve a desplegarse en combate con su vida completa.
+  * **Verificación de No-Regresión:**
+    - Validación con `Godot.exe --headless --check-only` confirmando 0 errores de sintaxis y compatibilidad integral.
+
 
 
 
