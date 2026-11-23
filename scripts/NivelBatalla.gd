@@ -235,6 +235,10 @@ func _ready() -> void:
 	if gestor != null and "limpiar_objetivo_marcado" in gestor:
 		gestor.limpiar_objetivo_marcado()
 
+	# Desplegar Dron de Aura si fue desbloqueado previamente en este o anteriores niveles
+	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("dron_aura"):
+		_verificar_y_desplegar_dron_aura()
+
 	# Sistema de selección de mejoras al inicio de cada nivel (excepto en el Nivel 1):
 	if not es_primer_nivel:
 		_mostrar_seleccion_mejoras_inicial()
@@ -270,9 +274,10 @@ func _mostrar_seleccion_mejoras_inicial() -> void:
 	var pantalla_mejoras = CanvasLayer.new()
 	pantalla_mejoras.set_script(script_pantalla)
 	pantalla_mejoras.name = "PantallaSeleccionMejoras"
+	pantalla_mejoras.numero_nivel = numero_nivel_actual
 	pantalla_mejoras.connect("mejora_seleccionada", _al_seleccionar_mejora_nivel)
 	add_child(pantalla_mejoras)
-	print("[NivelBatalla] Pantalla de selección de mejoras desplegada al inicio del nivel.")
+	print("[NivelBatalla] Pantalla de selección de mejoras desplegada al inicio del nivel %d." % numero_nivel_actual)
 
 
 func _al_seleccionar_mejora_nivel(datos_mejora: Dictionary) -> void:
@@ -334,6 +339,42 @@ func _aplicar_efecto_mejora_a_escuadron(datos_mejora: Dictionary) -> void:
 				if "bono_robo_vida_equipamiento" in heroe:
 					heroe.bono_robo_vida_equipamiento += magnitud
 					print("[NivelBatalla] ", heroe.name, " nuevo bono_robo_vida: ", heroe.bono_robo_vida_equipamiento)
+
+	# Procesamiento de cartas de héroe de Mundo 2 y Mundo 3:
+	match tipo:
+		"dron_aura":
+			_verificar_y_desplegar_dron_aura()
+		"enlace_escudo_compartido":
+			print("[NivelBatalla] Perk Enlace de Escudo Compartido activo para Phagos.")
+		"sobrecarga_respuesta_inmune":
+			print("[NivelBatalla] Perk Sobrecarga de Respuesta Inmune activo para Lyra.")
+		"resonancia_pulso_curativo":
+			print("[NivelBatalla] Perk Resonancia en Cadena activo para Aura.")
+		"sobrecarga_final":
+			print("[NivelBatalla] Perk Sobrecarga Final activo para Lyra.")
+		"bastion_acero_sinaptico":
+			print("[NivelBatalla] Perk Bastión de Acero Sináptico activo para Phagos.")
+
+
+## Instancia y posiciona el Dron de Aura si la mejora está activa
+func _verificar_y_desplegar_dron_aura() -> void:
+	if get_node_or_null("DronAura") != null:
+		return
+	var escena_dron = load("res://escenas/Heroes/Aura/DronAura.tscn")
+	if escena_dron == null:
+		push_warning("[NivelBatalla] No se pudo cargar DronAura.tscn")
+		return
+
+	var dron = escena_dron.instantiate()
+	dron.name = "DronAura"
+	var pos_inicio: Vector2 = Vector2(500, 300)
+	for h in heroes_en_batalla:
+		if h != null and is_instance_valid(h):
+			pos_inicio = h.global_position + Vector2(0, -50)
+			break
+	dron.global_position = pos_inicio
+	add_child(dron)
+	print("[NivelBatalla] ¡Dron de Aura desplegado y sobrevolando el escuadrón!")
 
 
 # ==============================================================================

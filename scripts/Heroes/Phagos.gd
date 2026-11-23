@@ -66,6 +66,11 @@ var cooldown_provocacion_restante: float = 0.0
 const COOLDOWN_PROVOCACION: float = 6.0
 const RADIO_PROVOCACION: float = 9999.0 # Efecto global: atrae a todos los patógenos en el mapa sin importar la distancia
 
+# --- PERKS MAYORES DE HÉROE (MUNDO 2 Y MUNDO 3) ---
+# Bastión de Acero Sináptico (Mundo 3): 5 pulsos de choque al activar provocación
+var pulsos_bastion_restantes: int = 0
+var temporizador_pulso_bastion: float = 0.0
+
 
 func _ready() -> void:
 	id_heroe = "macrofago"
@@ -115,6 +120,14 @@ func _physics_process(delta: float) -> void:
 		cooldown_provocacion_restante -= delta
 		if cooldown_provocacion_restante < 0.0:
 			cooldown_provocacion_restante = 0.0
+
+	# Procesar pulsos del Bastión de Acero Sináptico (Perk Mundo 3)
+	if pulsos_bastion_restantes > 0:
+		temporizador_pulso_bastion -= delta
+		if temporizador_pulso_bastion <= 0.0:
+			pulsos_bastion_restantes -= 1
+			temporizador_pulso_bastion = 1.5
+			_emitir_pulso_bastion_sinaptico()
 
 	# Sincronización continua de la bio-burbuja del Escudo Fagocítico
 	if escudo_activo and temporizador_escudo > 0.0:
@@ -296,11 +309,23 @@ func ejecutar_habilidad_phagos() -> void:
 	_rechazar_enemigos_cercanos()
 	print("[Phagos] ¡Escudo Fagocítico desplegado! Protección activa por %.1fs" % duracion_escudo_phagos)
 
+	# Perk Mayor Mundo 2: Enlace de Escudo Compartido (mitigación a Lyra y Aura)
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("enlace_escudo_compartido"):
+		_proyectar_enlace_escudo_a_aliados()
+
 
 ## Segunda activable de Phagos: Provoca a todos los enemigos a nivel global para que lo tomen como objetivo
 func ejecutar_provocacion_masiva() -> void:
 	cooldown_provocacion_restante = COOLDOWN_PROVOCACION
 	print("[Phagos] ¡PROVOCACIÓN CELULAR GLOBAL ACTIVADA! Todos los patógenos fijan a Phagos como objetivo.")
+
+	# Perk Mayor Mundo 3: Bastión de Acero Sináptico (5 pulsos de onda de choque que aturden)
+	var gestor_perk = get_node_or_null("/root/GestorGlobal")
+	if gestor_perk != null and gestor_perk.has_method("tiene_mejora_perk") and gestor_perk.tiene_mejora_perk("bastion_acero_sinaptico"):
+		pulsos_bastion_restantes = 5
+		temporizador_pulso_bastion = 0.0 # Primer pulso instantáneo
+		print("[Phagos] ¡Bastión de Acero Sináptico activado! (5 pulsos de choque preparados)")
 
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
@@ -323,6 +348,76 @@ func ejecutar_provocacion_masiva() -> void:
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("generar_particulas_impacto"):
 		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
+
+
+## Proyecta enlace defensivo a los aliados mientras dure el escudo
+func _proyectar_enlace_escudo_a_aliados() -> void:
+	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	for h in heroes:
+		if h != self and h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if h.has_method("aplicar_enlace_escudo"):
+				h.aplicar_enlace_escudo(duracion_escudo_phagos, 0.35)
+				_crear_arco_electrico_enlace(h)
+
+
+## Dibuja un arco eléctrico temporal conectando a Phagos con un aliado
+func _crear_arco_electrico_enlace(aliado: Node2D) -> void:
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz == null:
+		return
+
+	var arco = Line2D.new()
+	arco.width = 2.5
+	arco.default_color = Color(0.35, 1.1, 1.6, 0.9)
+	arco.points = PackedVector2Array([global_position + Vector2(0, -16), aliado.global_position + Vector2(0, -16)])
+	escena_raiz.add_child(arco)
+
+	var tw = arco.create_tween()
+	tw.tween_property(arco, "modulate:a", 0.0, duracion_escudo_phagos)
+	tw.finished.connect(arco.queue_free)
+
+
+## Emite un pulso de choque sináptico que aturde y daña a patógenos en área
+func _emitir_pulso_bastion_sinaptico() -> void:
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz == null:
+		return
+
+	# Efecto visual: onda expansiva translúcida amarillenta con rayos
+	var onda = Line2D.new()
+	onda.width = 3.5
+	onda.default_color = Color(1.4, 1.2, 0.3, 0.85)
+	var pts: PackedVector2Array = PackedVector2Array()
+	var segs: int = 24
+	for i in range(segs + 1):
+		var ang: float = float(i) * TAU / float(segs)
+		# Variación en zigzag para sensación de choque eléctrico
+		var r_var: float = 16.0 + (3.0 if i % 2 == 0 else -3.0)
+		pts.append(Vector2(cos(ang) * r_var, sin(ang) * r_var))
+	onda.points = pts
+	onda.global_position = global_position + Vector2(0, -16)
+	escena_raiz.add_child(onda)
+
+	var tw = onda.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(onda, "scale", Vector2(10.0, 10.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(onda, "modulate:a", 0.0, 0.45)
+	tw.finished.connect(onda.queue_free)
+
+	# Impacto a enemigos dentro del radio (200px)
+	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	for e in enemigos:
+		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if global_position.distance_to(e.global_position) <= 200.0:
+				if e.has_method("aplicar_aturdimiento"):
+					e.aplicar_aturdimiento(1.2)
+				if e.has_method("recibir_dano"):
+					e.recibir_dano(20.0, self)
+				
+				# Texto flotante de aturdimiento
+				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+				if script_num != null and script_num.has_method("crear_texto"):
+					script_num.crear_texto(escena_raiz, e.global_position + Vector2(0.0, -26.0), "¡ATURDIDO!", Color(1.4, 1.2, 0.2), 11)
 
 
 ## Rechaza / empuja a los enemigos cercanos al activar el Escudo Fagocítico

@@ -18,9 +18,9 @@ size = Vector2(1152, 32)
 size = Vector2(32, 648)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_arteria"]
-vertices = PackedVector2Array(1120, 32, 1120, 616, 32, 616, 32, 32)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(32, 32, 1120, 32, 1120, 616, 32, 616)])
+vertices = PackedVector2Array(74.2, 564.5, 0.0, 417.7, 64.1, 416.4, 1020.4, 569.5, 1005.8, 591.0, 995.6, 579.7, 1046.2, 474.6, 1081.1, 558.1, 1063.1, 579.7, 1024.9, 584.7, 153.0, 374.6, 160.9, 383.5, 162.0, 592.3, 214.9, 635.3, 164.2, 370.8, 235.1, 368.3, 921.4, 634.1, 955.1, 598.6, 273.4, 348.0, 408.4, 335.4, 977.6, 339.2, 1059.8, 426.5, 982.1, 597.4)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5, 6), PackedInt32Array(7, 8, 9, 3, 6), PackedInt32Array(0, 2, 10, 11, 12), PackedInt32Array(13, 12, 11, 14, 15, 16), PackedInt32Array(17, 16, 15, 18, 19, 20, 21, 6), PackedInt32Array(22, 17, 6, 5)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(0.0, 417.7, 74.2, 564.5, 162.0, 592.3, 214.9, 635.3, 921.4, 634.1, 955.1, 598.6, 982.1, 597.4, 995.6, 579.7, 1005.8, 591.0, 1020.4, 569.5, 1024.9, 584.7, 1063.1, 579.7, 1081.1, 558.1, 1046.2, 474.6, 1059.8, 426.5, 977.6, 339.2, 408.4, 335.4, 273.4, 348.0, 235.1, 368.3, 164.2, 370.8, 160.9, 383.5, 153.0, 374.6, 64.1, 416.4)])
 parsed_collision_mask = 1
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area_burbuja_abajo"]
@@ -81,16 +81,14 @@ escala_base = 0.95
 [node name="LimitesArteria" type="Node2D" parent="AreaArterial" unique_id=710300004]
 
 [node name="LimiteSuperior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300005]
-position = Vector2(576, 16)
 
-[node name="ColisionLimiteSuperior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteSuperior" unique_id=710300006]
-shape = SubResource("RectangleShape2D_limite_horizontal")
+[node name="ColisionLimiteSuperior" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/LimiteSuperior" unique_id=710300006]
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 339.2, 977.6, 339.2, 408.4, 335.4, 273.4, 348.0, 235.1, 368.3, 164.2, 370.8, 160.9, 383.5, 153.0, 374.6, 64.1, 416.4, 0, 417.7)
 
 [node name="LimiteInferior" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300007]
-position = Vector2(576, 632)
 
-[node name="ColisionLimiteInferior" type="CollisionShape2D" parent="AreaArterial/LimitesArteria/LimiteInferior" unique_id=710300008]
-shape = SubResource("RectangleShape2D_limite_horizontal")
+[node name="ColisionLimiteInferior" type="CollisionPolygon2D" parent="AreaArterial/LimitesArteria/LimiteInferior" unique_id=710300008]
+polygon = PackedVector2Array(0, 648, 1152, 648, 1152, 426.5, 1059.8, 426.5, 1046.2, 474.6, 1081.1, 558.1, 1063.1, 579.7, 1024.9, 584.7, 1020.4, 569.5, 1005.8, 591.0, 995.6, 579.7, 982.1, 597.4, 955.1, 598.6, 921.4, 634.1, 214.9, 635.3, 162.0, 592.3, 74.2, 564.5, 0, 564.5)
 
 [node name="LimiteIzquierdo" type="StaticBody2D" parent="AreaArterial/LimitesArteria" unique_id=710300009]
 position = Vector2(16, 324)

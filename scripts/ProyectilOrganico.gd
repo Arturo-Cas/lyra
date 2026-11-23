@@ -199,14 +199,18 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 		if es_jefe and distancia_minima_impacto_jefe > 0.0 and distancia_recorrida < distancia_minima_impacto_jefe:
 			return
 
-		# 1. Aplicamos el daño ofensivo directo al patógeno:
+		# 1. Aplicamos el daño ofensivo directo al patógeno (con cálculo de impacto crítico si corresponde):
+		var dano_final: float = dano_impacto
+		if heroe_emisor != null and is_instance_valid(heroe_emisor) and heroe_emisor.has_method("calcular_dano_con_critico"):
+			dano_final = heroe_emisor.calcular_dano_con_critico(dano_impacto, cuerpo.global_position)
+
 		if cuerpo.has_method("recibir_dano"):
-			cuerpo.recibir_dano(dano_impacto, heroe_emisor)
+			cuerpo.recibir_dano(dano_final, heroe_emisor)
 
 		# 2. Robo de vida pasivo por impacto exitoso del proyectil:
 		if heroe_emisor != null and is_instance_valid(heroe_emisor):
 			if heroe_emisor.has_method("aplicar_robo_de_vida"):
-				heroe_emisor.aplicar_robo_de_vida(dano_impacto)
+				heroe_emisor.aplicar_robo_de_vida(dano_final)
 
 		# 3. Pasiva de 3er Ataque a distancia: Retroceso (knockback) y Aturdimiento breve:
 		if es_tercer_golpe:

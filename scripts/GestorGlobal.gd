@@ -557,7 +557,40 @@ func obtener_estadisticas_escaladas(id_h: String) -> Dictionary:
 func reiniciar_estado_partida() -> void:
 	estado_vida_escuadron.clear()
 	mejoras_seleccionadas_por_nivel.clear()
+	contador_bajas_lyra = 0
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
+
+
+## Verifica si el escuadrón tiene una mejora especial activa obtenida en algún nivel
+func tiene_mejora_perk(id_perk: String) -> bool:
+	for lvl in mejoras_seleccionadas_por_nivel:
+		var d = mejoras_seleccionadas_por_nivel[lvl]
+		if d is Dictionary and str(d.get("id", "")) == id_perk:
+			return true
+	return false
+
+
+# --- SISTEMA DE SOBRECARGA DE RESPUESTA INMUNE (LYRA: CADA 3 BAJAS) ---
+var contador_bajas_lyra: int = 0
+
+func registrar_baja_por_lyra() -> void:
+	if not tiene_mejora_perk("sobrecarga_respuesta_inmune"):
+		return
+	contador_bajas_lyra += 1
+	print("[GestorGlobal] Baja #%d registrada para Lyra (Sobrecarga de Respuesta Inmune)" % contador_bajas_lyra)
+	if contador_bajas_lyra >= 3:
+		contador_bajas_lyra = 0
+		activar_sobrecarga_inmune_escuadron()
+
+
+func activar_sobrecarga_inmune_escuadron() -> void:
+	print("[GestorGlobal] ¡¡SOBRECARGA DE RESPUESTA INMUNE ACTIVADA!! (+25% cadencia, +20% daño a todo el escuadrón por 6s)")
+	var arbol = Engine.get_main_loop() as SceneTree
+	if arbol != null:
+		var heroes = arbol.get_nodes_in_group("heroes")
+		for h in heroes:
+			if h != null and is_instance_valid(h) and h.has_method("aplicar_sobrecarga_inmune"):
+				h.aplicar_sobrecarga_inmune(6.0, 0.25, 0.20)
 
 
 # ==============================================================================

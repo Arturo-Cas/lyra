@@ -353,18 +353,29 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 				reproducir_idle()
 		)
 
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	var tiene_resonancia_cadena: bool = (gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("resonancia_pulso_curativo"))
+
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if aliado.has_method("aplicar_resonancia_vital"):
 				aliado.aplicar_resonancia_vital(5.0, 0.20)
+
+			# Perk Mayor Mundo 3: Resonancia de Pulso Curativo en Cadena (Curación instantánea + Inmunidad a inmovilización)
+			if tiene_resonancia_cadena:
+				if aliado.has_method("curar_vida") and "vida_maxima" in aliado:
+					aliado.curar_vida(aliado.vida_maxima * 0.25)
+				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
+					aliado.otorgar_inmunidad_inmovilizacion(6.0)
 			
 			var escena_raiz = get_tree().current_scene
 			if escena_raiz != null:
 				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 				if script_num != null and script_num.has_method("crear_texto"):
-					var msg: String = "¡ESCUDO RESONANCIA!"
-					script_num.crear_texto(escena_raiz, aliado.global_position + Vector2(0.0, -32.0), msg, Color(0.3, 1.4, 0.9), 12)
+					var msg: String = "¡RESONANCIA EN CADENA!" if tiene_resonancia_cadena else "¡ESCUDO RESONANCIA!"
+					var col: Color = Color(0.2, 1.5, 0.6) if tiene_resonancia_cadena else Color(0.3, 1.4, 0.9)
+					script_num.crear_texto(escena_raiz, aliado.global_position + Vector2(0.0, -32.0), msg, col, 12)
 
 
 ## Obtiene el radio efectivo de curación (Pasiva 1 amplía el área un 150%, radio 2.5x)

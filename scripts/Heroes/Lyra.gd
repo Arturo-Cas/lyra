@@ -534,6 +534,14 @@ func ejecutar_habilidad_desatada() -> void:
 	else:
 		_cambiar_estado_sprite("desatada_idle")
 
+	# Perk Mayor Mundo 3: Sobrecarga Final (Crítico y velocidad a todo el escuadrón)
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("sobrecarga_final"):
+		var heroes = get_tree().get_nodes_in_group("heroes")
+		for h in heroes:
+			if h != null and is_instance_valid(h) and h.has_method("activar_sobrecarga_final"):
+				h.activar_sobrecarga_final(duracion_desatada, 0.35, 0.30)
+
 
 ## Desactivación de Desatada: inicia el enfriamiento de la habilidad completa
 func desactivar_desatada() -> void:
@@ -543,6 +551,12 @@ func desactivar_desatada() -> void:
 		animation_player.speed_scale = 1.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	habilidad_lista = false
+
+	# Desactivar Sobrecarga Final en el escuadrón
+	var heroes = get_tree().get_nodes_in_group("heroes")
+	for h in heroes:
+		if h != null and is_instance_valid(h) and h.has_method("desactivar_sobrecarga_final"):
+			h.desactivar_sobrecarga_final()
 
 	if esta_moviendose:
 		_cambiar_estado_sprite("walk")

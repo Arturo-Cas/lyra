@@ -13,9 +13,9 @@
 [ext_resource type="PackedScene" path="res://escenas/GlobuloRojo.tscn" id="18_globulo_rojo"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_suelo"]
-vertices = PackedVector2Array(1054.42, 299, 1142, 247.48, 1142, 638, 951.93, 340, 750.17, 340, 10, 638, 449.83, 345, 247.83, 334.9, 10, 290.33, 147.91, 294.93)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 0, 2), PackedInt32Array(4, 3, 2, 5, 6), PackedInt32Array(7, 6, 5), PackedInt32Array(7, 5, 8, 9)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(0, 280, 150, 285, 250, 325, 450, 335, 750, 330, 950, 330, 1050, 290, 1152, 230, 1152, 648, 0, 648)])
+vertices = PackedVector2Array(266.6, 340.5, 408.4, 349.3, 396.0, 363.2, 145.1, 524.0, 54.0, 506.2, 5.6, 429.0, 166.5, 358.2, 228.4, 358.2, 905.6, 573.3, 738.0, 327.8, 1018.1, 340.5, 1014.8, 365.8, 940.5, 549.3, 271.1, 605.0, 406.1, 375.9, 364.5, 640.4, 1150.0, 455.6, 1147.5, 503.7, 1032.8, 516.4, 1039.5, 412.6, 867.4, 631.5, 423.0, 351.8)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5, 6, 7), PackedInt32Array(8, 9, 10, 11, 12), PackedInt32Array(13, 3, 7, 0, 2, 14, 15), PackedInt32Array(16, 17, 18, 19), PackedInt32Array(20, 15, 14, 21, 9, 8), PackedInt32Array(18, 12, 11, 19)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(1150.0, 455.6, 1039.5, 412.6, 1014.8, 365.8, 1018.1, 340.5, 738.0, 327.8, 423.0, 351.8, 406.1, 375.9, 396.0, 363.2, 408.4, 349.3, 266.6, 340.5, 228.4, 358.2, 166.5, 358.2, 5.6, 429.0, 54.0, 506.2, 145.1, 524.0, 271.1, 605.0, 364.5, 640.4, 867.4, 631.5, 905.6, 573.3, 940.5, 549.3, 1032.8, 516.4, 1147.5, 503.7)])
 parsed_collision_mask = 1
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_area_jeringa"]
@@ -76,10 +76,10 @@ escala_base = 0.95
 collision_mask = 0
 
 [node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="AreaArterial/LimitesSuelo" unique_id=158016637]
-polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 230, 1050, 290, 950, 330, 750, 330, 450, 335, 250, 325, 150, 285, 0, 280)
+polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 455.6, 1039.5, 412.6, 1014.8, 365.8, 1018.1, 340.5, 738.0, 327.8, 423.0, 351.8, 406.1, 375.9, 396.0, 363.2, 408.4, 349.3, 266.6, 340.5, 228.4, 358.2, 166.5, 358.2, 5.6, 429.0, 0, 429.0)
 
 [node name="ColisionParedInferior" type="CollisionPolygon2D" parent="AreaArterial/LimitesSuelo" unique_id=2001173656]
-polygon = PackedVector2Array(0, 648, 1152, 648, 1152, 680, 0, 680)
+polygon = PackedVector2Array(0, 648, 1152, 648, 1152, 503.7, 1032.8, 516.4, 940.5, 549.3, 905.6, 573.3, 867.4, 631.5, 364.5, 640.4, 271.1, 605.0, 145.1, 524.0, 54.0, 506.2, 0, 506.2)
 
 [node name="RegionNavegacion" type="NavigationRegion2D" parent="." unique_id=314159265]
 navigation_polygon = SubResource("NavigationPolygon_suelo")

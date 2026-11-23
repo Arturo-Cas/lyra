@@ -840,6 +840,8 @@ func _otorgar_experiencia_a_asesino() -> void:
 		if id_heroe_asesino != "":
 			gestor.otorgar_experiencia_a_heroe(id_heroe_asesino, experiencia_al_morir)
 			print("[Enemigo] %s eliminado por '%s'. Otorgando %d XP." % [name, id_heroe_asesino, experiencia_al_morir])
+			if id_heroe_asesino == "lyra" and gestor.has_method("registrar_baja_por_lyra"):
+				gestor.registrar_baja_por_lyra()
 		elif gestor.has_method("otorgar_experiencia_escuadron"):
 			# Si murió por veneno ambiental o no se identificó atacante directo, repartir
 			var xp_repartida: int = max(1, int(round(float(experiencia_al_morir) / 3.0)))

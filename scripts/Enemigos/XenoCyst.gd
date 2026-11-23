@@ -389,8 +389,11 @@ func _procesar_fase_2(delta: float) -> void:
 			_procesar_rayo_persecutor(delta)
 		return
 
-	# Flotación suave
+	# Flotación suave sin acumular deriva hacia abajo
 	position.y += sin(Time.get_ticks_msec() * 0.003) * 0.5
+	if posicion_inicial_jefe.y <= 700.0:
+		global_position.y = clampf(global_position.y, 300.0, 510.0)
+		global_position.x = clampf(global_position.x, 250.0, 850.0)
 
 	tiempo_patron_fase2 -= delta
 	if tiempo_patron_fase2 <= 0.0:
@@ -413,9 +416,12 @@ func _movimiento_1_llamada_fondo() -> void:
 	var tw = create_tween()
 	var pos_retorno = posicion_inicial_jefe
 	var nivel = get_tree().current_scene
-	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
+	var es_nivel_14: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
+	if es_nivel_14:
 		# En el nivel 14 mantenerse en el lecho visible
 		pos_retorno = Vector2(clampf(posicion_inicial_jefe.x, 600.0, 1400.0), clampf(posicion_inicial_jefe.y, 850.0, 920.0))
+	else:
+		pos_retorno = Vector2(clampf(posicion_inicial_jefe.x, 350.0, 750.0), clampf(posicion_inicial_jefe.y, 380.0, 480.0))
 	tw.tween_property(self, "global_position", pos_retorno, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ejecutar_llamada_u_orden()
@@ -429,18 +435,16 @@ func _movimiento_1_llamada_fondo() -> void:
 # MOVIMIENTO 2: Caída precipitada en parábola, quebrando el suelo y onda expansiva circular
 func _movimiento_2_caida_precipitada() -> void:
 	var pos_inicio = global_position
-	# Adaptar límites del suelo si estamos en un nivel de suelo extendido (Nivel 11/14, Y > 700)
-	var es_suelo_bajo: bool = false
+	# Adaptar límites del suelo si estamos en un nivel de suelo extendido (Nivel 14, Y > 700)
 	var nivel = get_tree().current_scene
-	if nivel != null and "posiciones_iniciales_personalizadas" in nivel:
-		es_suelo_bajo = true
+	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
 
 	var pos_destino: Vector2
 	if es_suelo_bajo:
 		# Límites estrictos del lecho arterial principal en la vista cercana
 		pos_destino = Vector2(randf_range(500, 1500), randf_range(860, 930))
 	else:
-		pos_destino = Vector2(randf_range(350, 800), randf_range(380, 500))
+		pos_destino = Vector2(randf_range(350, 750), randf_range(380, 480))
 
 	var pos_cumbre = (pos_inicio + pos_destino) * 0.5 + Vector2(0, -180)
 

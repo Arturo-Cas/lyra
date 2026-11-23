@@ -227,6 +227,26 @@ var efecto_visual_trampa: Node2D = null
 var temporizador_inmunidad_inmovilizacion: float = 0.0
 const DURACION_INMUNIDAD_TRAMPAS: float = 4.0
 
+# --- VARIABLES DE TARJETAS MAYORES DE MUNDO 2 Y MUNDO 3 ---
+# 1. Enlace de Escudo Compartido (Phagos - Mundo 2)
+var temporizador_enlace_escudo: float = 0.0
+var porcentaje_mitigacion_enlace: float = 0.35
+
+# 2. Sobrecarga de Respuesta Inmune (Lyra - Mundo 2)
+var temporizador_sobrecarga_inmune: float = 0.0
+var sobrecarga_inmune_activa: bool = false
+var _bono_dano_sobrecarga: float = 0.0
+var _bono_cadencia_sobrecarga: float = 0.0
+
+# 3. Resonancia en Cadena (Aura - Mundo 3)
+var temporizador_inmunidad_cadena: float = 0.0
+
+# 4. Sobrecarga Final (Lyra - Mundo 3)
+var sobrecarga_final_activa: bool = false
+var bono_probabilidad_critico: float = 0.0
+var multiplicador_critico: float = 1.75
+var _bono_vel_sobrecarga_final: float = 0.0
+
 # Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
 # Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
 const UMBRAL_LLEGADA: float = 4.0
@@ -577,6 +597,16 @@ func _physics_process(delta: float) -> void:
 
 	# Paso 10: Procesar efectos pasivos de artefactos (Invisibilidad, regeneración continua, burbuja)
 	procesar_efectos_pasivos_equipamiento(delta)
+
+	# Paso 11: Procesar temporizadores de perks de tarjetas mayores de héroe
+	if temporizador_enlace_escudo > 0.0:
+		temporizador_enlace_escudo -= delta
+	if temporizador_inmunidad_cadena > 0.0:
+		temporizador_inmunidad_cadena -= delta
+	if temporizador_sobrecarga_inmune > 0.0:
+		temporizador_sobrecarga_inmune -= delta
+		if temporizador_sobrecarga_inmune <= 0.0:
+			_terminar_sobrecarga_inmune()
 
 
 # ==============================================================================
@@ -1038,6 +1068,10 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 		var factor_mitigacion: float = max(0.0, 1.0 - (bono_mitigacion_equipamiento / 100.0))
 		dano_efectivo = max(1.0, dano_efectivo * factor_mitigacion)
 
+	# Mitigación por Enlace de Escudo Compartido (Phagos Perk):
+	if temporizador_enlace_escudo > 0.0:
+		dano_efectivo = max(1.0, dano_efectivo * (1.0 - porcentaje_mitigacion_enlace))
+
 	# FASE 10: Reflejo de daño hacia el atacante si está configurado:
 	if bono_reflejo_equipamiento > 0.0 and ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
 		if ultimo_atacante.has_method("recibir_dano"):
@@ -1154,6 +1188,9 @@ func aplicar_ralentizacion(factor: float = 0.5, duracion: float = 1.0) -> void:
 
 ## Aplica inmovilización total (usada por la Mina de Espículo)
 func inmovilizar(duracion: float) -> void:
+	if temporizador_inmunidad_cadena > 0.0 or temporizador_inmunidad_inmovilizacion > 0.0:
+		print("[Heroe] %s es INMUNE a la inmovilización/trampa." % name)
+		return
 	esta_inmovilizado = true
 	temporizador_inmovilizacion = max(temporizador_inmovilizacion, duracion)
 	velocity = Vector2.ZERO
@@ -1169,9 +1206,20 @@ func liberar_inmovilizacion() -> void:
 	print("[Heroe] %s se ha liberado de la inmovilización. Inmunidad temporal a trampas activa por %.1fs." % [name, DURACION_INMUNIDAD_TRAMPAS])
 
 
+## Otorga inmunidad total contra inmovilización y trampas (Resonancia en Cadena de Aura)
+func otorgar_inmunidad_inmovilizacion(duracion: float = 6.0) -> void:
+	liberar_inmovilizacion()
+	temporizador_inmunidad_cadena = max(temporizador_inmunidad_cadena, duracion)
+	temporizador_inmunidad_inmovilizacion = max(temporizador_inmunidad_inmovilizacion, duracion)
+	temporizador_ralentizacion = 0.0
+	factor_ralentizacion = 1.0
+	esta_ralentizado = false
+	print("[Heroe] %s ha recibido INMUNIDAD TOTAL a inmovilizaciones por %.1fs." % [name, duracion])
+
+
 ## Consulta si el héroe es actualmente inmune a quedar inmovilizado por trampas
 func es_inmune_a_trampas() -> bool:
-	return esta_inmovilizado or temporizador_inmunidad_inmovilizacion > 0.0
+	return esta_inmovilizado or temporizador_inmunidad_inmovilizacion > 0.0 or temporizador_inmunidad_cadena > 0.0
 
 
 # ==============================================================================
@@ -2531,3 +2579,132 @@ func mostrar_efecto_subir_nivel(_nuevo_nivel: int) -> void:
 	tween.chain().tween_property(spr, "modulate:a", 0.0, 0.35)
 	tween.parallel().tween_property(label_nivel, "modulate:a", 0.0, 0.35)
 	tween.chain().tween_callback(contenedor_fx.queue_free)
+
+
+# ==============================================================================
+# MÉTODOS DE MEJORAS ESPECIALES DE HÉROE (MUNDO 2 Y MUNDO 3)
+# ==============================================================================
+
+## 1. Enlace de Escudo Compartido (Phagos - Mundo 2): Mitiga daño recibido en aliados
+func aplicar_enlace_escudo(duracion: float, mitigacion: float = 0.35) -> void:
+	temporizador_enlace_escudo = maxf(temporizador_enlace_escudo, duracion)
+	porcentaje_mitigacion_enlace = mitigacion
+	_mostrar_destello_enlace_escudo()
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡ENLACE DE ESCUDO!", Color(0.35, 1.0, 1.4), 12)
+
+
+func _mostrar_destello_enlace_escudo() -> void:
+	var flash = Line2D.new()
+	flash.width = 2.5
+	flash.default_color = Color(0.4, 1.1, 1.5, 0.85)
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i in range(13):
+		var a = float(i) * TAU / 12.0
+		pts.append(Vector2(cos(a) * 18.0, sin(a) * 18.0))
+	flash.points = pts
+	flash.position = Vector2(0, -16)
+	add_child(flash)
+
+	var tw = flash.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(flash, "scale", Vector2(1.6, 1.6), 0.35)
+	tw.tween_property(flash, "modulate:a", 0.0, 0.35)
+	tw.finished.connect(flash.queue_free)
+
+
+## 2. Sobrecarga de Respuesta Inmune (Lyra - Mundo 2: Cada 3 bajas)
+func aplicar_sobrecarga_inmune(duracion: float = 6.0, factor_cadencia: float = 0.25, factor_dano: float = 0.20) -> void:
+	if not sobrecarga_inmune_activa:
+		sobrecarga_inmune_activa = true
+		_bono_dano_sobrecarga = poder_ataque * factor_dano
+		poder_ataque += _bono_dano_sobrecarga
+		tiempo_entre_ataques = maxf(0.2, tiempo_entre_ataques / (1.0 + factor_cadencia))
+	temporizador_sobrecarga_inmune = maxf(temporizador_sobrecarga_inmune, duracion)
+	_mostrar_destello_sobrecarga_inmune()
+
+	var escena_raiz = get_tree().current_scene
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "¡SOBRECARGA INMUNE!", Color(1.4, 0.6, 0.2), 13)
+
+
+func _terminar_sobrecarga_inmune() -> void:
+	if sobrecarga_inmune_activa:
+		sobrecarga_inmune_activa = false
+		poder_ataque = maxf(1.0, poder_ataque - _bono_dano_sobrecarga)
+		_bono_dano_sobrecarga = 0.0
+		tiempo_entre_ataques = maxf(0.2, tiempo_entre_ataques * 1.25)
+		temporizador_sobrecarga_inmune = 0.0
+		print("[Heroe] Sobrecarga inmune concluida en %s" % name)
+
+
+func _mostrar_destello_sobrecarga_inmune() -> void:
+	var destello = Line2D.new()
+	destello.width = 2.0
+	destello.default_color = Color(1.5, 0.7, 0.2, 0.9)
+	destello.points = PackedVector2Array([Vector2(-12, -12), Vector2(12, 12), Vector2(0, 0), Vector2(12, -12), Vector2(-12, 12)])
+	destello.position = Vector2(0, -18)
+	add_child(destello)
+
+	var tw = destello.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(destello, "scale", Vector2(1.8, 1.8), 0.3)
+	tw.tween_property(destello, "modulate:a", 0.0, 0.3)
+	tw.finished.connect(destello.queue_free)
+
+
+## 3. Sobrecarga Final (Lyra - Mundo 3: Al activar Desatada)
+func activar_sobrecarga_final(duracion: float = 10.0, prob_crit: float = 0.35, bono_vel: float = 0.30) -> void:
+	if not sobrecarga_final_activa:
+		sobrecarga_final_activa = true
+		bono_probabilidad_critico += prob_crit
+		_bono_vel_sobrecarga_final = velocidad_movimiento * bono_vel
+		velocidad_movimiento += _bono_vel_sobrecarga_final
+		_mostrar_destello_sobrecarga_final()
+		var escena_raiz = get_tree().current_scene
+		if escena_raiz != null:
+			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+			if script_num != null and script_num.has_method("crear_texto"):
+				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -36.0), "¡SOBRECARGA FINAL!", Color(1.1, 0.4, 1.5), 13)
+
+
+func desactivar_sobrecarga_final() -> void:
+	if sobrecarga_final_activa:
+		sobrecarga_final_activa = false
+		bono_probabilidad_critico = maxf(0.0, bono_probabilidad_critico - 0.35)
+		velocidad_movimiento = maxf(50.0, velocidad_movimiento - _bono_vel_sobrecarga_final)
+		_bono_vel_sobrecarga_final = 0.0
+
+
+func _mostrar_destello_sobrecarga_final() -> void:
+	var estrella = Line2D.new()
+	estrella.width = 2.0
+	estrella.default_color = Color(0.9, 0.4, 1.4, 0.95)
+	estrella.points = PackedVector2Array([Vector2(-14, 0), Vector2(14, 0), Vector2(0, 0), Vector2(0, -14), Vector2(0, 14)])
+	estrella.position = Vector2(0, -20)
+	add_child(estrella)
+
+	var tw = estrella.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(estrella, "scale", Vector2(2.0, 2.0), 0.35)
+	tw.tween_property(estrella, "modulate:a", 0.0, 0.35)
+	tw.finished.connect(estrella.queue_free)
+
+
+## 4. Cálculo de Daño con Probabilidad Crítica
+func calcular_dano_con_critico(dano_base: float, pos_objetivo: Vector2 = Vector2.ZERO) -> float:
+	if bono_probabilidad_critico > 0.0 and randf() < bono_probabilidad_critico:
+		var dano_crit: float = dano_base * multiplicador_critico
+		var escena_raiz = get_tree().current_scene
+		if escena_raiz != null:
+			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+			if script_num != null and script_num.has_method("crear_texto"):
+				var p: Vector2 = pos_objetivo if pos_objetivo != Vector2.ZERO else (global_position + Vector2(0, -30))
+				script_num.crear_texto(escena_raiz, p + Vector2(0, -24), "¡CRÍTICO!", Color(1.5, 1.2, 0.3), 13)
+		return dano_crit
+	return dano_base
