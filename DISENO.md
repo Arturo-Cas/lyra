@@ -273,6 +273,14 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
     - Al dispararse una oleada en el Nivel 1, los enemigos eclosionan exclusivamente desde el extremo derecho, evitando apariciones sorpresa a espaldas del escuadrón en el coágulo izquierdo.
     - En [`Nivel2.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel2.tscn) se mantiene `solo_spawn_derecho = false` para conservar la generación en ambos extremos en niveles avanzados.
 
+- [x] **Tarea 26 (Restauración de Fondos Originales en Alta Resolución para Niveles 1 al 4):**
+  * **Alineación y Calidad HD sin Pixelado:**
+    - **Nivel 1 ([`NivelBatalla.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/NivelBatalla.tscn)):** Generado [`fondo_nivel_1_original_1152x648.png`](file:///c:/Users/Arturo/Documents/Godot/lyra/sprites/Escenarios/Nivel1/fondo_nivel_1_original_1152x648.png) a partir del arte original de referencia en alta resolución (`Assets/Escenario/Referencias/Nivel 1/Nivel 1 referenia.jpg`). Se calibró el encuadre exacto al lecho vascular preservando la compatibilidad pixel a pixel con la malla de navegación (`NavigationPolygon_suelo`) y los elementos de primer plano.
+    - **Niveles 2, 3 y 4 ([`Nivel2.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel2.tscn), [`Nivel3.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel3.tscn), [`Nivel4.tscn`](file:///c:/Users/Arturo/Documents/Godot/lyra/escenas/Nivel4.tscn)):** Generado [`fondo_nivel_enfermo_original_1152x648.png`](file:///c:/Users/Arturo/Documents/Godot/lyra/sprites/Escenarios/NivelEnfermo/fondo_nivel_enfermo_original_1152x648.png) a partir del arte original (`Assets/Escenario/Referencias/Fondo nivel 1 enfermo sin jeringa 2.jpg`) a 1152x648 con filtrado Lanczos sin compresión a paleta reducida ni pixelado.
+  * **Verificación de No-Regresión:**
+    - Revisión con el motor Godot 4 en modo headless (`--check-only` y reimportación automática de recursos).
+    - Preservación estricta de las mallas de navegación, zonas transitables y jerarquía visual.
+
 
 
 

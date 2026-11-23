@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
-[ext_resource type="Texture2D" uid="uid://taybojh0npko" path="res://sprites/Escenarios/NivelEnfermo/fondo_nivel_enfermo_pixelart_1152x648.png" id="3_fondo_enfermo"]
+[ext_resource type="Texture2D" path="res://sprites/Escenarios/NivelEnfermo/fondo_nivel_enfermo_original_1152x648.png" id="3_fondo_enfermo"]
 [ext_resource type="PackedScene" path="res://escenas/GlobuloRojo.tscn" id="4_globulo_rojo"]
 [ext_resource type="Script" uid="uid://bq1wcwdpjnn84" path="res://scripts/ElementoPrimerPlanoOclusion.gd" id="5_script_oclusion"]
 [ext_resource type="Texture2D" uid="uid://c8wkj5b1r0rja" path="res://sprites/Escenarios/NivelEnfermo/piezas/Burbuja de abajo.png" id="6_burbuja_abajo"]

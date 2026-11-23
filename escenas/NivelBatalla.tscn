@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://co6qp5daa8u4v" path="res://scripts/NivelBatalla.gd" id="1_script_nivel"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2gwh71a" path="res://escenas/InterfazBatalla.tscn" id="2_escena_interfaz"]
-[ext_resource type="Texture2D" uid="uid://dox15p3766kog" path="res://Assets/Environments/Nivel_1/fondo_nivel_1_1152x648.png" id="3_fondo_escenario"]
+[ext_resource type="Texture2D" path="res://sprites/Escenarios/Nivel1/fondo_nivel_1_original_1152x648.png" id="3_fondo_escenario"]
 [ext_resource type="Script" uid="uid://bq1wcwdpjnn84" path="res://scripts/ElementoPrimerPlanoOclusion.gd" id="4_script_oclusion"]
 [ext_resource type="Texture2D" uid="uid://b3k6ruagh30jl" path="res://Assets/Environments/Nivel_1/Jeringa.png" id="5_jeringa"]
 [ext_resource type="Texture2D" uid="uid://dr7gwthrc8hnn" path="res://sprites/Escenarios/Nivel1/gota_liquido_espeso.png" id="6_gota_espesa"]
