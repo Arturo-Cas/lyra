@@ -104,6 +104,7 @@ var timer_anim: float = 0.0
 # Animación lenta del ojo en fase final
 var timer_mirada_fase2: float = 0.0
 var frame_mirada_fase2: int = 0
+var timer_rayo_fase2: float = 6.0 # Temporizador para lanzar el rayo periódicamente en fase final
 # Secuencia pausada mirando de lado a lado: 0..5 (der), 5..0 (centro), 0 (pausa), 8..13 (izq), 13..8 (centro), 0 (pausa)
 const SECUENCIA_MIRADA_LENTA: Array[int] = [
 	0, 0, 1, 2, 3, 4, 5, 5, 5, 4, 3, 2, 1, 0, 0, 0,
@@ -159,19 +160,21 @@ func _process(delta: float) -> void:
 		frame_garra = (frame_garra + 1) % 6
 		frame_tentaculo = (frame_tentaculo + 1) % 9
 		
-		if sprite_vortice != null:
+		if sprite_vortice != null and is_instance_valid(sprite_vortice):
 			frame_vortice = (frame_vortice + 1) % 9
 			sprite_vortice.frame = frame_vortice
 		
 		# Micro-vibración orgánica si no estamos en fase de muerte
-		if sprite_ojo_animado != null and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
+		if sprite_ojo_animado != null and is_instance_valid(sprite_ojo_animado) and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
 			var ticks = Time.get_ticks_msec() * 0.006
 			var vib_x = sin(ticks * 1.5) * 1.2
 			var vib_y = cos(ticks * 2.0) * 1.5
 			sprite_ojo_animado.position = Vector2(vib_x, vib_y)
 		
-		if sprite_garra != null: sprite_garra.frame = frame_garra
-		if sprite_tentaculo != null: sprite_tentaculo.frame = frame_tentaculo
+		if sprite_garra != null and is_instance_valid(sprite_garra) and garra_viva:
+			sprite_garra.frame = frame_garra
+		if sprite_tentaculo != null and is_instance_valid(sprite_tentaculo) and tentaculo_vivo:
+			sprite_tentaculo.frame = frame_tentaculo
 
 	# 2. Lógica según la Fase
 	match fase_actual:
@@ -373,6 +376,8 @@ func _ejecutar_siguiente_ataque() -> void:
 
 # --- ATAQUES DE LA GARRA DERECHA ---
 func _ataque_suelo_garra() -> void:
+	if not garra_viva or nodo_garra == null or not is_instance_valid(nodo_garra):
+		return
 	ejecutando_ataque = true
 	print("[JefeFinal] Garra inclinándose y desgarrando el suelo con las garras desde la derecha hacia el centro...")
 	
@@ -383,7 +388,7 @@ func _ataque_suelo_garra() -> void:
 	
 	# 2. Desciende con fuerza sobre el suelo derecho inclinándose hacia adentro
 	tw.tween_callback(func():
-		if "atacando_suelo" in nodo_garra:
+		if is_instance_valid(nodo_garra) and "atacando_suelo" in nodo_garra:
 			nodo_garra.atacando_suelo = true
 	)
 	tw.tween_property(nodo_garra, "position", Vector2(1920, 880), 0.4)
@@ -395,7 +400,7 @@ func _ataque_suelo_garra() -> void:
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 45.0, 1.3)
 	tw.tween_callback(func():
 		_activar_dano_area(area_garra, false)
-		if "atacando_suelo" in nodo_garra:
+		if is_instance_valid(nodo_garra) and "atacando_suelo" in nodo_garra:
 			nodo_garra.atacando_suelo = false
 	)
 	
@@ -407,9 +412,11 @@ func _ataque_suelo_garra() -> void:
 	ejecutando_ataque = false
 
 func _ataque_isla_garra() -> void:
+	if not garra_viva or nodo_garra == null or not is_instance_valid(nodo_garra):
+		return
 	ejecutando_ataque = true
 	var isla_objetivo = _obtener_siguiente_isla_a_destruir("derecha")
-	var pos_isla = isla_objetivo.global_position if isla_objetivo != null else Vector2(1560, 685)
+	var pos_isla = isla_objetivo.global_position if (isla_objetivo != null and is_instance_valid(isla_objetivo)) else Vector2(1560, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(nodo_garra, "position", posicion_base_garra + Vector2(60, -120), 0.8).set_ease(Tween.EASE_OUT)
@@ -432,8 +439,11 @@ func _ataque_isla_garra() -> void:
 
 # --- ATAQUES DEL TENTÁCULO IZQUIERDO ---
 func _ataque_suelo_tentaculo() -> void:
+	if not tentaculo_vivo or nodo_tentaculo == null or not is_instance_valid(nodo_tentaculo):
+		return
 	ejecutando_ataque = true
-	sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
+	if sprite_tentaculo != null and is_instance_valid(sprite_tentaculo):
+		sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
 	
 	var tw = create_tween().set_trans(Tween.TRANS_QUAD)
 	# 1. Se alza hacia la izquierda preparando el golpe
@@ -442,7 +452,7 @@ func _ataque_suelo_tentaculo() -> void:
 	
 	# 2. Se inclina más pronunciadamente hacia abajo apuntando las tenazas directamente al suelo izquierdo
 	tw.tween_callback(func():
-		if "atacando_suelo" in nodo_tentaculo:
+		if is_instance_valid(nodo_tentaculo) and "atacando_suelo" in nodo_tentaculo:
 			nodo_tentaculo.atacando_suelo = true
 	)
 	tw.tween_property(nodo_tentaculo, "position", Vector2(260, 890), 0.5)
@@ -454,7 +464,7 @@ func _ataque_suelo_tentaculo() -> void:
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -70.0, 1.4)
 	tw.tween_callback(func():
 		_activar_dano_area(area_tentaculo, false)
-		if "atacando_suelo" in nodo_tentaculo:
+		if is_instance_valid(nodo_tentaculo) and "atacando_suelo" in nodo_tentaculo:
 			nodo_tentaculo.atacando_suelo = false
 	)
 	
@@ -463,14 +473,18 @@ func _ataque_suelo_tentaculo() -> void:
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 0.9).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 0.9).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
+	if sprite_tentaculo != null and is_instance_valid(sprite_tentaculo):
+		sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	ejecutando_ataque = false
 
 func _ataque_isla_tentaculo() -> void:
+	if not tentaculo_vivo or nodo_tentaculo == null or not is_instance_valid(nodo_tentaculo):
+		return
 	ejecutando_ataque = true
-	sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
+	if sprite_tentaculo != null and is_instance_valid(sprite_tentaculo):
+		sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
 	var isla_objetivo = _obtener_siguiente_isla_a_destruir("izquierda")
-	var pos_isla = isla_objetivo.global_position if isla_objetivo != null else Vector2(520, 685)
+	var pos_isla = isla_objetivo.global_position if (isla_objetivo != null and is_instance_valid(isla_objetivo)) else Vector2(520, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo + Vector2(-140, -120), 0.8).set_ease(Tween.EASE_OUT)
@@ -489,11 +503,12 @@ func _ataque_isla_tentaculo() -> void:
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo, 0.9).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", 0.0, 0.9).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
+	if sprite_tentaculo != null and is_instance_valid(sprite_tentaculo):
+		sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	ejecutando_ataque = false
 
-## Determina cuál isla atacar: primero la más lejana al suelo (la superior, Y=685);
-## si esa ya está destruida, ataca la más cercana al suelo (la inferior, Y=775).
+## Determina cuál isla atacar: elige de forma aleatoria entre las islas disponibles (superior o inferior)
+## del lado especificado. Si una ya cayó, atacará la que continúe en pie.
 func _obtener_siguiente_isla_a_destruir(lado: String) -> Node:
 	var nodo_islas = get_parent().get_node_or_null("IslasFlotantes")
 	if nodo_islas == null: return null
@@ -508,11 +523,14 @@ func _obtener_siguiente_isla_a_destruir(lado: String) -> Node:
 		isla_sup = nodo_islas.get_node_or_null("IslaDerSuperior")
 		isla_inf = nodo_islas.get_node_or_null("IslaDerInferior")
 	
-	# Prioridad: primero la más lejana al suelo (superior, menor Y)
+	var islas_disponibles: Array[Node] = []
 	if isla_sup != null and is_instance_valid(isla_sup) and "esta_destruida" in isla_sup and not isla_sup.esta_destruida:
-		return isla_sup
+		islas_disponibles.append(isla_sup)
 	if isla_inf != null and is_instance_valid(isla_inf) and "esta_destruida" in isla_inf and not isla_inf.esta_destruida:
-		return isla_inf
+		islas_disponibles.append(isla_inf)
+	
+	if not islas_disponibles.is_empty():
+		return islas_disponibles[randi() % islas_disponibles.size()]
 	
 	return isla_sup if isla_sup != null else isla_inf
 
@@ -562,7 +580,12 @@ func _on_area_dano_body_entered(body: Node2D) -> void:
 			return
 		
 		if body.has_method("recibir_dano"):
-			body.recibir_dano(30.0)
+			# Daño potenciado: ataques directos de extremidades (Garra/Tenaza) hacen 55.0 de daño
+			# y el Rayo Cataclísmico mantiene su daño masivo continuo de 35.0 por impacto.
+			var dano_a_aplicar: float = 55.0
+			if area_rayo != null and area_rayo.monitoring:
+				dano_a_aplicar = 35.0
+			body.recibir_dano(dano_a_aplicar)
 
 # --- DESTRUCCIÓN DE EXTREMIDADES ---
 func destruir_garra() -> void:
@@ -865,13 +888,20 @@ func _procesar_fase_2(delta: float) -> void:
 	var flotacion = sin(Time.get_ticks_msec() * 0.002) * 8.0
 	nodo_vortice.position.y = posicion_cercana_vortice.y + flotacion
 	
-	# Animación más lenta y pausada del ojo mirando a ambos lados
-	if not animando_indicador_ojo and sprite_ojo_animado != null and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
+	# Si no está ejecutando un rayo o ataque, procesamos la animación de la mirada
+	if not ejecutando_ataque and not animando_indicador_ojo and sprite_ojo_animado != null and sprite_ojo_animado.visible and fase_actual != FaseJefe.FASE_3_DERROTADO:
 		timer_mirada_fase2 += delta
 		if timer_mirada_fase2 >= 0.22: # ~4.5 FPS para una mirada pausada y atmosférica
 			timer_mirada_fase2 = 0.0
 			frame_mirada_fase2 = (frame_mirada_fase2 + 1) % SECUENCIA_MIRADA_LENTA.size()
 			sprite_ojo_animado.frame = SECUENCIA_MIRADA_LENTA[frame_mirada_fase2]
+	
+	# Ataque del rayo en Fase Final
+	if not ejecutando_ataque and fase_actual == FaseJefe.FASE_2_VORTICE_CERCANO:
+		timer_rayo_fase2 -= delta
+		if timer_rayo_fase2 <= 0.0:
+			timer_rayo_fase2 = randf_range(7.0, 10.0)
+			_ataque_barrido_rayo()
 
 # --- CREACIÓN DE BARRA DE SALUD OFICIAL PARA JEFES SUBORDINADOS ---
 func _crear_barra_jefe_subordinado(jefe_instancia: CharacterBody2D, nombre_mostrar: String) -> void:

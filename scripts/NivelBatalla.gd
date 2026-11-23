@@ -1762,7 +1762,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				destino_final = punto_mas_cercano
 
 		# Validación de islas destruidas en escenarios con islas flotantes:
-		if not _es_posicion_caminable_isla_valida(destino_final):
+		if not _es_trayectoria_isla_valida(heroe_seleccionado.global_position, destino_final):
 			print("[NivelBatalla] Destino rechazado: La isla objetivo o su camino ha caído.")
 			deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
@@ -1780,6 +1780,65 @@ func _unhandled_input(event: InputEvent) -> void:
 			heroe_seleccionado.ordenar_movimiento_a(destino_final)
 			deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
+
+
+## Verifica si una trayectoria entre origen y destino en las islas flotantes es transitable
+## o si atraviesa una isla o puente caído
+func _es_trayectoria_isla_valida(origen: Vector2, destino: Vector2) -> bool:
+	var nodo_islas = get_node_or_null("IslasFlotantes")
+	if nodo_islas == null:
+		return true # No hay islas en este nivel
+
+	# 1. Comprobar si el destino por sí mismo es una posición inválida
+	if not _es_posicion_caminable_isla_valida(destino):
+		return false
+
+	# 2. Comprobar si el origen y el destino requieren pasar por una isla caída
+	# Islas Izquierdas: X entre 440 y 600
+	var isla_izq_inf = nodo_islas.get_node_or_null("IslaIzqInferior")
+	var isla_izq_sup = nodo_islas.get_node_or_null("IslaIzqSuperior")
+	var inf_izq_caida: bool = (isla_izq_inf != null and "esta_destruida" in isla_izq_inf and isla_izq_inf.esta_destruida)
+	var sup_izq_caida: bool = (isla_izq_sup != null and "esta_destruida" in isla_izq_sup and isla_izq_sup.esta_destruida)
+
+	if inf_izq_caida:
+		# Si la inferior cayó:
+		# a) Si el héroe está en la superior (Y < 735 y X en zona izquierda), NO puede bajar al suelo ni a la inferior
+		var origen_en_sup_izq: bool = (origen.x >= 440.0 and origen.x <= 600.0 and origen.y < 735.0)
+		if origen_en_sup_izq and destino.y >= 735.0:
+			return false
+		# b) Si el héroe está en el piso/otra zona y quiere subir a la superior izquierda
+		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 735.0)
+		if destino_en_sup_izq and origen.y >= 735.0:
+			return false
+
+	if sup_izq_caida:
+		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 720.0)
+		if destino_en_sup_izq:
+			return false
+
+	# Islas Derechas: X entre 1480 y 1640
+	var isla_der_inf = nodo_islas.get_node_or_null("IslaDerInferior")
+	var isla_der_sup = nodo_islas.get_node_or_null("IslaDerSuperior")
+	var inf_der_caida: bool = (isla_der_inf != null and "esta_destruida" in isla_der_inf and isla_der_inf.esta_destruida)
+	var sup_der_caida: bool = (isla_der_sup != null and "esta_destruida" in isla_der_sup and isla_der_sup.esta_destruida)
+
+	if inf_der_caida:
+		# Si la inferior cayó:
+		# a) Si el héroe está en la superior (Y < 735 y X en zona derecha), NO puede bajar al suelo ni a la inferior
+		var origen_en_sup_der: bool = (origen.x >= 1480.0 and origen.x <= 1640.0 and origen.y < 735.0)
+		if origen_en_sup_der and destino.y >= 735.0:
+			return false
+		# b) Si el héroe está en el piso/otra zona y quiere subir a la superior derecha
+		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 735.0)
+		if destino_en_sup_der and origen.y >= 735.0:
+			return false
+
+	if sup_der_caida:
+		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 720.0)
+		if destino_en_sup_der:
+			return false
+
+	return true
 
 
 ## Verifica si una coordenada en las islas flotantes sigue siendo accesible o si la isla/puente cayó

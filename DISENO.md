@@ -1,5 +1,17 @@
 # DISENO.md - Bio-Rush: Guardianes Celulares (Godot 4)
 
+## 🛡️ Compromiso y Protocolo de No-Regresión en el Proyecto
+> **Regla de Oro Fundamental de Desarrollo y Verificación:**
+> 
+> Cada vez que se desarrolle, modifique o ajuste una mecánica, pantalla, enemigo o escenario, **es imperativo garantizar que la tarea no altere ni rompa elementos previos que ya se encontraban estables y en funcionamiento**.
+>
+> Para asegurar esto, se aplica una metodología de validación estricta en cada tarea:
+> 1. **Aislamiento de Alcance:** Los cambios específicos de un nivel o jefe se encapsulan dentro de sus propios scripts (`JefeFinalNihil.gd`, `PlataformaFlotantePrueba.gd`) o mediante condiciones contextuales explícitas (por ejemplo, validando la existencia de `IslasFlotantes` antes de intervenir la navegación), impidiendo efectos colaterales en los Niveles 1 al 13.
+> 2. **Comprobación de Código y Compilación:** Toda modificación se valida con el motor en modo headless (`Godot.exe --check-only`) y revisión de sintaxis para certificar que ningún recurso o script quede con advertencias o fallos de parseo.
+> 3. **Auditoría de Control de Cambios:** Se verifica mediante el historial (`git status` y `git diff`) que únicamente los archivos solicitados contengan cambios exactos y no se hayan tocado accidentalmente mallas de navegación, escenas ni scripts de niveles ya aprobados.
+
+---
+
 ## 📁 Reglas Estrictas de Organización y Nomenclatura
 Para mantener el proyecto limpio y apto para estudio, todo debe seguir esta estructura exacta dentro de `res://`:
 - `res://escenas/` -> Escenas individuales (`.tscn`) como MenuPrincipal.tscn, SeleccionHeroes.tscn, Equipamiento.tscn, NivelBatalla.tscn, Heroe.tscn, Enemigo.tscn.
