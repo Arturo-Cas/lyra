@@ -809,6 +809,13 @@ func _invocar_guardian_jefe2_y_esbirros() -> void:
 
 func _registrar_enemigo_subfase(enemigo: Node) -> void:
 	enemigos_subfase_activos.append(enemigo)
+	
+	# También lo registramos en el nivel de batalla para mantener sincronía de enemigos activos si existe
+	var nivel_padre = get_parent()
+	if nivel_padre != null and "enemigos_en_batalla" in nivel_padre:
+		if enemigo is CharacterBody2D and not (enemigo in nivel_padre.enemigos_en_batalla):
+			nivel_padre.enemigos_en_batalla.append(enemigo)
+	
 	if enemigo.has_signal("enemigo_muerto"):
 		enemigo.enemigo_muerto.connect(func(inst):
 			enemigos_subfase_activos.erase(inst)

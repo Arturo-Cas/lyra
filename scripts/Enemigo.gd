@@ -141,11 +141,11 @@ var temporizador_busqueda: float = 0.0
 # --- REFERENCIAS A NODOS HIJOS (ESTRUCTURA ESTRICTA EN ESPAÑOL) ---
 # Qué hace: Obtiene accesos directos cacheados a los nodos secundarios con @onready.
 # Para qué sirve: Optimiza el rendimiento evitando búsquedas en el árbol en cada fotograma.
-# Cómo funciona: Se resuelven de inmediato al integrarse la escena en el SceneTree.
-@onready var colision_circular: CollisionShape2D = $ColisionCircular
-@onready var sprite_enemigo: Sprite2D = $SpriteEnemigo
-@onready var barra_vida: ProgressBar = $BarraVida
-@onready var area_deteccion: Area2D = $AreaDeteccion
+# Cómo funciona: Se resuelven de inmediato al integrarse la escena en el SceneTree de forma defensiva.
+@onready var colision_circular: CollisionShape2D = get_node_or_null("ColisionCircular") if has_node("ColisionCircular") else get_node_or_null("ColisionCuerpo")
+@onready var sprite_enemigo: Sprite2D = get_node_or_null("SpriteEnemigo")
+@onready var barra_vida: ProgressBar = get_node_or_null("BarraVida")
+@onready var area_deteccion: Area2D = get_node_or_null("AreaDeteccion")
 @onready var animation_player: AnimationPlayer = $AnimationPlayer if has_node("AnimationPlayer") else null
 
 # Control de Destello de Impacto (Hit Flash)
@@ -175,7 +175,7 @@ var particulas_veneno: CPUParticles2D = null
 #      este margen está coordinado con su alcance_ataque (38.0 px), permitiéndole detener su persecución
 #      y entrar inmediatamente en su estado de inmovilidad estricta para golpear sin colisionar frontalmente.
 #   6. radius (16.0 px): Radio físico/espacial del agente para cálculos de navegación y evitación en el lecho vascular.
-@onready var agente_navegacion: NavigationAgent2D = $AgenteNavegacion
+@onready var agente_navegacion: NavigationAgent2D = get_node_or_null("AgenteNavegacion")
 
 
 # ==============================================================================

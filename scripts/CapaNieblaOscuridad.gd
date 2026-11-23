@@ -21,7 +21,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func alternar_niebla() -> void:
-	niebla_activa = not niebla_activa
+	disipar_niebla(niebla_activa)
+
+## Disipa o restaura la niebla programáticamente o por evento
+func disipar_niebla(disipar: bool) -> void:
+	niebla_activa = not disipar
 	
 	if material is ShaderMaterial:
 		var mat = material as ShaderMaterial
@@ -32,13 +36,17 @@ func alternar_niebla() -> void:
 		
 		var destino_densidad: float = 0.0 if not niebla_activa else 1.0
 		var estado_texto: String = "DISIPANDO niebla (Revelando Jefe)" if not niebla_activa else "RESTAURANDO niebla y oscuridad"
-		print("[CapaNieblaOscuridad] Tecla 'O' pulsada -> ", estado_texto)
+		print("[CapaNieblaOscuridad] Cambio de niebla -> ", estado_texto)
 		
 		# Animamos el parámetro 'densidad_niebla' del shader
 		tween_niebla.tween_property(mat, "shader_parameter/densidad_niebla", destino_densidad, duracion_disipacion)
 		
-		# Si se disipa la niebla, notificamos al Jefe Final para activar la Fase 1
+		# Si se disipa la niebla, alejamos la cámara panorámica y notificamos al Jefe Final
 		if not niebla_activa:
+			var cam = get_parent().get_node_or_null("CamaraPanoramica")
+			if cam != null and cam.has_method("fijar_vista_panoramica"):
+				cam.fijar_vista_panoramica(true)
+			
 			var nodo_jefe = get_parent().get_node_or_null("JefeFinalNihil")
 			if nodo_jefe != null and nodo_jefe.has_method("activar_fase_combate"):
 				nodo_jefe.activar_fase_combate()

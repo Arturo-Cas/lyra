@@ -160,8 +160,21 @@ var victoria_activada: bool = false
 ## Bandera de control para evitar ejecuciones múltiples del estado de derrota.
 var derrota_activada: bool = false
 
+# --- VARIABLES ESPECÍFICAS DE OLEADAS DINÁMICAS (NIVEL 14 - JEFE FINAL) ---
+var nivel14_modo_activo: bool = false
+var nivel14_fase_actual: int = 0 # 0: Niebla inicial, 1: Extremidades, 2: Fase final (Jefe 1 y 2)
+var nivel14_oleada_fase0: int = 0
+var nivel14_oleadas_fase0_terminadas: bool = false
+var nivel14_esperando_siguiente_oleada_fase0: bool = false
+var nivel14_oleada_fase1: int = 0
+var nivel14_oleadas_fase1_activas: bool = false
+var nivel14_oleada_fase2: int = 0
+var nivel14_oleadas_fase2_activas: bool = false
+var nivel14_intervalo_oleadas_jefe: float = 8.5
+var nivel14_timer_oleada: float = 0.0
+
 # --- REFERENCIAS A NODOS HIJOS MEDIANTE @onready ---
-@onready var area_arterial: Node2D = $AreaArterial
+@onready var area_arterial: Node2D = get_node_or_null("AreaArterial")
 @onready var entidades: Node2D = $Entidades
 @onready var contenedor_escuadron: Node2D = $Entidades/ContenedorEscuadron
 @onready var interfaz_batalla: CanvasLayer = $InterfazBatalla
@@ -196,6 +209,9 @@ var barra_ui_muro: Control = null
 func _ready() -> void:
 	print("[NivelBatalla] Nivel arterial inicializado correctamente.")
 	
+	if numero_nivel_actual == 14 or get_node_or_null("JefeFinalNihil") != null:
+		nivel14_modo_activo = true
+	
 	# Reiniciamos los contadores de drops en GlobalInventory para esta nueva partida (máx 2 artefactos, 4 materiales):
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 	if inventario_global != null and inventario_global.has_method("reiniciar_limites_partida"):
@@ -219,16 +235,22 @@ func _ready() -> void:
 	# Configuramos y conectamos la interfaz táctil de batalla.
 	_configurar_interfaz()
 	
-	# Si en la escena existe JefeFinalNihil (Nivel 14 / Pruebas), conectamos su evento de derrota a la victoria:
+	# Si en la escena existe JefeFinalNihil (Nivel 14 / Pruebas), conectamos sus eventos para gestionar oleadas y victoria:
 	var nodo_jefe_final = get_node_or_null("JefeFinalNihil")
-	if nodo_jefe_final != null and nodo_jefe_final.has_signal("jefe_derrotado"):
-		nodo_jefe_final.jefe_derrotado.connect(func():
-			print("[NivelBatalla] ¡Jefe final Nihil derrotado y disuelto! Activando pantalla de victoria...")
-			_eliminar_todos_los_enemigos_restantes()
-			if temporizador_oleadas != null:
-				temporizador_oleadas.stop()
-			activar_secuencia_victoria()
-		)
+	if nodo_jefe_final != null:
+		nivel14_modo_activo = true
+		if nodo_jefe_final.has_signal("jefe_derrotado"):
+			nodo_jefe_final.jefe_derrotado.connect(func():
+				print("[NivelBatalla] ¡Jefe final Nihil derrotado y disuelto! Activando pantalla de victoria...")
+				_eliminar_todos_los_enemigos_restantes()
+				if temporizador_oleadas != null:
+					temporizador_oleadas.stop()
+				activar_secuencia_victoria()
+			)
+		if nodo_jefe_final.has_signal("fase_cambiada"):
+			nodo_jefe_final.fase_cambiada.connect(_al_cambiar_fase_jefe_final)
+		if nodo_jefe_final.has_signal("extremidad_destruida"):
+			nodo_jefe_final.extremidad_destruida.connect(_al_destruir_extremidad_jefe_final)
 
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
@@ -419,6 +441,10 @@ func _preparar_contenedor_enemigos() -> void:
 # 5. Añade el Timer como hijo del nivel y llama a start() para comenzar la cuenta regresiva.
 # 6. Ejecuta inmediatamente una primera oleada para iniciar la acción de combate.
 func _iniciar_generador_oleadas() -> void:
+	if nivel14_modo_activo:
+		_iniciar_generador_oleadas_nivel14()
+		return
+
 	temporizador_oleadas = Timer.new()
 	temporizador_oleadas.name = "TemporizadorOleadas"
 	temporizador_oleadas.wait_time = intervalo_oleada
@@ -744,6 +770,230 @@ func obtener_coagulo_mas_alejado_de_heroes() -> Vector2:
 
 
 # ==============================================================================
+# GESTOR DE OLEADAS Y FASES PARA EL NIVEL 14 (NIHIL-GENOME)
+# ==============================================================================
+func _iniciar_generador_oleadas_nivel14() -> void:
+	print("[NivelBatalla][Nivel 14] Iniciando Fase 0 en tinieblas: Oleadas previas al despertar de Nihil...")
+	nivel14_fase_actual = 0
+	nivel14_oleada_fase0 = 0
+	nivel14_oleadas_fase0_terminadas = false
+	nivel14_esperando_siguiente_oleada_fase0 = false
+	nivel14_oleada_fase1 = 0
+	nivel14_oleadas_fase1_activas = false
+	nivel14_oleada_fase2 = 0
+	nivel14_oleadas_fase2_activas = false
+	
+	# Disparamos la primera oleada de la Fase 0 (enemigos débiles + 1 Nexo Ígneo)
+	_disparar_oleada_fase0_nivel14()
+
+## Puntos seguros en el lecho vascular del Nivel 14
+func _obtener_spawns_lecho_nivel14() -> Array[Vector2]:
+	return [
+		Vector2(550.0, 890.0),
+		Vector2(750.0, 915.0),
+		Vector2(920.0, 885.0),
+		Vector2(1150.0, 885.0),
+		Vector2(1350.0, 915.0),
+		Vector2(1500.0, 890.0)
+	]
+
+## Fase 0: Enemigos débiles (Tentáculos, Trombo Vástago) y 1 Nexo Ígneo por oleada (2 oleadas en total)
+func _disparar_oleada_fase0_nivel14() -> void:
+	nivel14_oleada_fase0 += 1
+	print("[NivelBatalla][Nivel 14] Generando Oleada Fase 0 #%d (Niebla)..." % nivel14_oleada_fase0)
+	
+	var spawns = _obtener_spawns_lecho_nivel14()
+	# Enemigos débiles: 2 tentáculos, 1 trombo y 1 nexo ígneo
+	var lista_escenas: Array[PackedScene] = []
+	if escena_enemigo != null:
+		lista_escenas.append(escena_enemigo)
+		lista_escenas.append(escena_enemigo)
+	if escena_trombo_vastago != null:
+		lista_escenas.append(escena_trombo_vastago)
+	if escena_nexo_igneo != null:
+		lista_escenas.append(escena_nexo_igneo)
+		
+	for i in range(lista_escenas.size()):
+		var esc = lista_escenas[i]
+		var inst = esc.instantiate() as CharacterBody2D
+		if inst == null:
+			continue
+		
+		inst.name = "N14_F0_O%d_E%d" % [nivel14_oleada_fase0, i + 1]
+		var pos = spawns[(nivel14_oleada_fase0 * 3 + i) % spawns.size()] + Vector2(randf_range(-30, 30), randf_range(-15, 15))
+		contenedor_enemigos.add_child(inst)
+		inst.global_position = pos
+		_animar_eclosion_coagulo(pos, inst)
+		
+		if inst.has_signal("enemigo_muerto"):
+			inst.enemigo_muerto.connect(_al_morir_enemigo)
+		enemigos_en_batalla.append(inst)
+
+func _verificar_progreso_fase0_nivel14() -> void:
+	if nivel14_fase_actual != 0 or nivel14_oleadas_fase0_terminadas or nivel14_esperando_siguiente_oleada_fase0:
+		return
+	
+	# Verificar si quedan enemigos vivos
+	var vivos: int = 0
+	for e in enemigos_en_batalla:
+		if is_instance_valid(e) and not e.is_queued_for_deletion():
+			if "vida_actual" in e and e.vida_actual > 0.0:
+				vivos += 1
+	
+	if vivos == 0:
+		if nivel14_oleada_fase0 == 1:
+			nivel14_esperando_siguiente_oleada_fase0 = true
+			print("[NivelBatalla][Nivel 14] Primera oleada de Fase 0 eliminada. Iniciando segunda oleada...")
+			await get_tree().create_timer(1.8).timeout
+			nivel14_esperando_siguiente_oleada_fase0 = false
+			if not victoria_activada and not derrota_activada and nivel14_fase_actual == 0:
+				_disparar_oleada_fase0_nivel14()
+		elif nivel14_oleada_fase0 >= 2:
+			print("[NivelBatalla][Nivel 14] ¡Segunda oleada de Fase 0 eliminada por completo!")
+			nivel14_oleadas_fase0_terminadas = true
+			# Disipamos la niebla y alejamos la cámara
+			_concluir_fase0_e_iniciar_fase1_nihil()
+
+func _concluir_fase0_e_iniciar_fase1_nihil() -> void:
+	print("[NivelBatalla][Nivel 14] Disipando niebla y alejando cámara para el despertar de Nihil...")
+	var capa_niebla = get_node_or_null("CapaNieblaOscuridad")
+	if capa_niebla != null and capa_niebla.has_method("disipar_niebla"):
+		capa_niebla.disipar_niebla(true)
+	else:
+		var nodo_jefe = get_node_or_null("JefeFinalNihil")
+		if nodo_jefe != null and nodo_jefe.has_method("activar_fase_combate"):
+			nodo_jefe.activar_fase_combate()
+
+func _al_cambiar_fase_jefe_final(nueva_fase: int) -> void:
+	print("[NivelBatalla][Nivel 14] Notificación de cambio de fase de Nihil: ", nueva_fase)
+	nivel14_fase_actual = nueva_fase
+	
+	if nueva_fase == 1:
+		# Fase 1: Extremidades y oleadas crecientes
+		nivel14_oleada_fase1 = 0
+		nivel14_oleadas_fase1_activas = true
+		nivel14_timer_oleada = 5.0 # Breve respiro antes de la primera oleada de Fase 1
+		# Iniciamos el temporizador periódico para las oleadas de Fase 1
+		if temporizador_oleadas != null and is_instance_valid(temporizador_oleadas):
+			temporizador_oleadas.stop()
+			temporizador_oleadas.queue_free()
+		
+		temporizador_oleadas = Timer.new()
+		temporizador_oleadas.name = "TemporizadorOleadasNivel14"
+		temporizador_oleadas.wait_time = nivel14_intervalo_oleadas_jefe
+		temporizador_oleadas.one_shot = false
+		temporizador_oleadas.timeout.connect(_al_disparar_oleada_fase1_nivel14)
+		add_child(temporizador_oleadas)
+		temporizador_oleadas.start()
+		
+		# Disparo inmediato de la Oleada 1 de Fase 1 tras una pausa
+		get_tree().create_timer(3.5).timeout.connect(func():
+			if nivel14_oleadas_fase1_activas and nivel14_fase_actual == 1 and not victoria_activada:
+				_al_disparar_oleada_fase1_nivel14()
+		)
+		
+	elif nueva_fase == 2:
+		# Fase 2: Vórtice cercano, las oleadas de extremidades cesan definitivamente
+		nivel14_oleadas_fase1_activas = false
+		if temporizador_oleadas != null and is_instance_valid(temporizador_oleadas):
+			temporizador_oleadas.stop()
+			temporizador_oleadas.queue_free()
+			temporizador_oleadas = null
+		print("[NivelBatalla][Nivel 14] Fase 2 iniciada: Oleadas de extremidades finalizadas.")
+
+func _al_destruir_extremidad_jefe_final(nombre_parte: String) -> void:
+	print("[NivelBatalla][Nivel 14] Extremidad destruida: ", nombre_parte)
+	# Si se destruyen los dos brazos, las oleadas de Fase 1 dejan de aumentar / se detienen al entrar a Fase 2
+
+func _al_disparar_oleada_fase1_nivel14() -> void:
+	if not nivel14_oleadas_fase1_activas or nivel14_fase_actual != 1 or victoria_activada or derrota_activada:
+		return
+	
+	# REGLA DEL USUARIO: "Estas oleadas saldrán cada cierto tiempo pero no podrán salir si existen 3 enemigos fuertes en pantalla.
+	# Si ya pasó el tiempo para una siguiente oleada y solo existen 2 o menos enemigos fuertes, ya puede salir la siguiente oleada."
+	var conteo_fuertes: Dictionary = contar_enemigos_fuertes_activos()
+	var espiculos_vivos: int = conteo_fuertes.get("espiculo", 0)
+	var corazas_vivas: int = conteo_fuertes.get("coraza", 0)
+	var nexos_vivos: int = conteo_fuertes.get("nexo_igneo", 0)
+	var total_fuertes_vivos: int = espiculos_vivos + corazas_vivas + nexos_vivos
+	
+	if total_fuertes_vivos >= 3:
+		print("[NivelBatalla][Nivel 14] Oleada pospuesta: Ya existen %d enemigos fuertes en pantalla (Máx 3 permitidos)." % total_fuertes_vivos)
+		return
+	
+	nivel14_oleada_fase1 += 1
+	print("[NivelBatalla][Nivel 14] Disparando Oleada de Fase 1 #%d..." % nivel14_oleada_fase1)
+	
+	# Composición de oleadas según el requerimiento del usuario:
+	# Oleada 1: enemigos débiles, 2 enemigos fuertes y 1 nexo ígneo
+	# Oleada 2: enemigos débiles, 3 enemigos fuertes y 1 nexo ígneo
+	# Siguientes oleadas: aumentan el número de enemigos débiles y fuertes (respetando máx 3 fuertes en pantalla)
+	var cant_debiles: int = 2 + (nivel14_oleada_fase1 - 1)
+	var cant_fuertes_deseados: int = 2 if nivel14_oleada_fase1 == 1 else (3 if nivel14_oleada_fase1 == 2 else 3 + (nivel14_oleada_fase1 - 2))
+	# Limitar los fuertes a generar para nunca superar 3 fuertes simultáneos en pantalla
+	var cupo_fuertes: int = max(0, 3 - total_fuertes_vivos)
+	var fuertes_a_generar: int = min(cant_fuertes_deseados, cupo_fuertes)
+	var incluir_nexo: bool = (total_fuertes_vivos + fuertes_a_generar < 3) and (nexos_vivos < 2)
+	
+	var spawns = _obtener_spawns_lecho_nivel14()
+	var lista_spawns: Array[PackedScene] = []
+	
+	# 1. Enemigos débiles (Tentáculos y Trombos)
+	for d in range(cant_debiles):
+		if d % 2 == 0 and escena_trombo_vastago != null:
+			lista_spawns.append(escena_trombo_vastago)
+		elif escena_enemigo != null:
+			lista_spawns.append(escena_enemigo)
+	
+	# 2. Nexo Ígneo (1 por oleada si hay cupo)
+	if incluir_nexo and escena_nexo_igneo != null:
+		lista_spawns.append(escena_nexo_igneo)
+		nexos_vivos += 1
+		total_fuertes_vivos += 1
+	
+	# 3. Enemigos fuertes (Espículo y Coraza alternados según DISENO.md)
+	for f in range(fuertes_a_generar):
+		if total_fuertes_vivos >= 3:
+			break
+		var escena_fuerte: PackedScene = null
+		if f % 2 == 0:
+			if espiculos_vivos < 2 and escena_espiculo != null:
+				escena_fuerte = escena_espiculo
+				espiculos_vivos += 1
+			elif corazas_vivas < 2 and escena_coraza_hematica != null:
+				escena_fuerte = escena_coraza_hematica
+				corazas_vivas += 1
+		else:
+			if corazas_vivas < 2 and escena_coraza_hematica != null:
+				escena_fuerte = escena_coraza_hematica
+				corazas_vivas += 1
+			elif espiculos_vivos < 2 and escena_espiculo != null:
+				escena_fuerte = escena_espiculo
+				espiculos_vivos += 1
+		
+		if escena_fuerte != null:
+			lista_spawns.append(escena_fuerte)
+			total_fuertes_vivos += 1
+	
+	# Instanciamos en el lecho vascular
+	for i in range(lista_spawns.size()):
+		var esc = lista_spawns[i]
+		var inst = esc.instantiate() as CharacterBody2D
+		if inst == null:
+			continue
+		
+		inst.name = "N14_F1_O%d_E%d" % [nivel14_oleada_fase1, i + 1]
+		var pos = spawns[(nivel14_oleada_fase1 * 2 + i) % spawns.size()] + Vector2(randf_range(-35, 35), randf_range(-15, 15))
+		contenedor_enemigos.add_child(inst)
+		inst.global_position = pos
+		_animar_eclosion_coagulo(pos, inst)
+		
+		if inst.has_signal("enemigo_muerto"):
+			inst.enemigo_muerto.connect(_al_morir_enemigo)
+		enemigos_en_batalla.append(inst)
+
+
+# ==============================================================================
 # MANEJADOR DE MUERTE DE ENEMIGO: _al_morir_enemigo(enemigo_instancia)
 # ==============================================================================
 # Qué hace: Remueve la referencia del enemigo eliminado del arreglo del nivel y comprueba condición de victoria.
@@ -835,6 +1085,12 @@ func _eliminar_todos_los_enemigos_restantes() -> void:
 # detiene el temporizador de oleadas e inicia la secuencia cinemática de victoria.
 func verificar_condicion_victoria() -> void:
 	if victoria_activada:
+		return
+
+	# Si estamos en el Nivel 14 con Nihil activo, la victoria se otorga exclusivamente al derrotar a Nihil
+	if nivel14_modo_activo:
+		if nivel14_fase_actual == 0:
+			_verificar_progreso_fase0_nivel14()
 		return
 
 	# Limpiar de la lista enemigos_en_batalla instancias que hayan sido liberadas o estén en cola de destrucción
