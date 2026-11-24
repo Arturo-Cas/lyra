@@ -136,6 +136,9 @@ func _physics_process(delta: float) -> void:
 			temporizador_repulsion_periodica -= delta
 			if temporizador_repulsion_periodica <= 0.0:
 				temporizador_repulsion_periodica = INTERVALO_REPULSION_ESCUDO
+				var gestor = get_node_or_null("/root/GestorGlobal")
+				if gestor != null and gestor.has_method("reproducir_sfx_phagos_repulsion"):
+					gestor.reproducir_sfx_phagos_repulsion()
 				_rechazar_enemigos_cercanos(85.0, 160.0)
 
 		if escudo_nodo != null and not escudo_nodo.visible:
@@ -300,6 +303,9 @@ func activar_segunda_habilidad() -> bool:
 
 
 func ejecutar_habilidad_phagos() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_phagos_escudo"):
+		gestor.reproducir_sfx_phagos_escudo()
 	escudo_activo = true
 	temporizador_escudo = duracion_escudo_phagos
 	tiempo_recarga_actual = duracion_escudo_phagos + tiempo_recarga_habilidad
@@ -310,7 +316,6 @@ func ejecutar_habilidad_phagos() -> void:
 	print("[Phagos] ¡Escudo Fagocítico desplegado! Protección activa por %.1fs" % duracion_escudo_phagos)
 
 	# Perk Mayor Mundo 2: Enlace de Escudo Compartido (mitigación a Lyra y Aura)
-	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("enlace_escudo_compartido"):
 		_proyectar_enlace_escudo_a_aliados()
 
@@ -345,9 +350,8 @@ func ejecutar_provocacion_masiva() -> void:
 		if script_num != null and script_num.has_method("crear_texto"):
 			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "¡PROVOCACIÓN DEFENSIVA!", Color(1.3, 0.8, 0.2), 12)
 
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("generar_particulas_impacto"):
-		gestor.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
+	if gestor_perk != null and gestor_perk.has_method("generar_particulas_impacto"):
+		gestor_perk.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
 
 
 ## Proyecta enlace defensivo a los aliados mientras dure el escudo

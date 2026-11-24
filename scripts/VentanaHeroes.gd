@@ -139,16 +139,24 @@ var _tiempo_flechas: float = 0.0
 
 func _ready() -> void:
 	boton_volver.pressed.connect(_al_pulsar_volver)
+	boton_volver.mouse_entered.connect(_al_hover_sfx)
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
+	boton_resetear_puntos.mouse_entered.connect(_al_hover_sfx)
 	if boton_resetear_nivel != null:
 		boton_resetear_nivel.pressed.connect(_al_pulsar_resetear_nivel)
+		boton_resetear_nivel.mouse_entered.connect(_al_hover_sfx)
 	if boton_subir_nivel_prueba != null:
 		boton_subir_nivel_prueba.pressed.connect(_al_pulsar_subir_nivel_prueba)
+		boton_subir_nivel_prueba.mouse_entered.connect(_al_hover_sfx)
 
 	boton_comprar_pasiva1.pressed.connect(func(): _intentar_compra("pasiva_1"))
+	boton_comprar_pasiva1.mouse_entered.connect(_al_hover_sfx)
 	boton_comprar_pasiva2.pressed.connect(func(): _intentar_compra("pasiva_2"))
+	boton_comprar_pasiva2.mouse_entered.connect(_al_hover_sfx)
 	boton_comprar_mejora_act.pressed.connect(func(): _intentar_compra("mejora_activable"))
+	boton_comprar_mejora_act.mouse_entered.connect(_al_hover_sfx)
 	boton_comprar_segunda_act.pressed.connect(func(): _intentar_compra("segunda_activable"))
+	boton_comprar_segunda_act.mouse_entered.connect(_al_hover_sfx)
 
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null:
@@ -233,10 +241,14 @@ func _process(delta: float) -> void:
 
 
 func _al_pulsar_heroe_anterior() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_seleccion_heroe"):
+		GestorGlobal.reproducir_sfx_seleccion_heroe()
 	_navegar_heroe(-1)
 
 
 func _al_pulsar_heroe_siguiente() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_seleccion_heroe"):
+		GestorGlobal.reproducir_sfx_seleccion_heroe()
 	_navegar_heroe(1)
 
 
@@ -465,6 +477,11 @@ func _al_actualizar_xp_heroe(id_h: String, _exp_act: int, _exp_req: int) -> void
 func _al_subir_nivel_heroe(id_h: String, _nuevo_nivel: int) -> void:
 	if id_h == heroe_seleccionado_id:
 		_refrescar_datos_heroe()
+
+
+func _al_hover_sfx() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_hover"):
+		GestorGlobal.reproducir_sfx_hover()
 
 
 func _al_pulsar_volver() -> void:

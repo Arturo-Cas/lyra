@@ -257,34 +257,41 @@ func _ready() -> void:
 		if boton_hab != null:
 			boton_hab.pivot_offset = boton_hab.custom_minimum_size / 2.0
 
-	# Conectamos las señales 'pressed' vinculadas a cada ranura fija:
+	# Conectamos las señales 'pressed' y 'mouse_entered' vinculadas a cada ranura fija:
 	for ranura in range(lista_botones_heroes.size()):
 		var boton_h: Button = lista_botones_heroes[ranura]
 		if boton_h != null:
 			boton_h.pressed.connect(_al_pulsar_boton_heroe.bind(ranura))
+			boton_h.mouse_entered.connect(_al_hover_boton)
 
-	# Conectamos las señales 'pressed' de Habilidad 1 (Arriba - Principal):
+	# Conectamos las señales 'pressed' y 'mouse_entered' de Habilidad 1 (Arriba - Principal):
 	for ranura in range(lista_botones_hab_1.size()):
 		var boton_hab: Button = lista_botones_hab_1[ranura]
 		if boton_hab != null:
 			boton_hab.pressed.connect(_al_pulsar_boton_habilidad_directo.bind(ranura))
+			boton_hab.mouse_entered.connect(_al_hover_boton)
 
-	# Conectamos las señales 'pressed' de Habilidad 2 (Abajo - Secundaria):
+	# Conectamos las señales 'pressed' y 'mouse_entered' de Habilidad 2 (Abajo - Secundaria):
 	for ranura in range(lista_botones_hab_2.size()):
 		var boton_hab: Button = lista_botones_hab_2[ranura]
 		if boton_hab != null:
 			boton_hab.pressed.connect(_al_pulsar_boton_segunda_habilidad_directo.bind(ranura))
+			boton_hab.mouse_entered.connect(_al_hover_boton)
 
 	# Conexión del menú de pausa:
 	if boton_pausa != null:
 		boton_pausa.pivot_offset = boton_pausa.custom_minimum_size / 2.0
 		boton_pausa.pressed.connect(_al_pulsar_pausa)
+		boton_pausa.mouse_entered.connect(_al_hover_boton)
 	if boton_reanudar != null:
 		boton_reanudar.pressed.connect(reanudar_juego)
+		boton_reanudar.mouse_entered.connect(_al_hover_boton)
 	if boton_reiniciar != null:
 		boton_reiniciar.pressed.connect(reiniciar_partida)
+		boton_reiniciar.mouse_entered.connect(_al_hover_boton)
 	if boton_salir_menu != null:
 		boton_salir_menu.pressed.connect(salir_al_menu_principal)
+		boton_salir_menu.mouse_entered.connect(_al_hover_boton)
 
 	var inv_global = get_node_or_null("/root/GlobalInventory")
 	if inv_global != null and inv_global.has_signal("monedas_atp_actualizadas"):
@@ -775,6 +782,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _al_hover_boton() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_hover"):
+		gestor.reproducir_sfx_hover()
+
+
 # ==============================================================================
 # ACTIVACIÓN DIRECTA EN RANURA FIJA: activar_habilidad_ranura_fija(ranura)
 # ==============================================================================
@@ -797,8 +810,14 @@ func activar_habilidad_ranura_fija(ranura: int) -> void:
 
 	if heroe.has_method("activar_habilidad"):
 		var exito: bool = heroe.activar_habilidad()
+		var gestor = get_node_or_null("/root/GestorGlobal")
 		if exito:
 			print("[InterfazBatalla] ¡Habilidad 1 del héroe en ranura fija ", ranura, " (", heroe.nombre_heroe, ") activada!")
+			if gestor != null and gestor.has_method("reproducir_sfx_click"):
+				gestor.reproducir_sfx_click()
+		else:
+			if gestor != null and gestor.has_method("reproducir_sfx_error_cooldown"):
+				gestor.reproducir_sfx_error_cooldown()
 		actualizar_cooldown_ranura(ranura)
 
 
@@ -822,8 +841,14 @@ func activar_segunda_habilidad_ranura_fija(ranura: int) -> void:
 
 	if heroe.has_method("activar_segunda_habilidad"):
 		var exito: bool = heroe.activar_segunda_habilidad()
+		var gestor = get_node_or_null("/root/GestorGlobal")
 		if exito:
 			print("[InterfazBatalla] ¡Segunda habilidad del héroe en ranura fija ", ranura, " (", heroe.nombre_heroe, ") activada!")
+			if gestor != null and gestor.has_method("reproducir_sfx_click"):
+				gestor.reproducir_sfx_click()
+		else:
+			if gestor != null and gestor.has_method("reproducir_sfx_error_cooldown"):
+				gestor.reproducir_sfx_error_cooldown()
 		actualizar_cooldown_ranura(ranura)
 
 
@@ -879,6 +904,9 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 		return
 
 	ranura_seleccionada = ranura
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_seleccion_heroe"):
+		gestor.reproducir_sfx_seleccion_heroe()
 	heroe_seleccionado_por_interfaz.emit(ranura)
 	actualizar_resalte_botones(ranura)
 

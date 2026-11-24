@@ -199,10 +199,6 @@ var contenedor_enemigos: Node2D = null
 var muro_defensa: Node2D = null
 var barra_ui_muro: Control = null
 
-## Acceso cacheado al singleton GestorGlobal
-@onready var gestor: Node = get_node_or_null("/root/GestorGlobal")
-
-
 # ==============================================================================
 # CICLO DE VIDA: INICIALIZACIÓN
 # ==============================================================================
@@ -257,11 +253,11 @@ func _ready() -> void:
 
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
-	if gestor != null and "limpiar_objetivo_marcado" in gestor:
-		gestor.limpiar_objetivo_marcado()
+	if GestorGlobal != null and "limpiar_objetivo_marcado" in GestorGlobal:
+		GestorGlobal.limpiar_objetivo_marcado()
 
 	# Desplegar Dron de Aura si fue desbloqueado previamente en este o anteriores niveles
-	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("dron_aura"):
+	if GestorGlobal != null and GestorGlobal.has_method("tiene_mejora_perk") and GestorGlobal.tiene_mejora_perk("dron_aura"):
 		_verificar_y_desplegar_dron_aura()
 
 	# Sistema de selección de mejoras al inicio de cada nivel (excepto en el Nivel 1):
@@ -276,11 +272,10 @@ func _ready() -> void:
 # SISTEMA DE MEJORAS DE INICIO DE NIVEL
 # ==============================================================================
 func _mostrar_seleccion_mejoras_inicial() -> void:
-	var gestor = get_node_or_null("/root/GestorGlobal")
 	# Si ya se eligió una mejora para este nivel en la partida actual (por ejemplo si el jugador reinició el nivel):
-	if gestor != null and "mejoras_seleccionadas_por_nivel" in gestor:
-		if gestor.mejoras_seleccionadas_por_nivel.has(numero_nivel_actual):
-			var mejora_previa: Dictionary = gestor.mejoras_seleccionadas_por_nivel[numero_nivel_actual]
+	if GestorGlobal != null and "mejoras_seleccionadas_por_nivel" in GestorGlobal:
+		if GestorGlobal.mejoras_seleccionadas_por_nivel.has(numero_nivel_actual):
+			var mejora_previa: Dictionary = GestorGlobal.mejoras_seleccionadas_por_nivel[numero_nivel_actual]
 			print("[NivelBatalla] Nivel reiniciado: aplicando mejora ya seleccionada previamente sin volver a mostrar ventana: ", mejora_previa.get("titulo", ""))
 			_aplicar_efecto_mejora_a_escuadron(mejora_previa)
 			_iniciar_generador_oleadas()
@@ -311,9 +306,8 @@ func _al_seleccionar_mejora_nivel(datos_mejora: Dictionary) -> void:
 	print("[NivelBatalla] Mejora seleccionada: ", datos_mejora.get("titulo", ""), " (", datos_mejora.get("valor", ""), ")")
 
 	# Guardamos la mejora en GestorGlobal para que persista ante reinicios de este nivel:
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and "mejoras_seleccionadas_por_nivel" in gestor:
-		gestor.mejoras_seleccionadas_por_nivel[numero_nivel_actual] = datos_mejora
+	if GestorGlobal != null and "mejoras_seleccionadas_por_nivel" in GestorGlobal:
+		GestorGlobal.mejoras_seleccionadas_por_nivel[numero_nivel_actual] = datos_mejora
 
 	_aplicar_efecto_mejora_a_escuadron(datos_mejora)
 
@@ -1036,9 +1030,9 @@ func _animar_eclosion_coagulo(posicion_spawn: Vector2, enemigo: CharacterBody2D)
 		tween_enemigo.parallel().tween_property(enemigo, "modulate:a", 1.0, 0.25)
 
 func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
-	if gestor != null and "objetivo_enemigo_marcado" in gestor:
-		if gestor.objetivo_enemigo_marcado == enemigo_instancia:
-			gestor.limpiar_objetivo_marcado()
+	if GestorGlobal != null and "objetivo_enemigo_marcado" in GestorGlobal:
+		if GestorGlobal.objetivo_enemigo_marcado == enemigo_instancia:
+			GestorGlobal.limpiar_objetivo_marcado()
 
 	if enemigo_instancia in enemigos_en_batalla:
 		enemigos_en_batalla.erase(enemigo_instancia)
@@ -1456,13 +1450,14 @@ func _configurar_malla_navegacion() -> void:
 
 	var nav_poly: NavigationPolygon = NavigationPolygon.new()
 	var outline: PackedVector2Array = PackedVector2Array([
-		Vector2(0.0, 280.0),
-		Vector2(150.0, 285.0),
-		Vector2(250.0, 325.0),
-		Vector2(450.0, 335.0),
-		Vector2(750.0, 330.0),
-		Vector2(950.0, 330.0),
-		Vector2(1050.0, 290.0),
+		Vector2(0.0, 260.0),
+		Vector2(140.0, 275.0),
+		Vector2(240.0, 310.0),
+		Vector2(380.0, 315.0),
+		Vector2(440.0, 320.0),
+		Vector2(740.0, 320.0),
+		Vector2(950.0, 310.0),
+		Vector2(1050.0, 280.0),
 		Vector2(1152.0, 230.0),
 		Vector2(1152.0, 648.0),
 		Vector2(0.0, 648.0)
@@ -1479,8 +1474,7 @@ func _instanciar_escuadron() -> void:
 		push_error("[NivelBatalla] Error: No se encontró el nodo 'ContenedorEscuadron'.")
 		return
 
-	var gestor: Node = get_node_or_null("/root/GestorGlobal")
-	var datos_escuadron: Array[Dictionary] = gestor.obtener_datos_escuadron() if (gestor != null and gestor.has_method("obtener_datos_escuadron")) else []
+	var datos_escuadron: Array[Dictionary] = GestorGlobal.obtener_datos_escuadron() if (GestorGlobal != null and GestorGlobal.has_method("obtener_datos_escuadron")) else []
 	if datos_escuadron.is_empty():
 		push_warning("[NivelBatalla] Advertencia: GestorGlobal no tiene héroes en el escuadrón.")
 		return
@@ -1494,8 +1488,8 @@ func _instanciar_escuadron() -> void:
 	# todos los héroes regeneran el 100% de su vida y si alguno murió en el mundo previo,
 	# resucita y vuelve a desplegarse en combate con vida completa.
 	if numero_nivel_actual == 6 or numero_nivel_actual == 11:
-		if gestor != null and "estado_vida_escuadron" in gestor:
-			gestor.estado_vida_escuadron.clear()
+		if GestorGlobal != null and "estado_vida_escuadron" in GestorGlobal:
+			GestorGlobal.estado_vida_escuadron.clear()
 			print("[NivelBatalla] ¡Inicio de nuevo Mundo (Nivel %d)! Todos los héroes son curados al 100%% y resucitados." % numero_nivel_actual)
 
 	for indice in range(datos_escuadron.size()):
@@ -1504,8 +1498,8 @@ func _instanciar_escuadron() -> void:
 		
 		# --- VERIFICACIÓN DE SUPERVIVENCIA DESDE EL NIVEL ANTERIOR ---
 		# Si el héroe murió en el nivel anterior (vida guardada <= 0), no se instancia en el siguiente nivel:
-		if gestor != null and "estado_vida_escuadron" in gestor and gestor.estado_vida_escuadron.has(id_heroe):
-			var vida_previa: float = float(gestor.estado_vida_escuadron[id_heroe])
+		if GestorGlobal != null and "estado_vida_escuadron" in GestorGlobal and GestorGlobal.estado_vida_escuadron.has(id_heroe):
+			var vida_previa: float = float(GestorGlobal.estado_vida_escuadron[id_heroe])
 			if vida_previa <= 0.0:
 				print("[NivelBatalla] Héroe '", id_heroe, "' murió en el nivel anterior. Ranura ", indice, " queda vacía.")
 				continue
@@ -1520,8 +1514,8 @@ func _instanciar_escuadron() -> void:
 		# 3. Si el ID es "lyra" y GestorGlobal no proveyó escena, usa ESCENA_HEROE_LYRA como respaldo directo.
 		# 4. Para cualquier otro personaje estándar, recurre a ESCENA_HEROE (Heroe.tscn).
 		var escena_a_instanciar: PackedScene = ESCENA_HEROE
-		if gestor != null and gestor.has_method("obtener_escena_heroe"):
-			var escena_especifica: PackedScene = gestor.obtener_escena_heroe(id_heroe)
+		if GestorGlobal != null and GestorGlobal.has_method("obtener_escena_heroe"):
+			var escena_especifica: PackedScene = GestorGlobal.obtener_escena_heroe(id_heroe)
 			if escena_especifica != null:
 				escena_a_instanciar = escena_especifica
 		elif id_heroe == "lyra":
@@ -1552,8 +1546,8 @@ func _instanciar_escuadron() -> void:
 			nuevo_heroe.configurar_con_datos(datos_heroe)
 
 		# Si el héroe tenía vida reducida guardada desde el nivel anterior, respetarla:
-		if gestor != null and "estado_vida_escuadron" in gestor and gestor.estado_vida_escuadron.has(id_heroe):
-			var vida_remanente: float = float(gestor.estado_vida_escuadron[id_heroe])
+		if GestorGlobal != null and "estado_vida_escuadron" in GestorGlobal and GestorGlobal.estado_vida_escuadron.has(id_heroe):
+			var vida_remanente: float = float(GestorGlobal.estado_vida_escuadron[id_heroe])
 			if vida_remanente > 0.0:
 				nuevo_heroe.vida_actual = clampf(vida_remanente, 1.0, nuevo_heroe.vida_maxima)
 				if nuevo_heroe.has_method("actualizar_interfaz_visual"):
@@ -1584,8 +1578,7 @@ func _configurar_interfaz() -> void:
 		push_warning("[NivelBatalla] Advertencia: No se encontró el nodo InterfazBatalla.")
 		return
 	
-	var gestor: Node = get_node_or_null("/root/GestorGlobal")
-	var datos: Array[Dictionary] = gestor.obtener_datos_escuadron() if (gestor != null and gestor.has_method("obtener_datos_escuadron")) else []
+	var datos: Array[Dictionary] = GestorGlobal.obtener_datos_escuadron() if (GestorGlobal != null and GestorGlobal.has_method("obtener_datos_escuadron")) else []
 	if interfaz_batalla.has_method("configurar_retratos"):
 		interfaz_batalla.configurar_retratos(datos)
 	
@@ -1972,9 +1965,8 @@ func activar_secuencia_victoria() -> void:
 		inventario_global.agregar_monedas_atp(monedas_ganadas)
 
 	# Otorgar experiencia al escuadrón en GestorGlobal
-	var gestor: Node = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
-		gestor.otorgar_experiencia_escuadron(xp_ganada)
+	if GestorGlobal != null and GestorGlobal.has_method("otorgar_experiencia_escuadron"):
+		GestorGlobal.otorgar_experiencia_escuadron(xp_ganada)
 
 	# 4. Disparo de la UI de Victoria con panel de botín y botón CONTINUAR:
 	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_victoria_y_fundido"):
@@ -2000,26 +1992,25 @@ func _transicionar_a_siguiente_nivel() -> void:
 	print("[NivelBatalla] Transicionando al siguiente nivel: ", ruta_siguiente_nivel)
 	
 	# Actualizamos el progreso en GestorGlobal si está disponible:
-	var gestor: Node = get_node_or_null("/root/GestorGlobal")
-	if gestor != null:
-		if "progreso_jugador" in gestor:
-			if gestor.progreso_jugador.has("misiones_completadas"):
-				gestor.progreso_jugador["misiones_completadas"] += 1
-			if gestor.progreso_jugador.has("nivel_maximo_desbloqueado"):
-				gestor.progreso_jugador["nivel_maximo_desbloqueado"] = max(gestor.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
+	if GestorGlobal != null:
+		if "progreso_jugador" in GestorGlobal:
+			if GestorGlobal.progreso_jugador.has("misiones_completadas"):
+				GestorGlobal.progreso_jugador["misiones_completadas"] += 1
+			if GestorGlobal.progreso_jugador.has("nivel_maximo_desbloqueado"):
+				GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"] = max(GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
 
 	# Guardamos el estado de salud de los héroes en GestorGlobal antes del cambio de escena:
 	# Los héroes vivos conservan su vida actual, y si murieron o tienen <= 0 HP, se registran como muertos (0.0 HP)
-	if gestor != null and "estado_vida_escuadron" in gestor:
+	if GestorGlobal != null and "estado_vida_escuadron" in GestorGlobal:
 		for indice in range(ranuras_escuadron.size()):
 			var h = ranuras_escuadron[indice]
-			var datos_h = gestor.escuadron_seleccionado[indice] if (indice < gestor.escuadron_seleccionado.size()) else ""
+			var datos_h = GestorGlobal.escuadron_seleccionado[indice] if (indice < GestorGlobal.escuadron_seleccionado.size()) else ""
 			if not datos_h.is_empty():
 				if h != null and is_instance_valid(h) and not h.is_queued_for_deletion() and h.vida_actual > 0.0:
-					gestor.estado_vida_escuadron[datos_h] = h.vida_actual
+					GestorGlobal.estado_vida_escuadron[datos_h] = h.vida_actual
 				else:
-					gestor.estado_vida_escuadron[datos_h] = 0.0
-		print("[NivelBatalla] Vidas persistentes guardadas para siguiente nivel: ", gestor.estado_vida_escuadron)
+					GestorGlobal.estado_vida_escuadron[datos_h] = 0.0
+		print("[NivelBatalla] Vidas persistentes guardadas para siguiente nivel: ", GestorGlobal.estado_vida_escuadron)
 
 	if ResourceLoader.exists(ruta_siguiente_nivel):
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)

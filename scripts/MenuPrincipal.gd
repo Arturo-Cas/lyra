@@ -39,6 +39,7 @@ func _ready() -> void:
 	for btn in botones:
 		if is_instance_valid(btn):
 			btn.button_down.connect(_al_presionar_boton_menu)
+			btn.mouse_entered.connect(_al_hover_boton_menu)
 
 	boton_iniciar_mision.pressed.connect(_al_pulsar_iniciar_mision)
 	boton_seleccion_heroes.pressed.connect(_al_pulsar_seleccion_heroes)
@@ -55,6 +56,10 @@ func _ready() -> void:
 func _al_presionar_boton_menu() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
 		GestorGlobal.reproducir_sfx_click()
+
+func _al_hover_boton_menu() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_hover"):
+		GestorGlobal.reproducir_sfx_hover()
 
 
 func _process(delta: float) -> void:

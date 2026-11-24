@@ -207,7 +207,18 @@ func limpiar_objetivo_marcado() -> void:
 
 # --- SISTEMA DE AUDIO SFX ---
 const SFX_CLICK_BOTON: AudioStream = preload("res://audio/ui/click_boton.wav")
+const SFX_HOVER_BOTON: AudioStream = preload("res://audio/ui/hover_boton.wav")
+const SFX_SELECCION_HEROE: AudioStream = preload("res://audio/ui/seleccion_heroe.wav")
+const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.wav")
+const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
+
+const SFX_AURA_RAYO: AudioStream = preload("res://audio/heroes/aura_rayo.wav")
+const SFX_AURA_DRON: AudioStream = preload("res://audio/heroes/aura_dron.wav")
+const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/phagos_escudo_despliegue.wav")
+const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
+
 var _reproductor_sfx_ui: AudioStreamPlayer = null
+var _reproductor_sfx_gameplay: AudioStreamPlayer = null
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -215,13 +226,66 @@ func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui.bus = "Master"
 	add_child(_reproductor_sfx_ui)
 
+	_reproductor_sfx_gameplay = AudioStreamPlayer.new()
+	_reproductor_sfx_gameplay.name = "ReproductorSfxGameplay"
+	_reproductor_sfx_gameplay.bus = "Master"
+	add_child(_reproductor_sfx_gameplay)
+
 ## Reproduce el sonido de click de interfaz suave y táctil
 func reproducir_sfx_click() -> void:
 	if _reproductor_sfx_ui != null and SFX_CLICK_BOTON != null:
 		_reproductor_sfx_ui.stream = SFX_CLICK_BOTON
-		# Variación microscópica de tono (pitch entre 0.98 y 1.02) para sensación orgánica
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
 		_reproductor_sfx_ui.play()
+
+## Reproduce el sonido de hover sobre botones
+func reproducir_sfx_hover() -> void:
+	if _reproductor_sfx_ui != null and SFX_HOVER_BOTON != null:
+		_reproductor_sfx_ui.stream = SFX_HOVER_BOTON
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.03)
+		_reproductor_sfx_ui.play()
+
+## Reproduce el pulso de selección de héroe
+func reproducir_sfx_seleccion_heroe() -> void:
+	if _reproductor_sfx_ui != null and SFX_SELECCION_HEROE != null:
+		_reproductor_sfx_ui.stream = SFX_SELECCION_HEROE
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
+		_reproductor_sfx_ui.play()
+
+## Reproduce el error de intento en cooldown
+func reproducir_sfx_error_cooldown() -> void:
+	if _reproductor_sfx_ui != null and SFX_ERROR_COOLDOWN != null:
+		_reproductor_sfx_ui.stream = SFX_ERROR_COOLDOWN
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.96, 1.02)
+		_reproductor_sfx_ui.play()
+
+## Reproduce la campana cuando una habilidad termina su recarga
+func reproducir_sfx_cooldown_listo() -> void:
+	if _reproductor_sfx_ui != null and SFX_COOLDOWN_LISTO != null:
+		_reproductor_sfx_ui.stream = SFX_COOLDOWN_LISTO
+		_reproductor_sfx_ui.pitch_scale = 1.0
+		_reproductor_sfx_ui.play()
+
+## Reproduce el rayo de ataque de Aura
+func reproducir_sfx_aura_rayo() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_AURA_RAYO != null:
+		_reproductor_sfx_gameplay.stream = SFX_AURA_RAYO
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.95, 1.05)
+		_reproductor_sfx_gameplay.play()
+
+## Reproduce el despliegue del escudo de Phagos
+func reproducir_sfx_phagos_escudo() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_PHAGOS_ESCUDO != null:
+		_reproductor_sfx_gameplay.stream = SFX_PHAGOS_ESCUDO
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.98, 1.02)
+		_reproductor_sfx_gameplay.play()
+
+## Reproduce la onda de choque / repulsión de Phagos
+func reproducir_sfx_phagos_repulsion() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_PHAGOS_REPULSION != null:
+		_reproductor_sfx_gameplay.stream = SFX_PHAGOS_REPULSION
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.97, 1.03)
+		_reproductor_sfx_gameplay.play()
 
 
 # --- MÉTODOS DE CICLO DE VIDA ---
