@@ -230,6 +230,10 @@ func _ejecutar_disparo_laser_verde(enemigo: Node2D) -> void:
 	if enemigo.has_method("recibir_dano"):
 		enemigo.recibir_dano(DANO_RAYO_VERDE, self)
 
+	# Sonido de disparo del dron
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_aura_dron"):
+		GestorGlobal.reproducir_sfx_aura_dron()
+
 	# Destello en punto de impacto
 	_generar_destello_impacto(enemigo.global_position)
 

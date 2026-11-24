@@ -241,14 +241,10 @@ func _process(delta: float) -> void:
 
 
 func _al_pulsar_heroe_anterior() -> void:
-	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_seleccion_heroe"):
-		GestorGlobal.reproducir_sfx_seleccion_heroe()
 	_navegar_heroe(-1)
 
 
 func _al_pulsar_heroe_siguiente() -> void:
-	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_seleccion_heroe"):
-		GestorGlobal.reproducir_sfx_seleccion_heroe()
 	_navegar_heroe(1)
 
 

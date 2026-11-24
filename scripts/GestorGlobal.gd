@@ -208,12 +208,10 @@ func limpiar_objetivo_marcado() -> void:
 # --- SISTEMA DE AUDIO SFX ---
 const SFX_CLICK_BOTON: AudioStream = preload("res://audio/ui/click_boton.wav")
 const SFX_HOVER_BOTON: AudioStream = preload("res://audio/ui/hover_boton.wav")
-const SFX_SELECCION_HEROE: AudioStream = preload("res://audio/ui/seleccion_heroe.wav")
 const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.wav")
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
 
-const SFX_AURA_RAYO: AudioStream = preload("res://audio/heroes/aura_rayo.wav")
-const SFX_AURA_DRON: AudioStream = preload("res://audio/heroes/aura_dron.wav")
+const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/phagos_escudo_despliegue.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
 
@@ -245,13 +243,6 @@ func reproducir_sfx_hover() -> void:
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.03)
 		_reproductor_sfx_ui.play()
 
-## Reproduce el pulso de selección de héroe
-func reproducir_sfx_seleccion_heroe() -> void:
-	if _reproductor_sfx_ui != null and SFX_SELECCION_HEROE != null:
-		_reproductor_sfx_ui.stream = SFX_SELECCION_HEROE
-		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
-		_reproductor_sfx_ui.play()
-
 ## Reproduce el error de intento en cooldown
 func reproducir_sfx_error_cooldown() -> void:
 	if _reproductor_sfx_ui != null and SFX_ERROR_COOLDOWN != null:
@@ -266,11 +257,11 @@ func reproducir_sfx_cooldown_listo() -> void:
 		_reproductor_sfx_ui.pitch_scale = 1.0
 		_reproductor_sfx_ui.play()
 
-## Reproduce el rayo de ataque de Aura
-func reproducir_sfx_aura_rayo() -> void:
-	if _reproductor_sfx_gameplay != null and SFX_AURA_RAYO != null:
-		_reproductor_sfx_gameplay.stream = SFX_AURA_RAYO
-		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.95, 1.05)
+## Reproduce el disparo del dron de Aura
+func reproducir_sfx_aura_dron() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_ATAQUE_DRON_AURA != null:
+		_reproductor_sfx_gameplay.stream = SFX_ATAQUE_DRON_AURA
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.97, 1.03)
 		_reproductor_sfx_gameplay.play()
 
 ## Reproduce el despliegue del escudo de Phagos
@@ -283,6 +274,9 @@ func reproducir_sfx_phagos_escudo() -> void:
 ## Reproduce la onda de choque / repulsión de Phagos
 func reproducir_sfx_phagos_repulsion() -> void:
 	if _reproductor_sfx_gameplay != null and SFX_PHAGOS_REPULSION != null:
+		_reproductor_sfx_gameplay.stream = SFX_PHAGOS_REPULSION
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.97, 1.03)
+		_reproductor_sfx_gameplay.play()
 		_reproductor_sfx_gameplay.stream = SFX_PHAGOS_REPULSION
 		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.97, 1.03)
 		_reproductor_sfx_gameplay.play()

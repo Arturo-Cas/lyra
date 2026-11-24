@@ -572,9 +572,6 @@ func _disparar_rayo() -> void:
 	if rayo_visual:
 		rayo_visual.visible = true
 		rayo_visual.modulate = Color(1.3, 1.6, 1.3, 1.0)
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("reproducir_sfx_aura_rayo"):
-		gestor.reproducir_sfx_aura_rayo()
 
 func _ocultar_rayo() -> void:
 	_rayo_activo = false

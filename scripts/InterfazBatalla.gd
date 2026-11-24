@@ -904,9 +904,6 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 		return
 
 	ranura_seleccionada = ranura
-	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("reproducir_sfx_seleccion_heroe"):
-		gestor.reproducir_sfx_seleccion_heroe()
 	heroe_seleccionado_por_interfaz.emit(ranura)
 	actualizar_resalte_botones(ranura)
 
