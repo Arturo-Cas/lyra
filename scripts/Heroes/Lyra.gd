@@ -376,6 +376,9 @@ func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, 
 		instancia_saeta.direccion_vuelo = dir_disparo
 		instancia_saeta.rotation = dir_disparo.angle()
 
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_arco"):
+		GestorGlobal.reproducir_sfx_lyra_arco()
+
 
 # ==============================================================================
 # HABILIDAD ACTIVA Y SUB-HABILIDAD "RÁFAGA DE FLECHAS" (MODO DESATADA)
@@ -522,6 +525,9 @@ func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) 
 
 	if instancia_saeta.has_method("disparar"):
 		instancia_saeta.disparar(spawn_pos, dir_disparo, dano, es_tercero, con_veneno, desatada_activa, self)
+
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_arco"):
+		GestorGlobal.reproducir_sfx_lyra_arco()
 
 
 ## Activación primaria de Desatada

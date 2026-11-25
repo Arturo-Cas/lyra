@@ -52,6 +52,10 @@ func _ready() -> void:
 	# Inicializar héroe visible (Lyra primero)
 	_mostrar_heroe_activo(0)
 
+	# Iniciar música persistente en los menús
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
+		GestorGlobal.iniciar_musica_menus()
+
 
 func _al_presionar_boton_menu() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
@@ -103,6 +107,8 @@ func _mostrar_heroe_activo(indice: int) -> void:
 func _al_pulsar_iniciar_mision() -> void:
 	if GestorGlobal.escuadron_seleccionado.size() == 3:
 		print("[MenuPrincipal] Escuadrón validado. Reiniciando estado volátil de partida e iniciando batalla...")
+		if GestorGlobal.has_method("detener_musica_menus"):
+			GestorGlobal.detener_musica_menus(true)
 		if GestorGlobal.has_method("reiniciar_estado_partida"):
 			GestorGlobal.reiniciar_estado_partida()
 		_cambiar_escena(RUTA_NIVEL_BATALLA)

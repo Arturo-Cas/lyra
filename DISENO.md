@@ -19,6 +19,13 @@ Para mantener el proyecto limpio y apto para estudio, todo debe seguir esta estr
 - `res://sprites/` -> Imágenes, texturas y assets visuales.
 - `res://audio/` -> Efectos de sonido y música.
 
+### 🔊 Regla de Oro para el Diseño Sonoro (SFX y Audio)
+Para conservar la identidad inmersiva del juego y la comodidad auditiva del jugador:
+1. **Evitar Sonidos Chirriantes, Estridentes o Hiper-Sintéticos:** No generar ni integrar efectos con frecuencias agudas lacerantes, zumbidos metálicos tipo "retro 8-bit / arcade de los 80" o modulaciones estridentes que fatiguen el oído o suenen artificiales.
+2. **Priorizar Calidez Orgánica, Textura y Cuerpo Cinemático:** Los ataques, rayos y habilidades deben tener cuerpo acústico (subgraves cálidos, resonancia de cavidad, hum analógico suave y transiciones progresivas).
+3. **Dinámica Acústica y Reverberación (Eco Natural):** Los efectos con acumulación de energía deben iniciar suaves (aspiración o swell de baja frecuencia) y culminar con un impacto contundente que decaiga con eco o reverberación natural en el espacio.
+4. **Ciclo de Aprobación y Limpieza:** Los sonidos de prueba se generan temporalmente en carpetas de prueba aisladas (`res://audio/heroes/..._pruebas/`). Una vez aprobado un sonido, se integra y renombra de acuerdo a la acción canónica que realiza (ej. `Ataque_laser_Aura.wav`) y se eliminan definitivamente todas las opciones descartadas para no ensuciar el repositorio.
+
 ### 🏷️ Regla de Nombres en Español para Nodos
 Todos los nodos creados en el árbol de Godot deben nombrarse estrictamente en **español** y en formato descriptivo (ej. `CuerpoFisico`, `SpriteVisual`, `PivoteArma`, `BarraDeVida`, `EtiquetaTexto`).
 

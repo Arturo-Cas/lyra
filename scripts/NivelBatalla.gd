@@ -208,6 +208,9 @@ var barra_ui_muro: Control = null
 func _ready() -> void:
 	print("[NivelBatalla] Nivel arterial inicializado correctamente.")
 	
+	if GestorGlobal != null and GestorGlobal.has_method("actualizar_musica_nivel"):
+		GestorGlobal.actualizar_musica_nivel(numero_nivel_actual)
+	
 	if numero_nivel_actual == 14 or get_node_or_null("JefeFinalNihil") != null:
 		nivel14_modo_activo = true
 	
@@ -1894,6 +1897,9 @@ func activar_secuencia_victoria() -> void:
 	victoria_activada = true
 	print("[NivelBatalla] Iniciando secuencia de Victoria del nivel...")
 
+	if GestorGlobal != null and GestorGlobal.has_method("atenuar_musica_victoria"):
+		GestorGlobal.atenuar_musica_victoria(2.2)
+
 	# Deseleccionamos inmediatamente al héroe activo para cancelar indicadores tácticos:
 	deseleccionar_heroe_actual()
 
@@ -1951,14 +1957,18 @@ func activar_secuencia_victoria() -> void:
 		cant_items = 3
 
 	var items_otorgados: Array = []
+	var items_descartados_por_lleno: int = 0
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 	for i in range(cant_items):
 		var rareza_item: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria(numero_nivel_actual)
 		var nuevo_item: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_item)
 		if nuevo_item != null:
-			items_otorgados.append(nuevo_item)
-			if inventario_global != null:
-				inventario_global.agregar_artefacto(nuevo_item)
+			if inventario_global != null and inventario_global.has_method("esta_inventario_lleno") and inventario_global.esta_inventario_lleno():
+				items_descartados_por_lleno += 1
+			else:
+				items_otorgados.append(nuevo_item)
+				if inventario_global != null:
+					inventario_global.agregar_artefacto(nuevo_item)
 
 	# Sumar monedas al inventario
 	if inventario_global != null and inventario_global.has_method("agregar_monedas_atp"):
@@ -1975,7 +1985,8 @@ func activar_secuencia_victoria() -> void:
 			_transicionar_a_siguiente_nivel,
 			items_otorgados,
 			xp_ganada,
-			monedas_ganadas
+			monedas_ganadas,
+			items_descartados_por_lleno
 		)
 	else:
 		# Respaldo en caso de que InterfazBatalla no implemente el método:

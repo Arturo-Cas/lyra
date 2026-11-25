@@ -36,6 +36,7 @@ var artefacto_recompensa: Item = null
 var tiempo_acumulado: float = 0.0
 var offset_y_base: float = 0.0
 var ya_recolectado: bool = false
+var _cooldown_aviso_inventario_lleno: float = 0.0
 
 # Duración máxima en segundos que permanece el drop en el mapa antes de auto-recolectarse o disiparse.
 # Para Bio-Rush, los drops no se pierden: si transcurren 25 segundos, son absorbidos automáticamente.
@@ -114,6 +115,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	tiempo_acumulado += delta
+	if _cooldown_aviso_inventario_lleno > 0.0:
+		_cooldown_aviso_inventario_lleno -= delta
 
 	# Efecto de levitación suave (amplitud: 4 píxeles, velocidad: 3.5 rad/s):
 	if sprite_icono != null:
@@ -136,6 +139,12 @@ func _physics_process(delta: float) -> void:
 
 ## Procesa la atracción física hacia el héroe más cercano (modo normal o modo victoria rápida)
 func _procesar_atraccion_magnetica(delta: float) -> void:
+	# Si es un artefacto y el inventario está lleno, no atrae magnéticamente al héroe
+	if tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO:
+		var inv_glob: Node = get_node_or_null("/root/GlobalInventory")
+		if inv_glob != null and inv_glob.has_method("esta_inventario_lleno") and inv_glob.esta_inventario_lleno():
+			return
+
 	var heroe_cercano: Node2D = _obtener_heroe_mas_cercano()
 	if heroe_cercano == null:
 		return
@@ -343,12 +352,23 @@ func _al_entrar_area(area: Area2D) -> void:
 # Para qué sirve: Hacer que las recompensas queden guardadas en el inventario persistente del jugador.
 # Cómo funciona:
 # 1. Comprueba la bandera 'ya_recolectado' para prevenir doble cobro por frame.
-# 2. Si es MATERIAL_MEJORA: invoca 'GlobalInventory.agregar_material(rareza, cantidad_material)'.
-# 3. Si es ARTEFACTO_DIRECTO: añade el objeto a 'GlobalInventory.lista_items_inventario' y emite 'inventario_actualizado'.
+# 2. Si es ARTEFACTO_DIRECTO y el inventario está lleno: no se recoge y muestra el aviso "¡Inventario lleno!".
+# 3. Si es MATERIAL_MEJORA o MONEDA_ATP: se recolecta normalmente sin restricción de inventario.
 # 4. Inicia una animación visual de absorción hacia arriba con Tween y luego llama a queue_free().
 func recolectar_recompensa(recolector: Node2D) -> void:
 	if ya_recolectado:
 		return
+
+	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
+
+	# Si es un artefacto equipable y el inventario está lleno, rechazar recolección y avisar al jugador
+	if tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO:
+		if inventario_global != null and inventario_global.has_method("esta_inventario_lleno") and inventario_global.esta_inventario_lleno():
+			if _cooldown_aviso_inventario_lleno <= 0.0:
+				_cooldown_aviso_inventario_lleno = 1.2
+				_mostrar_aviso_inventario_lleno()
+			return
+
 	ya_recolectado = true
 
 	# Desactivamos la colisión física para no disparar eventos redundantes:
@@ -356,7 +376,6 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 		colision_area.set_deferred("disabled", true)
 
 	# 1. Registro directo en el Singleton GlobalInventory:
-	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 	if inventario_global != null:
 		if tipo_recompensa == TipoRecompensa.MONEDA_ATP:
 			if inventario_global.has_method("agregar_monedas_atp"):
@@ -397,6 +416,19 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 
 	# 2. Animación visual de recolección (Tween de absorción con desvanecimiento):
 	_animar_recoleccion_y_destruccion(recolector)
+
+
+## Muestra un texto flotante emergente rojo/dorado sobre el drop indicando "¡Inventario lleno!"
+func _mostrar_aviso_inventario_lleno() -> void:
+	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+	if script_num != null and script_num.has_method("crear_texto"):
+		var escena_padre: Node = get_tree().current_scene
+		if escena_padre != null:
+			script_num.crear_texto(escena_padre, global_position + Vector2(0, -10), "¡Inventario lleno!", Color(1.0, 0.4, 0.3), 13)
+	# Pequeño rebote de rechazo en escala
+	var tw = create_tween()
+	tw.tween_property(self, "scale", Vector2(1.2, 0.85), 0.1)
+	tw.tween_property(self, "scale", Vector2.ONE, 0.15)
 
 
 # ==============================================================================

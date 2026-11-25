@@ -572,6 +572,8 @@ func _disparar_rayo() -> void:
 	if rayo_visual:
 		rayo_visual.visible = true
 		rayo_visual.modulate = Color(1.3, 1.6, 1.3, 1.0)
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_aura_rayo"):
+		GestorGlobal.reproducir_sfx_aura_rayo()
 
 func _ocultar_rayo() -> void:
 	_rayo_activo = false

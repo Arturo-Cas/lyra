@@ -215,6 +215,9 @@ func _ready() -> void:
 	cambiar_seccion("habilidades")
 	seleccionar_heroe("lyra")
 
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
+		GestorGlobal.iniciar_musica_menus()
+
 
 func _process(delta: float) -> void:
 	# Animar el busto de idle en tiempo real de forma fluida
@@ -588,7 +591,10 @@ func _actualizar_indicador_monedas() -> void:
 	if GlobalInventory == null:
 		return
 	if etiqueta_cantidad_atp != null:
-		etiqueta_cantidad_atp.text = "%d ATP" % GlobalInventory.monedas_atp
+		var texto_atp: String = "%d ATP" % GlobalInventory.monedas_atp
+		var cant_items: int = GlobalInventory.lista_items_inventario.size()
+		var max_items: int = GlobalInventory.CAPACIDAD_MAXIMA_INVENTARIO
+		etiqueta_cantidad_atp.text = "%s  |  Espacio: %d/%d" % [texto_atp, cant_items, max_items]
 	if icono_moneda_atp != null and icono_moneda_atp.texture == null:
 		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
 		if ResourceLoader.exists(ruta):

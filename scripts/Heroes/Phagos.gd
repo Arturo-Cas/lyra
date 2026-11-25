@@ -246,6 +246,8 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 				objetivo_ref.recibir_dano(poder_ataque, self)
 				dano_aplicado_en_este_ataque = true
 				aplicar_robo_de_vida(poder_ataque)
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_phagos_ataque"):
+					GestorGlobal.reproducir_sfx_phagos_ataque()
 				ataque_ejecutado.emit(poder_ataque, global_position)
 	)
 

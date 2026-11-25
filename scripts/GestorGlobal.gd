@@ -212,11 +212,25 @@ const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.w
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
 
 const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
+const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
+const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/heroes/Ataque_arco_Lyra.wav")
+const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/phagos_escudo_despliegue.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
 
+const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
+const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
+const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
+
+const VOLUMEN_MUSICA_BATALLA_DB: float = -11.0
+const VOLUMEN_MUSICA_ATENUADA_DB: float = -26.0
+
 var _reproductor_sfx_ui: AudioStreamPlayer = null
 var _reproductor_sfx_gameplay: AudioStreamPlayer = null
+var _reproductor_musica_menus: AudioStreamPlayer = null
+var _reproductor_musica_batalla: AudioStreamPlayer = null
+var _musica_batalla_activa: bool = false
+var _tween_musica_batalla: Tween = null
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -228,6 +242,102 @@ func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_gameplay.name = "ReproductorSfxGameplay"
 	_reproductor_sfx_gameplay.bus = "Master"
 	add_child(_reproductor_sfx_gameplay)
+
+	_reproductor_musica_menus = AudioStreamPlayer.new()
+	_reproductor_musica_menus.name = "ReproductorMusicaMenus"
+	_reproductor_musica_menus.bus = "Master"
+	_reproductor_musica_menus.volume_db = -11.0
+	if MUSICA_MENUS != null:
+		_reproductor_musica_menus.stream = MUSICA_MENUS
+	add_child(_reproductor_musica_menus)
+
+	_reproductor_musica_batalla = AudioStreamPlayer.new()
+	_reproductor_musica_batalla.name = "ReproductorMusicaBatalla"
+	_reproductor_musica_batalla.bus = "Master"
+	_reproductor_musica_batalla.volume_db = -11.0
+	_reproductor_musica_batalla.process_mode = Node.PROCESS_MODE_ALWAYS
+	_reproductor_musica_batalla.finished.connect(func():
+		if _musica_batalla_activa and _reproductor_musica_batalla != null:
+			_reproductor_musica_batalla.play()
+	)
+	add_child(_reproductor_musica_batalla)
+
+## Inicia la música de menús si no está sonando ya. Al estar en el Singleton, continúa sonando
+## sin interrumpirse ni reiniciarse al cambiar entre Menú Inicio, Ventana Héroes, Opciones, etc.
+func iniciar_musica_menus() -> void:
+	detener_musica_batalla(false)
+	if _reproductor_musica_menus != null and not _reproductor_musica_menus.playing:
+		_reproductor_musica_menus.volume_db = -11.0
+		_reproductor_musica_menus.play()
+
+## Detiene la música de menús con un desvanecimiento suave (fade-out) cuando comienza la partida
+func detener_musica_menus(desvanecer: bool = true) -> void:
+	if _reproductor_musica_menus == null or not _reproductor_musica_menus.playing:
+		return
+	if desvanecer:
+		var tw = create_tween()
+		tw.tween_property(_reproductor_musica_menus, "volume_db", -40.0, 0.6)
+		tw.finished.connect(func():
+			if _reproductor_musica_menus != null:
+				_reproductor_musica_menus.stop()
+				_reproductor_musica_menus.volume_db = -11.0
+		)
+	else:
+		_reproductor_musica_menus.stop()
+
+## Actualiza la música de fondo correspondiente al nivel actual (Niveles 1-4 -> Batalla mundo 1, Nivel 5 -> Jefe mundo 1)
+## Si viene atenuada de una victoria anterior o inicia desde cero, sube su volumen gradualmente.
+func actualizar_musica_nivel(numero_nivel: int) -> void:
+	var pista_objetivo: AudioStream = null
+	if numero_nivel >= 1 and numero_nivel <= 4:
+		pista_objetivo = MUSICA_BATALLA_MUNDO_1
+	elif numero_nivel == 5:
+		pista_objetivo = MUSICA_JEFE_MUNDO_1
+
+	if pista_objetivo != null and _reproductor_musica_batalla != null:
+		_musica_batalla_activa = true
+		if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+			_tween_musica_batalla.kill()
+
+		if _reproductor_musica_batalla.stream != pista_objetivo or not _reproductor_musica_batalla.playing:
+			_reproductor_musica_batalla.stream = pista_objetivo
+			_reproductor_musica_batalla.volume_db = -35.0
+			_reproductor_musica_batalla.play()
+
+		_tween_musica_batalla = create_tween()
+		_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", VOLUMEN_MUSICA_BATALLA_DB, 1.5)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	else:
+		detener_musica_batalla(true)
+
+## Atenúa gradualmente la música de batalla al ganar un nivel para dar protagonismo a la pantalla de victoria
+func atenuar_musica_victoria(duracion: float = 2.2) -> void:
+	if _reproductor_musica_batalla == null or not _reproductor_musica_batalla.playing:
+		return
+	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+		_tween_musica_batalla.kill()
+	_tween_musica_batalla = create_tween()
+	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", VOLUMEN_MUSICA_ATENUADA_DB, duracion)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## Detiene la música de batalla de forma inmediata o con desvanecimiento suave
+func detener_musica_batalla(desvanecer: bool = true) -> void:
+	_musica_batalla_activa = false
+	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+		_tween_musica_batalla.kill()
+	if _reproductor_musica_batalla == null or not _reproductor_musica_batalla.playing:
+		return
+	if desvanecer:
+		_tween_musica_batalla = create_tween()
+		_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", -40.0, 0.5)
+		_tween_musica_batalla.finished.connect(func():
+			if not _musica_batalla_activa and _reproductor_musica_batalla != null:
+				_reproductor_musica_batalla.stop()
+				_reproductor_musica_batalla.volume_db = VOLUMEN_MUSICA_BATALLA_DB
+		)
+	else:
+		_reproductor_musica_batalla.stop()
+		_reproductor_musica_batalla.volume_db = VOLUMEN_MUSICA_BATALLA_DB
 
 ## Reproduce el sonido de click de interfaz suave y táctil
 func reproducir_sfx_click() -> void:
@@ -262,6 +372,27 @@ func reproducir_sfx_aura_dron() -> void:
 	if _reproductor_sfx_gameplay != null and SFX_ATAQUE_DRON_AURA != null:
 		_reproductor_sfx_gameplay.stream = SFX_ATAQUE_DRON_AURA
 		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.97, 1.03)
+		_reproductor_sfx_gameplay.play()
+
+## Reproduce el rayo láser desintegrador de Aura
+func reproducir_sfx_aura_rayo() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_ATAQUE_LASER_AURA != null:
+		_reproductor_sfx_gameplay.stream = SFX_ATAQUE_LASER_AURA
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.98, 1.02)
+		_reproductor_sfx_gameplay.play()
+
+## Reproduce el ataque con arco y flecha de Lyra
+func reproducir_sfx_lyra_arco() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_ATAQUE_ARCO_LYRA != null:
+		_reproductor_sfx_gameplay.stream = SFX_ATAQUE_ARCO_LYRA
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.96, 1.04)
+		_reproductor_sfx_gameplay.play()
+
+## Reproduce el golpe cuerpo a cuerpo de Phagos
+func reproducir_sfx_phagos_ataque() -> void:
+	if _reproductor_sfx_gameplay != null and SFX_ATAQUE_MELE_PHAGOS != null:
+		_reproductor_sfx_gameplay.stream = SFX_ATAQUE_MELE_PHAGOS
+		_reproductor_sfx_gameplay.pitch_scale = randf_range(0.96, 1.04)
 		_reproductor_sfx_gameplay.play()
 
 ## Reproduce el despliegue del escudo de Phagos

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://d0g5uha2jy4w0"
+path="res://.godot/imported/Batalla mundo 1.wav-00201377423aa30cac7f7733092ea89c.sample"
+
+[deps]
+
+source_file="res://audio/Batalla mundo 1.wav"
+dest_files=["res://.godot/imported/Batalla mundo 1.wav-00201377423aa30cac7f7733092ea89c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

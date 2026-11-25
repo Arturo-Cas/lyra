@@ -52,8 +52,17 @@ var materiales_mejora: Dictionary = {
 # --- LISTA DE OBJETOS EN EL INVENTARIO DISPONIBLE ---
 # Qué hace: Almacena todos los artefactos no equipados en posesión del jugador.
 # Para qué sirve: Permitir al usuario explorar sus objetos y asignarlos a las ranuras de sus héroes.
-# Cómo funciona: Un arreglo tipado de instancias de Item.
+# Cómo funciona: Un arreglo tipado de instancias de Item con capacidad máxima definida por CAPACIDAD_MAXIMA_INVENTARIO.
+const CAPACIDAD_MAXIMA_INVENTARIO: int = 60
 var lista_items_inventario: Array[Item] = []
+
+## Consulta si el inventario de artefactos ya ha alcanzado su capacidad máxima
+func esta_inventario_lleno() -> bool:
+	return lista_items_inventario.size() >= CAPACIDAD_MAXIMA_INVENTARIO
+
+## Devuelve el espacio restante disponible en el inventario
+func obtener_espacio_disponible_inventario() -> int:
+	return max(0, CAPACIDAD_MAXIMA_INVENTARIO - lista_items_inventario.size())
 
 ## Registro de IDs de artefactos descubiertos/desbloqueados en el códice celular.
 var items_descubiertos: Dictionary = {}
@@ -310,19 +319,29 @@ func obtener_roles_de_heroe(id_heroe: String) -> Array:
 # --- SISTEMA DE MEJORA Y MATERIALES (UPGRADE DE ITEMS 1-10) ---
 
 # Función para agregar un nuevo artefacto recolectado al inventario global disponible.
-# Qué hace: Inserta la instancia del Item en la lista general de objetos no equipados y emite inventario_actualizado.
+# Qué hace: Inserta la instancia del Item en la lista general de objetos no equipados si hay espacio disponible (máx. 60).
 # Para qué sirve: Registrar drops directos de artefactos obtenidos en batalla para que aparezcan en la pantalla de Equipamiento.
-# Cómo funciona: Valida que el objeto sea una instancia válida de Item, lo anexa a 'lista_items_inventario' y dispara la señal.
+# Cómo funciona: Valida que el objeto sea una instancia válida de Item y que no se supere CAPACIDAD_MAXIMA_INVENTARIO.
 func agregar_artefacto(nuevo_item: Item) -> bool:
 	if nuevo_item == null:
 		push_error("[GlobalInventory] Intento de agregar un artefacto nulo al inventario.")
+		return false
+
+	if esta_inventario_lleno():
+		push_warning("[GlobalInventory] Inventario lleno (%d/%d). No se puede añadir '%s'." % [
+			lista_items_inventario.size(),
+			CAPACIDAD_MAXIMA_INVENTARIO,
+			nuevo_item.nombre
+		])
 		return false
 
 	lista_items_inventario.append(nuevo_item)
 	items_descubiertos[nuevo_item.id] = true
 	inventario_actualizado.emit()
 	guardar_inventario_en_disco()
-	print("[GlobalInventory] ¡Nuevo artefacto almacenado en inventario!: %s (%s, Nivel %d)" % [
+	print("[GlobalInventory] ¡Nuevo artefacto almacenado en inventario! (%d/%d): %s (%s, Nivel %d)" % [
+		lista_items_inventario.size(),
+		CAPACIDAD_MAXIMA_INVENTARIO,
 		nuevo_item.nombre,
 		nuevo_item.obtener_texto_rareza(),
 		nuevo_item.nivel

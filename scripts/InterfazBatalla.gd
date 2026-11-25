@@ -1058,8 +1058,11 @@ func salir_al_menu_principal() -> void:
 	# Despausamos y regresamos al menú principal descartando el progreso del combate actual:
 	get_tree().paused = false
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("reiniciar_estado_partida"):
-		gestor.reiniciar_estado_partida()
+	if gestor != null:
+		if gestor.has_method("detener_musica_batalla"):
+			gestor.detener_musica_batalla(false)
+		if gestor.has_method("reiniciar_estado_partida"):
+			gestor.reiniciar_estado_partida()
 	print("[InterfazBatalla] Saliendo al Menú Principal descartando progreso...")
 	get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
 
@@ -1076,7 +1079,8 @@ func mostrar_victoria_y_fundido(
 	callback_al_terminar: Callable,
 	items_otorgados: Array = [],
 	xp_ganada: int = 0,
-	monedas_ganadas: int = 0
+	monedas_ganadas: int = 0,
+	items_descartados_por_lleno: int = 0
 ) -> void:
 	victoria_activa = true
 	_callback_transicion_nivel = callback_al_terminar
@@ -1113,7 +1117,7 @@ func mostrar_victoria_y_fundido(
 		tween_fade.tween_property(fundido_negro, "modulate:a", 1.0, tiempo_espera_marcha + tiempo_fade_oscuro).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	# 2. Poblar datos del panel de recompensas
-	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas)
+	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas, items_descartados_por_lleno)
 
 	# 3. Tras caminar los héroes y atenuarse la pantalla, desplegar la ventana de victoria
 	var tw_mostrar_ui: Tween = create_tween()
@@ -1196,7 +1200,7 @@ func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
 
 
 ## Llena el panel de victoria con los sprites de los items, icono de XP y monedas
-func _poblar_panel_victoria(items: Array, xp: int, monedas: int) -> void:
+func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartados_por_lleno: int = 0) -> void:
 	# Cargar icono de XP
 	if icono_xp_victoria != null and icono_xp_victoria.texture == null:
 		var ruta_xp = "res://sprites/UI/icono_xp.png"
@@ -1219,6 +1223,18 @@ func _poblar_panel_victoria(items: Array, xp: int, monedas: int) -> void:
 	if contenedor_items_victoria != null:
 		for hijo in contenedor_items_victoria.get_children():
 			hijo.queue_free()
+
+		# Si el inventario estaba lleno y no se pudieron guardar algunos o todos los ítems
+		if items_descartados_por_lleno > 0:
+			var lbl_aviso_lleno: Label = Label.new()
+			lbl_aviso_lleno.name = "AvisoInventarioLleno"
+			lbl_aviso_lleno.text = "¡Inventario lleno! (%d descartados. Libera espacio)" % items_descartados_por_lleno
+			lbl_aviso_lleno.add_theme_font_size_override("font_size", 11)
+			lbl_aviso_lleno.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+			lbl_aviso_lleno.add_theme_constant_override("outline_size", 2)
+			lbl_aviso_lleno.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.05))
+			lbl_aviso_lleno.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			contenedor_items_victoria.add_child(lbl_aviso_lleno)
 
 		for it in items:
 			var rect_item: TextureRect = TextureRect.new()
