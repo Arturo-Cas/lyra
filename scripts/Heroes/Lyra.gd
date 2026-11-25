@@ -271,6 +271,18 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 		# ======================================================================
 		modo_combate_actual = ModoCombate.CUERPO_DAGA
 		reproducir_animacion_ataque_daga()
+		if desatada_activa:
+			# En modo Desatada, los primeros ~0.35s corresponden a la transformación del brazo en daga;
+			# sincronizamos el sonido (0.36s) para que entre justo en el golpe visual (duración total anim: 0.80s)
+			var t_sfx = get_tree().create_timer(0.35)
+			t_sfx.timeout.connect(func():
+				if is_instance_valid(self) and vida_actual > 0.0 and not esta_moviendose:
+					if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_mele"):
+						GestorGlobal.reproducir_sfx_lyra_mele()
+			)
+		else:
+			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_mele"):
+				GestorGlobal.reproducir_sfx_lyra_mele()
 
 		contador_ataques_melee += 1
 		# Pasiva 1 unificada: Cada 3er ataque melee envenena al objetivo (desbloqueable por 2 puntos de habilidad):

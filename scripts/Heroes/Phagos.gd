@@ -329,6 +329,8 @@ func ejecutar_provocacion_masiva() -> void:
 
 	# Perk Mayor Mundo 3: Bastión de Acero Sináptico (5 pulsos de onda de choque que aturden)
 	var gestor_perk = get_node_or_null("/root/GestorGlobal")
+	if gestor_perk != null and gestor_perk.has_method("reproducir_sfx_phagos_provocacion"):
+		gestor_perk.reproducir_sfx_phagos_provocacion()
 	if gestor_perk != null and gestor_perk.has_method("tiene_mejora_perk") and gestor_perk.tiene_mejora_perk("bastion_acero_sinaptico"):
 		pulsos_bastion_restantes = 5
 		temporizador_pulso_bastion = 0.0 # Primer pulso instantáneo

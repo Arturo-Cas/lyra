@@ -169,6 +169,8 @@ func _physics_process(delta: float) -> void:
 		
 		if _tiempo_curacion_restante <= 0.0:
 			_tiempo_curacion_restante = 0.0
+			if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_aura_curacion"):
+				GestorGlobal.detener_sfx_aura_curacion(true)
 			if not atacando and not ejecutando_cast_curar:
 				if esta_moviendose or not velocity.is_zero_approx():
 					reproducir_caminata()
@@ -338,6 +340,8 @@ func ejecutar_habilidad_aura() -> void:
 	_aplicar_pulso_curativo_en_area()
 
 	_disparar_efecto_visual_curacion()
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_aura_curacion"):
+		GestorGlobal.iniciar_sfx_aura_curacion()
 
 
 ## Segunda activable: otorga Escudo de Resonancia Vital a todos los aliados y a la propia Aura
@@ -354,6 +358,8 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 		)
 
 	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_aura_escudo"):
+		gestor.reproducir_sfx_aura_escudo()
 	var tiene_resonancia_cadena: bool = (gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("resonancia_pulso_curativo"))
 
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
