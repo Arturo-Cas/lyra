@@ -210,6 +210,7 @@ const SFX_CLICK_BOTON: AudioStream = preload("res://audio/ui/click_boton.wav")
 const SFX_HOVER_BOTON: AudioStream = preload("res://audio/ui/hover_boton.wav")
 const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.wav")
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
+const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
 const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
 const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
@@ -310,15 +311,27 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 	else:
 		detener_musica_batalla(true)
 
-## Atenúa gradualmente la música de batalla al ganar un nivel para dar protagonismo a la pantalla de victoria
+## Atenúa gradualmente la música de batalla (victoria, derrota o pausa)
 func atenuar_musica_victoria(duracion: float = 2.2) -> void:
 	if _reproductor_musica_batalla == null or not _reproductor_musica_batalla.playing:
 		return
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
 	_tween_musica_batalla = create_tween()
+	_tween_musica_batalla.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", VOLUMEN_MUSICA_ATENUADA_DB, duracion)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## Restaura gradualmente el volumen normal de la música de batalla (por ejemplo al salir de pausa)
+func restaurar_musica_batalla(duracion: float = 0.6) -> void:
+	if _reproductor_musica_batalla == null or not _reproductor_musica_batalla.playing:
+		return
+	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+		_tween_musica_batalla.kill()
+	_tween_musica_batalla = create_tween()
+	_tween_musica_batalla.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", VOLUMEN_MUSICA_BATALLA_DB, duracion)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Detiene la música de batalla de forma inmediata o con desvanecimiento suave
 func detener_musica_batalla(desvanecer: bool = true) -> void:
@@ -342,6 +355,7 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 ## Reproduce el sonido de click de interfaz suave y táctil
 func reproducir_sfx_click() -> void:
 	if _reproductor_sfx_ui != null and SFX_CLICK_BOTON != null:
+		_reproductor_sfx_ui.volume_db = 0.0
 		_reproductor_sfx_ui.stream = SFX_CLICK_BOTON
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
 		_reproductor_sfx_ui.play()
@@ -349,6 +363,7 @@ func reproducir_sfx_click() -> void:
 ## Reproduce el sonido de hover sobre botones
 func reproducir_sfx_hover() -> void:
 	if _reproductor_sfx_ui != null and SFX_HOVER_BOTON != null:
+		_reproductor_sfx_ui.volume_db = 0.0
 		_reproductor_sfx_ui.stream = SFX_HOVER_BOTON
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.03)
 		_reproductor_sfx_ui.play()
@@ -356,6 +371,7 @@ func reproducir_sfx_hover() -> void:
 ## Reproduce el error de intento en cooldown
 func reproducir_sfx_error_cooldown() -> void:
 	if _reproductor_sfx_ui != null and SFX_ERROR_COOLDOWN != null:
+		_reproductor_sfx_ui.volume_db = 0.0
 		_reproductor_sfx_ui.stream = SFX_ERROR_COOLDOWN
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.96, 1.02)
 		_reproductor_sfx_ui.play()
@@ -363,7 +379,17 @@ func reproducir_sfx_error_cooldown() -> void:
 ## Reproduce la campana cuando una habilidad termina su recarga
 func reproducir_sfx_cooldown_listo() -> void:
 	if _reproductor_sfx_ui != null and SFX_COOLDOWN_LISTO != null:
+		_reproductor_sfx_ui.volume_db = 0.0
 		_reproductor_sfx_ui.stream = SFX_COOLDOWN_LISTO
+		_reproductor_sfx_ui.pitch_scale = 1.0
+		_reproductor_sfx_ui.play()
+
+## Reproduce el sonido solemne de derrota y atenúa suavemente la música de batalla
+func reproducir_sfx_derrota() -> void:
+	atenuar_musica_victoria(1.2)
+	if _reproductor_sfx_ui != null and SFX_DERROTA != null:
+		_reproductor_sfx_ui.volume_db = 2.0
+		_reproductor_sfx_ui.stream = SFX_DERROTA
 		_reproductor_sfx_ui.pitch_scale = 1.0
 		_reproductor_sfx_ui.play()
 

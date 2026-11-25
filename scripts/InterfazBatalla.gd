@@ -1017,6 +1017,9 @@ func pausar_juego() -> void:
 	_actualizar_texto_nivel_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = true
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("atenuar_musica_victoria"):
+		gestor.atenuar_musica_victoria(0.45)
 	get_tree().paused = true
 	print("[InterfazBatalla] Juego pausado.")
 
@@ -1043,6 +1046,9 @@ func _actualizar_texto_nivel_pausa() -> void:
 func reanudar_juego() -> void:
 	if menu_pausa != null:
 		menu_pausa.visible = false
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("restaurar_musica_batalla"):
+		gestor.restaurar_musica_batalla(0.5)
 	get_tree().paused = false
 	print("[InterfazBatalla] Juego reanudado.")
 
@@ -1159,6 +1165,10 @@ func mostrar_victoria_y_fundido(
 # 2. "MENÚ PRINCIPAL" (salir_al_menu_principal)
 func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
 	derrota_activa = true
+
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_derrota"):
+		gestor.reproducir_sfx_derrota()
 
 	if boton_pausa != null:
 		boton_pausa.visible = false
