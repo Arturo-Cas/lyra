@@ -1018,8 +1018,11 @@ func pausar_juego() -> void:
 	if menu_pausa != null:
 		menu_pausa.visible = true
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("atenuar_musica_victoria"):
-		gestor.atenuar_musica_victoria(0.45)
+	if gestor != null:
+		if gestor.has_method("reproducir_sfx_click"):
+			gestor.reproducir_sfx_click()
+		if gestor.has_method("atenuar_musica_victoria"):
+			gestor.atenuar_musica_victoria(0.45)
 	get_tree().paused = true
 	print("[InterfazBatalla] Juego pausado.")
 
@@ -1047,14 +1050,20 @@ func reanudar_juego() -> void:
 	if menu_pausa != null:
 		menu_pausa.visible = false
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("restaurar_musica_batalla"):
-		gestor.restaurar_musica_batalla(0.5)
+	if gestor != null:
+		if gestor.has_method("reproducir_sfx_click"):
+			gestor.reproducir_sfx_click()
+		if gestor.has_method("restaurar_musica_batalla"):
+			gestor.restaurar_musica_batalla(0.5)
 	get_tree().paused = false
 	print("[InterfazBatalla] Juego reanudado.")
 
 
 func reiniciar_partida() -> void:
 	# Aseguramos despausar antes de recargar la escena para evitar que la nueva instancia quede congelada:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_click"):
+		gestor.reproducir_sfx_click()
 	get_tree().paused = false
 	print("[InterfazBatalla] Reiniciando nivel actual...")
 	get_tree().reload_current_scene()
@@ -1065,6 +1074,8 @@ func salir_al_menu_principal() -> void:
 	get_tree().paused = false
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null:
+		if gestor.has_method("reproducir_sfx_click"):
+			gestor.reproducir_sfx_click()
 		if gestor.has_method("detener_musica_batalla"):
 			gestor.detener_musica_batalla(false)
 		if gestor.has_method("reiniciar_estado_partida"):

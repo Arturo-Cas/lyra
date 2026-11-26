@@ -431,6 +431,9 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 func _al_entrar_raton_carta(tarjeta: PanelContainer, style: StyleBoxFlat, color_borde_resaltado: Color) -> void:
 	if seleccion_bloqueada:
 		return
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_hover"):
+		gestor.reproducir_sfx_hover()
 	style.border_color = color_borde_resaltado
 	style.set_border_width_all(3)
 	tarjeta.z_index = 5
@@ -454,6 +457,9 @@ func _al_pulsar_carta(datos_mejora: Dictionary, tarjeta_pulsada: PanelContainer)
 	if seleccion_bloqueada:
 		return
 	seleccion_bloqueada = true
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_cooldown_listo"):
+		gestor.reproducir_sfx_cooldown_listo()
 
 	# Desvanecer las otras cartas
 	var tw_fade = create_tween()

@@ -169,9 +169,19 @@ func _ready() -> void:
 
 	# Conexión de pestañas Habilidades vs Objetos
 	if boton_seccion_habilidades != null:
-		boton_seccion_habilidades.pressed.connect(func(): cambiar_seccion("habilidades"))
+		boton_seccion_habilidades.pressed.connect(func():
+			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+				GestorGlobal.reproducir_sfx_click()
+			cambiar_seccion("habilidades")
+		)
+		boton_seccion_habilidades.mouse_entered.connect(_al_hover_sfx)
 	if boton_seccion_objetos != null:
-		boton_seccion_objetos.pressed.connect(func(): cambiar_seccion("objetos"))
+		boton_seccion_objetos.pressed.connect(func():
+			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+				GestorGlobal.reproducir_sfx_click()
+			cambiar_seccion("objetos")
+		)
+		boton_seccion_objetos.mouse_entered.connect(_al_hover_sfx)
 
 	# Conexión de controles de Objetos
 	if filtro_rareza_obj != null:
@@ -207,8 +217,10 @@ func _ready() -> void:
 	# Conexión de navegación de héroes por flechas
 	if boton_heroe_anterior != null:
 		boton_heroe_anterior.pressed.connect(_al_pulsar_heroe_anterior)
+		boton_heroe_anterior.mouse_entered.connect(_al_hover_sfx)
 	if boton_heroe_siguiente != null:
 		boton_heroe_siguiente.pressed.connect(_al_pulsar_heroe_siguiente)
+		boton_heroe_siguiente.mouse_entered.connect(_al_hover_sfx)
 
 	_actualizar_indicador_monedas()
 
@@ -252,6 +264,8 @@ func _al_pulsar_heroe_siguiente() -> void:
 
 
 func _navegar_heroe(direccion: int) -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_scroll_heroe"):
+		GestorGlobal.reproducir_sfx_scroll_heroe()
 	var idx_actual = LISTA_HEROES.find(heroe_seleccionado_id)
 	if idx_actual == -1:
 		idx_actual = 0
@@ -484,6 +498,8 @@ func _al_hover_sfx() -> void:
 
 
 func _al_pulsar_volver() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
 	get_tree().change_scene_to_file(RUTA_MENU_PRINCIPAL)
 
 

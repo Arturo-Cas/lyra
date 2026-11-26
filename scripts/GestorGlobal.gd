@@ -210,14 +210,16 @@ const SFX_CLICK_BOTON: AudioStream = preload("res://audio/ui/click_boton.wav")
 const SFX_HOVER_BOTON: AudioStream = preload("res://audio/ui/hover_boton.wav")
 const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.wav")
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
+const SFX_SCROLL_HEROE: AudioStream = preload("res://audio/ui/scroll_heroe.wav")
 const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
 const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
 const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
 const SFX_CURACION_AURA: AudioStream = preload("res://audio/heroes/Curacion_Aura.wav")
 const SFX_ESCUDO_AURA: AudioStream = preload("res://audio/heroes/Escudo_Aura.wav")
-const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/heroes/Ataque_arco_Lyra.wav")
+const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/heroes/Ataque_flecha_viento_Lyra.wav")
 const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/heroes/Ataque_mele_Lyra.wav")
+const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacion_Desatada_Lyra.wav")
 const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
@@ -250,6 +252,7 @@ func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
 	_reproductor_sfx_ui.name = "ReproductorSfxUI"
 	_reproductor_sfx_ui.bus = "Master"
+	_reproductor_sfx_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_reproductor_sfx_ui)
 
 	_pool_sfx_gameplay.clear()
@@ -389,7 +392,7 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 ## Reproduce el sonido de click de interfaz suave y táctil
 func reproducir_sfx_click() -> void:
 	if _reproductor_sfx_ui != null and SFX_CLICK_BOTON != null:
-		_reproductor_sfx_ui.volume_db = 0.0
+		_reproductor_sfx_ui.volume_db = -4.5
 		_reproductor_sfx_ui.stream = SFX_CLICK_BOTON
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
 		_reproductor_sfx_ui.play()
@@ -397,9 +400,17 @@ func reproducir_sfx_click() -> void:
 ## Reproduce el sonido de hover sobre botones
 func reproducir_sfx_hover() -> void:
 	if _reproductor_sfx_ui != null and SFX_HOVER_BOTON != null:
-		_reproductor_sfx_ui.volume_db = 0.0
+		_reproductor_sfx_ui.volume_db = -5.0
 		_reproductor_sfx_ui.stream = SFX_HOVER_BOTON
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.03)
+		_reproductor_sfx_ui.play()
+
+## Reproduce el sonido de transición/scroll al cambiar de héroe en el menú
+func reproducir_sfx_scroll_heroe() -> void:
+	if _reproductor_sfx_ui != null and SFX_SCROLL_HEROE != null:
+		_reproductor_sfx_ui.volume_db = -4.5
+		_reproductor_sfx_ui.stream = SFX_SCROLL_HEROE
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.97, 1.03)
 		_reproductor_sfx_ui.play()
 
 ## Reproduce el error de intento en cooldown
@@ -493,11 +504,15 @@ func detener_sfx_aura_curacion(desvanecer: bool = true) -> void:
 
 ## Reproduce el ataque con arco y flecha de Lyra
 func reproducir_sfx_lyra_arco() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -6.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -11.0)
 
 ## Reproduce el doble golpe rápido con daga de Lyra
 func reproducir_sfx_lyra_mele() -> void:
 	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -8.0)
+
+## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
+func reproducir_sfx_lyra_desatada() -> void:
+	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, -8.0)
 
 ## Reproduce el golpe cuerpo a cuerpo de Phagos
 func reproducir_sfx_phagos_ataque() -> void:

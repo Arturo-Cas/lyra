@@ -272,9 +272,9 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 		modo_combate_actual = ModoCombate.CUERPO_DAGA
 		reproducir_animacion_ataque_daga()
 		if desatada_activa:
-			# En modo Desatada, los primeros ~0.35s corresponden a la transformación del brazo en daga;
-			# sincronizamos el sonido (0.36s) para que entre justo en el golpe visual (duración total anim: 0.80s)
-			var t_sfx = get_tree().create_timer(0.35)
+			# En modo Desatada, los primeros ~0.42s corresponden a la formación de la daga roja;
+			# sincronizamos el sonido (0.39s) para que entre justo después de crearla (duración anim: 0.80s)
+			var t_sfx = get_tree().create_timer(0.42)
 			t_sfx.timeout.connect(func():
 				if is_instance_valid(self) and vida_actual > 0.0 and not esta_moviendose:
 					if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_mele"):
@@ -554,6 +554,8 @@ func ejecutar_habilidad_desatada() -> void:
 
 	# Perk Mayor Mundo 3: Sobrecarga Final (Crítico y velocidad a todo el escuadrón)
 	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_lyra_desatada"):
+		gestor.reproducir_sfx_lyra_desatada()
 	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("sobrecarga_final"):
 		var heroes = get_tree().get_nodes_in_group("heroes")
 		for h in heroes:
