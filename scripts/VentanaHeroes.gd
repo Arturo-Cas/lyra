@@ -117,9 +117,7 @@ var heroe_seleccionado_id: String = "lyra"
 @onready var icono_detalle_grande: TextureRect = %IconoDetalleGrande
 @onready var etiqueta_detalle_nombre_obj: Label = %EtiquetaDetalleNombreObj
 @onready var etiqueta_detalle_desc_obj: Label = %EtiquetaDetalleDescObj
-@onready var boton_equipar_slot1: Button = %BotonEquiparSlot1
-@onready var boton_equipar_slot2: Button = %BotonEquiparSlot2
-@onready var boton_equipar_slot3: Button = %BotonEquiparSlot3
+@onready var boton_equipar_obj: Button = %BotonEquiparObj
 @onready var boton_mejorar_obj: Button = %BotonMejorarObj
 @onready var boton_vender_obj: Button = %BotonVenderObj
 
@@ -196,16 +194,18 @@ func _ready() -> void:
 	if boton_limpiar_filtros_obj != null:
 		boton_limpiar_filtros_obj.pressed.connect(_al_limpiar_filtros_obj)
 
-	if boton_equipar_slot1 != null:
-		boton_equipar_slot1.pressed.connect(func(): _equipar_item_en_slot(0))
-	if boton_equipar_slot2 != null:
-		boton_equipar_slot2.pressed.connect(func(): _equipar_item_en_slot(1))
-	if boton_equipar_slot3 != null:
-		boton_equipar_slot3.pressed.connect(func(): _equipar_item_en_slot(2))
+	if boton_equipar_obj != null:
+		boton_equipar_obj.pressed.connect(_al_equipar_primer_slot_vacio)
+		boton_equipar_obj.mouse_entered.connect(_al_hover_sfx)
+		_aplicar_estilo_boton_accion(boton_equipar_obj, Color(0.18, 0.88, 0.96, 1.0))
 	if boton_mejorar_obj != null:
 		boton_mejorar_obj.pressed.connect(_al_mejorar_objeto_seleccionado)
+		boton_mejorar_obj.mouse_entered.connect(_al_hover_sfx)
+		_aplicar_estilo_boton_accion(boton_mejorar_obj, Color(1.0, 0.76, 0.22, 1.0))
 	if boton_vender_obj != null:
 		boton_vender_obj.pressed.connect(_al_vender_objeto_seleccionado)
+		boton_vender_obj.mouse_entered.connect(_al_hover_sfx)
+		_aplicar_estilo_boton_accion(boton_vender_obj, Color(0.95, 0.34, 0.40, 1.0))
 
 	# Reactividad con GlobalInventory
 	if GlobalInventory != null:
@@ -497,6 +497,16 @@ func _al_hover_sfx() -> void:
 		GestorGlobal.reproducir_sfx_hover()
 
 
+func _al_hover_objeto_sfx() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_hover_objeto"):
+		GestorGlobal.reproducir_sfx_hover_objeto()
+
+
+func _al_seleccionar_objeto_sfx() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_seleccion_objeto"):
+		GestorGlobal.reproducir_sfx_seleccion_objeto()
+
+
 func _al_pulsar_volver() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
 		GestorGlobal.reproducir_sfx_click()
@@ -641,7 +651,7 @@ func _refrescar_ranuras_heroe_obj() -> void:
 		panel_s.add_child(hbox_s)
 
 		var lbl_tag: Label = Label.new()
-		lbl_tag.text = " S%d: " % (i + 1)
+		lbl_tag.text = " %d: " % (i + 1)
 		hbox_s.add_child(lbl_tag)
 
 		var item_en_slot: Item = slots[i] as Item
@@ -658,7 +668,9 @@ func _refrescar_ranuras_heroe_obj() -> void:
 				btn_slot.expand_icon = true
 
 			var item_ref = item_en_slot
+			btn_slot.mouse_entered.connect(_al_hover_objeto_sfx)
 			btn_slot.pressed.connect(func():
+				_al_seleccionar_objeto_sfx()
 				item_seleccionado_obj = item_ref
 				_refrescar_panel_detalles_obj()
 			)
@@ -757,7 +769,9 @@ func _refrescar_cuadricula_items() -> void:
 			btn_item.modulate = Color(1.2, 1.2, 1.2)
 
 		var curr_item = item
+		btn_item.mouse_entered.connect(_al_hover_objeto_sfx)
 		btn_item.pressed.connect(func():
+			_al_seleccionar_objeto_sfx()
 			item_seleccionado_obj = curr_item
 			_refrescar_panel_detalles_obj()
 		)
@@ -813,7 +827,9 @@ func _refrescar_cuadricula_items() -> void:
 		btn_fantasma.modulate = Color(0.12, 0.14, 0.18, 0.72)
 
 		var curr_f = item_fantasma
+		btn_fantasma.mouse_entered.connect(_al_hover_objeto_sfx)
 		btn_fantasma.pressed.connect(func():
+			_al_seleccionar_objeto_sfx()
 			item_seleccionado_obj = curr_f
 			_refrescar_panel_detalles_obj()
 		)
@@ -828,9 +844,7 @@ func _refrescar_panel_detalles_obj() -> void:
 			etiqueta_detalle_nombre_obj.modulate = Color(0.8, 0.8, 0.8)
 		if etiqueta_detalle_desc_obj != null:
 			etiqueta_detalle_desc_obj.text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles, equiparlo, mejorarlo o venderlo."
-		if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = true
-		if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = true
-		if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = true
+		if boton_equipar_obj != null: boton_equipar_obj.disabled = true
 		if boton_mejorar_obj != null:
 			boton_mejorar_obj.disabled = true
 			boton_mejorar_obj.text = "Mejorar Nivel"
@@ -885,12 +899,16 @@ func _refrescar_panel_detalles_obj() -> void:
 		]
 		etiqueta_detalle_desc_obj.text = txt
 
-	# Un ítem solo puede equiparse si está actualmente en el inventario disponible (no equipado ya)
-	var puede_equipar: bool = compatible and esta_en_inventario and descubierto
+	# Un ítem solo puede equiparse si está actualmente en el inventario disponible (no equipado ya) y hay al menos un slot vacío
+	var slots_heroe: Array = GlobalInventory.obtener_slots_heroe(heroe_seleccionado_id)
+	var tiene_slot_vacio: bool = false
+	for s in slots_heroe:
+		if s == null:
+			tiene_slot_vacio = true
+			break
+	var puede_equipar: bool = compatible and esta_en_inventario and descubierto and tiene_slot_vacio
 
-	if boton_equipar_slot1 != null: boton_equipar_slot1.disabled = not puede_equipar
-	if boton_equipar_slot2 != null: boton_equipar_slot2.disabled = not puede_equipar
-	if boton_equipar_slot3 != null: boton_equipar_slot3.disabled = not puede_equipar
+	if boton_equipar_obj != null: boton_equipar_obj.disabled = not puede_equipar
 
 	if boton_mejorar_obj != null:
 		if not descubierto:
@@ -913,6 +931,77 @@ func _refrescar_panel_detalles_obj() -> void:
 			boton_vender_obj.text = "Vender (+%d ATP)" % precio_venta
 
 
+func _aplicar_estilo_boton_accion(btn: Button, color_acento: Color) -> void:
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 36.0)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_pressed_color", color_acento.lightened(0.45))
+	btn.add_theme_color_override("font_disabled_color", Color(0.52, 0.55, 0.62, 0.75))
+
+	var crear_caja := func(fondo: Color, borde: Color, sombra: Color, tam_sombra: int, offset_y: float) -> StyleBoxFlat:
+		var st := StyleBoxFlat.new()
+		st.bg_color = fondo
+		st.border_color = borde
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.content_margin_left = 14.0
+		st.content_margin_right = 14.0
+		st.content_margin_top = 6.0
+		st.content_margin_bottom = 6.0
+		st.shadow_color = sombra
+		st.shadow_size = tam_sombra
+		st.shadow_offset = Vector2(0.0, offset_y)
+		return st
+
+	var st_normal: StyleBoxFlat = crear_caja.call(
+		color_acento.darkened(0.72),
+		color_acento,
+		Color(0.0, 0.0, 0.0, 0.55),
+		6,
+		3.0
+	)
+	var st_hover: StyleBoxFlat = crear_caja.call(
+		color_acento.darkened(0.42),
+		color_acento.lightened(0.35),
+		Color(color_acento.r, color_acento.g, color_acento.b, 0.40),
+		10,
+		2.0
+	)
+	var st_pressed: StyleBoxFlat = crear_caja.call(
+		color_acento.darkened(0.82),
+		Color.WHITE,
+		Color(0.0, 0.0, 0.0, 0.35),
+		2,
+		1.0
+	)
+	var st_disabled: StyleBoxFlat = crear_caja.call(
+		Color(0.10, 0.11, 0.15, 0.65),
+		Color(0.28, 0.31, 0.38, 0.55),
+		Color(0.0, 0.0, 0.0, 0.0),
+		0,
+		0.0
+	)
+
+	btn.add_theme_stylebox_override("normal", st_normal)
+	btn.add_theme_stylebox_override("hover", st_hover)
+	btn.add_theme_stylebox_override("pressed", st_pressed)
+	btn.add_theme_stylebox_override("disabled", st_disabled)
+
+
+func _al_equipar_primer_slot_vacio() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
+	if item_seleccionado_obj == null or GlobalInventory == null:
+		return
+	var slots: Array = GlobalInventory.obtener_slots_heroe(heroe_seleccionado_id)
+	for i in range(slots.size()):
+		if slots[i] == null:
+			_equipar_item_en_slot(i)
+			return
+
+
 func _equipar_item_en_slot(slot_idx: int) -> void:
 	if item_seleccionado_obj == null or GlobalInventory == null:
 		return
@@ -924,6 +1013,8 @@ func _equipar_item_en_slot(slot_idx: int) -> void:
 
 
 func _al_mejorar_objeto_seleccionado() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
 	if item_seleccionado_obj == null or GlobalInventory == null:
 		return
 	var subio: bool = GlobalInventory.mejorar_item(item_seleccionado_obj)
@@ -933,6 +1024,8 @@ func _al_mejorar_objeto_seleccionado() -> void:
 
 
 func _al_vender_objeto_seleccionado() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
 	if item_seleccionado_obj == null or GlobalInventory == null:
 		return
 	var item_a_vender: Item = item_seleccionado_obj

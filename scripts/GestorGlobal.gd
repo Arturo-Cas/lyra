@@ -212,13 +212,15 @@ const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.w
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
 const SFX_SCROLL_HEROE: AudioStream = preload("res://audio/ui/scroll_heroe.wav")
 const SFX_SELECCION_CARTA_HEROE: AudioStream = preload("res://audio/ui/seleccion_carta_heroe.wav")
+const SFX_HOVER_OBJETO: AudioStream = preload("res://audio/ui/hover_objeto.wav")
+const SFX_SELECCION_OBJETO: AudioStream = preload("res://audio/ui/seleccion_objeto.wav")
 const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
 const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
 const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
 const SFX_CURACION_AURA: AudioStream = preload("res://audio/heroes/Curacion_Aura.wav")
 const SFX_ESCUDO_AURA: AudioStream = preload("res://audio/heroes/Escudo_Aura.wav")
-const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/heroes/Ataque_flecha_viento_Lyra.wav")
+const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/Flecha 2 Lyra.wav")
 const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/heroes/Ataque_mele_Lyra.wav")
 const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacion_Desatada_Lyra.wav")
 const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
@@ -414,6 +416,22 @@ func reproducir_sfx_scroll_heroe() -> void:
 		_reproductor_sfx_ui.pitch_scale = randf_range(0.97, 1.03)
 		_reproductor_sfx_ui.play()
 
+## Reproduce el sonido suave al pasar el cursor sobre un objeto del inventario/equipo
+func reproducir_sfx_hover_objeto() -> void:
+	if _reproductor_sfx_ui != null and SFX_HOVER_OBJETO != null:
+		_reproductor_sfx_ui.volume_db = -6.0
+		_reproductor_sfx_ui.stream = SFX_HOVER_OBJETO
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.97, 1.03)
+		_reproductor_sfx_ui.play()
+
+## Reproduce el sonido táctil al seleccionar un objeto del inventario/equipo
+func reproducir_sfx_seleccion_objeto() -> void:
+	if _reproductor_sfx_ui != null and SFX_SELECCION_OBJETO != null:
+		_reproductor_sfx_ui.volume_db = -4.0
+		_reproductor_sfx_ui.stream = SFX_SELECCION_OBJETO
+		_reproductor_sfx_ui.pitch_scale = randf_range(0.98, 1.02)
+		_reproductor_sfx_ui.play()
+
 ## Reproduce el error de intento en cooldown
 func reproducir_sfx_error_cooldown() -> void:
 	if _reproductor_sfx_ui != null and SFX_ERROR_COOLDOWN != null:
@@ -513,7 +531,7 @@ func detener_sfx_aura_curacion(desvanecer: bool = true) -> void:
 
 ## Reproduce el ataque con arco y flecha de Lyra
 func reproducir_sfx_lyra_arco() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -11.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -6.0)
 
 ## Reproduce el doble golpe rápido con daga de Lyra
 func reproducir_sfx_lyra_mele() -> void:
