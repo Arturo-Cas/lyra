@@ -211,6 +211,7 @@ const SFX_HOVER_BOTON: AudioStream = preload("res://audio/ui/hover_boton.wav")
 const SFX_ERROR_COOLDOWN: AudioStream = preload("res://audio/ui/error_cooldown.wav")
 const SFX_COOLDOWN_LISTO: AudioStream = preload("res://audio/ui/cooldown_listo.wav")
 const SFX_SCROLL_HEROE: AudioStream = preload("res://audio/ui/scroll_heroe.wav")
+const SFX_SELECCION_CARTA_HEROE: AudioStream = preload("res://audio/ui/seleccion_carta_heroe.wav")
 const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
 const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
@@ -426,6 +427,14 @@ func reproducir_sfx_cooldown_listo() -> void:
 	if _reproductor_sfx_ui != null and SFX_COOLDOWN_LISTO != null:
 		_reproductor_sfx_ui.volume_db = 0.0
 		_reproductor_sfx_ui.stream = SFX_COOLDOWN_LISTO
+		_reproductor_sfx_ui.pitch_scale = 1.0
+		_reproductor_sfx_ui.play()
+
+## Reproduce un sonido potente y resonante al seleccionar una carta fuerte de héroe (niveles 6 y 11)
+func reproducir_sfx_carta_heroe() -> void:
+	if _reproductor_sfx_ui != null and SFX_SELECCION_CARTA_HEROE != null:
+		_reproductor_sfx_ui.volume_db = 0.0
+		_reproductor_sfx_ui.stream = SFX_SELECCION_CARTA_HEROE
 		_reproductor_sfx_ui.pitch_scale = 1.0
 		_reproductor_sfx_ui.play()
 

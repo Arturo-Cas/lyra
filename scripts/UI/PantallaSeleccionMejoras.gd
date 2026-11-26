@@ -458,8 +458,11 @@ func _al_pulsar_carta(datos_mejora: Dictionary, tarjeta_pulsada: PanelContainer)
 		return
 	seleccion_bloqueada = true
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("reproducir_sfx_cooldown_listo"):
-		gestor.reproducir_sfx_cooldown_listo()
+	if gestor != null:
+		if datos_mejora.has("heroe") and gestor.has_method("reproducir_sfx_carta_heroe"):
+			gestor.reproducir_sfx_carta_heroe()
+		elif gestor.has_method("reproducir_sfx_cooldown_listo"):
+			gestor.reproducir_sfx_cooldown_listo()
 
 	# Desvanecer las otras cartas
 	var tw_fade = create_tween()
