@@ -227,6 +227,7 @@ const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_m
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
+const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_choque_division_opcion2.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -548,6 +549,10 @@ func reproducir_sfx_phagos_ataque() -> void:
 ## Reproduce el despliegue del escudo de Phagos
 func reproducir_sfx_phagos_escudo() -> void:
 	_reproducir_sfx_en_pool(SFX_PHAGOS_ESCUDO, 0.98, 1.02)
+
+## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
+func reproducir_sfx_trombo_division() -> void:
+	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -5.0)
 
 ## Reproduce la provocación / atracción de enemigos de Phagos
 func reproducir_sfx_phagos_provocacion() -> void:
