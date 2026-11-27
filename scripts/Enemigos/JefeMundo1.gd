@@ -35,6 +35,7 @@ var estado_actual: EstadoJefe = EstadoJefe.ENTRANDO_HOYO
 @export_group("Configuración de Jefe")
 @export var titulo_jefe: String = "Megacariocito Aberrante"
 @export var intervalo_ataque_distancia: float = 5.5
+@export var intervalo_recarga_embestidas: float = 14.0
 @export var escena_proyectil_espinas: PackedScene = preload("res://escenas/Efectos/ProyectilCumuloEspinas.tscn")
 @export var escena_tentaculos: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
 @export var escena_trombo: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
@@ -60,6 +61,10 @@ var velocidad_embestida_actual: float = 780.0
 var temporizador_vibracion_embestida: float = 0.0
 var heroes_golpeados_embestida: Array[Node] = []
 var tiempo_embestida_transcurrido: float = 0.0
+var temporizador_recarga_embestidas: float = 0.0
+var _tween_hoyo: Tween = null
+var _collision_mask_original: int = 0
+var _mask_guardada: bool = false
 
 # Flotación
 var tiempo_flotacion: float = 0.0
@@ -170,6 +175,13 @@ func _procesar_combate_normal(delta: float) -> void:
 	if ejecutando_ataque:
 		velocity = Vector2.ZERO
 		return
+
+	# En fase crítica (<=25% HP), tras completar las 3 embestidas, recarga para volver a embestir
+	if fase_25_activada:
+		temporizador_recarga_embestidas -= delta
+		if temporizador_recarga_embestidas <= 0.0:
+			_activar_fase_embestidas()
+			return
 		
 	temporizador_ataque_distancia -= delta
 	if temporizador_ataque_distancia <= 0.0:
@@ -283,9 +295,13 @@ func _activar_fase_vuelo_hoyo() -> void:
 	ejecutando_ataque = false
 	
 	# Vuela hacia el hoyo
-	var tween_vuelo: Tween = create_tween()
-	tween_vuelo.tween_property(self, "global_position", POSICION_HOYO, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tween_vuelo.chain().tween_callback(func():
+	if _tween_hoyo != null and _tween_hoyo.is_valid():
+		_tween_hoyo.kill()
+	_tween_hoyo = create_tween()
+	_tween_hoyo.tween_property(self, "global_position", POSICION_HOYO, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween_hoyo.chain().tween_callback(func():
+		if estado_actual != EstadoJefe.ENTRANDO_HOYO:
+			return
 		estado_actual = EstadoJefe.BOMBARDEO_HOYO
 		# Aleatorio entre 5 y 7 ataques a distancia
 		ataques_bombardeo_restantes = randi_range(5, 7)
@@ -310,9 +326,13 @@ func _procesar_bombardeo_hoyo(delta: float) -> void:
 			estado_actual = EstadoJefe.ENTRANDO_HOYO
 			ejecutando_ataque = false
 			es_ataque_distancia_activo = false
-			var tween_bajada: Tween = create_tween()
-			tween_bajada.tween_property(self, "global_position", POSICION_SUELO_COMBATE, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-			tween_bajada.chain().tween_callback(func():
+			if _tween_hoyo != null and _tween_hoyo.is_valid():
+				_tween_hoyo.kill()
+			_tween_hoyo = create_tween()
+			_tween_hoyo.tween_property(self, "global_position", POSICION_SUELO_COMBATE, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			_tween_hoyo.chain().tween_callback(func():
+				if estado_actual != EstadoJefe.ENTRANDO_HOYO:
+					return
 				estado_actual = EstadoJefe.COMBATE_NORMAL
 				ejecutando_ataque = false
 				es_ataque_distancia_activo = false
@@ -322,11 +342,15 @@ func _procesar_bombardeo_hoyo(delta: float) -> void:
 			)
 
 # ==============================================================================
-# FASE 25%: 4 EMBESTIDAS EXTREMAS DE LADO A LADO
+# FASE 25%: 3 EMBESTIDAS EXTREMAS DE LADO A LADO
 # ==============================================================================
 func _activar_fase_embestidas() -> void:
-	print("[JefeMundo1] ¡¡ALERTA!! Fase crítica (<=25%): 4 Envestidas de pared a pared iniciadas.")
-	embestidas_restantes = 4
+	print("[JefeMundo1] ¡¡ALERTA!! Fase crítica (<=25%): 3 Embestidas de pared a pared iniciadas.")
+	if _tween_hoyo != null and _tween_hoyo.is_valid():
+		_tween_hoyo.kill()
+	ejecutando_ataque = false
+	es_ataque_distancia_activo = false
+	embestidas_restantes = 3
 	poder_ataque = 42.0
 	# Modulación rojiza de furia extrema
 	if sprite_jefe != null:
@@ -337,8 +361,12 @@ func _activar_fase_embestidas() -> void:
 
 func _preparar_siguiente_embestida() -> void:
 	if embestidas_restantes <= 0:
-		# Regreso al combate normal en furia
+		# Regreso al combate normal en furia, restauración de la máscara física y reinicio del cooldown de embestidas
 		estado_actual = EstadoJefe.COMBATE_NORMAL
+		temporizador_recarga_embestidas = intervalo_recarga_embestidas
+		if _mask_guardada:
+			collision_mask = _collision_mask_original
+		_asegurar_posicion_en_suelo_navegable()
 		if area_embestida != null:
 			area_embestida.monitoring = false
 		if reproductor_animacion != null and reproductor_animacion.has_animation("caminar"):
@@ -377,12 +405,36 @@ func _iniciar_lanzamiento_embestida() -> void:
 	var heroes_vivos: Array[Node] = _obtener_heroes_vivos()
 	if heroes_vivos.is_empty():
 		estado_actual = EstadoJefe.COMBATE_NORMAL
+		if _mask_guardada:
+			collision_mask = _collision_mask_original
 		return
-		
-	# Objetivo completamente aleatorio
-	var heroe_elegido = heroes_vivos.pick_random() as Node2D
+
+	# Qué hace: Busca al héroe vivo más alejado del jefe para fijar la trayectoria de embestida.
+	# Para qué sirve: Obligar al jugador a reposicionarse a larga distancia en lugar de quedarse en un borde seguro.
+	# Cómo funciona: Compara la distancia al cuadrado contra cada héroe vivo y conserva el de mayor distancia.
+	var heroe_elegido: Node2D = heroes_vivos[0] as Node2D
+	var dist_max_sq: float = -1.0
+	for h in heroes_vivos:
+		var nodo_h := h as Node2D
+		if nodo_h == null:
+			continue
+		var d_sq: float = global_position.distance_squared_to(nodo_h.global_position)
+		if d_sq > dist_max_sq:
+			dist_max_sq = d_sq
+			heroe_elegido = nodo_h
+
 	vector_direccion_embestida = global_position.direction_to(heroe_elegido.global_position).normalized()
-	
+	if vector_direccion_embestida == Vector2.ZERO:
+		vector_direccion_embestida = Vector2.RIGHT
+
+	# Qué hace: Limita la máscara física del cuerpo a la capa 1 (paredes) durante la embestida.
+	# Para qué sirve: Evitar que move_and_collide() detenga al jefe al chocar contra el cuerpo de un héroe,
+	#                 permitiendo que siga en línea recta hasta la pared mientras AreaDanoEmbestida aplica el daño.
+	if not _mask_guardada:
+		_collision_mask_original = collision_mask
+		_mask_guardada = true
+	collision_mask = 1
+
 	estado_actual = EstadoJefe.EMBESTIENDO
 	embestidas_restantes -= 1
 	tiempo_embestida_transcurrido = 0.0
@@ -412,35 +464,45 @@ func _procesar_ejecucion_embestida(delta: float) -> void:
 					c.recibir_dano(poder_ataque * 1.25)
 					print("[JefeMundo1] ¡IMPACTO DE EMBESTIDA en %s por %.1f de daño!" % [c.name, poder_ataque * 1.25])
 	
-	# Mover y detectar si choca contra los límites del mapa (ignorando entidades para no frenarse al arrollar)
-	var colision = move_and_collide(velocity * delta)
-	var choco_pared_solida: bool = false
-	if colision != null:
-		var obj_col = colision.get_collider()
-		var es_entidad: bool = obj_col != null and (
-			obj_col.is_in_group("heroes") or obj_col.is_in_group("player") or obj_col.is_in_group("enemigos")
-		)
-		if not es_entidad and tiempo_embestida_transcurrido >= 0.15:
-			choco_pared_solida = true
-	
-	# Límites manuales de seguridad de la pantalla si no colisiona físicamente (respetando si está en nivel 11 en suelo arterial bajo)
+	# Qué hace: Desplaza al jefe en línea recta cinemática pura ignorando paredes internas y cuerpos de héroes.
+	# Para qué sirve: Garantizar que la embestida nunca se quede trabada al chocar con un héroe o borde irregular,
+	#                 recorriendo todo el trayecto hasta los límites de la arena.
+	global_position += velocity * delta
+
 	var es_nivel_suelo_bajo: bool = POSICION_SUELO_COMBATE.y > 700.0
 	var min_y_limite: float = 800.0 if es_nivel_suelo_bajo else 310.0
 	var max_y_limite: float = 950.0 if es_nivel_suelo_bajo else 620.0
 	var max_x_limite: float = 1950.0 if es_nivel_suelo_bajo else 1112.0
-	
-	var fuera_pantalla: bool = tiempo_embestida_transcurrido >= 0.12 and (
+
+	var saliendo_desde_hoyo: bool = (global_position.y < min_y_limite and vector_direccion_embestida.y > 0.0)
+	var fuera_pantalla: bool = (not saliendo_desde_hoyo) and tiempo_embestida_transcurrido >= 0.12 and (
 		global_position.x <= 40.0 or global_position.x >= max_x_limite or global_position.y <= min_y_limite or global_position.y >= max_y_limite
 	)
 	
-	if choco_pared_solida or fuera_pantalla or tiempo_embestida_transcurrido >= 2.5:
-		# Chocó contra la pared o límite: despegar ligeramente hacia el centro para no trabar la siguiente embestida
+	if fuera_pantalla or tiempo_embestida_transcurrido >= 2.2:
+		# Llegó al límite de la arena: detener brevemente, ajustar dentro del área navegable y preparar la siguiente embestida
 		velocity = Vector2.ZERO
 		global_position.x = clampf(global_position.x, 55.0, max_x_limite - 18.0)
 		global_position.y = clampf(global_position.y, min_y_limite + 14.0, max_y_limite - 10.0)
 		var centro_arena := Vector2(max_x_limite * 0.5, (min_y_limite + max_y_limite) * 0.5)
 		global_position = global_position.move_toward(centro_arena, 20.0)
+		_asegurar_posicion_en_suelo_navegable(centro_arena)
 		_preparar_siguiente_embestida()
+
+
+## Qué hace: Garantiza que el jefe quede ubicado dentro del polígono de navegación válido del suelo.
+## Para qué sirve: Evitar que tras una embestida en línea recta quede atascado en una pared o zona sin suelo.
+## Cómo funciona: Consulta el punto navegable más cercano en NavigationServer2D y reubica al jefe si quedó fuera.
+func _asegurar_posicion_en_suelo_navegable(centro_referencia: Vector2 = POSICION_SUELO_COMBATE) -> void:
+	var mundo := get_world_2d()
+	if mundo == null:
+		return
+	var nav_map: RID = mundo.get_navigation_map()
+	if not nav_map.is_valid():
+		return
+	var punto_suelo: Vector2 = NavigationServer2D.map_get_closest_point(nav_map, global_position)
+	if punto_suelo != Vector2.ZERO and global_position.distance_to(punto_suelo) > 6.0:
+		global_position = punto_suelo.move_toward(centro_referencia, 18.0)
 
 # ==============================================================================
 # INVOCACIÓN DE ENEMIGOS BÁSICOS DE SOPORTE
@@ -503,6 +565,8 @@ func _obtener_heroes_vivos() -> Array[Node]:
 func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
 	if estado_actual == EstadoJefe.DERROTADO:
 		return
+	if _tween_hoyo != null and _tween_hoyo.is_valid():
+		_tween_hoyo.kill()
 	estado_actual = EstadoJefe.DERROTADO
 	vida_actual = 0.0
 	velocity = Vector2.ZERO

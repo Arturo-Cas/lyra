@@ -561,7 +561,7 @@ func reproducir_sfx_lyra_arco() -> void:
 
 ## Reproduce el doble golpe rápido con daga de Lyra
 func reproducir_sfx_lyra_mele() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -7.5)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -10.5)
 
 ## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
 func reproducir_sfx_lyra_desatada() -> void:

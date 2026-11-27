@@ -762,6 +762,10 @@ func orientar_personaje(mirar_izquierda: bool) -> void:
 # 2. Determina el rango de combate efectivo: alcance_distancia si es > 0, o alcance_cuerpo_a_cuerpo.
 ## Detecta si el héroe está situado sobre alguna de las islas flotantes
 func esta_sobre_isla_flotante() -> String:
+	# Aislamiento estricto: solo aplica en el escenario del Jefe Final (Nivel 14 con IslasFlotantes/JefeFinalNihil)
+	var escena_actual = get_tree().current_scene if get_tree() != null else null
+	if escena_actual == null or (escena_actual.get_node_or_null("IslasFlotantes") == null and escena_actual.get_node_or_null("JefeFinalNihil") == null):
+		return ""
 	# Islas izquierdas: X entre 430 y 620, Y < 835
 	if global_position.x >= 430.0 and global_position.x <= 620.0 and global_position.y < 835.0:
 		return "izquierda"
