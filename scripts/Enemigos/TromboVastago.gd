@@ -487,6 +487,10 @@ func _activar_inercia_hematica(origen_impacto: String, posicion_choque: Vector2)
 	# Efecto visual de sangre / fragmentación celular
 	_emitir_efecto_fragmentacion(posicion_choque)
 
+	# Reproducimos el sonido de choque y división en el pool global antes de subdividir o liberar al nodo
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_trombo_division"):
+		GestorGlobal.reproducir_sfx_trombo_division()
+
 	print("[TromboVastago] Inercia Hemática activada por choque con: ", origen_impacto, " (Generación: ", nivel_division, ")")
 
 	# REGLA:
@@ -504,9 +508,6 @@ func _activar_inercia_hematica(origen_impacto: String, posicion_choque: Vector2)
 		return
 
 	# Si es nivel_division 0 o 1, se fragmenta y engendra 2 copias de la siguiente generación
-	# Reproducimos el sonido de choque y división en el pool global antes de liberar al progenitor
-	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_trombo_division"):
-		GestorGlobal.reproducir_sfx_trombo_division()
 	# Primero generamos síncronamente las subdivisiones para que el nivel registre a las copias vivas
 	_generar_subdivisiones()
 

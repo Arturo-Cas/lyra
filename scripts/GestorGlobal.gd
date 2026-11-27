@@ -238,7 +238,7 @@ const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
 const VOLUMEN_MUSICA_JEFE_DB: float = -11.0
 const VOLUMEN_MUSICA_ATENUADA_DB: float = -26.0
 
-const POOL_SFX_GAMEPLAY_TAMANO: int = 10
+const POOL_SFX_GAMEPLAY_TAMANO: int = 16
 
 var _reproductor_sfx_ui: AudioStreamPlayer = null
 var _pool_sfx_gameplay: Array[AudioStreamPlayer] = []
@@ -532,11 +532,11 @@ func detener_sfx_aura_curacion(desvanecer: bool = true) -> void:
 
 ## Reproduce el ataque con arco y flecha de Lyra
 func reproducir_sfx_lyra_arco() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -6.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_ARCO_LYRA, 0.96, 1.04, -2.0)
 
 ## Reproduce el doble golpe rápido con daga de Lyra
 func reproducir_sfx_lyra_mele() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -8.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -4.0)
 
 ## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
 func reproducir_sfx_lyra_desatada() -> void:
@@ -552,7 +552,7 @@ func reproducir_sfx_phagos_escudo() -> void:
 
 ## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
 func reproducir_sfx_trombo_division() -> void:
-	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -5.0)
+	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -12.0)
 
 ## Reproduce la provocación / atracción de enemigos de Phagos
 func reproducir_sfx_phagos_provocacion() -> void:
