@@ -1088,6 +1088,8 @@ func aplicar_veneno(dano_total: float, duracion: float) -> void:
 	temporizador_tick_veneno = INTERVALO_TICK_VENENO
 	esta_envenenado = true
 	actualizar_modulacion_estados()
+	if GestorGlobal != null and GestorGlobal.has_method("registrar_enemigo_envenenado"):
+		GestorGlobal.registrar_enemigo_envenenado(self)
 	print("[Enemigo] ¡", name, " ha sido ENVENENADO! Daño total: ", dano_total, " durante ", duracion, " s.")
 
 
@@ -1120,7 +1122,14 @@ func procesar_veneno(delta: float) -> void:
 			temporizador_veneno = 0.0
 			esta_envenenado = false
 			actualizar_modulacion_estados()
+			if GestorGlobal != null and GestorGlobal.has_method("desregistrar_enemigo_envenenado"):
+				GestorGlobal.desregistrar_enemigo_envenenado(self)
 			print("[Enemigo] El efecto de veneno en ", name, " ha finalizado.")
+
+
+func _exit_tree() -> void:
+	if esta_envenenado and GestorGlobal != null and GestorGlobal.has_method("desregistrar_enemigo_envenenado"):
+		GestorGlobal.desregistrar_enemigo_envenenado(self)
 
 
 # ==============================================================================
@@ -1181,42 +1190,66 @@ func aplicar_ralentizacion(factor: float = 0.70, duracion: float = 2.0) -> void:
 
 
 ## Inicializa el generador de burbujas verdes translúcidas que ascienden del cuerpo del enemigo
+static var _textura_burbuja_veneno: Texture2D = null
+
+static func _obtener_textura_burbuja_veneno() -> Texture2D:
+	if _textura_burbuja_veneno != null:
+		return _textura_burbuja_veneno
+	var tam: int = 12
+	var img := Image.create(tam, tam, false, Image.FORMAT_RGBA8)
+	var centro := Vector2(5.5, 5.5)
+	for y in range(tam):
+		for x in range(tam):
+			var d: float = Vector2(x, y).distance_to(centro)
+			if d <= 5.2 and d >= 3.3:
+				# Aro exterior de burbuja
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.92))
+			elif d < 3.3:
+				# Interior translúcido + pequeño brillo superior izquierdo
+				var es_brillo: bool = (x >= 3 and x <= 4 and y >= 3 and y <= 4)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.95 if es_brillo else 0.35))
+			else:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.0))
+	_textura_burbuja_veneno = ImageTexture.create_from_image(img)
+	return _textura_burbuja_veneno
+
 func _inicializar_particulas_veneno() -> void:
 	if particulas_veneno != null and is_instance_valid(particulas_veneno):
 		return
 
 	particulas_veneno = CPUParticles2D.new()
 	particulas_veneno.name = "ParticulasVeneno"
+	particulas_veneno.texture = _obtener_textura_burbuja_veneno()
 	particulas_veneno.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	particulas_veneno.emitting = false
 	particulas_veneno.one_shot = false
-	particulas_veneno.amount = 14
-	particulas_veneno.lifetime = 0.9
+	particulas_veneno.amount = 16
+	particulas_veneno.lifetime = 0.95
 	particulas_veneno.explosiveness = 0.05
-	particulas_veneno.z_index = 2
+	particulas_veneno.z_index = 6
 
 	# Origen en la base/centro del cuerpo del enemigo
-	particulas_veneno.position = Vector2(0.0, -14.0)
+	particulas_veneno.position = Vector2(0.0, -16.0)
 	particulas_veneno.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	particulas_veneno.emission_rect_extents = Vector2(14.0, 10.0)
+	particulas_veneno.emission_rect_extents = Vector2(18.0, 14.0)
 
 	# Movimiento ascendente flotante (burbujas celulares)
 	particulas_veneno.direction = Vector2(0.0, -1.0)
-	particulas_veneno.spread = 22.0
-	particulas_veneno.gravity = Vector2(0.0, -28.0)
-	particulas_veneno.initial_velocity_min = 12.0
-	particulas_veneno.initial_velocity_max = 24.0
+	particulas_veneno.spread = 26.0
+	particulas_veneno.gravity = Vector2(0.0, -32.0)
+	particulas_veneno.initial_velocity_min = 14.0
+	particulas_veneno.initial_velocity_max = 28.0
 
-	# Tamaño de burbujas sutiles y traslúcidas
-	particulas_veneno.scale_amount_min = 1.2
-	particulas_veneno.scale_amount_max = 2.4
+	# Tamaño de burbujas claramente visibles
+	particulas_veneno.scale_amount_min = 0.55
+	particulas_veneno.scale_amount_max = 1.05
 
-	# Color verde translúcido con desvanecimiento alfa
+	# Color verde tóxico brillante con desvanecimiento alfa
 	var grad = Gradient.new()
-	grad.set_color(0, Color(0.45, 1.15, 0.55, 0.0))
-	grad.add_point(0.2, Color(0.4, 1.2, 0.5, 0.65))
-	grad.add_point(0.7, Color(0.3, 0.95, 0.45, 0.5))
-	grad.set_color(1, Color(0.2, 0.8, 0.35, 0.0))
+	grad.set_color(0, Color(0.35, 1.35, 0.35, 0.0))
+	grad.add_point(0.2, Color(0.35, 1.35, 0.38, 0.90))
+	grad.add_point(0.7, Color(0.22, 1.05, 0.30, 0.70))
+	grad.set_color(1, Color(0.15, 0.85, 0.25, 0.0))
 	particulas_veneno.color_ramp = grad
 
 	add_child(particulas_veneno)

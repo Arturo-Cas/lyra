@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dhkl0686phfc8"
+path="res://.godot/imported/Mordida Embolia Abisal.mp3-4c92ab7273ebbe736829d653828dfe51.mp3str"
+
+[deps]
+
+source_file="res://audio/Mordida Embolia Abisal.mp3"
+dest_files=["res://.godot/imported/Mordida Embolia Abisal.mp3-4c92ab7273ebbe736829d653828dfe51.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

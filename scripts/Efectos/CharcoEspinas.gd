@@ -58,6 +58,7 @@ func _physics_process(delta: float) -> void:
 		temporizador_tick = intervalo_dano
 		debe_aplicar_dano = true
 		
+	var dano_aplicado_en_tick: bool = false
 	var cuerpos_en_area: Array[Node2D] = get_overlapping_bodies()
 	for cuerpo in cuerpos_en_area:
 		if cuerpo.is_in_group("heroes") or cuerpo.is_in_group("player"):
@@ -68,6 +69,10 @@ func _physics_process(delta: float) -> void:
 			# Aplicamos daño periódico por tick
 			if debe_aplicar_dano and cuerpo.has_method("recibir_dano"):
 				cuerpo.recibir_dano(dano_por_tick)
+				dano_aplicado_en_tick = true
+
+	if dano_aplicado_en_tick and GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_pinchos_baba"):
+		GestorGlobal.reproducir_sfx_embolia_pinchos_baba()
 
 func _desvanecer_y_destruir() -> void:
 	desapareciendo = true

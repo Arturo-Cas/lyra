@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dvsqjpi8not6k"
+path="res://.godot/imported/Ataque daga 2 Lyra.mp3-3fa1050e1353d4cc933844c60a034bbe.mp3str"
+
+[deps]
+
+source_file="res://audio/Ataque daga 2 Lyra.mp3"
+dest_files=["res://.godot/imported/Ataque daga 2 Lyra.mp3-3fa1050e1353d4cc933844c60a034bbe.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

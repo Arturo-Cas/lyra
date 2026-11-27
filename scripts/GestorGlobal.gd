@@ -221,13 +221,20 @@ const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_la
 const SFX_CURACION_AURA: AudioStream = preload("res://audio/heroes/Curacion_Aura.wav")
 const SFX_ESCUDO_AURA: AudioStream = preload("res://audio/heroes/Escudo_Aura.wav")
 const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/Flecha 2 Lyra.wav")
-const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/heroes/Ataque_mele_Lyra.wav")
+const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/Ataque daga 2 Lyra.mp3")
 const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacion_Desatada_Lyra.wav")
+const SFX_VENENO_LYRA: AudioStream = preload("res://audio/heroes/lyra_veneno_loop_opcion1.wav")
 const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
 const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_choque_division_opcion2.wav")
+const SFX_EMBOLIA_MORDIDA: AudioStream = preload("res://audio/Mordida Embolia Abisal.mp3")
+const SFX_EMBOLIA_INICIO: AudioStream = preload("res://audio/Sonidos inicio Megacariocito Abisal.mp3")
+const SFX_EMBOLIA_CARGA_EMBESTIDA: AudioStream = preload("res://audio/enemigos/jefe_grunido_temblor_opcion2.wav")
+const SFX_EMBOLIA_MUERTE: AudioStream = preload("res://audio/Muerte Megacariosito Aberrante.mp3")
+const SFX_EMBOLIA_ESCUPITAJO: AudioStream = preload("res://audio/enemigos/jefe_escupitajo_baba_opcion1.wav")
+const SFX_EMBOLIA_PINCHOS_BABA: AudioStream = preload("res://audio/enemigos/jefe_dano_pinchos_org_opcion3.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -251,6 +258,11 @@ var _tween_musica_batalla: Tween = null
 var _reproductor_sfx_aura_curacion: AudioStreamPlayer = null
 var _curacion_aura_activa: bool = false
 var _tween_curacion_aura: Tween = null
+var _reproductor_sfx_veneno_lyra: AudioStreamPlayer = null
+var _veneno_lyra_activo: bool = false
+var _tween_veneno_lyra: Tween = null
+var _enemigos_envenenados_sfx: Dictionary = {}
+const VOLUMEN_SFX_VENENO_DB: float = -12.0
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -297,6 +309,18 @@ func _inicializar_audio_ui() -> void:
 			_reproductor_sfx_aura_curacion.play()
 	)
 	add_child(_reproductor_sfx_aura_curacion)
+
+	_reproductor_sfx_veneno_lyra = AudioStreamPlayer.new()
+	_reproductor_sfx_veneno_lyra.name = "ReproductorSfxVenenoLyra"
+	_reproductor_sfx_veneno_lyra.bus = "Master"
+	_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
+	if SFX_VENENO_LYRA != null:
+		_reproductor_sfx_veneno_lyra.stream = SFX_VENENO_LYRA
+	_reproductor_sfx_veneno_lyra.finished.connect(func():
+		if _veneno_lyra_activo and _reproductor_sfx_veneno_lyra != null:
+			_reproductor_sfx_veneno_lyra.play()
+	)
+	add_child(_reproductor_sfx_veneno_lyra)
 
 ## Inicia la música de menús si no está sonando ya. Al estar en el Singleton, continúa sonando
 ## sin interrumpirse ni reiniciarse al cambiar entre Menú Inicio, Ventana Héroes, Opciones, etc.
@@ -376,6 +400,7 @@ func restaurar_musica_batalla(duracion: float = 0.6) -> void:
 ## Detiene la música de batalla de forma inmediata o con desvanecimiento suave
 func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_aura_curacion(false)
+	detener_sfx_veneno_lyra(false)
 	_musica_batalla_activa = false
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
@@ -536,11 +561,66 @@ func reproducir_sfx_lyra_arco() -> void:
 
 ## Reproduce el doble golpe rápido con daga de Lyra
 func reproducir_sfx_lyra_mele() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -4.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_LYRA, 0.97, 1.03, -7.5)
 
 ## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
 func reproducir_sfx_lyra_desatada() -> void:
 	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, -8.0)
+
+## Registra un enemigo envenenado y enciende el bucle continuo de veneno a volumen bajo
+func registrar_enemigo_envenenado(enemigo: Node) -> void:
+	if enemigo == null or not is_instance_valid(enemigo):
+		return
+	_enemigos_envenenados_sfx[enemigo.get_instance_id()] = weakref(enemigo)
+	if _reproductor_sfx_veneno_lyra == null or SFX_VENENO_LYRA == null:
+		return
+	if _veneno_lyra_activo and _reproductor_sfx_veneno_lyra.playing:
+		return
+	_veneno_lyra_activo = true
+	if _tween_veneno_lyra != null and _tween_veneno_lyra.is_valid():
+		_tween_veneno_lyra.kill()
+	_reproductor_sfx_veneno_lyra.volume_db = -28.0
+	_reproductor_sfx_veneno_lyra.play()
+	_tween_veneno_lyra = create_tween()
+	_tween_veneno_lyra.tween_property(_reproductor_sfx_veneno_lyra, "volume_db", VOLUMEN_SFX_VENENO_DB, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Desregistra un enemigo que dejó de estar envenenado o murió; si no quedan otros, apaga el bucle
+func desregistrar_enemigo_envenenado(enemigo: Node) -> void:
+	if enemigo != null:
+		_enemigos_envenenados_sfx.erase(enemigo.get_instance_id())
+	var ids_invalidos: Array = []
+	for id_e in _enemigos_envenenados_sfx.keys():
+		var wr: WeakRef = _enemigos_envenenados_sfx[id_e]
+		var obj: Object = wr.get_ref() if wr != null else null
+		if obj == null or not is_instance_valid(obj) or (obj is Node and obj.is_queued_for_deletion()):
+			ids_invalidos.append(id_e)
+	for id_e in ids_invalidos:
+		_enemigos_envenenados_sfx.erase(id_e)
+	if _enemigos_envenenados_sfx.is_empty():
+		detener_sfx_veneno_lyra(true)
+
+## Detiene el bucle continuo de veneno con desvanecimiento suave o inmediato
+func detener_sfx_veneno_lyra(desvanecer: bool = true) -> void:
+	_veneno_lyra_activo = false
+	if not desvanecer:
+		_enemigos_envenenados_sfx.clear()
+	if _tween_veneno_lyra != null and _tween_veneno_lyra.is_valid():
+		_tween_veneno_lyra.kill()
+	if _reproductor_sfx_veneno_lyra == null or not _reproductor_sfx_veneno_lyra.playing:
+		return
+	if desvanecer:
+		_tween_veneno_lyra = create_tween()
+		_tween_veneno_lyra.tween_property(_reproductor_sfx_veneno_lyra, "volume_db", -36.0, 0.3)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_veneno_lyra.finished.connect(func():
+			if not _veneno_lyra_activo and _reproductor_sfx_veneno_lyra != null:
+				_reproductor_sfx_veneno_lyra.stop()
+				_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
+		)
+	else:
+		_reproductor_sfx_veneno_lyra.stop()
+		_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
 
 ## Reproduce el golpe cuerpo a cuerpo de Phagos
 func reproducir_sfx_phagos_ataque() -> void:
@@ -553,6 +633,66 @@ func reproducir_sfx_phagos_escudo() -> void:
 ## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
 func reproducir_sfx_trombo_division() -> void:
 	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -12.0)
+
+## Reproduce el ataque básico de mordida del jefe Embolia Abisal
+func reproducir_sfx_embolia_mordida() -> void:
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_MORDIDA, 0.96, 1.04, -6.0)
+
+## Reproduce el sonido de entrada/aparición antes de que emerja el jefe del Mundo 1
+func reproducir_sfx_embolia_inicio() -> void:
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_INICIO, 1.0, 1.0, -2.0)
+
+## Reproduce el gruñido vibrante durante la carga de embestida del jefe del Mundo 1
+func reproducir_sfx_embolia_carga_embestida() -> void:
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_CARGA_EMBESTIDA, 0.97, 1.03, -7.0)
+
+## Reproduce el escupitajo acuoso de baba venenosa del jefe del Mundo 1
+func reproducir_sfx_embolia_escupitajo() -> void:
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_ESCUPITAJO, 0.94, 1.06, -7.0)
+
+## Reproduce el sonido orgánico de pinchos cuando un héroe pisa la baba con espinas
+func reproducir_sfx_embolia_pinchos_baba() -> void:
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_PINCHOS_BABA, 0.94, 1.06, -8.0)
+
+var _reproductor_embolia_muerte: AudioStreamPlayer = null
+var _tween_embolia_muerte: Tween = null
+var _embolia_muerte_activa: bool = false
+
+## Reproduce el sonido de muerte del jefe Megacariocito Aberrante sosteniéndolo y atenuándolo hasta que desaparece
+func reproducir_sfx_embolia_muerte(duracion_desvanecimiento: float = 3.2) -> void:
+	detener_sfx_embolia_muerte()
+	if SFX_EMBOLIA_MUERTE == null:
+		return
+	_embolia_muerte_activa = true
+	_reproductor_embolia_muerte = AudioStreamPlayer.new()
+	_reproductor_embolia_muerte.name = "ReproductorSfxEmboliaMuerte"
+	_reproductor_embolia_muerte.bus = "Master"
+	_reproductor_embolia_muerte.stream = SFX_EMBOLIA_MUERTE
+	_reproductor_embolia_muerte.volume_db = -2.0
+	add_child(_reproductor_embolia_muerte)
+
+	_reproductor_embolia_muerte.finished.connect(func():
+		# Al terminar, vuelve a reproducirse conservando la atenuación actual del Tween
+		if _embolia_muerte_activa and is_instance_valid(_reproductor_embolia_muerte):
+			_reproductor_embolia_muerte.play()
+	)
+	_reproductor_embolia_muerte.play()
+
+	_tween_embolia_muerte = create_tween()
+	_tween_embolia_muerte.tween_property(_reproductor_embolia_muerte, "volume_db", -38.0, maxf(duracion_desvanecimiento, 0.2))\
+		.set_trans(Tween.TRANS_LINEAR).set_ease(Tween.EASE_IN_OUT)
+	_tween_embolia_muerte.tween_callback(detener_sfx_embolia_muerte)
+
+## Detiene inmediatamente el sonido de muerte del jefe al terminar su desaparición
+func detener_sfx_embolia_muerte() -> void:
+	_embolia_muerte_activa = false
+	if _tween_embolia_muerte != null and _tween_embolia_muerte.is_valid():
+		_tween_embolia_muerte.kill()
+	_tween_embolia_muerte = null
+	if _reproductor_embolia_muerte != null and is_instance_valid(_reproductor_embolia_muerte):
+		_reproductor_embolia_muerte.stop()
+		_reproductor_embolia_muerte.queue_free()
+	_reproductor_embolia_muerte = null
 
 ## Reproduce la provocación / atracción de enemigos de Phagos
 func reproducir_sfx_phagos_provocacion() -> void:

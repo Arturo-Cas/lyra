@@ -296,7 +296,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 		aplicar_robo_de_vida(poder_ataque)
 
 		if debe_envenenar and objetivo.has_method("aplicar_veneno"):
-			objetivo.aplicar_veneno(22.0, 3.5)
+			objetivo.aplicar_veneno(45.0, 3.5)
 			print("[Lyra] ¡Corte de Daga envenenó a %s! (Golpe #%d | Desatada: %s)" % [objetivo.name, contador_ataques_melee, desatada_activa])
 	elif distancia <= rango_max_disp:
 		# ======================================================================

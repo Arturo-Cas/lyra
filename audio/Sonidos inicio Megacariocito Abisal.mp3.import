@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://djlblmb66fj3e"
+path="res://.godot/imported/Sonidos inicio Megacariocito Abisal.mp3-82035966d7035bc916a141de32aeb7fb.mp3str"
+
+[deps]
+
+source_file="res://audio/Sonidos inicio Megacariocito Abisal.mp3"
+dest_files=["res://.godot/imported/Sonidos inicio Megacariocito Abisal.mp3-82035966d7035bc916a141de32aeb7fb.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

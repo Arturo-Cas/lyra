@@ -59,6 +59,7 @@ var vector_direccion_embestida: Vector2 = Vector2.ZERO
 var velocidad_embestida_actual: float = 780.0
 var temporizador_vibracion_embestida: float = 0.0
 var heroes_golpeados_embestida: Array[Node] = []
+var tiempo_embestida_transcurrido: float = 0.0
 
 # Flotación
 var tiempo_flotacion: float = 0.0
@@ -105,6 +106,8 @@ func _ready() -> void:
 		modulate.a = 1.0
 
 func _iniciar_salida_desde_hoyo() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_inicio"):
+		GestorGlobal.reproducir_sfx_embolia_inicio()
 	estado_actual = EstadoJefe.ENTRANDO_HOYO
 	global_position = POSICION_HOYO
 	scale = Vector2(0.2, 0.2)
@@ -188,6 +191,8 @@ func ejecutar_ataque() -> bool:
 		esta_moviendose = false
 		if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
 			reproductor_animacion.play("ataque_distancia")
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_mordida"):
+			GestorGlobal.reproducir_sfx_embolia_mordida()
 	return resultado
 
 ## Ataque Distancia
@@ -224,6 +229,8 @@ func disparar_cumulo_espinas() -> void:
 		var punto_boca: Vector2 = global_position + Vector2(0.0, -56.0)
 		var punto_destino: Vector2 = heroe_aleatorio.global_position
 		nuevo_proyectil.configurar_tiro(punto_boca, punto_destino)
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_escupitajo"):
+			GestorGlobal.reproducir_sfx_embolia_escupitajo()
 		print("[JefeMundo1] ¡Arroja gran cúmulo de espinas hacia %s!" % heroe_aleatorio.name)
 
 func _al_terminar_animacion(nombre_anim: StringName) -> void:
@@ -342,6 +349,8 @@ func _preparar_siguiente_embestida() -> void:
 	velocity = Vector2.ZERO
 	temporizador_vibracion_embestida = 1.1
 	heroes_golpeados_embestida.clear()
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_carga_embestida"):
+		GestorGlobal.reproducir_sfx_embolia_carga_embestida()
 	
 	# Animación de ataque (boca abierta) fija durante la preparación
 	if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
@@ -376,6 +385,7 @@ func _iniciar_lanzamiento_embestida() -> void:
 	
 	estado_actual = EstadoJefe.EMBESTIENDO
 	embestidas_restantes -= 1
+	tiempo_embestida_transcurrido = 0.0
 	
 	if area_embestida != null:
 		area_embestida.monitoring = true
@@ -383,6 +393,8 @@ func _iniciar_lanzamiento_embestida() -> void:
 	print("[JefeMundo1] ¡¡EMBISTIENDO CON TODO hacia %s! Embestidas restantes: %d" % [heroe_elegido.name, embestidas_restantes])
 
 func _procesar_ejecucion_embestida(delta: float) -> void:
+	tiempo_embestida_transcurrido += delta
+
 	# Movimiento a velocidad extrema en línea recta pasando de largo
 	velocity = vector_direccion_embestida * velocidad_embestida_actual
 	
@@ -400,8 +412,16 @@ func _procesar_ejecucion_embestida(delta: float) -> void:
 					c.recibir_dano(poder_ataque * 1.25)
 					print("[JefeMundo1] ¡IMPACTO DE EMBESTIDA en %s por %.1f de daño!" % [c.name, poder_ataque * 1.25])
 	
-	# Mover y detectar si choca contra los límites del mapa
+	# Mover y detectar si choca contra los límites del mapa (ignorando entidades para no frenarse al arrollar)
 	var colision = move_and_collide(velocity * delta)
+	var choco_pared_solida: bool = false
+	if colision != null:
+		var obj_col = colision.get_collider()
+		var es_entidad: bool = obj_col != null and (
+			obj_col.is_in_group("heroes") or obj_col.is_in_group("player") or obj_col.is_in_group("enemigos")
+		)
+		if not es_entidad and tiempo_embestida_transcurrido >= 0.15:
+			choco_pared_solida = true
 	
 	# Límites manuales de seguridad de la pantalla si no colisiona físicamente (respetando si está en nivel 11 en suelo arterial bajo)
 	var es_nivel_suelo_bajo: bool = POSICION_SUELO_COMBATE.y > 700.0
@@ -409,13 +429,17 @@ func _procesar_ejecucion_embestida(delta: float) -> void:
 	var max_y_limite: float = 950.0 if es_nivel_suelo_bajo else 620.0
 	var max_x_limite: float = 1950.0 if es_nivel_suelo_bajo else 1112.0
 	
-	var fuera_pantalla: bool = (global_position.x <= 40.0 or global_position.x >= max_x_limite or global_position.y <= min_y_limite or global_position.y >= max_y_limite)
+	var fuera_pantalla: bool = tiempo_embestida_transcurrido >= 0.12 and (
+		global_position.x <= 40.0 or global_position.x >= max_x_limite or global_position.y <= min_y_limite or global_position.y >= max_y_limite
+	)
 	
-	if colision != null or fuera_pantalla:
-		# Chocó contra la pared o límite
+	if choco_pared_solida or fuera_pantalla or tiempo_embestida_transcurrido >= 2.5:
+		# Chocó contra la pared o límite: despegar ligeramente hacia el centro para no trabar la siguiente embestida
 		velocity = Vector2.ZERO
-		global_position.x = clampf(global_position.x, 50.0, max_x_limite - 12.0)
-		global_position.y = clampf(global_position.y, min_y_limite + 10.0, max_y_limite - 5.0)
+		global_position.x = clampf(global_position.x, 55.0, max_x_limite - 18.0)
+		global_position.y = clampf(global_position.y, min_y_limite + 14.0, max_y_limite - 10.0)
+		var centro_arena := Vector2(max_x_limite * 0.5, (min_y_limite + max_y_limite) * 0.5)
+		global_position = global_position.move_toward(centro_arena, 20.0)
 		_preparar_siguiente_embestida()
 
 # ==============================================================================
@@ -484,6 +508,8 @@ func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
 	velocity = Vector2.ZERO
 	ejecutando_ataque = false
 	es_ataque_distancia_activo = false
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_embolia_muerte"):
+		GestorGlobal.reproducir_sfx_embolia_muerte(3.2)
 	
 	print("[JefeMundo1] ¡Megacariocito Aberrante derrotado! Iniciando temblor violento y desvanecimiento...")
 	
@@ -542,6 +568,8 @@ func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
 		tw_temblor.tween_property(sprite_jefe, "position", pos_sprite_base, 0.05)
 	
 	await tw_desvanecer.finished
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_embolia_muerte"):
+		GestorGlobal.detener_sfx_embolia_muerte()
 	
 	# Emitimos enemigo_muerto al terminar la animación para dar paso a la victoria
 	enemigo_muerto.emit(self)
