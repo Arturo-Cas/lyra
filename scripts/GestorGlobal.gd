@@ -249,6 +249,7 @@ const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wa
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
 const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
 const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo mundo 2.wav")
+const MUSICA_JEFE_MUNDO_2: AudioStream = preload("res://audio/Jefe Xeno Cyst.wav")
 
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
@@ -371,7 +372,7 @@ func detener_musica_menus(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_musica_menus.stop()
 
-## Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Batalla mundo 1, 5 -> Jefe mundo 1, 6-9 -> Batalla mundo 2)
+## Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Batalla mundo 1, 5 -> Jefe mundo 1, 6-9 -> Batalla mundo 2, 10 -> Jefe Xeno-Cyst)
 ## Si viene atenuada de una victoria anterior o inicia desde cero, sube su volumen gradualmente.
 func actualizar_musica_nivel(numero_nivel: int) -> void:
 	var pista_objetivo: AudioStream = null
@@ -385,6 +386,9 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 	elif numero_nivel >= 6 and numero_nivel <= 9:
 		pista_objetivo = MUSICA_BATALLA_MUNDO_2
 		vol_objetivo = VOLUMEN_MUSICA_BATALLA_DB
+	elif numero_nivel == 10:
+		pista_objetivo = MUSICA_JEFE_MUNDO_2
+		vol_objetivo = VOLUMEN_MUSICA_JEFE_DB
 
 	_volumen_objetivo_batalla_actual = vol_objetivo
 
