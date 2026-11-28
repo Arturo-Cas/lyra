@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ba6k8olo5gn1k"
+path="res://.godot/imported/Caida Espiculo.wav-9b0d8612738211ff59c9b0dfdbde9c7d.sample"
+
+[deps]
+
+source_file="res://audio/Caida Espiculo.wav"
+dest_files=["res://.godot/imported/Caida Espiculo.wav-9b0d8612738211ff59c9b0dfdbde9c7d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

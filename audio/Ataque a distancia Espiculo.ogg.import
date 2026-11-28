@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bn6dphkdb2hyr"
+path="res://.godot/imported/Ataque a distancia Espiculo.ogg-33f4c69f7b22fb447a314d14113b2593.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/Ataque a distancia Espiculo.ogg"
+dest_files=["res://.godot/imported/Ataque a distancia Espiculo.ogg-33f4c69f7b22fb447a314d14113b2593.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

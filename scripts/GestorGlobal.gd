@@ -237,6 +237,9 @@ const SFX_EMBOLIA_CARGA_EMBESTIDA: AudioStream = preload("res://audio/enemigos/j
 const SFX_EMBOLIA_MUERTE: AudioStream = preload("res://audio/Muerte Megacariosito Aberrante.mp3")
 const SFX_EMBOLIA_ESCUPITAJO: AudioStream = preload("res://audio/Baba venenosa Jefe 1.wav")
 const SFX_EMBOLIA_PINCHOS_BABA: AudioStream = preload("res://audio/enemigos/jefe_dano_pinchos_org_opcion3.wav")
+const SFX_ESPICULO_SALTO: AudioStream = preload("res://audio/Salto Espiculo.wav")
+const SFX_ESPICULO_CAIDA: AudioStream = preload("res://audio/Caida Espiculo.wav")
+const SFX_ESPICULO_ESPINAS: AudioStream = preload("res://audio/Ataque a distancia Espiculo.ogg")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -705,11 +708,23 @@ func reproducir_sfx_embolia_carga_embestida() -> void:
 
 ## Reproduce el escupitajo acuoso de baba venenosa del jefe del Mundo 1
 func reproducir_sfx_embolia_escupitajo() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_ESCUPITAJO, 0.94, 1.06, -7.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_ESCUPITAJO, 0.94, 1.06, 4.0)
 
 ## Reproduce el sonido orgánico de pinchos cuando un héroe pisa la baba con espinas
 func reproducir_sfx_embolia_pinchos_baba() -> void:
 	_reproducir_sfx_en_pool(SFX_EMBOLIA_PINCHOS_BABA, 0.94, 1.06, -8.0)
+
+## Reproduce el sonido de salto del enemigo Espículo
+func reproducir_sfx_espiculo_salto() -> void:
+	_reproducir_sfx_en_pool(SFX_ESPICULO_SALTO, 0.94, 1.06, 6.0)
+
+## Reproduce el sonido de caída/impacto en el suelo del enemigo Espículo
+func reproducir_sfx_espiculo_caida() -> void:
+	_reproducir_sfx_en_pool(SFX_ESPICULO_CAIDA, 0.94, 1.06, -2.0)
+
+## Reproduce el sonido de disparo de espinas a distancia del enemigo Espículo
+func reproducir_sfx_espiculo_espinas() -> void:
+	_reproducir_sfx_en_pool(SFX_ESPICULO_ESPINAS, 0.94, 1.06, -10.0)
 
 var _reproductor_embolia_muerte: AudioStreamPlayer = null
 var _tween_embolia_muerte: Tween = null

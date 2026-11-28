@@ -241,6 +241,8 @@ func _iniciar_siguiente_salto() -> void:
 	tiempo_vuelo_total = maxf(0.65, dist / velocidad_salto)
 	tiempo_vuelo_actual = 0.0
 	estado_actual = EstadoEspiculo.EN_SALTO
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_espiculo_salto"):
+		GestorGlobal.reproducir_sfx_espiculo_salto()
 	
 	if animation_player != null and animation_player.has_animation("salto"):
 		animation_player.play("salto")
@@ -248,6 +250,8 @@ func _iniciar_siguiente_salto() -> void:
 ## Se ejecuta al culminar la parábola del salto
 func _finalizar_salto() -> void:
 	global_position = pos_destino_salto
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_espiculo_caida"):
+		GestorGlobal.reproducir_sfx_espiculo_caida()
 	
 	# 1. HABILIDAD: Dejar SIEMPRE una mina en el suelo en cada caída
 	_engendrar_mina_suelo()
@@ -309,6 +313,8 @@ func _ejecutar_secuencia_ataque_espinas() -> void:
 	
 	# Ráfaga 1: 4 espinas en cruz (+X, -X, +Y, -Y)
 	_disparar_espinas([Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN])
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_espiculo_espinas"):
+		GestorGlobal.reproducir_sfx_espiculo_espinas()
 	
 	# Breve espera antes del segundo ataque
 	await get_tree().create_timer(0.45).timeout
@@ -321,6 +327,8 @@ func _ejecutar_secuencia_ataque_espinas() -> void:
 	var d3: Vector2 = Vector2(1, -1).normalized()
 	var d4: Vector2 = Vector2(-1, -1).normalized()
 	_disparar_espinas([d1, d2, d3, d4])
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_espiculo_espinas"):
+		GestorGlobal.reproducir_sfx_espiculo_espinas()
 	
 	# Espera breve para terminar animación y volver a perseguir
 	await get_tree().create_timer(0.35).timeout
