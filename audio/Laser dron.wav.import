@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dpio64v2mhrvt"
+path="res://.godot/imported/Laser dron.wav-e4120b066bf90d37df68879d1b7b65ad.sample"
+
+[deps]
+
+source_file="res://audio/Laser dron.wav"
+dest_files=["res://.godot/imported/Laser dron.wav-e4120b066bf90d37df68879d1b7b65ad.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

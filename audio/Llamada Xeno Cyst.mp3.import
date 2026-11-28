@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b43xcfuqj0vs1"
+path="res://.godot/imported/Llamada Xeno Cyst.mp3-ce56a4c744d0465f3aa8692f0ce872cc.mp3str"
+
+[deps]
+
+source_file="res://audio/Llamada Xeno Cyst.mp3"
+dest_files=["res://.godot/imported/Llamada Xeno Cyst.mp3-ce56a4c744d0465f3aa8692f0ce872cc.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

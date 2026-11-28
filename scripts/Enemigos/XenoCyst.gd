@@ -248,6 +248,8 @@ func _procesar_fase_1(delta: float) -> void:
 ## Da la orden a los ojos de atacar el muro y genera una oleada de enemigos (si se cumplen las condiciones de población)
 func _ejecutar_llamada_u_orden() -> void:
 	print("[Xeno-Cyst] ¡Grito de llamada emitido!")
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_xeno_cyst_llamada"):
+		GestorGlobal.reproducir_sfx_xeno_cyst_llamada()
 	# Efecto visual: Crece un poco como si gritara y luego vuelve a su tamaño original (sin palpitar en bucle)
 	var tw = create_tween()
 	tw.tween_property(self, "scale", Vector2(1.25, 1.25), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

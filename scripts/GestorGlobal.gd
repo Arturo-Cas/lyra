@@ -216,7 +216,7 @@ const SFX_HOVER_OBJETO: AudioStream = preload("res://audio/ui/hover_objeto.wav")
 const SFX_SELECCION_OBJETO: AudioStream = preload("res://audio/ui/seleccion_objeto.wav")
 const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
-const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/heroes/Ataque_dron_Aura.wav")
+const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/Laser dron.wav")
 const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
 const SFX_CURACION_AURA: AudioStream = preload("res://audio/heroes/Curacion_Aura.wav")
 const SFX_ESCUDO_AURA: AudioStream = preload("res://audio/heroes/Escudo_Aura.wav")
@@ -247,6 +247,7 @@ const SFX_HUEVO_ECLOSION: AudioStream = preload("res://audio/Eclosion de huevo.w
 const SFX_XENO_CYST_CAIDA: AudioStream = preload("res://audio/Caida Xeno Cyst.wav")
 const SFX_XENO_CYST_APARICION: AudioStream = preload("res://audio/Apararicion Xeno Cyst.mp3")
 const SFX_XENO_CYST_RAYO: AudioStream = preload("res://audio/Rayo Xeno Cyst.mp3")
+const SFX_XENO_CYST_LLAMADA: AudioStream = preload("res://audio/Llamada Xeno Cyst.mp3")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -795,6 +796,10 @@ func reproducir_sfx_xeno_cyst_caida() -> void:
 ## Reproduce el sonido de aparición gradual del jefe Xeno-Cyst en el mapa
 func reproducir_sfx_xeno_cyst_aparicion() -> void:
 	_reproducir_sfx_en_pool(SFX_XENO_CYST_APARICION, 1.0, 1.0, -2.0)
+
+## Reproduce el grito de llamada de refuerzos del jefe Xeno-Cyst
+func reproducir_sfx_xeno_cyst_llamada() -> void:
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_LLAMADA, 0.97, 1.03, -2.0)
 
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:
