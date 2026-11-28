@@ -200,6 +200,9 @@ func _finalizar_puesta_huevo() -> void:
 					if huevo.has_signal("huevo_destruido"):
 						huevo.huevo_destruido.connect(nivel._al_morir_enemigo)
 
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_coraza_poner_huevo"):
+					GestorGlobal.reproducir_sfx_coraza_poner_huevo()
+
 				print("[CorazaHemática] ¡Huevo depositado con éxito en ", huevo.global_position, "!")
 		else:
 			print("[CorazaHemática] Ya existen 2 huevos en batalla, se omite instanciación.")
@@ -223,6 +226,8 @@ func ejecutar_ataque() -> bool:
 
 	en_embestida = true
 	tiempo_en_embestida = 0.0
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_coraza_embestida"):
+		GestorGlobal.reproducir_sfx_coraza_embestida()
 	listo_para_atacar = false
 	punto_origen_embestida = global_position
 	heroes_golpeados_en_embestida.clear()
@@ -249,6 +254,8 @@ func _detectar_impactos_embestida() -> void:
 				# Radio de impacto frontal
 				if dist <= 38.0:
 					heroes_golpeados_en_embestida.append(heroe)
+					if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_coraza_golpe"):
+						GestorGlobal.reproducir_sfx_coraza_golpe()
 					if heroe.has_method("recibir_dano"):
 						if "ultimo_atacante" in heroe:
 							heroe.ultimo_atacante = self
@@ -268,6 +275,8 @@ func _detectar_impactos_embestida() -> void:
 			var punto_muro: Vector2 = muro.obtener_punto_ataque_cercano(global_position) if muro.has_method("obtener_punto_ataque_cercano") else muro.global_position
 			if global_position.distance_to(punto_muro) <= 52.0:
 				heroes_golpeados_en_embestida.append(muro)
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_coraza_golpe"):
+					GestorGlobal.reproducir_sfx_coraza_golpe()
 				if muro.has_method("recibir_dano"):
 					muro.recibir_dano(poder_ataque)
 				print("[CorazaHemática] ¡Embestida impactó al Muro infligiendo %.1f!" % poder_ataque)

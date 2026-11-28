@@ -240,6 +240,10 @@ const SFX_EMBOLIA_PINCHOS_BABA: AudioStream = preload("res://audio/enemigos/jefe
 const SFX_ESPICULO_SALTO: AudioStream = preload("res://audio/Salto Espiculo.wav")
 const SFX_ESPICULO_CAIDA: AudioStream = preload("res://audio/Caida Espiculo.wav")
 const SFX_ESPICULO_ESPINAS: AudioStream = preload("res://audio/Ataque a distancia Espiculo.ogg")
+const SFX_CORAZA_EMBESTIDA: AudioStream = preload("res://audio/Embestida coraza.wav")
+const SFX_CORAZA_GOLPE: AudioStream = preload("res://audio/Golpe coraza.wav")
+const SFX_CORAZA_PONER_HUEVO: AudioStream = preload("res://audio/Poner huevo coraza.wav")
+const SFX_HUEVO_ECLOSION: AudioStream = preload("res://audio/Eclosion de huevo.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -725,6 +729,22 @@ func reproducir_sfx_espiculo_caida() -> void:
 ## Reproduce el sonido de disparo de espinas a distancia del enemigo Espículo
 func reproducir_sfx_espiculo_espinas() -> void:
 	_reproducir_sfx_en_pool(SFX_ESPICULO_ESPINAS, 0.94, 1.06, -10.0)
+
+## Reproduce el sonido de inicio de embestida de Coraza Hemática
+func reproducir_sfx_coraza_embestida() -> void:
+	_reproducir_sfx_en_pool(SFX_CORAZA_EMBESTIDA, 0.95, 1.05, 3.0)
+
+## Reproduce el sonido de impacto/golpe de Coraza Hemática contra su objetivo
+func reproducir_sfx_coraza_golpe() -> void:
+	_reproducir_sfx_en_pool(SFX_CORAZA_GOLPE, 0.95, 1.05, 3.0)
+
+## Reproduce el sonido al depositar un huevo de Coraza Hemática
+func reproducir_sfx_coraza_poner_huevo() -> void:
+	_reproducir_sfx_en_pool(SFX_CORAZA_PONER_HUEVO, 0.94, 1.06, -2.0)
+
+## Reproduce el sonido cuando el huevo de Coraza Hemática se abre y deja salir enemigos
+func reproducir_sfx_huevo_eclosion() -> void:
+	_reproducir_sfx_en_pool(SFX_HUEVO_ECLOSION, 0.94, 1.06, -2.0)
 
 var _reproductor_embolia_muerte: AudioStreamPlayer = null
 var _tween_embolia_muerte: Tween = null

@@ -105,6 +105,9 @@ func _engendrar_trombo() -> void:
 	if escena_a_usar == null:
 		return
 
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_huevo_eclosion"):
+		GestorGlobal.reproducir_sfx_huevo_eclosion()
+
 	var enemigo_nacido = escena_a_usar.instantiate() as CharacterBody2D
 	if enemigo_nacido == null:
 		return
