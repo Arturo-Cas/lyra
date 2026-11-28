@@ -1920,6 +1920,8 @@ func activar_escudo_supervivencia() -> void:
 	# Activamos la ventana de inmunidad total:
 	es_inmune_al_dano = true
 	temporizador_inmunidad = duracion_inmunidad_supervivencia
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_escudo_lyra"):
+		GestorGlobal.iniciar_sfx_escudo_lyra()
 
 	# Consumimos la disponibilidad de la pasiva y arrancamos su recarga:
 	pasiva_supervivencia_disponible = false
@@ -1974,6 +1976,8 @@ func procesar_pasiva_supervivencia(delta: float) -> void:
 		if temporizador_inmunidad <= 0.0:
 			es_inmune_al_dano = false
 			temporizador_inmunidad = 0.0
+			if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_escudo_lyra"):
+				GestorGlobal.detener_sfx_escudo_lyra(true)
 			if nodo_escudo_supervivencia_lyra != null:
 				nodo_escudo_supervivencia_lyra.visible = false
 			if nodo_escudo_pixel_lyra != null:

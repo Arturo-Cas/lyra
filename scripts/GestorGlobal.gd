@@ -224,6 +224,8 @@ const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/Flecha 2 Lyra.wav
 const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/Ataque daga 2 Lyra.mp3")
 const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacion_Desatada_Lyra.wav")
 const SFX_VENENO_LYRA: AudioStream = preload("res://audio/heroes/lyra_veneno_loop_opcion1.wav")
+const SFX_LYRA_ESCUDO_ACT: AudioStream = preload("res://audio/heroes/lyra_escudo_salvavidas_act_opcion3.wav")
+const SFX_LYRA_ESCUDO_LOOP: AudioStream = preload("res://audio/heroes/lyra_escudo_salvavidas_loop_opcion3.wav")
 const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
@@ -233,12 +235,13 @@ const SFX_EMBOLIA_MORDIDA: AudioStream = preload("res://audio/Mordida Embolia Ab
 const SFX_EMBOLIA_INICIO: AudioStream = preload("res://audio/Sonidos inicio Megacariocito Abisal.mp3")
 const SFX_EMBOLIA_CARGA_EMBESTIDA: AudioStream = preload("res://audio/enemigos/jefe_grunido_temblor_opcion2.wav")
 const SFX_EMBOLIA_MUERTE: AudioStream = preload("res://audio/Muerte Megacariosito Aberrante.mp3")
-const SFX_EMBOLIA_ESCUPITAJO: AudioStream = preload("res://audio/enemigos/jefe_escupitajo_baba_opcion1.wav")
+const SFX_EMBOLIA_ESCUPITAJO: AudioStream = preload("res://audio/Baba venenosa Jefe 1.wav")
 const SFX_EMBOLIA_PINCHOS_BABA: AudioStream = preload("res://audio/enemigos/jefe_dano_pinchos_org_opcion3.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
 const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
+const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo mundo 2.wav")
 
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
@@ -263,6 +266,10 @@ var _veneno_lyra_activo: bool = false
 var _tween_veneno_lyra: Tween = null
 var _enemigos_envenenados_sfx: Dictionary = {}
 const VOLUMEN_SFX_VENENO_DB: float = -12.0
+var _reproductor_sfx_escudo_lyra: AudioStreamPlayer = null
+var _escudo_lyra_activo: bool = false
+var _tween_escudo_lyra: Tween = null
+const VOLUMEN_SFX_ESCUDO_LYRA_DB: float = -4.0
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -322,6 +329,18 @@ func _inicializar_audio_ui() -> void:
 	)
 	add_child(_reproductor_sfx_veneno_lyra)
 
+	_reproductor_sfx_escudo_lyra = AudioStreamPlayer.new()
+	_reproductor_sfx_escudo_lyra.name = "ReproductorSfxEscudoLyra"
+	_reproductor_sfx_escudo_lyra.bus = "Master"
+	_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
+	if SFX_LYRA_ESCUDO_LOOP != null:
+		_reproductor_sfx_escudo_lyra.stream = SFX_LYRA_ESCUDO_LOOP
+	_reproductor_sfx_escudo_lyra.finished.connect(func():
+		if _escudo_lyra_activo and _reproductor_sfx_escudo_lyra != null:
+			_reproductor_sfx_escudo_lyra.play()
+	)
+	add_child(_reproductor_sfx_escudo_lyra)
+
 ## Inicia la música de menús si no está sonando ya. Al estar en el Singleton, continúa sonando
 ## sin interrumpirse ni reiniciarse al cambiar entre Menú Inicio, Ventana Héroes, Opciones, etc.
 func iniciar_musica_menus() -> void:
@@ -345,7 +364,7 @@ func detener_musica_menus(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_musica_menus.stop()
 
-## Actualiza la música de fondo correspondiente al nivel actual (Niveles 1-4 -> Batalla mundo 1, Nivel 5 -> Jefe mundo 1)
+## Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Batalla mundo 1, 5 -> Jefe mundo 1, 6-9 -> Batalla mundo 2)
 ## Si viene atenuada de una victoria anterior o inicia desde cero, sube su volumen gradualmente.
 func actualizar_musica_nivel(numero_nivel: int) -> void:
 	var pista_objetivo: AudioStream = null
@@ -356,6 +375,9 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 	elif numero_nivel == 5:
 		pista_objetivo = MUSICA_JEFE_MUNDO_1
 		vol_objetivo = VOLUMEN_MUSICA_JEFE_DB
+	elif numero_nivel >= 6 and numero_nivel <= 9:
+		pista_objetivo = MUSICA_BATALLA_MUNDO_2
+		vol_objetivo = VOLUMEN_MUSICA_BATALLA_DB
 
 	_volumen_objetivo_batalla_actual = vol_objetivo
 
@@ -401,6 +423,7 @@ func restaurar_musica_batalla(duracion: float = 0.6) -> void:
 func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_aura_curacion(false)
 	detener_sfx_veneno_lyra(false)
+	detener_sfx_escudo_lyra(false)
 	_musica_batalla_activa = false
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
@@ -566,6 +589,40 @@ func reproducir_sfx_lyra_mele() -> void:
 ## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
 func reproducir_sfx_lyra_desatada() -> void:
 	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, -8.0)
+
+## Inicia el sonido de burbuja + rayos continuos del escudo salvavidas de Lyra a volumen bajo
+func iniciar_sfx_escudo_lyra() -> void:
+	_reproducir_sfx_en_pool(SFX_LYRA_ESCUDO_ACT, 0.98, 1.02, -3.0)
+	if _reproductor_sfx_escudo_lyra == null or SFX_LYRA_ESCUDO_LOOP == null:
+		return
+	_escudo_lyra_activo = true
+	if _tween_escudo_lyra != null and _tween_escudo_lyra.is_valid():
+		_tween_escudo_lyra.kill()
+	_reproductor_sfx_escudo_lyra.volume_db = -26.0
+	_reproductor_sfx_escudo_lyra.play()
+	_tween_escudo_lyra = create_tween()
+	_tween_escudo_lyra.tween_property(_reproductor_sfx_escudo_lyra, "volume_db", VOLUMEN_SFX_ESCUDO_LYRA_DB, 0.2)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Detiene el bucle de rayos del escudo salvavidas de Lyra cuando expira
+func detener_sfx_escudo_lyra(desvanecer: bool = true) -> void:
+	_escudo_lyra_activo = false
+	if _tween_escudo_lyra != null and _tween_escudo_lyra.is_valid():
+		_tween_escudo_lyra.kill()
+	if _reproductor_sfx_escudo_lyra == null or not _reproductor_sfx_escudo_lyra.playing:
+		return
+	if desvanecer:
+		_tween_escudo_lyra = create_tween()
+		_tween_escudo_lyra.tween_property(_reproductor_sfx_escudo_lyra, "volume_db", -36.0, 0.25)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_escudo_lyra.finished.connect(func():
+			if not _escudo_lyra_activo and _reproductor_sfx_escudo_lyra != null:
+				_reproductor_sfx_escudo_lyra.stop()
+				_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
+		)
+	else:
+		_reproductor_sfx_escudo_lyra.stop()
+		_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
 
 ## Registra un enemigo envenenado y enciende el bucle continuo de veneno a volumen bajo
 func registrar_enemigo_envenenado(enemigo: Node) -> void:

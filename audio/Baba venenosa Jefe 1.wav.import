@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bq5vn4x7r42m5"
+path="res://.godot/imported/Baba venenosa Jefe 1.wav-1fe7307b6f5daf19893c2acc3e56a2ba.sample"
+
+[deps]
+
+source_file="res://audio/Baba venenosa Jefe 1.wav"
+dest_files=["res://.godot/imported/Baba venenosa Jefe 1.wav-1fe7307b6f5daf19893c2acc3e56a2ba.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
