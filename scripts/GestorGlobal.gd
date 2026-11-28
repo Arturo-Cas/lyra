@@ -244,6 +244,9 @@ const SFX_CORAZA_EMBESTIDA: AudioStream = preload("res://audio/Embestida coraza.
 const SFX_CORAZA_GOLPE: AudioStream = preload("res://audio/Golpe coraza.wav")
 const SFX_CORAZA_PONER_HUEVO: AudioStream = preload("res://audio/Poner huevo coraza.wav")
 const SFX_HUEVO_ECLOSION: AudioStream = preload("res://audio/Eclosion de huevo.wav")
+const SFX_XENO_CYST_CAIDA: AudioStream = preload("res://audio/Caida Xeno Cyst.wav")
+const SFX_XENO_CYST_APARICION: AudioStream = preload("res://audio/Apararicion Xeno Cyst.mp3")
+const SFX_XENO_CYST_RAYO: AudioStream = preload("res://audio/Rayo Xeno Cyst.mp3")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -278,6 +281,11 @@ var _reproductor_sfx_escudo_lyra: AudioStreamPlayer = null
 var _escudo_lyra_activo: bool = false
 var _tween_escudo_lyra: Tween = null
 const VOLUMEN_SFX_ESCUDO_LYRA_DB: float = -4.0
+var _reproductor_sfx_xeno_cyst_rayo: AudioStreamPlayer = null
+var _xeno_cyst_rayo_activo: bool = false
+var _tween_xeno_cyst_rayo: Tween = null
+const VOLUMEN_SFX_XENO_CYST_RAYO_DB: float = -3.0
+const INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG: float = 0.95
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -348,6 +356,35 @@ func _inicializar_audio_ui() -> void:
 			_reproductor_sfx_escudo_lyra.play()
 	)
 	add_child(_reproductor_sfx_escudo_lyra)
+
+	_reproductor_sfx_xeno_cyst_rayo = AudioStreamPlayer.new()
+	_reproductor_sfx_xeno_cyst_rayo.name = "ReproductorSfxXenoCystRayo"
+	_reproductor_sfx_xeno_cyst_rayo.bus = "Master"
+	_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
+	if SFX_XENO_CYST_RAYO != null:
+		_reproductor_sfx_xeno_cyst_rayo.stream = SFX_XENO_CYST_RAYO
+	_reproductor_sfx_xeno_cyst_rayo.finished.connect(func():
+		if _xeno_cyst_rayo_activo and _reproductor_sfx_xeno_cyst_rayo != null:
+			var dur: float = SFX_XENO_CYST_RAYO.get_length() if SFX_XENO_CYST_RAYO != null else 0.0
+			var inicio_sostenido: float = clampf(maxf(INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG, dur * 0.58), 0.70, maxf(dur - 0.30, 0.70))
+			if dur > inicio_sostenido + 0.15:
+				_reproductor_sfx_xeno_cyst_rayo.play(inicio_sostenido)
+			else:
+				_reproductor_sfx_xeno_cyst_rayo.play()
+	)
+	add_child(_reproductor_sfx_xeno_cyst_rayo)
+
+
+func _process(_delta: float) -> void:
+	if not _xeno_cyst_rayo_activo or _reproductor_sfx_xeno_cyst_rayo == null or not _reproductor_sfx_xeno_cyst_rayo.playing:
+		return
+	if SFX_XENO_CYST_RAYO == null:
+		return
+	var dur: float = SFX_XENO_CYST_RAYO.get_length()
+	var inicio_sostenido: float = clampf(maxf(INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG, dur * 0.58), 0.70, maxf(dur - 0.30, 0.70))
+	var fin_sostenido: float = dur - 0.14
+	if dur > inicio_sostenido + 0.25 and _reproductor_sfx_xeno_cyst_rayo.get_playback_position() >= fin_sostenido:
+		_reproductor_sfx_xeno_cyst_rayo.seek(inicio_sostenido)
 
 ## Inicia la música de menús si no está sonando ya. Al estar en el Singleton, continúa sonando
 ## sin interrumpirse ni reiniciarse al cambiar entre Menú Inicio, Ventana Héroes, Opciones, etc.
@@ -435,6 +472,7 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_aura_curacion(false)
 	detener_sfx_veneno_lyra(false)
 	detener_sfx_escudo_lyra(false)
+	detener_sfx_xeno_cyst_rayo(false)
 	_musica_batalla_activa = false
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
@@ -728,7 +766,7 @@ func reproducir_sfx_espiculo_salto() -> void:
 
 ## Reproduce el sonido de caída/impacto en el suelo del enemigo Espículo
 func reproducir_sfx_espiculo_caida() -> void:
-	_reproducir_sfx_en_pool(SFX_ESPICULO_CAIDA, 0.94, 1.06, -2.0)
+	_reproducir_sfx_en_pool(SFX_ESPICULO_CAIDA, 0.94, 1.06, -5.5)
 
 ## Reproduce el sonido de disparo de espinas a distancia del enemigo Espículo
 func reproducir_sfx_espiculo_espinas() -> void:
@@ -749,6 +787,47 @@ func reproducir_sfx_coraza_poner_huevo() -> void:
 ## Reproduce el sonido cuando el huevo de Coraza Hemática se abre y deja salir enemigos
 func reproducir_sfx_huevo_eclosion() -> void:
 	_reproducir_sfx_en_pool(SFX_HUEVO_ECLOSION, 0.94, 1.06, -2.0)
+
+## Reproduce el sonido de caída al suelo con onda expansiva del jefe Xeno-Cyst
+func reproducir_sfx_xeno_cyst_caida() -> void:
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_CAIDA, 0.96, 1.04, 4.0)
+
+## Reproduce el sonido de aparición gradual del jefe Xeno-Cyst en el mapa
+func reproducir_sfx_xeno_cyst_aparicion() -> void:
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_APARICION, 1.0, 1.0, -2.0)
+
+## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
+func iniciar_sfx_xeno_cyst_rayo() -> void:
+	if _reproductor_sfx_xeno_cyst_rayo == null or SFX_XENO_CYST_RAYO == null:
+		return
+	_xeno_cyst_rayo_activo = true
+	if _tween_xeno_cyst_rayo != null and _tween_xeno_cyst_rayo.is_valid():
+		_tween_xeno_cyst_rayo.kill()
+	_reproductor_sfx_xeno_cyst_rayo.volume_db = -24.0
+	_reproductor_sfx_xeno_cyst_rayo.play(0.0)
+	_tween_xeno_cyst_rayo = create_tween()
+	_tween_xeno_cyst_rayo.tween_property(_reproductor_sfx_xeno_cyst_rayo, "volume_db", VOLUMEN_SFX_XENO_CYST_RAYO_DB, 0.12)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Detiene el sonido continuo del rayo de Xeno-Cyst al finalizar o morir el jefe
+func detener_sfx_xeno_cyst_rayo(desvanecer: bool = true) -> void:
+	_xeno_cyst_rayo_activo = false
+	if _tween_xeno_cyst_rayo != null and _tween_xeno_cyst_rayo.is_valid():
+		_tween_xeno_cyst_rayo.kill()
+	if _reproductor_sfx_xeno_cyst_rayo == null or not _reproductor_sfx_xeno_cyst_rayo.playing:
+		return
+	if desvanecer:
+		_tween_xeno_cyst_rayo = create_tween()
+		_tween_xeno_cyst_rayo.tween_property(_reproductor_sfx_xeno_cyst_rayo, "volume_db", -36.0, 0.25)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_xeno_cyst_rayo.finished.connect(func():
+			if not _xeno_cyst_rayo_activo and _reproductor_sfx_xeno_cyst_rayo != null:
+				_reproductor_sfx_xeno_cyst_rayo.stop()
+				_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
+		)
+	else:
+		_reproductor_sfx_xeno_cyst_rayo.stop()
+		_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
 
 var _reproductor_embolia_muerte: AudioStreamPlayer = null
 var _tween_embolia_muerte: Tween = null

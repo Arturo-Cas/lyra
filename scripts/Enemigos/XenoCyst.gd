@@ -85,6 +85,8 @@ func _ready() -> void:
 	call_deferred("_inicializar_partes")
 
 	# Animación de aparición gradual (fade in)
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_xeno_cyst_aparicion"):
+		GestorGlobal.reproducir_sfx_xeno_cyst_aparicion()
 	var tw = create_tween()
 	tw.tween_property(self, "modulate:a", 1.0, 3.0)
 	tw.tween_callback(func():
@@ -465,6 +467,9 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 	var contenedor = get_parent()
 	if contenedor == null: return
 
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_xeno_cyst_caida"):
+		GestorGlobal.reproducir_sfx_xeno_cyst_caida()
+
 	# 1. Efecto visual de suelo quebrado (grietas con Line2D en cruz orgánica)
 	for i in range(8):
 		var grieta = Line2D.new()
@@ -596,6 +601,9 @@ func _movimiento_3_rayo_persecutor() -> void:
 		rayos_secundarios.width = 4.0
 		rayos_secundarios.visible = true
 
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_xeno_cyst_rayo"):
+		GestorGlobal.iniciar_sfx_xeno_cyst_rayo()
+
 func _procesar_rayo_persecutor(delta: float) -> void:
 	duracion_rayo_restante -= delta
 
@@ -672,6 +680,8 @@ func _dejar_marca_suelo_destruido(pos_mundo: Vector2) -> void:
 
 func _finalizar_rayo_persecutor() -> void:
 	duracion_rayo_restante = 0.0
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_xeno_cyst_rayo"):
+		GestorGlobal.detener_sfx_xeno_cyst_rayo(true)
 	if rayo_ataque_linea: rayo_ataque_linea.visible = false
 	if rayo_ataque_nucleo: rayo_ataque_nucleo.visible = false
 	if rayos_secundarios: rayos_secundarios.visible = false
@@ -683,6 +693,12 @@ func _finalizar_rayo_persecutor() -> void:
 
 	en_movimiento_especial = false
 	tiempo_patron_fase2 = randf_range(3.5, 5.0)
+
+
+func _exit_tree() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_xeno_cyst_rayo"):
+		GestorGlobal.detener_sfx_xeno_cyst_rayo(false)
+	super._exit_tree()
 
 func _buscar_heroe_mas_cercano() -> Node:
 	return _buscar_heroe_mas_cercano_a_posicion(global_position)
