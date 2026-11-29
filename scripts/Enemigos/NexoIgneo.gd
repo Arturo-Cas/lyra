@@ -63,8 +63,27 @@ func _ready() -> void:
 
 ## Qué hace: Anula cualquier intento de empuje o retroceso sobre Nexo Ígneo.
 ## Para qué sirve: Al estar enraizado bajo tierra, no debe desplazarse por impactos de flechas o escudos.
+## Cómo funciona: Sobrescribe el método base de Enemigo.gd y fuerza velocidad_retroceso a Vector2.ZERO.
 func aplicar_retroceso(_impulso: Vector2) -> void:
 	velocidad_retroceso = Vector2.ZERO
+
+## Qué hace: Sobrescribe e inhabilita por completo la rutina de persecución y anti-atasco de Enemigo.gd.
+## Para qué sirve: Evitar que la clase padre active 'esta_moviendose = true' al tener velocidad_movimiento = 0
+##                 y dispare el empujón de desatasco (global_position += dir_hacia_centro * 3.5) que hacía
+##                 que el Nexo Ígneo se deslizara lentamente hacia el centro del mapa.
+## Cómo funciona: Al redefinir procesar_movimiento_hacia_objetivo() en la subclase, super._physics_process()
+##                 invoca esta versión en lugar de la base, manteniendo velocity y esta_moviendose en cero.
+func procesar_movimiento_hacia_objetivo() -> void:
+	velocity = Vector2.ZERO
+	esta_moviendose = false
+	_tiempo_atascado_pared = 0.0
+
+## Qué hace: Sobrescribe e inhabilita el ataque cuerpo a cuerpo genérico heredado de Enemigo.gd.
+## Para qué sirve: Garantizar que Nexo Ígneo utilice exclusivamente su IA propia (bola de fuego, cura global
+##                 y teletransporte bajo tierra) sin disparar golpes melee base cuando un héroe se acerca.
+## Cómo funciona: Mantiene 'listo_para_atacar' en false y omite la lógica de combate cuerpo a cuerpo base.
+func procesar_estado_combate(_delta: float) -> void:
+	listo_para_atacar = false
 
 func _physics_process(delta: float) -> void:
 	if vida_actual <= 0.0:
@@ -230,6 +249,11 @@ func _iniciar_ataque(heroe_objetivo: Node2D) -> void:
 func _disparar_bola_fuego(destino: Vector2) -> void:
 	if escena_bola_fuego == null:
 		return
+	# Qué hace: Dispara el efecto sonoro de ataque del Nexo Ígneo al lanzar la bola de fuego.
+	# Para qué sirve: Sincronizar el sonido con la salida del proyectil desde la cabeza del enemigo.
+	# Cómo funciona: Verifica de forma segura que GestorGlobal exista y tenga el método antes de llamarlo.
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nexo_igneo_ataque"):
+		GestorGlobal.reproducir_sfx_nexo_igneo_ataque()
 	var proyectil = escena_bola_fuego.instantiate()
 	var origen = global_position + Vector2(0, -38) # Desde el orificio con llama en la cabeza
 	get_parent().add_child(proyectil)
@@ -244,6 +268,12 @@ func _iniciar_desplazamiento_bajo_tierra() -> void:
 	
 	if animation_player != null:
 		animation_player.play("bajo_tierra")
+	
+	# Qué hace: Dispara el efecto sonoro de enterrarse y emerger en otra ubicación.
+	# Para qué sirve: Acompañar la animación 'bajo_tierra' cuando el Nexo Ígneo se sumerge y reaparece.
+	# Cómo funciona: Llama al reproductor centralizado en GestorGlobal si está disponible en el árbol.
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nexo_igneo_enterrar"):
+		GestorGlobal.reproducir_sfx_nexo_igneo_enterrar()
 	
 	# La primera mitad de bajo_tierra (inmersión) dura ~0.75s
 	get_tree().create_timer(0.75).timeout.connect(func():

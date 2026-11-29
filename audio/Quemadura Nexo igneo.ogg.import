@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dhfsxyfr13o5i"
+path="res://.godot/imported/Quemadura Nexo igneo.ogg-a70e89613f29b773ba6ff87fcb993872.oggvorbisstr"
+
+[deps]
+
+source_file="res://audio/Quemadura Nexo igneo.ogg"
+dest_files=["res://.godot/imported/Quemadura Nexo igneo.ogg-a70e89613f29b773ba6ff87fcb993872.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

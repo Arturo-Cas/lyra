@@ -252,6 +252,9 @@ const SFX_XENO_CYST_RAYO: AudioStream = preload("res://audio/Rayo Xeno Cyst.mp3"
 const SFX_XENO_CYST_LLAMADA: AudioStream = preload("res://audio/Llamada Xeno Cyst.mp3")
 const SFX_OJO_XENO_CYST_LASER: AudioStream = preload("res://audio/Laser ojos Xeno Cyst.wav")
 const SFX_XENO_CYST_MUERTE: AudioStream = preload("res://audio/Muerte Xeno Cyst.mp3")
+const SFX_NEXO_IGNEO_ATAQUE: AudioStream = preload("res://audio/Ataque Nexo igneo.wav")
+const SFX_NEXO_IGNEO_ENTERRAR: AudioStream = preload("res://audio/Enterrar nexo igneo.ogg")
+const SFX_NEXO_IGNEO_QUEMADURA: AudioStream = preload("res://audio/Quemadura Nexo igneo.ogg")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -283,6 +286,11 @@ var _veneno_lyra_activo: bool = false
 var _tween_veneno_lyra: Tween = null
 var _enemigos_envenenados_sfx: Dictionary = {}
 const VOLUMEN_SFX_VENENO_DB: float = -12.0
+var _reproductor_sfx_quemadura_nexo: AudioStreamPlayer = null
+var _quemadura_nexo_activa: bool = false
+var _tween_quemadura_nexo: Tween = null
+var _heroes_quemados_nexo_sfx: Dictionary = {}
+const VOLUMEN_SFX_QUEMADURA_NEXO_DB: float = -5.0
 var _reproductor_sfx_escudo_lyra: AudioStreamPlayer = null
 var _escudo_lyra_activo: bool = false
 var _tween_escudo_lyra: Tween = null
@@ -355,6 +363,18 @@ func _inicializar_audio_ui() -> void:
 			_reproductor_sfx_veneno_lyra.play()
 	)
 	add_child(_reproductor_sfx_veneno_lyra)
+
+	_reproductor_sfx_quemadura_nexo = AudioStreamPlayer.new()
+	_reproductor_sfx_quemadura_nexo.name = "ReproductorSfxQuemaduraNexo"
+	_reproductor_sfx_quemadura_nexo.bus = "Master"
+	_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
+	if SFX_NEXO_IGNEO_QUEMADURA != null:
+		_reproductor_sfx_quemadura_nexo.stream = SFX_NEXO_IGNEO_QUEMADURA
+	_reproductor_sfx_quemadura_nexo.finished.connect(func():
+		if _quemadura_nexo_activa and _reproductor_sfx_quemadura_nexo != null:
+			_reproductor_sfx_quemadura_nexo.play()
+	)
+	add_child(_reproductor_sfx_quemadura_nexo)
 
 	_reproductor_sfx_escudo_lyra = AudioStreamPlayer.new()
 	_reproductor_sfx_escudo_lyra.name = "ReproductorSfxEscudoLyra"
@@ -501,6 +521,7 @@ func restaurar_musica_batalla(duracion: float = 0.6) -> void:
 func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_aura_curacion(false)
 	detener_sfx_veneno_lyra(false)
+	detener_sfx_quemadura_nexo(false)
 	detener_sfx_escudo_lyra(false)
 	detener_sfx_xeno_cyst_rayo(false)
 	detener_sfx_dron_cura(false)
@@ -879,6 +900,79 @@ func reproducir_sfx_xeno_cyst_muerte() -> float:
 	if SFX_XENO_CYST_MUERTE != null:
 		return maxf(SFX_XENO_CYST_MUERTE.get_length(), 1.5)
 	return 2.5
+
+## Qué hace: Reproduce el sonido de ataque de bola de fuego del Nexo Ígneo usando el pool de gameplay.
+## Para qué sirve: Dar retroalimentación sonora cuando el Nexo Ígneo dispara su proyectil ígneo.
+## Cómo funciona: Invoca _reproducir_sfx_en_pool() con ligera variación de tono (0.95-1.05) para evitar repetición plana.
+func reproducir_sfx_nexo_igneo_ataque() -> void:
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ATAQUE, 0.95, 1.05, -2.0)
+
+## Qué hace: Reproduce el sonido de inmersión y reaparición subterránea del Nexo Ígneo.
+## Para qué sirve: Indicar auditivamente cuando el Nexo Ígneo se entierra para cambiar de ubicación en el mapa.
+## Cómo funciona: Invoca _reproducir_sfx_en_pool() con variación de tono sutil (0.96-1.04) sobre el pool de gameplay.
+func reproducir_sfx_nexo_igneo_enterrar() -> void:
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ENTERRAR, 0.96, 1.04, -2.0)
+
+## Qué hace: Registra un héroe afectado por la quemadura del Nexo Ígneo y activa su sonido continuo.
+## Para qué sirve: Mantener sonando el crepitar de quemadura mientras al menos un héroe esté ardiendo, sin duplicar capas.
+## Cómo funciona: Guarda una WeakRef del héroe por instance_id y arranca _reproductor_sfx_quemadura_nexo con fade-in.
+func registrar_heroe_quemado_nexo(heroe: Node) -> void:
+	if heroe == null or not is_instance_valid(heroe):
+		return
+	_heroes_quemados_nexo_sfx[heroe.get_instance_id()] = weakref(heroe)
+	if _reproductor_sfx_quemadura_nexo == null or SFX_NEXO_IGNEO_QUEMADURA == null:
+		return
+	if _quemadura_nexo_activa and _reproductor_sfx_quemadura_nexo.playing:
+		return
+	_quemadura_nexo_activa = true
+	if _tween_quemadura_nexo != null and _tween_quemadura_nexo.is_valid():
+		_tween_quemadura_nexo.kill()
+	_reproductor_sfx_quemadura_nexo.volume_db = -26.0
+	_reproductor_sfx_quemadura_nexo.play()
+	_tween_quemadura_nexo = create_tween()
+	_tween_quemadura_nexo.tween_property(_reproductor_sfx_quemadura_nexo, "volume_db", VOLUMEN_SFX_QUEMADURA_NEXO_DB, 0.2)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Qué hace: Desregistra un héroe cuya quemadura terminó o que fue derrotado.
+## Para qué sirve: Apagar suavemente el sonido de quemadura cuando ningún héroe sigue bajo el efecto.
+## Cómo funciona: Limpia el instance_id y referencias inválidas del diccionario; si queda vacío, llama a detener_sfx_quemadura_nexo().
+func desregistrar_heroe_quemado_nexo(heroe: Node) -> void:
+	if heroe != null:
+		_heroes_quemados_nexo_sfx.erase(heroe.get_instance_id())
+	var ids_invalidos: Array = []
+	for id_h in _heroes_quemados_nexo_sfx.keys():
+		var wr: WeakRef = _heroes_quemados_nexo_sfx[id_h]
+		var obj: Object = wr.get_ref() if wr != null else null
+		if obj == null or not is_instance_valid(obj) or (obj is Node and obj.is_queued_for_deletion()):
+			ids_invalidos.append(id_h)
+	for id_h in ids_invalidos:
+		_heroes_quemados_nexo_sfx.erase(id_h)
+	if _heroes_quemados_nexo_sfx.is_empty():
+		detener_sfx_quemadura_nexo(true)
+
+## Qué hace: Detiene el bucle de sonido de quemadura del Nexo Ígneo de forma suave o inmediata.
+## Para qué sirve: Evitar cortes bruscos al expirar la quemadura o detenerla limpiamente al cambiar de escena.
+## Cómo funciona: Si desvanecer es true, interpola volume_db a -36 dB en 0.25s antes de hacer stop().
+func detener_sfx_quemadura_nexo(desvanecer: bool = true) -> void:
+	_quemadura_nexo_activa = false
+	if not desvanecer:
+		_heroes_quemados_nexo_sfx.clear()
+	if _tween_quemadura_nexo != null and _tween_quemadura_nexo.is_valid():
+		_tween_quemadura_nexo.kill()
+	if _reproductor_sfx_quemadura_nexo == null or not _reproductor_sfx_quemadura_nexo.playing:
+		return
+	if desvanecer:
+		_tween_quemadura_nexo = create_tween()
+		_tween_quemadura_nexo.tween_property(_reproductor_sfx_quemadura_nexo, "volume_db", -36.0, 0.25)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_quemadura_nexo.finished.connect(func():
+			if not _quemadura_nexo_activa and _reproductor_sfx_quemadura_nexo != null:
+				_reproductor_sfx_quemadura_nexo.stop()
+				_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
+		)
+	else:
+		_reproductor_sfx_quemadura_nexo.stop()
+		_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
 
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:
