@@ -251,6 +251,7 @@ const SFX_XENO_CYST_APARICION: AudioStream = preload("res://audio/Apararicion Xe
 const SFX_XENO_CYST_RAYO: AudioStream = preload("res://audio/Rayo Xeno Cyst.mp3")
 const SFX_XENO_CYST_LLAMADA: AudioStream = preload("res://audio/Llamada Xeno Cyst.mp3")
 const SFX_OJO_XENO_CYST_LASER: AudioStream = preload("res://audio/Laser ojos Xeno Cyst.wav")
+const SFX_XENO_CYST_MUERTE: AudioStream = preload("res://audio/Muerte Xeno Cyst.mp3")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -871,6 +872,13 @@ func reproducir_sfx_xeno_cyst_llamada() -> void:
 ## Reproduce el disparo láser de los ojos flotantes de Xeno-Cyst
 func reproducir_sfx_ojo_xeno_cyst_laser() -> void:
 	_reproducir_sfx_en_pool(SFX_OJO_XENO_CYST_LASER, 0.95, 1.05, -10.0)
+
+## Reproduce el sonido de muerte de Xeno-Cyst y devuelve su duración exacta en segundos
+func reproducir_sfx_xeno_cyst_muerte() -> float:
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_MUERTE, 1.0, 1.0, -1.5)
+	if SFX_XENO_CYST_MUERTE != null:
+		return maxf(SFX_XENO_CYST_MUERTE.get_length(), 1.5)
+	return 2.5
 
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:

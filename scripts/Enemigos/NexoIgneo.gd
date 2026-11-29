@@ -60,17 +60,32 @@ func _ready() -> void:
 	# Aseguramos que la velocidad de navegación física normal sea cero para que no camine
 	velocidad_movimiento = 0.0
 
+
+## Qué hace: Anula cualquier intento de empuje o retroceso sobre Nexo Ígneo.
+## Para qué sirve: Al estar enraizado bajo tierra, no debe desplazarse por impactos de flechas o escudos.
+func aplicar_retroceso(_impulso: Vector2) -> void:
+	velocidad_retroceso = Vector2.ZERO
+
 func _physics_process(delta: float) -> void:
 	if vida_actual <= 0.0:
 		return
-	
+
+	# Qué hace: Anula cualquier velocidad física o retroceso residual en cada frame de física.
+	# Para qué sirve: Garantizar que Nexo Ígneo permanezca 100% fijo mientras está enraizado en el suelo.
+	velocity = Vector2.ZERO
+	velocidad_retroceso = Vector2.ZERO
+
 	# Procesar aturdimiento y DoT base de Enemigo.gd
 	if esta_aturdido:
 		super._physics_process(delta)
+		velocity = Vector2.ZERO
+		velocidad_retroceso = Vector2.ZERO
 		return
 	
 	# Llamar a la lógica de estado/efectos de Enemigo.gd
 	super._physics_process(delta)
+	velocity = Vector2.ZERO
+	velocidad_retroceso = Vector2.ZERO
 	
 	# Siempre actualizar cooldowns
 	if cooldown_cura > 0.0: cooldown_cura -= delta

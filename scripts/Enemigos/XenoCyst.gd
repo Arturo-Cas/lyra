@@ -31,6 +31,9 @@ var ojos_activos: Array[Node] = []
 # Temporizadores de Fase 1
 var temporizador_orden_ataque: float = 24.0
 var temporizador_ataque_heroe_ojo: float = 8.0
+var temporizador_reubicacion_fase1: float = 16.0
+var reubicandose_fase1: bool = false
+var _tween_reubicacion: Tween = null
 
 # Variables de Fase 2 (Forma libre <= 50% HP)
 var posicion_inicial_jefe: Vector2 = Vector2(500, 460)
@@ -128,6 +131,23 @@ func _al_destruirse_ojo(ojo) -> void:
 	ojos_activos.erase(ojo)
 	print("[Xeno-Cyst] Ojo flotante destruido. Restantes: ", ojos_activos.size())
 
+func _physics_process(delta: float) -> void:
+	# Qué hace: Anula movimiento físico, retrocesos y colisiones de desplazamiento mientras está enraizado o en transición.
+	# Para qué sirve: Evitar que Xeno-Cyst sea empujado o desplazado levemente por colisiones cuando está enraizado.
+	velocity = Vector2.ZERO
+	velocidad_retroceso = Vector2.ZERO
+	if fase_actual == FaseJefe.DERROTADO or vida_actual <= 0.0:
+		return
+	procesar_veneno(delta)
+	if has_method("procesar_quemadura"):
+		call("procesar_quemadura", delta)
+
+
+## Qué hace: Garantiza inmunidad total al empuje/knockback (Regla 5 de DISENO.md).
+func aplicar_retroceso(_impulso: Vector2) -> void:
+	velocidad_retroceso = Vector2.ZERO
+
+
 func _process(delta: float) -> void:
 	_actualizar_rayos_morados_a_ojos()
 
@@ -205,13 +225,79 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 			print("[Xeno-Cyst] Ataque de ", atacante_heroe.name, " interceptado por estrella protectora.")
 			return
 
+	# Si este golpe acabará con Xeno-Cyst, interceptar para reproducir la muerte cinemática
+	var dano_calc: float = maxf(1.0, cantidad - defensa)
+	if (vida_actual - dano_calc) <= 0.0:
+		_ejecutar_muerte_cinematica(atacante_heroe)
+		return
+
 	# Si no hubo estrellas disponibles o el ataque penetró las defensas:
 	super.recibir_dano(cantidad, atacante_heroe)
 
-	# Si sus puntos de vida llegaron a 0, marcar derrotado y limpiar subordinados
+	# Respaldo por si super.recibir_dano lo redujo a 0
 	if vida_actual <= 0.0:
-		fase_actual = FaseJefe.DERROTADO
-		_destruir_subordinados()
+		_ejecutar_muerte_cinematica(atacante_heroe)
+
+
+func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
+	if fase_actual == FaseJefe.DERROTADO:
+		return
+	if _tween_reubicacion != null and _tween_reubicacion.is_valid():
+		_tween_reubicacion.kill()
+	reubicandose_fase1 = false
+	fase_actual = FaseJefe.DERROTADO
+	vida_actual = 0.0
+	velocity = Vector2.ZERO
+	en_movimiento_especial = false
+	duracion_rayo_restante = 0.0
+
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_xeno_cyst_rayo"):
+		GestorGlobal.detener_sfx_xeno_cyst_rayo(false)
+
+	collision_layer = 0
+	collision_mask = 0
+	if is_in_group("enemigos"):
+		remove_from_group("enemigos")
+
+	_destruir_subordinados()
+
+	procesar_drop_materiales()
+	if atacante_heroe != null and is_instance_valid(atacante_heroe):
+		ultimo_heroe_atacante = atacante_heroe
+	if ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
+		if ultimo_heroe_atacante.has_method("notificar_enemigo_eliminado"):
+			ultimo_heroe_atacante.notificar_enemigo_eliminado(self)
+	_otorgar_experiencia_a_asesino()
+
+	if GestorGlobal != null and "objetivo_enemigo_marcado" in GestorGlobal:
+		if GestorGlobal.objetivo_enemigo_marcado == self:
+			GestorGlobal.limpiar_objetivo_marcado()
+
+	if barra_vida != null and is_instance_valid(barra_vida):
+		barra_vida.visible = false
+
+	var duracion_muerte: float = 2.5
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_xeno_cyst_muerte"):
+		duracion_muerte = GestorGlobal.reproducir_sfx_xeno_cyst_muerte()
+
+	# Desvanecimiento progresivo y temblor hasta que el audio de muerte termine por completo
+	var tw_desvanecer := create_tween().set_parallel(true)
+	tw_desvanecer.tween_property(self, "modulate:a", 0.0, duracion_muerte).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw_desvanecer.tween_property(self, "scale", scale * 1.06, duracion_muerte)
+
+	var pos_base: Vector2 = position
+	var tw_temblor := create_tween()
+	var paso: float = 0.05
+	var sacudidas: int = maxi(1, int(duracion_muerte / paso))
+	for i in range(sacudidas):
+		var prog: float = float(i) / float(sacudidas)
+		var amp: float = lerpf(8.0, 22.0, prog)
+		tw_temblor.tween_property(self, "position", pos_base + Vector2(randf_range(-amp, amp), randf_range(-amp * 0.5, amp * 0.5)), paso)
+	tw_temblor.tween_property(self, "position", pos_base, 0.05)
+
+	await tw_desvanecer.finished
+	enemigo_muerto.emit(self)
+	queue_free()
 
 func _destruir_subordinados() -> void:
 	for ojo in ojos_activos:
@@ -235,6 +321,15 @@ func _destruir_subordinados() -> void:
 # LÓGICA DE FASE 1: ENRAIZADO
 # ==============================================================================
 func _procesar_fase_1(delta: float) -> void:
+	if reubicandose_fase1:
+		return
+
+	temporizador_reubicacion_fase1 -= delta
+	if temporizador_reubicacion_fase1 <= 0.0:
+		temporizador_reubicacion_fase1 = randf_range(15.0, 20.0)
+		_iniciar_reubicacion_fase1()
+		return
+
 	temporizador_orden_ataque -= delta
 	if temporizador_orden_ataque <= 0.0:
 		temporizador_orden_ataque = randf_range(22.0, 28.0)
@@ -244,6 +339,72 @@ func _procesar_fase_1(delta: float) -> void:
 	if temporizador_ataque_heroe_ojo <= 0.0:
 		temporizador_ataque_heroe_ojo = randf_range(9.0, 13.0)
 		_ordenar_ojo_atacar_heroe_cercano()
+
+
+## Qué hace: Desvanece gradualmente a Xeno-Cyst en Fase 1 y lo hace reaparecer en otra zona válida del mapa.
+## Para qué sirve: Añadir dinamismo táctico en la fase enraizada obligando al jugador a reposicionar su escuadrón.
+## Cómo funciona: Ejecuta un Tween de fade-out (1.5s), calcula un nuevo punto navegable lejano al actual,
+##                reubica al jefe y ejecuta un fade-in gradual (1.8s) igual que su aparición inicial.
+func _iniciar_reubicacion_fase1() -> void:
+	if fase_actual != FaseJefe.FASE_1_ENRAIZADO or vida_actual <= 0.0:
+		return
+	reubicandose_fase1 = true
+	if _tween_reubicacion != null and _tween_reubicacion.is_valid():
+		_tween_reubicacion.kill()
+
+	_tween_reubicacion = create_tween()
+	_tween_reubicacion.tween_property(self, "modulate:a", 0.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_reubicacion.tween_callback(func():
+		if fase_actual != FaseJefe.FASE_1_ENRAIZADO or vida_actual <= 0.0:
+			reubicandose_fase1 = false
+			return
+		var nueva_pos: Vector2 = _elegir_nueva_posicion_fase1()
+		global_position = nueva_pos
+		posicion_inicial_jefe = nueva_pos
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_xeno_cyst_aparicion"):
+			GestorGlobal.reproducir_sfx_xeno_cyst_aparicion()
+	)
+	_tween_reubicacion.tween_property(self, "modulate:a", 1.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_reubicacion.tween_callback(func():
+		reubicandose_fase1 = false
+	)
+
+
+func _elegir_nueva_posicion_fase1() -> Vector2:
+	var nivel = get_tree().current_scene
+	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
+	var candidatos: Array[Vector2] = []
+	if es_suelo_bajo:
+		candidatos = [
+			Vector2(520.0, 860.0),
+			Vector2(820.0, 840.0),
+			Vector2(1140.0, 850.0),
+			Vector2(1420.0, 860.0)
+		]
+	else:
+		candidatos = [
+			Vector2(260.0, 420.0),
+			Vector2(576.0, 390.0),
+			Vector2(880.0, 420.0),
+			Vector2(410.0, 500.0),
+			Vector2(740.0, 500.0)
+		]
+	candidatos.shuffle()
+
+	var elegido: Vector2 = global_position
+	for c in candidatos:
+		if global_position.distance_to(c) >= 180.0:
+			elegido = c
+			break
+
+	var mundo := get_world_2d()
+	if mundo != null:
+		var nav_map: RID = mundo.get_navigation_map()
+		if nav_map.is_valid():
+			var punto_nav: Vector2 = NavigationServer2D.map_get_closest_point(nav_map, elegido)
+			if punto_nav != Vector2.ZERO:
+				elegido = punto_nav
+	return elegido
 
 ## Da la orden a los ojos de atacar el muro y genera una oleada de enemigos (si se cumplen las condiciones de población)
 func _ejecutar_llamada_u_orden() -> void:
@@ -662,7 +823,7 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 			if is_instance_valid(h) and ("vida_actual" in h and h.vida_actual > 0.0):
 				if punto_impacto_suelo_rayo.distance_to(h.global_position) <= 32.0:
 					if h.has_method("recibir_dano"):
-						h.recibir_dano(10.0)
+						h.recibir_dano(26.0)
 
 	if duracion_rayo_restante <= 0.0:
 		_finalizar_rayo_persecutor()
