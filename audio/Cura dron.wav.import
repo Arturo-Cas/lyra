@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://0ij3icq14g1j"
+path="res://.godot/imported/Cura dron.wav-5be82b7c31986ae1e803825c778271b1.sample"
+
+[deps]
+
+source_file="res://audio/Cura dron.wav"
+dest_files=["res://.godot/imported/Cura dron.wav-5be82b7c31986ae1e803825c778271b1.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

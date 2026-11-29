@@ -216,16 +216,18 @@ const SFX_HOVER_OBJETO: AudioStream = preload("res://audio/ui/hover_objeto.wav")
 const SFX_SELECCION_OBJETO: AudioStream = preload("res://audio/ui/seleccion_objeto.wav")
 const SFX_DERROTA: AudioStream = preload("res://audio/ui/Derrota.wav")
 
-const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/Laser dron.wav")
+const SFX_ATAQUE_DRON_AURA: AudioStream = preload("res://audio/Laser Dron.wav")
+const SFX_DRON_CURACION: AudioStream = preload("res://audio/Cura dron.wav")
 const SFX_ATAQUE_LASER_AURA: AudioStream = preload("res://audio/heroes/Ataque_laser_Aura.wav")
 const SFX_CURACION_AURA: AudioStream = preload("res://audio/heroes/Curacion_Aura.wav")
 const SFX_ESCUDO_AURA: AudioStream = preload("res://audio/heroes/Escudo_Aura.wav")
+const SFX_RESONANCIA_CADENA_AURA: AudioStream = preload("res://audio/Resonancia en cadena.wav")
 const SFX_ATAQUE_ARCO_LYRA: AudioStream = preload("res://audio/Flecha 2 Lyra.wav")
 const SFX_ATAQUE_MELE_LYRA: AudioStream = preload("res://audio/Ataque daga 2 Lyra.mp3")
 const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacion_Desatada_Lyra.wav")
 const SFX_VENENO_LYRA: AudioStream = preload("res://audio/heroes/lyra_veneno_loop_opcion1.wav")
-const SFX_LYRA_ESCUDO_ACT: AudioStream = preload("res://audio/heroes/lyra_escudo_salvavidas_act_opcion3.wav")
-const SFX_LYRA_ESCUDO_LOOP: AudioStream = preload("res://audio/heroes/lyra_escudo_salvavidas_loop_opcion3.wav")
+const SFX_LYRA_ESCUDO_ACT: AudioStream = preload("res://audio/Escudo salva vida Lyra.wav")
+const SFX_LYRA_ESCUDO_LOOP: AudioStream = preload("res://audio/Escudo salva vida Lyra.wav")
 const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
@@ -248,6 +250,7 @@ const SFX_XENO_CYST_CAIDA: AudioStream = preload("res://audio/Caida Xeno Cyst.wa
 const SFX_XENO_CYST_APARICION: AudioStream = preload("res://audio/Apararicion Xeno Cyst.mp3")
 const SFX_XENO_CYST_RAYO: AudioStream = preload("res://audio/Rayo Xeno Cyst.mp3")
 const SFX_XENO_CYST_LLAMADA: AudioStream = preload("res://audio/Llamada Xeno Cyst.mp3")
+const SFX_OJO_XENO_CYST_LASER: AudioStream = preload("res://audio/Laser ojos Xeno Cyst.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -258,6 +261,7 @@ const MUSICA_JEFE_MUNDO_2: AudioStream = preload("res://audio/Jefe Xeno Cyst.wav
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
 const VOLUMEN_MUSICA_JEFE_DB: float = -11.0
+const VOLUMEN_MUSICA_JEFE_MUNDO_2_DB: float = -3.5
 const VOLUMEN_MUSICA_ATENUADA_DB: float = -26.0
 
 const POOL_SFX_GAMEPLAY_TAMANO: int = 16
@@ -287,6 +291,11 @@ var _xeno_cyst_rayo_activo: bool = false
 var _tween_xeno_cyst_rayo: Tween = null
 const VOLUMEN_SFX_XENO_CYST_RAYO_DB: float = -3.0
 const INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG: float = 0.95
+var _reproductor_sfx_dron_aura: AudioStreamPlayer = null
+var _reproductor_sfx_dron_cura: AudioStreamPlayer = null
+var _dron_cura_activo: bool = false
+var _tween_dron_cura: Tween = null
+const VOLUMEN_SFX_DRON_CURA_DB: float = -13.5
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -375,6 +384,25 @@ func _inicializar_audio_ui() -> void:
 	)
 	add_child(_reproductor_sfx_xeno_cyst_rayo)
 
+	_reproductor_sfx_dron_aura = AudioStreamPlayer.new()
+	_reproductor_sfx_dron_aura.name = "ReproductorSfxDronAura"
+	_reproductor_sfx_dron_aura.bus = "Master"
+	if SFX_ATAQUE_DRON_AURA != null:
+		_reproductor_sfx_dron_aura.stream = SFX_ATAQUE_DRON_AURA
+	add_child(_reproductor_sfx_dron_aura)
+
+	_reproductor_sfx_dron_cura = AudioStreamPlayer.new()
+	_reproductor_sfx_dron_cura.name = "ReproductorSfxDronCura"
+	_reproductor_sfx_dron_cura.bus = "Master"
+	_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
+	if SFX_DRON_CURACION != null:
+		_reproductor_sfx_dron_cura.stream = SFX_DRON_CURACION
+	_reproductor_sfx_dron_cura.finished.connect(func():
+		if _dron_cura_activo and _reproductor_sfx_dron_cura != null:
+			_reproductor_sfx_dron_cura.play()
+	)
+	add_child(_reproductor_sfx_dron_cura)
+
 
 func _process(_delta: float) -> void:
 	if not _xeno_cyst_rayo_activo or _reproductor_sfx_xeno_cyst_rayo == null or not _reproductor_sfx_xeno_cyst_rayo.playing:
@@ -426,7 +454,7 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 		vol_objetivo = VOLUMEN_MUSICA_BATALLA_DB
 	elif numero_nivel == 10:
 		pista_objetivo = MUSICA_JEFE_MUNDO_2
-		vol_objetivo = VOLUMEN_MUSICA_JEFE_DB
+		vol_objetivo = VOLUMEN_MUSICA_JEFE_MUNDO_2_DB
 
 	_volumen_objetivo_batalla_actual = vol_objetivo
 
@@ -474,6 +502,7 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_veneno_lyra(false)
 	detener_sfx_escudo_lyra(false)
 	detener_sfx_xeno_cyst_rayo(false)
+	detener_sfx_dron_cura(false)
 	_musica_batalla_activa = false
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
@@ -582,9 +611,46 @@ func _reproducir_sfx_en_pool(recurso: AudioStream, pitch_min: float = 0.97, pitc
 		canal_libre.pitch_scale = randf_range(pitch_min, pitch_max)
 		canal_libre.play()
 
-## Reproduce el disparo del dron de Aura
+## Reproduce el disparo del dron de Aura en su canal dedicado (sin compresión ni interferencia del pool)
 func reproducir_sfx_aura_dron() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_DRON_AURA, 0.97, 1.03)
+	if _reproductor_sfx_dron_aura != null and SFX_ATAQUE_DRON_AURA != null:
+		_reproductor_sfx_dron_aura.stream = SFX_ATAQUE_DRON_AURA
+		_reproductor_sfx_dron_aura.volume_db = -12.0
+		_reproductor_sfx_dron_aura.pitch_scale = randf_range(0.97, 1.03)
+		_reproductor_sfx_dron_aura.play()
+
+## Inicia el bucle continuo de curación del dron de Aura mientras cura a un héroe
+func iniciar_sfx_dron_cura() -> void:
+	if _reproductor_sfx_dron_cura == null or SFX_DRON_CURACION == null:
+		return
+	_dron_cura_activo = true
+	if _tween_dron_cura != null and _tween_dron_cura.is_valid():
+		_tween_dron_cura.kill()
+	_reproductor_sfx_dron_cura.volume_db = -24.0
+	_reproductor_sfx_dron_cura.play()
+	_tween_dron_cura = create_tween()
+	_tween_dron_cura.tween_property(_reproductor_sfx_dron_cura, "volume_db", VOLUMEN_SFX_DRON_CURA_DB, 0.15)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Detiene el sonido de curación del dron de Aura al terminar de curar
+func detener_sfx_dron_cura(desvanecer: bool = true) -> void:
+	_dron_cura_activo = false
+	if _tween_dron_cura != null and _tween_dron_cura.is_valid():
+		_tween_dron_cura.kill()
+	if _reproductor_sfx_dron_cura == null or not _reproductor_sfx_dron_cura.playing:
+		return
+	if desvanecer:
+		_tween_dron_cura = create_tween()
+		_tween_dron_cura.tween_property(_reproductor_sfx_dron_cura, "volume_db", -36.0, 0.25)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_dron_cura.finished.connect(func():
+			if not _dron_cura_activo and _reproductor_sfx_dron_cura != null:
+				_reproductor_sfx_dron_cura.stop()
+				_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
+		)
+	else:
+		_reproductor_sfx_dron_cura.stop()
+		_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
 
 ## Reproduce el rayo láser desintegrador de Aura
 func reproducir_sfx_aura_rayo() -> void:
@@ -592,7 +658,11 @@ func reproducir_sfx_aura_rayo() -> void:
 
 ## Reproduce el despliegue del Escudo de Resonancia Vital de Aura
 func reproducir_sfx_aura_escudo() -> void:
-	_reproducir_sfx_en_pool(SFX_ESCUDO_AURA, 0.98, 1.02, -7.0)
+	_reproducir_sfx_en_pool(SFX_ESCUDO_AURA, 0.98, 1.02, 2.5)
+
+## Reproduce el sonido del perk Resonancia en Cadena de Aura (Mundo 3)
+func reproducir_sfx_aura_resonancia_cadena() -> void:
+	_reproducir_sfx_en_pool(SFX_RESONANCIA_CADENA_AURA, 0.98, 1.02, 3.0)
 
 ## Inicia el bucle continuo de sanación de Aura durante el tiempo que dure su área activa
 func iniciar_sfx_aura_curacion() -> void:
@@ -640,19 +710,16 @@ func reproducir_sfx_lyra_mele() -> void:
 func reproducir_sfx_lyra_desatada() -> void:
 	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, -8.0)
 
-## Inicia el sonido de burbuja + rayos continuos del escudo salvavidas de Lyra a volumen bajo
+## Inicia el sonido del escudo salvavidas de Lyra mientras esté activo
 func iniciar_sfx_escudo_lyra() -> void:
-	_reproducir_sfx_en_pool(SFX_LYRA_ESCUDO_ACT, 0.98, 1.02, -3.0)
 	if _reproductor_sfx_escudo_lyra == null or SFX_LYRA_ESCUDO_LOOP == null:
 		return
 	_escudo_lyra_activo = true
 	if _tween_escudo_lyra != null and _tween_escudo_lyra.is_valid():
 		_tween_escudo_lyra.kill()
-	_reproductor_sfx_escudo_lyra.volume_db = -26.0
+	_reproductor_sfx_escudo_lyra.stream = SFX_LYRA_ESCUDO_LOOP
+	_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
 	_reproductor_sfx_escudo_lyra.play()
-	_tween_escudo_lyra = create_tween()
-	_tween_escudo_lyra.tween_property(_reproductor_sfx_escudo_lyra, "volume_db", VOLUMEN_SFX_ESCUDO_LYRA_DB, 0.2)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Detiene el bucle de rayos del escudo salvavidas de Lyra cuando expira
 func detener_sfx_escudo_lyra(desvanecer: bool = true) -> void:
@@ -800,6 +867,10 @@ func reproducir_sfx_xeno_cyst_aparicion() -> void:
 ## Reproduce el grito de llamada de refuerzos del jefe Xeno-Cyst
 func reproducir_sfx_xeno_cyst_llamada() -> void:
 	_reproducir_sfx_en_pool(SFX_XENO_CYST_LLAMADA, 0.97, 1.03, -2.0)
+
+## Reproduce el disparo láser de los ojos flotantes de Xeno-Cyst
+func reproducir_sfx_ojo_xeno_cyst_laser() -> void:
+	_reproducir_sfx_en_pool(SFX_OJO_XENO_CYST_LASER, 0.95, 1.05, -10.0)
 
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:

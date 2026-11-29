@@ -162,6 +162,9 @@ func _disparar_rayo(destino: Vector2, hacia_muro: bool = false) -> void:
 		if proyectil.has_method("disparar"):
 			proyectil.disparar(global_position, dir, 16.0, hacia_muro)
 
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_ojo_xeno_cyst_laser"):
+		GestorGlobal.reproducir_sfx_ojo_xeno_cyst_laser()
+
 	# Flash en el sprite del ojo al disparar
 	if sprite:
 		sprite.modulate = Color(1.8, 0.5, 0.5, 1.0)

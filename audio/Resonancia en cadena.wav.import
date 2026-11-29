@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cadilrsm8106j"
+path="res://.godot/imported/Resonancia en cadena.wav-8ca938920cd85af452192502cbd83d4f.sample"
+
+[deps]
+
+source_file="res://audio/Resonancia en cadena.wav"
+dest_files=["res://.godot/imported/Resonancia en cadena.wav-8ca938920cd85af452192502cbd83d4f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

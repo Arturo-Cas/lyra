@@ -358,9 +358,13 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 		)
 
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	if gestor != null and gestor.has_method("reproducir_sfx_aura_escudo"):
-		gestor.reproducir_sfx_aura_escudo()
 	var tiene_resonancia_cadena: bool = (gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("resonancia_pulso_curativo"))
+	if tiene_resonancia_cadena:
+		if gestor != null and gestor.has_method("reproducir_sfx_aura_resonancia_cadena"):
+			gestor.reproducir_sfx_aura_resonancia_cadena()
+	else:
+		if gestor != null and gestor.has_method("reproducir_sfx_aura_escudo"):
+			gestor.reproducir_sfx_aura_escudo()
 
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
