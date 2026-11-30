@@ -940,15 +940,7 @@ func _concluir_subfase_a_vulnerable(nueva_subfase: SubfaseFinal) -> void:
 	_actualizar_ui()
 
 func _ajustar_niebla(activar: bool) -> void:
-	# Qué hace: Alterna entre la música de niebla y la música del jefe final según el estado de la niebla.
-	# Para qué sirve: Mantener la música de niebla cuando hay oscuridad y la del jefe final cuando se disipa.
-	# Cómo funciona: Si activar es true llama a actualizar_musica_nivel(14); si es false llama a iniciar_musica_jefe_final_nihil().
-	if GestorGlobal != null:
-		if activar and GestorGlobal.has_method("actualizar_musica_nivel"):
-			GestorGlobal.actualizar_musica_nivel(14)
-		elif not activar and GestorGlobal.has_method("iniciar_musica_jefe_final_nihil"):
-			GestorGlobal.iniciar_musica_jefe_final_nihil()
-
+	# Nota: La música del jefe final continúa sonando con normalidad aunque regrese la niebla.
 	var capa = get_parent().get_node_or_null("CapaNieblaOscuridad")
 	if capa != null and capa.material is ShaderMaterial:
 		var mat = capa.material as ShaderMaterial
