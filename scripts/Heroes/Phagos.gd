@@ -47,6 +47,8 @@ var texturas_cargadas: Dictionary = {}
 var estado_actual_anim: String = ""
 var atacando: bool = false
 var _tween_escudo: Tween = null
+var _arcos_enlace_activos: Array[Dictionary] = []
+var _tiempo_anim_enlace: float = 0.0
 var dano_aplicado_en_este_ataque: bool = false
 
 # --- PASIVA 1: REGENERACIÓN POR BLOQUEOS EXITOSOS ---
@@ -128,6 +130,13 @@ func _physics_process(delta: float) -> void:
 			pulsos_bastion_restantes -= 1
 			temporizador_pulso_bastion = 1.5
 			_emitir_pulso_bastion_sinaptico()
+
+	# Sincronización continua de los rayos eléctricos de Enlace de Escudo hacia los aliados
+	if not _arcos_enlace_activos.is_empty():
+		if escudo_activo and temporizador_escudo > 0.0 and vida_actual > 0.0:
+			_actualizar_arcos_enlace_electricos(delta)
+		else:
+			_limpiar_arcos_enlace()
 
 	# Sincronización continua de la bio-burbuja del Escudo Fagocítico
 	if escudo_activo and temporizador_escudo > 0.0:
@@ -360,29 +369,122 @@ func ejecutar_provocacion_masiva() -> void:
 
 ## Proyecta enlace defensivo a los aliados mientras dure el escudo
 func _proyectar_enlace_escudo_a_aliados() -> void:
+	_limpiar_arcos_enlace()
 	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var enlazados: int = 0
 	for h in heroes:
 		if h != self and h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if "vida_actual" in h and h.vida_actual <= 0.0:
+				continue
 			if h.has_method("aplicar_enlace_escudo"):
 				h.aplicar_enlace_escudo(duracion_escudo_phagos, 0.35)
 				_crear_arco_electrico_enlace(h)
+				enlazados += 1
+
+	# Qué hace: Inicia el audio en bucle del enlace de escudo si se enlazó al menos un aliado vivo.
+	# Para qué sirve: Acompañar con sonido continuo los rayos eléctricos mientras dure la habilidad.
+	# Cómo funciona: Invoca GestorGlobal.iniciar_sfx_phagos_enlace() cuando enlazados > 0.
+	if enlazados > 0:
+		var gestor = get_node_or_null("/root/GestorGlobal")
+		if gestor != null and gestor.has_method("iniciar_sfx_phagos_enlace"):
+			gestor.iniciar_sfx_phagos_enlace()
 
 
-## Dibuja un arco eléctrico temporal conectando a Phagos con un aliado
+## Qué hace: Crea un arco eléctrico doble (halo + núcleo brillante) vinculado dinámicamente a un aliado.
+## Para qué sirve: Seguir en tiempo real a Phagos y al aliado con animación de corriente eléctrica.
+## Cómo funciona: Instancia dos Line2D en la escena actual y registra la referencia en _arcos_enlace_activos.
 func _crear_arco_electrico_enlace(aliado: Node2D) -> void:
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz == null:
 		return
 
-	var arco = Line2D.new()
-	arco.width = 2.5
-	arco.default_color = Color(0.35, 1.1, 1.6, 0.9)
-	arco.points = PackedVector2Array([global_position + Vector2(0, -16), aliado.global_position + Vector2(0, -16)])
-	escena_raiz.add_child(arco)
+	var linea_halo := Line2D.new()
+	linea_halo.name = "EnlaceEscudoHalo"
+	linea_halo.width = 6.0
+	linea_halo.default_color = Color(0.25, 1.05, 1.65, 0.72)
+	linea_halo.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_halo.end_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_halo.z_index = 12
+	escena_raiz.add_child(linea_halo)
 
-	var tw = arco.create_tween()
-	tw.tween_property(arco, "modulate:a", 0.0, duracion_escudo_phagos)
-	tw.finished.connect(arco.queue_free)
+	var linea_nucleo := Line2D.new()
+	linea_nucleo.name = "EnlaceEscudoNucleo"
+	linea_nucleo.width = 2.2
+	linea_nucleo.default_color = Color(0.85, 1.85, 2.0, 0.95)
+	linea_nucleo.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_nucleo.end_cap_mode = Line2D.LINE_CAP_ROUND
+	linea_nucleo.z_index = 13
+	escena_raiz.add_child(linea_nucleo)
+
+	_arcos_enlace_activos.append({
+		"aliado": aliado,
+		"halo": linea_halo,
+		"nucleo": linea_nucleo,
+		"fase": randf_range(0.0, TAU)
+	})
+	_actualizar_arcos_enlace_electricos(0.0)
+
+
+## Qué hace: Actualiza cada frame la geometría y animación eléctrica de los rayos de Enlace de Escudo.
+## Para qué sirve: Lograr que los rayos sigan a Phagos y a los héroes en movimiento simulando electricidad viva.
+## Cómo funciona: Calcula 11 puntos entre origen y destino con desplazamiento perpendicular sinusoidal + chispa aleatoria.
+func _actualizar_arcos_enlace_electricos(delta: float) -> void:
+	_tiempo_anim_enlace += delta
+	var origen: Vector2 = global_position + Vector2(0.0, -18.0)
+	var i: int = _arcos_enlace_activos.size() - 1
+	while i >= 0:
+		var item: Dictionary = _arcos_enlace_activos[i]
+		var aliado: Node2D = item["aliado"]
+		var halo: Line2D = item["halo"]
+		var nucleo: Line2D = item["nucleo"]
+		var vivo: bool = is_instance_valid(aliado) and not aliado.is_queued_for_deletion() and (not ("vida_actual" in aliado) or aliado.vida_actual > 0.0)
+		if not vivo or not is_instance_valid(halo) or not is_instance_valid(nucleo):
+			if is_instance_valid(halo):
+				halo.queue_free()
+			if is_instance_valid(nucleo):
+				nucleo.queue_free()
+			_arcos_enlace_activos.remove_at(i)
+			i -= 1
+			continue
+
+		var destino: Vector2 = aliado.global_position + Vector2(0.0, -18.0)
+		var dir: Vector2 = destino - origen
+		var dist: float = dir.length()
+		var perp: Vector2 = Vector2(-dir.y, dir.x).normalized() if dist > 1.0 else Vector2.UP
+		var fase: float = item["fase"]
+
+		var pts_halo := PackedVector2Array()
+		var pts_nucleo := PackedVector2Array()
+		var segs: int = 10
+		for s in range(segs + 1):
+			var t: float = float(s) / float(segs)
+			var base: Vector2 = origen.lerp(destino, t)
+			var env: float = sin(t * PI) # 0 en extremos, 1 en el centro
+			var onda: float = sin(t * 10.0 - _tiempo_anim_enlace * 20.0 + fase) * 6.5 * env
+			var chispa: float = randf_range(-3.5, 3.5) * env
+			pts_halo.append(base + perp * (onda + chispa * 0.5))
+			pts_nucleo.append(base + perp * (onda + chispa))
+
+		halo.points = pts_halo
+		nucleo.points = pts_nucleo
+		i -= 1
+
+
+## Qué hace: Libera todos los rayos de Enlace de Escudo activos y detiene su sonido en bucle.
+## Para qué sirve: Limpiar el efecto visual y sonoro al expirar el escudo o salir de la escena.
+## Cómo funciona: Recorre _arcos_enlace_activos, libera sus Line2D y llama a detener_sfx_phagos_enlace().
+func _limpiar_arcos_enlace() -> void:
+	for item in _arcos_enlace_activos:
+		var halo: Line2D = item.get("halo")
+		var nucleo: Line2D = item.get("nucleo")
+		if is_instance_valid(halo):
+			halo.queue_free()
+		if is_instance_valid(nucleo):
+			nucleo.queue_free()
+	_arcos_enlace_activos.clear()
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("detener_sfx_phagos_enlace"):
+		gestor.detener_sfx_phagos_enlace(true)
 
 
 ## Emite un pulso de choque sináptico que aturde y daña a patógenos en área
@@ -518,6 +620,7 @@ func _desplegar_efecto_visual_escudo() -> void:
 
 func desactivar_escudo() -> void:
 	escudo_activo = false
+	_limpiar_arcos_enlace()
 	if escudo_nodo and escudo_sprite:
 		if _tween_escudo and _tween_escudo.is_valid():
 			_tween_escudo.kill()

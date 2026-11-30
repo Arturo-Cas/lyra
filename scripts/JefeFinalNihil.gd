@@ -618,6 +618,8 @@ func _ataque_barrido_rayo() -> void:
 	
 	linea_rayo.visible = true
 	linea_rayo.width = 16.0
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_nihil_rayo"):
+		GestorGlobal.iniciar_sfx_nihil_rayo()
 	
 	# Origen ubicado a ~2/3 de arriba hacia abajo del ojo (Y = -85 px en coords locales)
 	var origen_local = Vector2(0, -85)
@@ -639,7 +641,11 @@ func _ataque_barrido_rayo() -> void:
 	, 0.0, 1.0, 3.4)
 	
 	# 3. Colapso del rayo
-	tw.tween_callback(func(): _activar_dano_area(area_rayo, false))
+	tw.tween_callback(func():
+		_activar_dano_area(area_rayo, false)
+		if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_nihil_rayo"):
+			GestorGlobal.detener_sfx_nihil_rayo(true)
+	)
 	tw.tween_property(linea_rayo, "width", 0.0, 0.3)
 	await tw.finished
 	linea_rayo.visible = false
@@ -1069,6 +1075,8 @@ func _crear_barra_jefe_subordinado(jefe_instancia: CharacterBody2D, nombre_mostr
 func derrotar_jefe() -> void:
 	fase_actual = FaseJefe.FASE_3_DERROTADO
 	ojo_vulnerable = false
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_nihil_rayo"):
+		GestorGlobal.detener_sfx_nihil_rayo(true)
 	print("[JefeFinal] ¡¡NIHIL-GENOME DERROTADO!! Iniciando temblor violento y desvanecimiento agónico.")
 	_actualizar_ui()
 

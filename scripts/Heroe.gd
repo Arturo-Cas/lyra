@@ -321,6 +321,16 @@ func _ready() -> void:
 	# FASE 10: Aplicación de bonificaciones de equipamiento desde GlobalInventory:
 	aplicar_bonificaciones_equipamiento()
 
+	# Restaurar cargas permanentes acumuladas de Sobrecarga Inmune (Lyra - Mundo 2) al entrar a escena
+	var gestor_sobrecarga = get_node_or_null("/root/GestorGlobal")
+	if gestor_sobrecarga != null and "sobrecarga_inmune_acumulada_cargas" in gestor_sobrecarga and gestor_sobrecarga.sobrecarga_inmune_acumulada_cargas > 0:
+		var cargas: int = gestor_sobrecarga.sobrecarga_inmune_acumulada_cargas
+		aplicar_sobrecarga_inmune(
+			float(cargas) * gestor_sobrecarga.BONO_DANO_SOBRECARGA_INMUNE,
+			float(cargas) * gestor_sobrecarga.BONO_VEL_ATAQUE_SOBRECARGA_INMUNE,
+			false
+		)
+
 	# Inicializamos la vida actual al valor máximo definido.
 	vida_actual = vida_maxima
 	
@@ -2624,31 +2634,31 @@ func _mostrar_destello_enlace_escudo() -> void:
 	tw.finished.connect(flash.queue_free)
 
 
-## 2. Sobrecarga de Respuesta Inmune (Lyra - Mundo 2: Cada 3 bajas)
-func aplicar_sobrecarga_inmune(duracion: float = 6.0, factor_cadencia: float = 0.25, factor_dano: float = 0.20) -> void:
-	if not sobrecarga_inmune_activa:
-		sobrecarga_inmune_activa = true
-		_bono_dano_sobrecarga = poder_ataque * factor_dano
-		poder_ataque += _bono_dano_sobrecarga
-		tiempo_entre_ataques = maxf(0.2, tiempo_entre_ataques / (1.0 + factor_cadencia))
-	temporizador_sobrecarga_inmune = maxf(temporizador_sobrecarga_inmune, duracion)
+## 2. Sobrecarga de Respuesta Inmune (Lyra - Mundo 2: Cada 3 bajas, permanente y acumulable)
+## Qué hace: Aplica puntos fijos permanentes de daño de ataque y velocidad de ataque (ataques/seg) al héroe.
+## Para qué sirve: Acumular mejoras equilibradas para Lyra y sus aliados cada vez que Lyra elimina 3 enemigos.
+## Cómo funciona: Suma bono_dano_fijo a poder_ataque y suma bono_vel_ataque a la velocidad base (1 / tiempo_entre_ataques),
+##                 recalculando tiempo_entre_ataques con piso mínimo seguro de 0.28s.
+func aplicar_sobrecarga_inmune(bono_dano_fijo: float = 1.5, bono_vel_ataque: float = 0.05, mostrar_feedback: bool = true) -> void:
+	poder_ataque += bono_dano_fijo
+	var vel_actual: float = 1.0 / maxf(0.28, tiempo_entre_ataques)
+	var nueva_vel: float = vel_actual + bono_vel_ataque
+	tiempo_entre_ataques = maxf(0.28, 1.0 / maxf(0.1, nueva_vel))
+	if not mostrar_feedback:
+		return
 	_mostrar_destello_sobrecarga_inmune()
 
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "¡SOBRECARGA INMUNE!", Color(1.4, 0.6, 0.2), 13)
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "+%.1f ATQ / +VEL" % bono_dano_fijo, Color(1.4, 0.6, 0.2), 12)
 
 
 func _terminar_sobrecarga_inmune() -> void:
-	if sobrecarga_inmune_activa:
-		sobrecarga_inmune_activa = false
-		poder_ataque = maxf(1.0, poder_ataque - _bono_dano_sobrecarga)
-		_bono_dano_sobrecarga = 0.0
-		tiempo_entre_ataques = maxf(0.2, tiempo_entre_ataques * 1.25)
-		temporizador_sobrecarga_inmune = 0.0
-		print("[Heroe] Sobrecarga inmune concluida en %s" % name)
+	# Sobrecarga Inmune ahora es permanente y acumulable; no se revierte.
+	temporizador_sobrecarga_inmune = 0.0
+	sobrecarga_inmune_activa = false
 
 
 func _mostrar_destello_sobrecarga_inmune() -> void:

@@ -228,8 +228,9 @@ const SFX_LYRA_DESATADA: AudioStream = preload("res://audio/heroes/Transformacio
 const SFX_VENENO_LYRA: AudioStream = preload("res://audio/heroes/lyra_veneno_loop_opcion1.wav")
 const SFX_LYRA_ESCUDO_ACT: AudioStream = preload("res://audio/Escudo salva vida Lyra.wav")
 const SFX_LYRA_ESCUDO_LOOP: AudioStream = preload("res://audio/Escudo salva vida Lyra.wav")
-const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/heroes/Ataque_mele_Phagos.wav")
+const SFX_ATAQUE_MELE_PHAGOS: AudioStream = preload("res://audio/Golpe Phagos.wav")
 const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://audio/heroes/Escudo_Phagos.wav")
+const SFX_PHAGOS_ENLACE_ESCUDO: AudioStream = preload("res://audio/Phagos enlace de escudo.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
 const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_choque_division_opcion2.wav")
@@ -262,6 +263,7 @@ const SFX_NIEBLA_NIVEL_14: AudioStream = preload("res://audio/Niebla.wav")
 const SFX_NIHIL_ATAQUE_TENAZA: AudioStream = preload("res://audio/Ataque tenaza.wav")
 const SFX_NIHIL_ATAQUE_GARRA: AudioStream = preload("res://audio/Ataque garra.wav")
 const SFX_NIHIL_ISLA_CAIDA: AudioStream = preload("res://audio/Isla caida.wav")
+const SFX_NIHIL_RAYO: AudioStream = preload("res://audio/Rayo Nihil Genome.mp3")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
@@ -322,11 +324,19 @@ var _xeno_cyst_rayo_activo: bool = false
 var _tween_xeno_cyst_rayo: Tween = null
 const VOLUMEN_SFX_XENO_CYST_RAYO_DB: float = -3.0
 const INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG: float = 0.95
+var _reproductor_sfx_nihil_rayo: AudioStreamPlayer = null
+var _nihil_rayo_activo: bool = false
+var _tween_nihil_rayo: Tween = null
+const VOLUMEN_SFX_NIHIL_RAYO_DB: float = 3.5
 var _reproductor_sfx_dron_aura: AudioStreamPlayer = null
 var _reproductor_sfx_dron_cura: AudioStreamPlayer = null
 var _dron_cura_activo: bool = false
 var _tween_dron_cura: Tween = null
 const VOLUMEN_SFX_DRON_CURA_DB: float = -13.5
+var _reproductor_sfx_phagos_enlace: AudioStreamPlayer = null
+var _phagos_enlace_activo: bool = false
+var _tween_phagos_enlace: Tween = null
+const VOLUMEN_SFX_PHAGOS_ENLACE_DB: float = -3.0
 
 func _inicializar_audio_ui() -> void:
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
@@ -428,6 +438,33 @@ func _inicializar_audio_ui() -> void:
 		_reproductor_sfx_niebla_n14.stream = SFX_NIEBLA_NIVEL_14
 	add_child(_reproductor_sfx_niebla_n14)
 
+	_configurar_bus_nihil_rayo()
+
+	_reproductor_sfx_nihil_rayo = AudioStreamPlayer.new()
+	_reproductor_sfx_nihil_rayo.name = "ReproductorSfxNihilRayo"
+	_reproductor_sfx_nihil_rayo.bus = "NihilRayo" if AudioServer.get_bus_index("NihilRayo") != -1 else "Master"
+	_reproductor_sfx_nihil_rayo.pitch_scale = 0.72
+	_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
+	if SFX_NIHIL_RAYO != null:
+		_reproductor_sfx_nihil_rayo.stream = SFX_NIHIL_RAYO
+	_reproductor_sfx_nihil_rayo.finished.connect(func():
+		if _nihil_rayo_activo and _reproductor_sfx_nihil_rayo != null:
+			_reproductor_sfx_nihil_rayo.play(INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG)
+	)
+	add_child(_reproductor_sfx_nihil_rayo)
+
+	_reproductor_sfx_phagos_enlace = AudioStreamPlayer.new()
+	_reproductor_sfx_phagos_enlace.name = "ReproductorSfxPhagosEnlace"
+	_reproductor_sfx_phagos_enlace.bus = "Master"
+	_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
+	if SFX_PHAGOS_ENLACE_ESCUDO != null:
+		_reproductor_sfx_phagos_enlace.stream = SFX_PHAGOS_ENLACE_ESCUDO
+	_reproductor_sfx_phagos_enlace.finished.connect(func():
+		if _phagos_enlace_activo and _reproductor_sfx_phagos_enlace != null:
+			_reproductor_sfx_phagos_enlace.play()
+	)
+	add_child(_reproductor_sfx_phagos_enlace)
+
 	_reproductor_sfx_escudo_lyra = AudioStreamPlayer.new()
 	_reproductor_sfx_escudo_lyra.name = "ReproductorSfxEscudoLyra"
 	_reproductor_sfx_escudo_lyra.bus = "Master"
@@ -478,6 +515,13 @@ func _inicializar_audio_ui() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _nihil_rayo_activo and _reproductor_sfx_nihil_rayo != null and _reproductor_sfx_nihil_rayo.playing and SFX_NIHIL_RAYO != null:
+		var dur_n: float = SFX_NIHIL_RAYO.get_length()
+		var ini_n: float = clampf(maxf(INICIO_SOSTENIDO_XENO_CYST_RAYO_SEG, dur_n * 0.58), 0.70, maxf(dur_n - 0.30, 0.70))
+		var fin_n: float = dur_n - 0.14
+		if dur_n > ini_n + 0.25 and _reproductor_sfx_nihil_rayo.get_playback_position() >= fin_n:
+			_reproductor_sfx_nihil_rayo.seek(ini_n)
+
 	if not _xeno_cyst_rayo_activo or _reproductor_sfx_xeno_cyst_rayo == null or not _reproductor_sfx_xeno_cyst_rayo.playing:
 		return
 	if SFX_XENO_CYST_RAYO == null:
@@ -603,6 +647,8 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_nihil_rugido_niebla(false)
 	detener_sfx_niebla_nivel14(false)
 	detener_sfx_nihil_muerte()
+	detener_sfx_nihil_rayo(false)
+	detener_sfx_phagos_enlace(false)
 	detener_sfx_escudo_lyra(false)
 	detener_sfx_xeno_cyst_rayo(false)
 	detener_sfx_dron_cura(false)
@@ -923,6 +969,45 @@ func reproducir_sfx_phagos_ataque() -> void:
 func reproducir_sfx_phagos_escudo() -> void:
 	_reproducir_sfx_en_pool(SFX_PHAGOS_ESCUDO, 0.98, 1.02)
 
+## Qué hace: Inicia el bucle continuo del sonido de Enlace de Escudo de Phagos.
+## Para qué sirve: Mantener el audio eléctrico activo mientras dure el enlace defensivo con los aliados.
+## Cómo funciona: Reproduce ReproductorSfxPhagosEnlace con fade-in de 0.15s y lo repite al terminar.
+func iniciar_sfx_phagos_enlace() -> void:
+	if _reproductor_sfx_phagos_enlace == null or SFX_PHAGOS_ENLACE_ESCUDO == null:
+		return
+	if _phagos_enlace_activo and _reproductor_sfx_phagos_enlace.playing:
+		return
+	_phagos_enlace_activo = true
+	if _tween_phagos_enlace != null and _tween_phagos_enlace.is_valid():
+		_tween_phagos_enlace.kill()
+	_reproductor_sfx_phagos_enlace.volume_db = -24.0
+	_reproductor_sfx_phagos_enlace.play()
+	_tween_phagos_enlace = create_tween()
+	_tween_phagos_enlace.tween_property(_reproductor_sfx_phagos_enlace, "volume_db", VOLUMEN_SFX_PHAGOS_ENLACE_DB, 0.15)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Qué hace: Detiene el bucle continuo del sonido de Enlace de Escudo de Phagos.
+## Para qué sirve: Apagar el sonido cuando expira el escudo, muere Phagos o se sale de batalla.
+## Cómo funciona: Si desvanecer es true, atenúa a -36 dB en 0.25s antes de hacer stop().
+func detener_sfx_phagos_enlace(desvanecer: bool = true) -> void:
+	_phagos_enlace_activo = false
+	if _tween_phagos_enlace != null and _tween_phagos_enlace.is_valid():
+		_tween_phagos_enlace.kill()
+	if _reproductor_sfx_phagos_enlace == null or not _reproductor_sfx_phagos_enlace.playing:
+		return
+	if desvanecer:
+		_tween_phagos_enlace = create_tween()
+		_tween_phagos_enlace.tween_property(_reproductor_sfx_phagos_enlace, "volume_db", -36.0, 0.25)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_phagos_enlace.finished.connect(func():
+			if not _phagos_enlace_activo and _reproductor_sfx_phagos_enlace != null:
+				_reproductor_sfx_phagos_enlace.stop()
+				_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
+		)
+	else:
+		_reproductor_sfx_phagos_enlace.stop()
+		_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
+
 ## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
 func reproducir_sfx_trombo_division() -> void:
 	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -12.0)
@@ -1199,6 +1284,67 @@ func detener_sfx_niebla_nivel14(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_sfx_niebla_n14.stop()
 		_reproductor_sfx_niebla_n14.volume_db = VOLUMEN_SFX_NIEBLA_N14_DB
+
+## Qué hace: Configura el bus dedicado 'NihilRayo' con filtro pasa-bajos y reverberación colosal.
+## Para qué sirve: Transformar la copia del rayo en un sonido masivo, grave y sin frecuencias agudas chirriantes.
+## Cómo funciona: Crea el bus en AudioServer, lo envía a 'Master' y adjunta LowPassFilter (1650 Hz) + Reverb amplio.
+func _configurar_bus_nihil_rayo() -> void:
+	if AudioServer.get_bus_index("NihilRayo") != -1:
+		return
+	var idx: int = AudioServer.bus_count
+	AudioServer.add_bus(idx)
+	AudioServer.set_bus_name(idx, "NihilRayo")
+	AudioServer.set_bus_send(idx, "Master")
+
+	var filtro := AudioEffectLowPassFilter.new()
+	filtro.cutoff_hz = 1650.0
+	filtro.resonance = 0.45
+	AudioServer.add_bus_effect(idx, filtro)
+
+	var reverb := AudioEffectReverb.new()
+	reverb.room_size = 0.85
+	reverb.damping = 0.78
+	reverb.spread = 0.85
+	reverb.wet = 0.42
+	reverb.dry = 0.85
+	AudioServer.add_bus_effect(idx, reverb)
+
+## Qué hace: Inicia el sonido colosal y sostenido del Rayo Cataclísmico de Nihil Genome.
+## Para qué sirve: Acompañar la carga y el barrido completo del rayo del jefe final del Nivel 14.
+## Cómo funciona: Reproduce ReproductorSfxNihilRayo (pitch 0.72 en bus 'NihilRayo') con fade-in de 0.15s.
+func iniciar_sfx_nihil_rayo() -> void:
+	if _reproductor_sfx_nihil_rayo == null or SFX_NIHIL_RAYO == null:
+		return
+	_nihil_rayo_activo = true
+	if _tween_nihil_rayo != null and _tween_nihil_rayo.is_valid():
+		_tween_nihil_rayo.kill()
+	_reproductor_sfx_nihil_rayo.volume_db = -24.0
+	_reproductor_sfx_nihil_rayo.play(0.0)
+	_tween_nihil_rayo = create_tween()
+	_tween_nihil_rayo.tween_property(_reproductor_sfx_nihil_rayo, "volume_db", VOLUMEN_SFX_NIHIL_RAYO_DB, 0.15)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+## Qué hace: Detiene el sonido del rayo de Nihil Genome con desvanecimiento suave o inmediato.
+## Para qué sirve: Finalizar el audio limpiamente al colapsar el rayo o al derrotar/salir del jefe.
+## Cómo funciona: Si desvanecer es true, atenúa a -36 dB en 0.35s antes de hacer stop().
+func detener_sfx_nihil_rayo(desvanecer: bool = true) -> void:
+	_nihil_rayo_activo = false
+	if _tween_nihil_rayo != null and _tween_nihil_rayo.is_valid():
+		_tween_nihil_rayo.kill()
+	if _reproductor_sfx_nihil_rayo == null or not _reproductor_sfx_nihil_rayo.playing:
+		return
+	if desvanecer:
+		_tween_nihil_rayo = create_tween()
+		_tween_nihil_rayo.tween_property(_reproductor_sfx_nihil_rayo, "volume_db", -36.0, 0.35)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_nihil_rayo.finished.connect(func():
+			if not _nihil_rayo_activo and _reproductor_sfx_nihil_rayo != null:
+				_reproductor_sfx_nihil_rayo.stop()
+				_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
+		)
+	else:
+		_reproductor_sfx_nihil_rayo.stop()
+		_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
 
 ## Qué hace: Reproduce el sonido de ataque al suelo del brazo tenaza de Nihil Genome.
 ## Para qué sirve: Dar impacto sonoro cuando la tenaza izquierda golpea y desgarra el suelo.
@@ -1682,6 +1828,7 @@ func reiniciar_estado_partida() -> void:
 	estado_vida_escuadron.clear()
 	mejoras_seleccionadas_por_nivel.clear()
 	contador_bajas_lyra = 0
+	sobrecarga_inmune_acumulada_cargas = 0
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
 
 
@@ -1696,6 +1843,9 @@ func tiene_mejora_perk(id_perk: String) -> bool:
 
 # --- SISTEMA DE SOBRECARGA DE RESPUESTA INMUNE (LYRA: CADA 3 BAJAS) ---
 var contador_bajas_lyra: int = 0
+var sobrecarga_inmune_acumulada_cargas: int = 0
+const BONO_DANO_SOBRECARGA_INMUNE: float = 1.5
+const BONO_VEL_ATAQUE_SOBRECARGA_INMUNE: float = 0.05
 
 func registrar_baja_por_lyra() -> void:
 	if not tiene_mejora_perk("sobrecarga_respuesta_inmune"):
@@ -1707,14 +1857,18 @@ func registrar_baja_por_lyra() -> void:
 		activar_sobrecarga_inmune_escuadron()
 
 
+## Qué hace: Acumula una carga permanente de Sobrecarga Inmune (+1.5 daño, -0.02s cadencia) para todo el escuadrón.
+## Para qué sirve: Recompensar cada 3 bajas de Lyra con progreso permanente equilibrado para ella y sus aliados.
+## Cómo funciona: Incrementa sobrecarga_inmune_acumulada_cargas y aplica el bono fijo a cada héroe vivo en escena.
 func activar_sobrecarga_inmune_escuadron() -> void:
-	print("[GestorGlobal] ¡¡SOBRECARGA DE RESPUESTA INMUNE ACTIVADA!! (+25% cadencia, +20% daño a todo el escuadrón por 6s)")
+	sobrecarga_inmune_acumulada_cargas += 1
+	print("[GestorGlobal] ¡¡SOBRECARGA INMUNE PERMANENTE #%d!! (+%.1f daño, +%.2f vel. ataque a todo el escuadrón)" % [sobrecarga_inmune_acumulada_cargas, BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE])
 	var arbol = Engine.get_main_loop() as SceneTree
 	if arbol != null:
 		var heroes = arbol.get_nodes_in_group("heroes")
 		for h in heroes:
 			if h != null and is_instance_valid(h) and h.has_method("aplicar_sobrecarga_inmune"):
-				h.aplicar_sobrecarga_inmune(6.0, 0.25, 0.20)
+				h.aplicar_sobrecarga_inmune(BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE)
 
 
 # ==============================================================================
