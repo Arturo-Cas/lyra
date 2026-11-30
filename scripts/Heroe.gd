@@ -246,6 +246,9 @@ var sobrecarga_final_activa: bool = false
 var bono_probabilidad_critico: float = 0.0
 var multiplicador_critico: float = 1.75
 var _bono_vel_sobrecarga_final: float = 0.0
+var _sprite_contorno_sobrecarga: CanvasItem = null
+var _material_previo_sobrecarga: Material = null
+var _material_contorno_sobrecarga: ShaderMaterial = null
 
 # Margen de distancia en píxeles para considerar que el personaje llegó a su objetivo.
 # Esto evita temblores o vibraciones cuando el personaje está a fracciones de píxel del punto.
@@ -617,6 +620,9 @@ func _physics_process(delta: float) -> void:
 		temporizador_sobrecarga_inmune -= delta
 		if temporizador_sobrecarga_inmune <= 0.0:
 			_terminar_sobrecarga_inmune()
+
+	if sobrecarga_final_activa and vida_actual <= 0.0:
+		desactivar_sobrecarga_final()
 
 
 # ==============================================================================
@@ -2684,6 +2690,7 @@ func activar_sobrecarga_final(duracion: float = 10.0, prob_crit: float = 0.35, b
 		_bono_vel_sobrecarga_final = velocidad_movimiento * bono_vel
 		velocidad_movimiento += _bono_vel_sobrecarga_final
 		_mostrar_destello_sobrecarga_final()
+		_aplicar_contorno_sobrecarga_final()
 		var escena_raiz = get_tree().current_scene
 		if escena_raiz != null:
 			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
@@ -2697,6 +2704,49 @@ func desactivar_sobrecarga_final() -> void:
 		bono_probabilidad_critico = maxf(0.0, bono_probabilidad_critico - 0.35)
 		velocidad_movimiento = maxf(50.0, velocidad_movimiento - _bono_vel_sobrecarga_final)
 		_bono_vel_sobrecarga_final = 0.0
+	_quitar_contorno_sobrecarga_final()
+
+
+## Qué hace: Aplica un brillo morado pulsante en el contorno del sprite del héroe durante Sobrecarga Final.
+## Para qué sirve: Mostrar visualmente el estado potenciado alrededor de la silueta exacta de cada héroe.
+## Cómo funciona: Usa el shader aura_desatada.gdshader sobre Visual/Sprite2D (o sprite_personaje) guardando su material previo.
+func _aplicar_contorno_sobrecarga_final() -> void:
+	var objetivo: CanvasItem = get_node_or_null("Visual/Sprite2D")
+	if objetivo == null:
+		objetivo = sprite_personaje
+	if objetivo == null or not is_instance_valid(objetivo):
+		return
+
+	# Si el sprite ya tiene un shader activo (ej. aura propia de Lyra Desatada), no lo sobreescribimos
+	if objetivo.material != null:
+		return
+
+	_sprite_contorno_sobrecarga = objetivo
+	_material_previo_sobrecarga = objetivo.material
+
+	var shader_aura: Shader = load("res://shaders/aura_desatada.gdshader")
+	if shader_aura == null:
+		return
+	_material_contorno_sobrecarga = ShaderMaterial.new()
+	_material_contorno_sobrecarga.shader = shader_aura
+	_material_contorno_sobrecarga.set_shader_parameter("color_aura", Color(0.85, 0.25, 1.0, 1.0))
+	_material_contorno_sobrecarga.set_shader_parameter("grosor_min", 1.2)
+	_material_contorno_sobrecarga.set_shader_parameter("grosor_max", 2.6)
+	_material_contorno_sobrecarga.set_shader_parameter("velocidad_pulso", 4.5)
+	_material_contorno_sobrecarga.set_shader_parameter("intensidad_brillo", 1.7)
+	objetivo.material = _material_contorno_sobrecarga
+
+
+## Qué hace: Restaura el material original del sprite del héroe al terminar Sobrecarga Final.
+## Para qué sirve: Dejar el contorno limpio cuando concluye la habilidad o cae el héroe.
+## Cómo funciona: Reasigna _material_previo_sobrecarga si el sprite aún tiene _material_contorno_sobrecarga.
+func _quitar_contorno_sobrecarga_final() -> void:
+	if _sprite_contorno_sobrecarga != null and is_instance_valid(_sprite_contorno_sobrecarga):
+		if _sprite_contorno_sobrecarga.material == _material_contorno_sobrecarga:
+			_sprite_contorno_sobrecarga.material = _material_previo_sobrecarga
+	_sprite_contorno_sobrecarga = null
+	_material_previo_sobrecarga = null
+	_material_contorno_sobrecarga = null
 
 
 func _mostrar_destello_sobrecarga_final() -> void:
