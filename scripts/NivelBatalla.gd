@@ -1810,17 +1810,17 @@ func _es_trayectoria_isla_valida(origen: Vector2, destino: Vector2) -> bool:
 
 	if inf_izq_caida:
 		# Si la inferior cayó:
-		# a) Si el héroe está en la superior (Y < 735 y X en zona izquierda), NO puede bajar al suelo ni a la inferior
-		var origen_en_sup_izq: bool = (origen.x >= 440.0 and origen.x <= 600.0 and origen.y < 735.0)
-		if origen_en_sup_izq and destino.y >= 735.0:
+		# a) Si el héroe está en la superior (Y < 645 y X en zona izquierda), NO puede bajar al suelo ni a la inferior
+		var origen_en_sup_izq: bool = (origen.x >= 440.0 and origen.x <= 600.0 and origen.y < 645.0)
+		if origen_en_sup_izq and destino.y >= 645.0:
 			return false
 		# b) Si el héroe está en el piso/otra zona y quiere subir a la superior izquierda
-		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 735.0)
-		if destino_en_sup_izq and origen.y >= 735.0:
+		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 645.0)
+		if destino_en_sup_izq and origen.y >= 645.0:
 			return false
 
 	if sup_izq_caida:
-		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 720.0)
+		var destino_en_sup_izq: bool = (destino.x >= 440.0 and destino.x <= 600.0 and destino.y < 645.0)
 		if destino_en_sup_izq:
 			return false
 
@@ -1832,17 +1832,17 @@ func _es_trayectoria_isla_valida(origen: Vector2, destino: Vector2) -> bool:
 
 	if inf_der_caida:
 		# Si la inferior cayó:
-		# a) Si el héroe está en la superior (Y < 735 y X en zona derecha), NO puede bajar al suelo ni a la inferior
-		var origen_en_sup_der: bool = (origen.x >= 1480.0 and origen.x <= 1640.0 and origen.y < 735.0)
-		if origen_en_sup_der and destino.y >= 735.0:
+		# a) Si el héroe está en la superior (Y < 645 y X en zona derecha), NO puede bajar al suelo ni a la inferior
+		var origen_en_sup_der: bool = (origen.x >= 1480.0 and origen.x <= 1640.0 and origen.y < 645.0)
+		if origen_en_sup_der and destino.y >= 645.0:
 			return false
 		# b) Si el héroe está en el piso/otra zona y quiere subir a la superior derecha
-		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 735.0)
-		if destino_en_sup_der and origen.y >= 735.0:
+		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 645.0)
+		if destino_en_sup_der and origen.y >= 645.0:
 			return false
 
 	if sup_der_caida:
-		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 720.0)
+		var destino_en_sup_der: bool = (destino.x >= 1480.0 and destino.x <= 1640.0 and destino.y < 645.0)
 		if destino_en_sup_der:
 			return false
 
@@ -1855,24 +1855,29 @@ func _es_posicion_caminable_isla_valida(pos: Vector2) -> bool:
 	if nodo_islas == null:
 		return true # No hay islas en este nivel
 	
-	# Islas Izquierdas: X entre 440 y 600, Y < 835
-	if pos.x >= 440.0 and pos.x <= 600.0 and pos.y < 835.0:
+	# Islas Izquierdas: X entre 440 y 600, Y < 750
+	if pos.x >= 440.0 and pos.x <= 600.0 and pos.y < 750.0:
 		var isla_inf = nodo_islas.get_node_or_null("IslaIzqInferior")
 		var isla_sup = nodo_islas.get_node_or_null("IslaIzqSuperior")
+		# Si aún estamos en Fase 0 (las islas no han llegado), no se puede subir a esta zona
+		if isla_inf != null and "esta_en_destino" in isla_inf and not isla_inf.esta_en_destino:
+			return false
 		# Si la isla inferior cayó, no se puede caminar ni por ella ni llegar a la superior
 		if isla_inf != null and "esta_destruida" in isla_inf and isla_inf.esta_destruida:
 			return false
-		# Si solo la superior cayó, no se puede ir a Y < 720
-		if pos.y < 720.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
+		# Si solo la superior cayó, no se puede ir a Y < 645
+		if pos.y < 645.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
 			return false
 
-	# Islas Derechas: X entre 1480 y 1640, Y < 835
-	if pos.x >= 1480.0 and pos.x <= 1640.0 and pos.y < 835.0:
+	# Islas Derechas: X entre 1480 y 1640, Y < 750
+	if pos.x >= 1480.0 and pos.x <= 1640.0 and pos.y < 750.0:
 		var isla_inf = nodo_islas.get_node_or_null("IslaDerInferior")
 		var isla_sup = nodo_islas.get_node_or_null("IslaDerSuperior")
+		if isla_inf != null and "esta_en_destino" in isla_inf and not isla_inf.esta_en_destino:
+			return false
 		if isla_inf != null and "esta_destruida" in isla_inf and isla_inf.esta_destruida:
 			return false
-		if pos.y < 720.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
+		if pos.y < 645.0 and isla_sup != null and "esta_destruida" in isla_sup and isla_sup.esta_destruida:
 			return false
 
 	return true

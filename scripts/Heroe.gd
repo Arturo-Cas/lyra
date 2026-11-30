@@ -766,11 +766,11 @@ func esta_sobre_isla_flotante() -> String:
 	var escena_actual = get_tree().current_scene if get_tree() != null else null
 	if escena_actual == null or (escena_actual.get_node_or_null("IslasFlotantes") == null and escena_actual.get_node_or_null("JefeFinalNihil") == null):
 		return ""
-	# Islas izquierdas: X entre 430 y 620, Y < 835
-	if global_position.x >= 430.0 and global_position.x <= 620.0 and global_position.y < 835.0:
+	# Islas izquierdas: X entre 430 y 620, Y < 750 (borde superior del suelo ensanchado)
+	if global_position.x >= 430.0 and global_position.x <= 620.0 and global_position.y < 750.0:
 		return "izquierda"
-	# Islas derechas: X entre 1440 y 1680, Y < 835
-	if global_position.x >= 1440.0 and global_position.x <= 1680.0 and global_position.y < 835.0:
+	# Islas derechas: X entre 1440 y 1680, Y < 750
+	if global_position.x >= 1440.0 and global_position.x <= 1680.0 and global_position.y < 750.0:
 		return "derecha"
 	return ""
 

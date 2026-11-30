@@ -16,6 +16,9 @@
 [ext_resource type="PackedScene" uid="uid://b08kxq2jefe11" path="res://escenas/Enemigos/JefeFinalNihil.tscn" id="13_jefe_final"]
 [ext_resource type="Texture2D" uid="uid://cmirgbmsx4eje" path="res://sprites/Escenarios/Mundo3/piso_mundo3_primer_plano.png" id="14_piso_primer_plano"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bloqueo_isla"]
+size = Vector2(160, 24)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite_horizontal"]
 size = Vector2(2048, 32)
 
@@ -23,9 +26,9 @@ size = Vector2(2048, 32)
 size = Vector2(32, 648)
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_cerebro"]
-vertices = PackedVector2Array(50, 905, 250, 870, 250, 960, 50, 960, 460, 835, 460, 960, 580, 835, 580, 960, 1490, 835, 1490, 960, 1630, 835, 1630, 960, 1990, 835, 1990, 960, 460, 735, 580, 735, 475, 650, 565, 650, 1490, 735, 1630, 735, 1505, 650, 1615, 650)
+vertices = PackedVector2Array(50, 815, 250, 780, 250, 975, 50, 975, 455, 750, 455, 975, 585, 750, 585, 975, 1490, 750, 1490, 975, 1630, 750, 1630, 975, 1990, 750, 1990, 975, 455, 650, 585, 650, 455, 550, 585, 550, 1490, 650, 1630, 650, 1490, 550, 1630, 550)
 polygons = Array[PackedInt32Array]([PackedInt32Array(3, 2, 1, 0), PackedInt32Array(2, 5, 4, 1), PackedInt32Array(5, 7, 6, 4), PackedInt32Array(7, 9, 8, 6), PackedInt32Array(9, 11, 10, 8), PackedInt32Array(11, 13, 12, 10), PackedInt32Array(4, 6, 15, 14), PackedInt32Array(14, 15, 17, 16), PackedInt32Array(8, 10, 19, 18), PackedInt32Array(18, 19, 21, 20)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(50, 905, 250, 870, 460, 835, 460, 735, 475, 650, 565, 650, 580, 735, 580, 835, 1490, 835, 1490, 735, 1505, 650, 1615, 650, 1630, 735, 1630, 835, 1990, 835, 1990, 960, 50, 960)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(50, 815, 250, 780, 455, 750, 455, 550, 585, 550, 585, 750, 1490, 750, 1490, 550, 1630, 550, 1630, 750, 1990, 750, 1990, 975, 50, 975)])
 parsed_collision_mask = 0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_niebla"]
@@ -44,7 +47,7 @@ script = ExtResource("1_script_nivel")
 enemigos_por_oleada = 0
 oleadas_totales = 0
 posiciones_iniciales_personalizadas = Array[Vector2]([Vector2(880, 900), Vector2(1024, 915), Vector2(1160, 900)])
-limites_click_personalizados = Rect2(40, 640, 1960, 330)
+limites_click_personalizados = Rect2(40, 540, 1960, 440)
 numero_nivel_actual = 14
 ruta_siguiente_nivel = "res://escenas/MenuPrincipal.tscn"
 
@@ -60,27 +63,30 @@ script = ExtResource("4_script_camara")
 [node name="SueloPiezasModulares" type="Node2D" parent="." unique_id=810565612]
 
 [node name="BloqueIzquierdo" type="Sprite2D" parent="SueloPiezasModulares" unique_id=101]
-position = Vector2(0, 793)
+position = Vector2(0, 710)
+scale = Vector2(1, 1.23)
 texture = ExtResource("5_plat_izq")
 centered = false
 
 [node name="BloqueCentral" type="Sprite2D" parent="SueloPiezasModulares" unique_id=102]
-position = Vector2(646, 784)
+position = Vector2(646, 700)
+scale = Vector2(1, 1.23)
 texture = ExtResource("6_plat_cen")
 centered = false
 
 [node name="BloqueDerecho" type="Sprite2D" parent="SueloPiezasModulares" unique_id=103]
-position = Vector2(1366, 784)
+position = Vector2(1366, 700)
+scale = Vector2(1, 1.23)
 texture = ExtResource("7_plat_der")
 centered = false
 
 [node name="IslasFlotantes" type="Node2D" parent="." unique_id=810565613]
 
 [node name="IslaIzqInferior" type="Node2D" parent="IslasFlotantes" unique_id=104]
-position = Vector2(-220, 775)
+position = Vector2(-220, 685)
 script = ExtResource("10_script_flotante")
-posicion_destino = Vector2(515, 775)
-posicion_fuera_pantalla = Vector2(-220, 775)
+posicion_destino = Vector2(515, 685)
+posicion_fuera_pantalla = Vector2(-220, 685)
 duracion_viaje = 1.6
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqInferior" unique_id=105]
@@ -88,21 +94,21 @@ scale = Vector2(0.42, 0.42)
 texture = ExtResource("8_isla_filamentos_dorada")
 
 [node name="IslaIzqSuperior" type="Node2D" parent="IslasFlotantes" unique_id=107]
-position = Vector2(-220, 685)
+position = Vector2(-220, 595)
 script = ExtResource("10_script_flotante")
-posicion_destino = Vector2(520, 685)
-posicion_fuera_pantalla = Vector2(-220, 685)
+posicion_destino = Vector2(520, 595)
+posicion_fuera_pantalla = Vector2(-220, 595)
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaIzqSuperior" unique_id=108]
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("9_isla_sinaptica_dorada")
 
 [node name="IslaDerInferior" type="Node2D" parent="IslasFlotantes" unique_id=110]
-position = Vector2(2280, 775)
+position = Vector2(2280, 685)
 script = ExtResource("10_script_flotante")
 desfase_tiempo = 1.5
-posicion_destino = Vector2(1560, 775)
-posicion_fuera_pantalla = Vector2(2280, 775)
+posicion_destino = Vector2(1560, 685)
+posicion_fuera_pantalla = Vector2(2280, 685)
 duracion_viaje = 1.6
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerInferior" unique_id=111]
@@ -110,11 +116,11 @@ scale = Vector2(0.42, 0.42)
 texture = ExtResource("8_isla_filamentos_dorada")
 
 [node name="IslaDerSuperior" type="Node2D" parent="IslasFlotantes" unique_id=113]
-position = Vector2(2280, 685)
+position = Vector2(2280, 595)
 script = ExtResource("10_script_flotante")
 desfase_tiempo = 1.5
-posicion_destino = Vector2(1560, 685)
-posicion_fuera_pantalla = Vector2(2280, 685)
+posicion_destino = Vector2(1560, 595)
+posicion_fuera_pantalla = Vector2(2280, 595)
 
 [node name="SpriteIsla" type="Sprite2D" parent="IslasFlotantes/IslaDerSuperior" unique_id=114]
 scale = Vector2(0.4, 0.4)
@@ -126,10 +132,21 @@ texture = ExtResource("9_isla_sinaptica_dorada")
 collision_mask = 6
 
 [node name="ColisionParedSuperior" type="CollisionPolygon2D" parent="LimitesMundo/ParedSuperior" unique_id=102837469]
-polygon = PackedVector2Array(0, 0, 2048, 0, 2048, 835, 1630, 835, 1630, 640, 1490, 640, 1490, 835, 580, 835, 580, 640, 460, 640, 460, 835, 250, 870, 0, 915)
+polygon = PackedVector2Array(0, 0, 2048, 0, 2048, 750, 1630, 750, 1630, 535, 1490, 535, 1490, 750, 585, 750, 585, 535, 455, 535, 455, 750, 250, 780, 0, 825)
+
+[node name="BloqueoIslasFase0" type="StaticBody2D" parent="LimitesMundo" unique_id=102837470]
+collision_mask = 6
+
+[node name="BloqueoIslaIzq" type="CollisionShape2D" parent="LimitesMundo/BloqueoIslasFase0" unique_id=102837471]
+position = Vector2(520, 742)
+shape = SubResource("RectangleShape2D_bloqueo_isla")
+
+[node name="BloqueoIslaDer" type="CollisionShape2D" parent="LimitesMundo/BloqueoIslasFase0" unique_id=102837472]
+position = Vector2(1560, 742)
+shape = SubResource("RectangleShape2D_bloqueo_isla")
 
 [node name="ParedInferior" type="StaticBody2D" parent="LimitesMundo" unique_id=102837463]
-position = Vector2(1024, 985)
+position = Vector2(1024, 998)
 collision_mask = 6
 
 [node name="ColisionParedInferior" type="CollisionShape2D" parent="LimitesMundo/ParedInferior" unique_id=102837464]
@@ -177,6 +194,8 @@ script = ExtResource("12_script_niebla")
 
 [node name="PisoPrimerPlano" type="Sprite2D" parent="." unique_id=819283742]
 z_index = 6
+position = Vector2(0, -197)
+scale = Vector2(1, 1.171)
 texture = ExtResource("14_piso_primer_plano")
 centered = false
 

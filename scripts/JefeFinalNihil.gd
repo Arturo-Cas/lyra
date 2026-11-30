@@ -87,12 +87,12 @@ const ESCENA_CORAZA = preload("res://escenas/Enemigos/CorazaHematica.tscn")
 
 @onready var panel_ui_jefe: CanvasLayer = $UI_Jefe
 
-# Posiciones base acopladas directamente a Nihil-Genome:
-var posicion_base_vortice: Vector2 = Vector2(1024, 600)
-var posicion_cercana_vortice: Vector2 = Vector2(1024, 820)
+# Posiciones base acopladas directamente a Nihil-Genome (ajustadas al suelo ensanchado):
+var posicion_base_vortice: Vector2 = Vector2(1024, 520)
+var posicion_cercana_vortice: Vector2 = Vector2(1024, 740)
 
-var posicion_base_garra: Vector2 = Vector2(1330, 640)
-var posicion_base_tentaculo: Vector2 = Vector2(768, 640)
+var posicion_base_garra: Vector2 = Vector2(1330, 560)
+var posicion_base_tentaculo: Vector2 = Vector2(768, 560)
 
 # Animaciones de spritesheets
 var frame_garra: int = 0
@@ -129,6 +129,11 @@ var enemigos_subfase_activos: Array[Node] = []
 
 func _ready() -> void:
 	nodo_vortice.position = posicion_base_vortice
+	# Qué hace: Sitúa el cuerpo/vórtice del jefe con z_index absoluto 5 (por debajo de PisoPrimerPlano en z_index = 6).
+	# Para qué sirve: Ocultar la parte inferior del jefe detrás del piso estirado, dejando visibles los brazos (z_as_relative=true -> 12).
+	# Cómo funciona: Desactiva z_as_relative (que sumaba el z_index=4 del padre) y fija z_index = 5.
+	nodo_vortice.z_as_relative = false
+	nodo_vortice.z_index = 5
 	nodo_garra.position = posicion_base_garra
 	nodo_tentaculo.position = posicion_base_tentaculo
 	
@@ -351,6 +356,15 @@ func iniciar_fase_1_extremidades() -> void:
 	print("[JefeFinal] ¡INICIA FASE 1: NIHIL-GENOME REVELADO! Pausa inicial antes del primer ataque...")
 	fase_cambiada.emit(1)
 	
+	# Qué hace: Desactiva el bloqueo físico temporal hacia las islas flotantes al iniciar la Fase 1.
+	# Para qué sirve: Permitir que los héroes suban a ambas islas ahora que ya son visibles y están en posición.
+	# Cómo funciona: Deshabilita los CollisionShape2D hijos de LimitesMundo/BloqueoIslasFase0 en la escena padre.
+	var bloqueo_islas = get_parent().get_node_or_null("LimitesMundo/BloqueoIslasFase0")
+	if bloqueo_islas != null:
+		for hijo in bloqueo_islas.get_children():
+			if hijo is CollisionShape2D:
+				hijo.set_deferred("disabled", true)
+
 	# Qué hace: Registra ambos brazos como enemigos atacables solo al revelarse el jefe en Fase 1.
 	# Para qué sirve: Permitir que los héroes puedan fijar blanco y atacar a la Garra y al Tentáculo tras disipar la niebla.
 	# Cómo funciona: Añade ambos nodos al grupo 'enemigos' y habilita su detección táctil/ratón (input_pickable).
@@ -434,7 +448,7 @@ func _ataque_suelo_garra() -> void:
 		if is_instance_valid(nodo_garra) and "atacando_suelo" in nodo_garra:
 			nodo_garra.atacando_suelo = true
 	)
-	tw.tween_property(nodo_garra, "position", Vector2(1920, 880), 0.4)
+	tw.tween_property(nodo_garra, "position", Vector2(1920, 840), 0.4)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 65.0, 0.4)
 	
 	# 3. Arrastra y desgarra horizontalmente hacia el centro clavando las garras
@@ -446,7 +460,7 @@ func _ataque_suelo_garra() -> void:
 		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_ataque_garra"):
 			GestorGlobal.reproducir_sfx_nihil_ataque_garra()
 	)
-	tw.tween_property(nodo_garra, "position", Vector2(1024, 880), 1.3)
+	tw.tween_property(nodo_garra, "position", Vector2(1024, 840), 1.3)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 45.0, 1.3)
 	tw.tween_callback(func():
 		_activar_dano_area(area_garra, false)
@@ -508,7 +522,7 @@ func _ataque_suelo_tentaculo() -> void:
 		if is_instance_valid(nodo_tentaculo) and "atacando_suelo" in nodo_tentaculo:
 			nodo_tentaculo.atacando_suelo = true
 	)
-	tw.tween_property(nodo_tentaculo, "position", Vector2(260, 890), 0.5)
+	tw.tween_property(nodo_tentaculo, "position", Vector2(260, 850), 0.5)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -80.0, 0.5)
 	
 	# 3. Arrastra horizontalmente las tenazas mordiendo el suelo hasta el centro con fuerte inclinación
@@ -520,7 +534,7 @@ func _ataque_suelo_tentaculo() -> void:
 		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_ataque_tenaza"):
 			GestorGlobal.reproducir_sfx_nihil_ataque_tenaza()
 	)
-	tw.tween_property(nodo_tentaculo, "position", Vector2(1024, 880), 1.4)
+	tw.tween_property(nodo_tentaculo, "position", Vector2(1024, 840), 1.4)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -70.0, 1.4)
 	tw.tween_callback(func():
 		_activar_dano_area(area_tentaculo, false)
@@ -701,6 +715,7 @@ func iniciar_fase_2_vortice_cercano() -> void:
 			cam.fijar_vista_panoramica(false)
 	
 	# Descenso muy suave y majestuoso del cuerpo/vórtice hacia el suelo
+	nodo_vortice.z_index = 8
 	var duracion_bajada: float = 6.0
 	var tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(nodo_vortice, "position", posicion_cercana_vortice, duracion_bajada)
@@ -725,7 +740,7 @@ func _evacuar_heroes_y_retirar_islas() -> void:
 				var en_isla: bool = false
 				if h.has_method("esta_sobre_isla_flotante") and h.esta_sobre_isla_flotante() != "":
 					en_isla = true
-				elif h.global_position.y < 835.0:
+				elif h.global_position.y < 750.0:
 					en_isla = true
 				
 				if en_isla:
@@ -738,6 +753,11 @@ func _evacuar_heroes_y_retirar_islas() -> void:
 	
 	# Si no había héroes en las islas, podemos retirarlas de inmediato
 	if heroes_en_islas.is_empty():
+		var bloqueo_islas = get_parent().get_node_or_null("LimitesMundo/BloqueoIslasFase0")
+		if bloqueo_islas != null:
+			for hijo in bloqueo_islas.get_children():
+				if hijo is CollisionShape2D:
+					hijo.set_deferred("disabled", false)
 		_retirar_islas_permanentemente()
 		return
 	
