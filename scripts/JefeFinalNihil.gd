@@ -338,11 +338,11 @@ func iniciar_fase_1_extremidades() -> void:
 		return
 	
 	fase_actual = FaseJefe.FASE_1_EXTREMIDADES
-	# Qué hace: Detiene la música de fondo al disiparse la niebla inicial del Nivel 14.
-	# Para qué sirve: Cumplir con que la música de fondo suene únicamente mientras la niebla está activa.
-	# Cómo funciona: Llama a GestorGlobal.detener_musica_batalla(true) para desvanecerla suavemente.
-	if GestorGlobal != null and GestorGlobal.has_method("detener_musica_batalla"):
-		GestorGlobal.detener_musica_batalla(true)
+	# Qué hace: Cambia a la música del jefe final al disiparse la niebla y revelarse Nihil Genome.
+	# Para qué sirve: Iniciar el tema principal de combate contra el jefe final del Nivel 14.
+	# Cómo funciona: Invoca GestorGlobal.iniciar_musica_jefe_final_nihil() con transición suave.
+	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_jefe_final_nihil"):
+		GestorGlobal.iniciar_musica_jefe_final_nihil()
 	# Qué hace: Reproduce el rugido de Nihil Genome justo cuando el jefe se revela al disiparse la niebla.
 	# Para qué sirve: Dar impacto sonoro a la aparición completa del jefe del Nivel 14.
 	# Cómo funciona: Invoca GestorGlobal.reproducir_sfx_nihil_rugido_niebla() al entrar en FASE_1_EXTREMIDADES.
@@ -940,14 +940,14 @@ func _concluir_subfase_a_vulnerable(nueva_subfase: SubfaseFinal) -> void:
 	_actualizar_ui()
 
 func _ajustar_niebla(activar: bool) -> void:
-	# Qué hace: Sincroniza la música de fondo del Nivel 14 con el estado activo o disipado de la niebla.
-	# Para qué sirve: Garantizar que la música suene en bucle solo mientras la niebla está presente.
-	# Cómo funciona: Si activar es true llama a actualizar_musica_nivel(14); si es false la detiene suavemente.
+	# Qué hace: Alterna entre la música de niebla y la música del jefe final según el estado de la niebla.
+	# Para qué sirve: Mantener la música de niebla cuando hay oscuridad y la del jefe final cuando se disipa.
+	# Cómo funciona: Si activar es true llama a actualizar_musica_nivel(14); si es false llama a iniciar_musica_jefe_final_nihil().
 	if GestorGlobal != null:
 		if activar and GestorGlobal.has_method("actualizar_musica_nivel"):
 			GestorGlobal.actualizar_musica_nivel(14)
-		elif not activar and GestorGlobal.has_method("detener_musica_batalla"):
-			GestorGlobal.detener_musica_batalla(true)
+		elif not activar and GestorGlobal.has_method("iniciar_musica_jefe_final_nihil"):
+			GestorGlobal.iniciar_musica_jefe_final_nihil()
 
 	var capa = get_parent().get_node_or_null("CapaNieblaOscuridad")
 	if capa != null and capa.material is ShaderMaterial:

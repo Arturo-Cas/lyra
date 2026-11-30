@@ -270,12 +270,14 @@ const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo
 const MUSICA_JEFE_MUNDO_2: AudioStream = preload("res://audio/Jefe Xeno Cyst.wav")
 const MUSICA_BATALLA_MUNDO_3: AudioStream = preload("res://audio/Musica de fondo niveles 11 al 13.wav")
 const MUSICA_NIEBLA_NIVEL_14: AudioStream = preload("res://audio/Musica de fondo niebla.wav")
+const MUSICA_JEFE_FINAL_NIHIL: AudioStream = preload("res://audio/Musica de fondo jefe final.wav")
 
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_MUNDO_3_DB: float = -1.0
 const VOLUMEN_MUSICA_JEFE_DB: float = -11.0
 const VOLUMEN_MUSICA_JEFE_MUNDO_2_DB: float = -3.5
+const VOLUMEN_MUSICA_JEFE_FINAL_DB: float = -2.5
 const VOLUMEN_MUSICA_ATENUADA_DB: float = -26.0
 
 const POOL_SFX_GAMEPLAY_TAMANO: int = 16
@@ -551,6 +553,25 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	else:
 		detener_musica_batalla(true)
+
+## Qué hace: Inicia en bucle la música de combate del jefe final Nihil Genome tras disiparse la niebla.
+## Para qué sirve: Reemplazar la música de niebla por el tema del jefe final cuando este se revela en el Nivel 14.
+## Cómo funciona: Detiene el fade anterior si existe, asigna MUSICA_JEFE_FINAL_NIHIL al reproductor de batalla y hace fade-in.
+func iniciar_musica_jefe_final_nihil() -> void:
+	if MUSICA_JEFE_FINAL_NIHIL == null or _reproductor_musica_batalla == null:
+		return
+	_volumen_objetivo_batalla_actual = VOLUMEN_MUSICA_JEFE_FINAL_DB
+	_musica_batalla_activa = true
+	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+		_tween_musica_batalla.kill()
+	if _reproductor_musica_batalla.stream != MUSICA_JEFE_FINAL_NIHIL or not _reproductor_musica_batalla.playing:
+		_reproductor_musica_batalla.stream = MUSICA_JEFE_FINAL_NIHIL
+		_reproductor_musica_batalla.volume_db = -30.0
+		_reproductor_musica_batalla.play()
+	_tween_musica_batalla = create_tween()
+	_tween_musica_batalla.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", _volumen_objetivo_batalla_actual, 1.4)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Atenúa gradualmente la música de batalla (victoria, derrota o pausa)
 func atenuar_musica_victoria(duracion: float = 2.2) -> void:
