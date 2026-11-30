@@ -1,0 +1,219 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/VentanaOpciones.gd" id="1_script_opciones"]
+[ext_resource type="PackedScene" path="res://escenas/UI/FondoIncubadora.tscn" id="2_fondo_incubadora"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fondo_panel"]
+bg_color = Color(0.1, 0.12, 0.18, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.45, 0.75, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tarjeta_opcion"]
+bg_color = Color(0.06, 0.08, 0.12, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.35, 0.55, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_confirm"]
+bg_color = Color(0.07, 0.1, 0.18, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.35, 0.32, 0.95)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="VentanaOpciones" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script_opciones")
+
+[node name="FondoIncubadora" parent="." instance=ExtResource("2_fondo_incubadora")]
+layout_mode = 1
+
+[node name="ContenedorMargen" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 20
+
+[node name="ContenedorVerticalPrincipal" type="VBoxContainer" parent="ContenedorMargen"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BarraSuperior" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="BotonVolver" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+text = "◀ VOLVER"
+
+[node name="TituloVentana" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "OPCIONES"
+vertical_alignment = 1
+
+[node name="PanelPrincipal" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_fondo_panel")
+
+[node name="MargenPanel" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="CentroContenido" type="CenterContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel"]
+layout_mode = 2
+
+[node name="TarjetaDatos" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_opcion")
+
+[node name="MargenTarjeta" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 22
+
+[node name="VBoxTarjeta" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TituloSeccion" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 18
+text = "GESTIÓN DE PROGRESO"
+horizontal_alignment = 1
+
+[node name="DescripcionSeccion" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+text = "Restablece toda tu partida desde cero: eliminará niveles de héroes, habilidades desbloqueadas, objetos, monedas ATP, materiales y la campaña guardada."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CentroBoton" type="CenterContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
+layout_mode = 2
+
+[node name="BotonBorrarProgreso" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta/CentroBoton"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+text = "BORRAR TODO EL PROGRESO"
+
+[node name="EtiquetaEstadoBorrado" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.95, 0.65, 1)
+theme_override_font_sizes/font_size = 14
+text = "✓ Todo el progreso ha sido borrado correctamente."
+horizontal_alignment = 1
+
+[node name="OverlayConfirmarBorrado" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 30
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.07, 0.8)
+
+[node name="CentroModal" type="CenterContainer" parent="OverlayConfirmarBorrado"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelModal" type="PanelContainer" parent="OverlayConfirmarBorrado/CentroModal"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_confirm")
+
+[node name="MargenModal" type="MarginContainer" parent="OverlayConfirmarBorrado/CentroModal/PanelModal"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxModal" type="VBoxContainer" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TituloModal" type="Label" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.38, 1)
+theme_override_font_sizes/font_size = 20
+text = "¿Borrar TODO el progreso?"
+horizontal_alignment = 1
+
+[node name="TextoModal" type="Label" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Se eliminarán permanentemente tus ítems equipados e inventario, monedas ATP, materiales, niveles de héroes, habilidades y campaña actual.
+
+Esta acción no se puede deshacer."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HBoxBotonesModal" type="HBoxContainer" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BotonCancelarBorrado" type="Button" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal/HBoxBotonesModal"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+text = "CANCELAR"
+
+[node name="BotonConfirmarBorrado" type="Button" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal/HBoxBotonesModal"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 42)
+layout_mode = 2
+text = "BORRAR DEFINITIVAMENTE"

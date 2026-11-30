@@ -611,6 +611,26 @@ func vender_items_lote(items: Array) -> int:
 	return vendidos
 
 
+# Qué hace: Borra todos los ítems, equipamiento, materiales y monedas ATP en memoria y disco.
+# Para qué sirve: Permitir reiniciar el inventario desde cero desde la pantalla de Opciones.
+# Cómo funciona: Limpia lista_items_inventario y equipamiento_heroes, pone monedas y materiales en 0 y guarda.
+func borrar_todo_el_inventario() -> void:
+	monedas_atp = 0
+	for r in materiales_mejora.keys():
+		if materiales_mejora[r] is Dictionary:
+			materiales_mejora[r]["cantidad"] = 0
+	lista_items_inventario.clear()
+	for id_h in equipamiento_heroes.keys():
+		equipamiento_heroes[id_h] = [null, null, null]
+	artefactos_soltados_partida = 0
+	lotes_materiales_soltados_partida = 0
+	guardar_inventario_en_disco()
+	monedas_atp_actualizadas.emit(monedas_atp)
+	materiales_actualizados.emit()
+	inventario_actualizado.emit()
+	print("[GlobalInventory] Todo el inventario, equipamiento y monedas ATP fueron borrados.")
+
+
 # --- AGREGACIÓN DE EFECTOS PASIVOS A LAS ESTADÍSTICAS DEL HÉROE EN COMBATE ---
 
 # Función para calcular las bonificaciones acumuladas de las 3 ranuras de un héroe.

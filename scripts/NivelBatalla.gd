@@ -233,6 +233,10 @@ func _ready() -> void:
 
 	# Instanciamos y posicionamos a los 3 héroes del escuadrón consultando a GestorGlobal.
 	_instanciar_escuadron()
+
+	# Guardamos el punto de control de campaña al iniciar este nivel para el botón "Continuar".
+	if GestorGlobal != null and GestorGlobal.has_method("guardar_campana_actual") and not scene_file_path.is_empty():
+		GestorGlobal.guardar_campana_actual(scene_file_path, numero_nivel_actual)
 	
 	# Configuramos y conectamos la interfaz táctil de batalla.
 	_configurar_interfaz()
@@ -2032,4 +2036,6 @@ func _transicionar_a_siguiente_nivel() -> void:
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)
 	else:
 		push_warning("[NivelBatalla] La escena '%s' no fue encontrada. Regresando al Menú Principal." % ruta_siguiente_nivel)
+		if GestorGlobal != null and GestorGlobal.has_method("limpiar_campana_guardada"):
+			GestorGlobal.limpiar_campana_guardada()
 		get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")

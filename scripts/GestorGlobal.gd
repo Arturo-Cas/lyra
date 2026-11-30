@@ -1937,6 +1937,85 @@ func activar_sobrecarga_inmune_escuadron() -> void:
 				h.aplicar_sobrecarga_inmune(BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE)
 
 
+# --- ESTADO DE CAMPAÑA GUARDADA (CONTINUAR / NUEVA PARTIDA) ---
+var campana_guardada: Dictionary = {}
+
+## Qué hace: Guarda el punto de control de la campaña al iniciar un nivel (nivel, vidas, tarjetas y cargas).
+## Para qué sirve: Permitir que el botón "Continuar" del menú principal retome el nivel exacto desde su inicio.
+## Cómo funciona: Almacena una copia del estado de partida en campana_guardada y lo persiste en disco.
+func guardar_campana_actual(ruta_escena: String, numero_nivel: int) -> void:
+	if ruta_escena.is_empty():
+		return
+	campana_guardada = {
+		"ruta_escena": ruta_escena,
+		"numero_nivel": numero_nivel,
+		"estado_vida_escuadron": estado_vida_escuadron.duplicate(true),
+		"mejoras_seleccionadas_por_nivel": mejoras_seleccionadas_por_nivel.duplicate(true),
+		"contador_bajas_lyra": contador_bajas_lyra,
+		"sobrecarga_inmune_acumulada_cargas": sobrecarga_inmune_acumulada_cargas
+	}
+	guardar_progreso_en_disco()
+
+## Consulta si existe una campaña en curso válida para mostrar el botón "Continuar".
+func tiene_campana_guardada() -> bool:
+	if campana_guardada.is_empty():
+		return false
+	var ruta: String = str(campana_guardada.get("ruta_escena", ""))
+	return not ruta.is_empty() and ResourceLoader.exists(ruta)
+
+## Restaura en memoria el estado guardado de campaña y devuelve la ruta de la escena del nivel.
+func restaurar_campana_guardada() -> String:
+	if not tiene_campana_guardada():
+		return ""
+	reiniciar_estado_partida()
+	var vidas = campana_guardada.get("estado_vida_escuadron", {})
+	if vidas is Dictionary:
+		estado_vida_escuadron = vidas.duplicate(true)
+	var mejoras = campana_guardada.get("mejoras_seleccionadas_por_nivel", {})
+	if mejoras is Dictionary:
+		mejoras_seleccionadas_por_nivel.clear()
+		for k in mejoras:
+			mejoras_seleccionadas_por_nivel[int(k)] = mejoras[k].duplicate(true) if mejoras[k] is Dictionary else mejoras[k]
+	contador_bajas_lyra = int(campana_guardada.get("contador_bajas_lyra", 0))
+	sobrecarga_inmune_acumulada_cargas = int(campana_guardada.get("sobrecarga_inmune_acumulada_cargas", 0))
+	return str(campana_guardada.get("ruta_escena", ""))
+
+## Limpia la campaña guardada (por ejemplo al iniciar Nueva Partida o completar la historia).
+func limpiar_campana_guardada() -> void:
+	campana_guardada.clear()
+	guardar_progreso_en_disco()
+
+
+## Qué hace: Restablece por completo el progreso del jugador, héroes y campaña en memoria y disco.
+## Para qué sirve: Permitir reiniciar el juego desde cero desde la pantalla de Opciones.
+## Cómo funciona: Reinicia progreso_jugador, progreso_heroes, escuadron_seleccionado, campana_guardada y guarda en JSON.
+func borrar_todo_el_progreso() -> void:
+	progreso_jugador = {
+		"nivel_maximo_desbloqueado": 1,
+		"biomoleculas": 0,
+		"misiones_completadas": 0
+	}
+	for id_h in progreso_heroes.keys():
+		progreso_heroes[id_h] = {
+			"nivel": 1,
+			"experiencia": 0,
+			"puntos_habilidad_disponibles": 1,
+			"puntos_habilidad_totales": 1,
+			"pasiva_1_desbloqueada": false,
+			"pasiva_2_desbloqueada": false,
+			"mejora_activable_desbloqueada": false,
+			"segunda_activable_desbloqueada": false
+		}
+		habilidades_heroe_actualizadas.emit(id_h)
+		heroe_experiencia_actualizada.emit(id_h, 0, obtener_xp_requerida_para_siguiente_nivel(1))
+	escuadron_seleccionado = ["lyra", "macrofago", "dendritica"]
+	escuadron_actualizado.emit(escuadron_seleccionado)
+	reiniciar_estado_partida()
+	campana_guardada.clear()
+	guardar_progreso_en_disco()
+	print("[GestorGlobal] Todo el progreso de héroes y campaña fue borrado.")
+
+
 # ==============================================================================
 # PERSISTENCIA EN DISCO (JSON)
 # ==============================================================================
@@ -1945,7 +2024,8 @@ func guardar_progreso_en_disco() -> void:
 	var payload: Dictionary = {
 		"progreso_heroes": progreso_heroes,
 		"progreso_jugador": progreso_jugador,
-		"escuadron_seleccionado": escuadron_seleccionado
+		"escuadron_seleccionado": escuadron_seleccionado,
+		"campana_guardada": campana_guardada
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
@@ -1983,6 +2063,6 @@ func cargar_progreso_desde_disco() -> void:
 				escuadron_seleccionado.clear()
 				for h in esc:
 					escuadron_seleccionado.append(str(h))
+		if datos_guardados.has("campana_guardada") and datos_guardados["campana_guardada"] is Dictionary:
+			campana_guardada = datos_guardados["campana_guardada"].duplicate(true)
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")
-
-

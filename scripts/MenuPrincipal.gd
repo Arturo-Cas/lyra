@@ -5,6 +5,7 @@ extends Control
 # --- CONSTANTES DE RUTAS A ESCENAS ---
 const RUTA_SELECCION_HEROES: String = "res://escenas/VentanaHeroes.tscn"
 const RUTA_EQUIPAMIENTO: String = "res://escenas/Equipamiento.tscn"
+const RUTA_OPCIONES: String = "res://escenas/VentanaOpciones.tscn"
 const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 
 # --- REFERENCIAS A NODOS DE INTERFAZ ---
@@ -30,6 +31,12 @@ var _tiempo_rotacion_heroe: float = 0.0
 const INTERVALO_ROTACION_HEROE: float = 8.0
 const DURACION_TRANSICION_HEROE: float = 0.8
 var _tween_heroe: Tween = null
+var _tween_menu_transicion: Tween = null
+var _en_submenu_mision: bool = false
+var _boton_continuar_submenu: Button = null
+var _boton_nueva_partida_submenu: Button = null
+var _boton_volver_submenu: Button = null
+var _overlay_confirmar_nueva: ColorRect = null
 
 
 # --- CICLO DE VIDA ---
@@ -55,6 +62,8 @@ func _ready() -> void:
 	# Iniciar música persistente en los menús
 	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
 		GestorGlobal.iniciar_musica_menus()
+
+	_crear_submenu_mision_y_confirmacion()
 
 
 func _al_presionar_boton_menu() -> void:
@@ -105,12 +114,230 @@ func _mostrar_heroe_activo(indice: int) -> void:
 
 # --- CALLBACKS DE BOTONES ---
 func _al_pulsar_iniciar_mision() -> void:
+	if _boton_nueva_partida_submenu == null:
+		_crear_submenu_mision_y_confirmacion()
+	if not _en_submenu_mision:
+		_alternar_menu_principal_a_submenu(true)
+
+
+# Qué hace: Crea los botones del submenú dentro de ContenedorBotones duplicando la estética exacta del menú principal.
+# Para qué sirve: Reemplazar suavemente los botones principales por Continuar / Nueva Partida / Volver en el mismo lugar.
+# Cómo funciona: Duplica boton_iniciar_mision dentro de su VBoxContainer padre y construye el modal de confirmación.
+func _crear_submenu_mision_y_confirmacion() -> void:
+	var contenedor: Node = boton_iniciar_mision.get_parent() if boton_iniciar_mision != null else null
+	if contenedor != null and _boton_nueva_partida_submenu == null:
+		var icono_continuar: Texture2D = load("res://sprites/UI/BotonesMenu/icono_continuar.png") as Texture2D
+		if icono_continuar == null:
+			icono_continuar = boton_iniciar_mision.icon
+		_boton_continuar_submenu = _duplicar_boton_principal("CONTINUAR", icono_continuar)
+		_boton_continuar_submenu.name = "BotonContinuarSubmenu"
+		_boton_continuar_submenu.visible = false
+		_boton_continuar_submenu.pressed.connect(_al_pulsar_continuar_campana)
+		contenedor.add_child(_boton_continuar_submenu)
+
+		_boton_nueva_partida_submenu = _duplicar_boton_principal("NUEVA PARTIDA", boton_iniciar_mision.icon)
+		_boton_nueva_partida_submenu.name = "BotonNuevaPartidaSubmenu"
+		_boton_nueva_partida_submenu.visible = false
+		_boton_nueva_partida_submenu.pressed.connect(_al_pulsar_nueva_partida)
+		contenedor.add_child(_boton_nueva_partida_submenu)
+
+		var icono_volver: Texture2D = load("res://sprites/UI/BotonesMenu/icono_volver.png") as Texture2D
+		if icono_volver == null and boton_salir != null:
+			icono_volver = boton_salir.icon
+		_boton_volver_submenu = _duplicar_boton_principal("VOLVER", icono_volver)
+		_boton_volver_submenu.name = "BotonVolverSubmenu"
+		_boton_volver_submenu.visible = false
+		_boton_volver_submenu.pressed.connect(func(): _alternar_menu_principal_a_submenu(false))
+		contenedor.add_child(_boton_volver_submenu)
+
+	if _overlay_confirmar_nueva == null:
+		_overlay_confirmar_nueva = ColorRect.new()
+		_overlay_confirmar_nueva.name = "OverlayConfirmarNuevaPartida"
+		_overlay_confirmar_nueva.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_overlay_confirmar_nueva.color = Color(0.02, 0.03, 0.07, 0.78)
+		_overlay_confirmar_nueva.visible = false
+		_overlay_confirmar_nueva.z_index = 40
+		add_child(_overlay_confirmar_nueva)
+
+		var centro := CenterContainer.new()
+		centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_overlay_confirmar_nueva.add_child(centro)
+
+		var panel_conf := PanelContainer.new()
+		panel_conf.custom_minimum_size = Vector2(460, 0)
+		var st_conf := StyleBoxFlat.new()
+		st_conf.bg_color = Color(0.07, 0.10, 0.18, 0.98)
+		st_conf.border_color = Color(0.95, 0.65, 0.25, 0.95)
+		st_conf.set_border_width_all(2)
+		st_conf.set_corner_radius_all(12)
+		st_conf.content_margin_left = 22.0
+		st_conf.content_margin_right = 22.0
+		st_conf.content_margin_top = 20.0
+		st_conf.content_margin_bottom = 20.0
+		panel_conf.add_theme_stylebox_override("panel", st_conf)
+		centro.add_child(panel_conf)
+
+		var vbox_c := VBoxContainer.new()
+		vbox_c.add_theme_constant_override("separation", 14)
+		panel_conf.add_child(vbox_c)
+
+		var lbl_titulo := Label.new()
+		lbl_titulo.text = "Iniciar Nueva Partida"
+		lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_titulo.add_theme_font_size_override("font_size", 20)
+		lbl_titulo.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
+		vbox_c.add_child(lbl_titulo)
+
+		var lbl_desc := Label.new()
+		lbl_desc.text = "Se perderá el progreso actual del modo historia (nivel alcanzado, vidas de héroes y tarjetas elegidas).\n\nTu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades de tus héroes se conservará."
+		lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_desc.add_theme_font_size_override("font_size", 14)
+		lbl_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 1.0, 1.0))
+		vbox_c.add_child(lbl_desc)
+
+		var hbox_btns := HBoxContainer.new()
+		hbox_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+		hbox_btns.add_theme_constant_override("separation", 16)
+		vbox_c.add_child(hbox_btns)
+
+		var btn_cancelar := _crear_boton_modal("CANCELAR", Color(0.38, 0.72, 0.90, 1.0))
+		btn_cancelar.pressed.connect(func(): _overlay_confirmar_nueva.visible = false)
+		hbox_btns.add_child(btn_cancelar)
+
+		var btn_confirmar := _crear_boton_modal("CONFIRMAR", Color(0.95, 0.48, 0.28, 1.0))
+		btn_confirmar.pressed.connect(_confirmar_nueva_partida)
+		hbox_btns.add_child(btn_confirmar)
+
+	_actualizar_visibilidad_continuar(false)
+
+
+func _crear_boton_modal(texto: String, color_acento: Color) -> Button:
+	var btn := Button.new()
+	btn.text = texto
+	btn.custom_minimum_size = Vector2(165, 44)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_size_override("font_size", 15)
+	btn.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	var st_n := StyleBoxFlat.new()
+	st_n.bg_color = color_acento.darkened(0.72)
+	st_n.border_color = color_acento
+	st_n.set_border_width_all(2)
+	st_n.set_corner_radius_all(8)
+	var st_h := StyleBoxFlat.new()
+	st_h.bg_color = color_acento.darkened(0.45)
+	st_h.border_color = color_acento.lightened(0.35)
+	st_h.set_border_width_all(2)
+	st_h.set_corner_radius_all(8)
+	btn.add_theme_stylebox_override("normal", st_n)
+	btn.add_theme_stylebox_override("hover", st_h)
+	btn.add_theme_stylebox_override("pressed", st_n)
+	btn.button_down.connect(_al_presionar_boton_menu)
+	btn.mouse_entered.connect(_al_hover_boton_menu)
+	return btn
+
+
+func _duplicar_boton_principal(texto: String, icono: Texture2D, tam_min: Vector2 = Vector2.ZERO) -> Button:
+	var btn: Button = boton_iniciar_mision.duplicate(0) as Button
+	btn.text = texto
+	btn.icon = icono
+	btn.modulate.a = 1.0
+	if tam_min != Vector2.ZERO:
+		btn.custom_minimum_size = tam_min
+	btn.button_down.connect(_al_presionar_boton_menu)
+	btn.mouse_entered.connect(_al_hover_boton_menu)
+	return btn
+
+
+func _alternar_menu_principal_a_submenu(ir_a_submenu: bool) -> void:
+	_en_submenu_mision = ir_a_submenu
+	if _tween_menu_transicion != null and _tween_menu_transicion.is_valid():
+		_tween_menu_transicion.kill()
+
+	var botones_principales: Array[Button] = [boton_iniciar_mision, boton_seleccion_heroes, boton_opciones, boton_salir]
+	var botones_sub: Array[Button] = []
+	if ir_a_submenu:
+		_actualizar_visibilidad_continuar(false)
+		var hay_campana: bool = GestorGlobal != null and GestorGlobal.has_method("tiene_campana_guardada") and GestorGlobal.tiene_campana_guardada()
+		if _boton_continuar_submenu != null and hay_campana:
+			botones_sub.append(_boton_continuar_submenu)
+		if _boton_nueva_partida_submenu != null:
+			botones_sub.append(_boton_nueva_partida_submenu)
+		if _boton_volver_submenu != null:
+			botones_sub.append(_boton_volver_submenu)
+	else:
+		for b in [_boton_continuar_submenu, _boton_nueva_partida_submenu, _boton_volver_submenu]:
+			if b != null and b.visible:
+				botones_sub.append(b)
+
+	var salientes: Array[Button] = botones_principales if ir_a_submenu else botones_sub
+	var entrantes: Array[Button] = botones_sub if ir_a_submenu else botones_principales
+
+	_tween_menu_transicion = create_tween()
+	_tween_menu_transicion.set_parallel(true)
+	for b in salientes:
+		if is_instance_valid(b) and b.visible:
+			b.disabled = true
+			_tween_menu_transicion.tween_property(b, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	_tween_menu_transicion.chain().tween_callback(func():
+		for b in salientes:
+			if is_instance_valid(b):
+				b.visible = false
+				b.disabled = false
+				b.modulate.a = 1.0
+		for b in entrantes:
+			if is_instance_valid(b):
+				b.modulate.a = 0.0
+				b.visible = true
+				b.disabled = false
+		var tw_in := create_tween()
+		tw_in.set_parallel(true)
+		for b in entrantes:
+			if is_instance_valid(b):
+				tw_in.tween_property(b, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	)
+
+
+func _actualizar_visibilidad_continuar(mostrar_si_existe: bool = true) -> void:
+	if _boton_continuar_submenu == null:
+		return
+	var hay_campana: bool = GestorGlobal != null and GestorGlobal.has_method("tiene_campana_guardada") and GestorGlobal.tiene_campana_guardada()
+	_boton_continuar_submenu.visible = hay_campana and mostrar_si_existe
+	if hay_campana:
+		var num_lvl: int = int(GestorGlobal.campana_guardada.get("numero_nivel", 1))
+		_boton_continuar_submenu.text = "CONTINUAR (NIVEL %d)" % num_lvl
+
+
+func _al_pulsar_continuar_campana() -> void:
+	if GestorGlobal == null or GestorGlobal.escuadron_seleccionado.size() != 3:
+		push_warning("[MenuPrincipal] No se puede continuar: Se requieren exactamente 3 héroes seleccionados.")
+		return
+	var ruta_nivel: String = GestorGlobal.restaurar_campana_guardada()
+	if ruta_nivel.is_empty():
+		return
+	if GestorGlobal.has_method("detener_musica_menus"):
+		GestorGlobal.detener_musica_menus(true)
+	_cambiar_escena(ruta_nivel)
+
+
+func _al_pulsar_nueva_partida() -> void:
+	if _overlay_confirmar_nueva != null:
+		_overlay_confirmar_nueva.visible = true
+
+
+func _confirmar_nueva_partida() -> void:
+	if _overlay_confirmar_nueva != null:
+		_overlay_confirmar_nueva.visible = false
 	if GestorGlobal.escuadron_seleccionado.size() == 3:
-		print("[MenuPrincipal] Escuadrón validado. Reiniciando estado volátil de partida e iniciando batalla...")
+		print("[MenuPrincipal] Iniciando Nueva Partida (modo historia desde Nivel 1, conservando progreso permanente)...")
 		if GestorGlobal.has_method("detener_musica_menus"):
 			GestorGlobal.detener_musica_menus(true)
 		if GestorGlobal.has_method("reiniciar_estado_partida"):
 			GestorGlobal.reiniciar_estado_partida()
+		if GestorGlobal.has_method("limpiar_campana_guardada"):
+			GestorGlobal.limpiar_campana_guardada()
 		_cambiar_escena(RUTA_NIVEL_BATALLA)
 	else:
 		push_warning("[MenuPrincipal] No se puede iniciar: Se requieren exactamente 3 héroes seleccionados.")
@@ -122,7 +349,8 @@ func _al_pulsar_seleccion_heroes() -> void:
 
 
 func _al_pulsar_opciones() -> void:
-	print("[MenuPrincipal] Presionado Opciones...")
+	print("[MenuPrincipal] Navegando a la ventana de Opciones...")
+	_cambiar_escena(RUTA_OPCIONES)
 
 
 func _al_pulsar_salir() -> void:
