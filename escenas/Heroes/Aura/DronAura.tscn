@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c6xk4y82dp31m"]
 
 [ext_resource type="Script" uid="uid://cah3for7312hy" path="res://scripts/Heroes/Aura/DronAura.gd" id="1_dron_script"]
-[ext_resource type="Texture2D" uid="uid://b54dag502lfkm" path="res://sprites/Heroes/Aura/dron_spritesheet.png" id="2_dron_tex"]
+[ext_resource type="Texture2D" path="res://sprites/Heroes/Aura/dron_aura_nuevo_spritesheet.png" id="2_dron_tex"]
 
 [sub_resource type="Curve" id="Curve_propulsion"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.8, 0.0, 0, 0]
@@ -36,12 +36,12 @@ color_ramp = SubResource("Gradient_propulsion")
 [node name="SpriteDron" type="Sprite2D" parent="." unique_id=761134524]
 texture_filter = 1
 texture = ExtResource("2_dron_tex")
-hframes = 30
+hframes = 9
 
 [node name="RayoLaser" type="Line2D" parent="." unique_id=1294781824]
 visible = false
-width = 3.5
-default_color = Color(0.85, 0.3, 1.45, 0.98)
+width = 11.0
+default_color = Color(0.2, 1.55, 1.05, 0.95)
 
 [node name="RayoCuracion" type="Line2D" parent="." unique_id=1977843684]
 visible = false

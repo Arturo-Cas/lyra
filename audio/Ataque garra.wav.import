@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bvp5kt1mwiqvc"
+path="res://.godot/imported/Ataque garra.wav-8c2aebbf1c9835700ff307cb1820172a.sample"
+
+[deps]
+
+source_file="res://audio/Ataque garra.wav"
+dest_files=["res://.godot/imported/Ataque garra.wav-8c2aebbf1c9835700ff307cb1820172a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

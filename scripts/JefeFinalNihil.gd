@@ -120,6 +120,7 @@ var ejecutando_ataque: bool = false
 
 # Efecto esporádico del ojo en niebla (Fase 0)
 var timer_parpadeo_ojo: float = 2.0
+var timer_sonido_niebla: float = 0.8
 var conteo_destellos_ojo_solo: int = 0
 var parpadeando: bool = false
 
@@ -135,8 +136,15 @@ func _ready() -> void:
 	nodo_tentaculo.rotation = 0.0
 	nodo_garra.rotation = 0.0
 	
-	nodo_garra.add_to_group("enemigos")
-	nodo_tentaculo.add_to_group("enemigos")
+	# Qué hace: Mantiene ambos brazos fuera del grupo 'enemigos' y sin selección mientras dure la niebla (Fase 0).
+	# Para qué sirve: Evitar que Lyra, Aura o el Dron detecten, ataquen y revelen los brazos antes de disipar la niebla.
+	# Cómo funciona: Retira ambos nodos del grupo 'enemigos' (por si ExtremidadJefe._ready() los añadió) y desactiva input_pickable.
+	if nodo_garra.is_in_group("enemigos"):
+		nodo_garra.remove_from_group("enemigos")
+	if nodo_tentaculo.is_in_group("enemigos"):
+		nodo_tentaculo.remove_from_group("enemigos")
+	nodo_garra.input_pickable = false
+	nodo_tentaculo.input_pickable = false
 	
 	# En Fase 0 el jefe está oculto
 	sprite_garra.modulate.a = 0.0
@@ -242,12 +250,25 @@ func _aplicar_dano_depuracion() -> void:
 
 # --- FASE 0: ACECHO EN LA PENUMBRA DE LA NIEBLA ---
 func _procesar_fase_0(delta: float) -> void:
+	# Qué hace: Dispara periódicamente el sonido ambiental 'Niebla.wav' mientras dure la neblina inicial.
+	# Para qué sirve: Mantener el sonido de la niebla independiente de la aparición visual del ojo.
+	# Cómo funciona: Descuenta timer_sonido_niebla en Fase 0 y al llegar a 0 reproduce el audio y programa el siguiente intervalo.
+	timer_sonido_niebla -= delta
+	if timer_sonido_niebla <= 0.0:
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_niebla_nivel14"):
+			GestorGlobal.reproducir_sfx_niebla_nivel14()
+		timer_sonido_niebla = randf_range(5.5, 8.5)
+
 	timer_parpadeo_ojo -= delta
 	if timer_parpadeo_ojo <= 0.0 and not parpadeando:
 		parpadeando = true
 		_destello_ojo_niebla()
 
 func _destello_ojo_niebla() -> void:
+	if fase_actual != FaseJefe.FASE_0_ACECHO_NIEBLA:
+		parpadeando = false
+		return
+
 	var pos_niebla_centro = Vector2(0, 150)
 	
 	if conteo_destellos_ojo_solo < 2:
@@ -317,9 +338,26 @@ func iniciar_fase_1_extremidades() -> void:
 		return
 	
 	fase_actual = FaseJefe.FASE_1_EXTREMIDADES
+	# Qué hace: Reproduce el rugido de Nihil Genome justo cuando el jefe se revela al disiparse la niebla.
+	# Para qué sirve: Dar impacto sonoro a la aparición completa del jefe del Nivel 14.
+	# Cómo funciona: Invoca GestorGlobal.reproducir_sfx_nihil_rugido_niebla() al entrar en FASE_1_EXTREMIDADES.
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_rugido_niebla"):
+		GestorGlobal.reproducir_sfx_nihil_rugido_niebla()
 	print("[JefeFinal] ¡INICIA FASE 1: NIHIL-GENOME REVELADO! Pausa inicial antes del primer ataque...")
 	fase_cambiada.emit(1)
 	
+	# Qué hace: Registra ambos brazos como enemigos atacables solo al revelarse el jefe en Fase 1.
+	# Para qué sirve: Permitir que los héroes puedan fijar blanco y atacar a la Garra y al Tentáculo tras disipar la niebla.
+	# Cómo funciona: Añade ambos nodos al grupo 'enemigos' y habilita su detección táctil/ratón (input_pickable).
+	if nodo_garra != null and is_instance_valid(nodo_garra) and garra_viva:
+		if not nodo_garra.is_in_group("enemigos"):
+			nodo_garra.add_to_group("enemigos")
+		nodo_garra.input_pickable = true
+	if nodo_tentaculo != null and is_instance_valid(nodo_tentaculo) and tentaculo_vivo:
+		if not nodo_tentaculo.is_in_group("enemigos"):
+			nodo_tentaculo.add_to_group("enemigos")
+		nodo_tentaculo.input_pickable = true
+
 	# Retardo generoso antes de comenzar la ofensiva (3.5 segundos)
 	timer_accion = 3.5
 	ejecutando_ataque = false
@@ -395,7 +433,14 @@ func _ataque_suelo_garra() -> void:
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 65.0, 0.4)
 	
 	# 3. Arrastra y desgarra horizontalmente hacia el centro clavando las garras
-	tw.tween_callback(func(): _activar_dano_area(area_garra, true))
+	tw.tween_callback(func():
+		_activar_dano_area(area_garra, true)
+		# Qué hace: Reproduce el sonido de ataque de la garra al impactar el suelo.
+		# Para qué sirve: Sincronizar el audio exactamente con el contacto del brazo contra el lecho.
+		# Cómo funciona: Llama a GestorGlobal.reproducir_sfx_nihil_ataque_garra() al activar el daño.
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_ataque_garra"):
+			GestorGlobal.reproducir_sfx_nihil_ataque_garra()
+	)
 	tw.tween_property(nodo_garra, "position", Vector2(1024, 880), 1.3)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 45.0, 1.3)
 	tw.tween_callback(func():
@@ -429,6 +474,9 @@ func _ataque_isla_garra() -> void:
 	tw.tween_callback(func():
 		_activar_dano_area(area_garra, false)
 		if isla_objetivo != null and is_instance_valid(isla_objetivo) and isla_objetivo.has_method("destruir_o_caer"):
+			if not ("esta_destruida" in isla_objetivo and isla_objetivo.esta_destruida):
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_isla_caida"):
+					GestorGlobal.reproducir_sfx_nihil_isla_caida()
 			isla_objetivo.destruir_o_caer()
 	)
 	tw.tween_interval(0.5)
@@ -459,7 +507,14 @@ func _ataque_suelo_tentaculo() -> void:
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -80.0, 0.5)
 	
 	# 3. Arrastra horizontalmente las tenazas mordiendo el suelo hasta el centro con fuerte inclinación
-	tw.tween_callback(func(): _activar_dano_area(area_tentaculo, true))
+	tw.tween_callback(func():
+		_activar_dano_area(area_tentaculo, true)
+		# Qué hace: Reproduce el sonido de ataque de la tenaza al impactar el suelo.
+		# Para qué sirve: Sincronizar el audio exactamente con el contacto del brazo tenaza contra el suelo.
+		# Cómo funciona: Llama a GestorGlobal.reproducir_sfx_nihil_ataque_tenaza() al activar el daño.
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_ataque_tenaza"):
+			GestorGlobal.reproducir_sfx_nihil_ataque_tenaza()
+	)
 	tw.tween_property(nodo_tentaculo, "position", Vector2(1024, 880), 1.4)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -70.0, 1.4)
 	tw.tween_callback(func():
@@ -497,6 +552,9 @@ func _ataque_isla_tentaculo() -> void:
 	tw.tween_callback(func():
 		_activar_dano_area(area_tentaculo, false)
 		if isla_objetivo != null and is_instance_valid(isla_objetivo) and isla_objetivo.has_method("destruir_o_caer"):
+			if not ("esta_destruida" in isla_objetivo and isla_objetivo.esta_destruida):
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_isla_caida"):
+					GestorGlobal.reproducir_sfx_nihil_isla_caida()
 			isla_objetivo.destruir_o_caer()
 	)
 	tw.tween_interval(0.5)
@@ -988,6 +1046,12 @@ func derrotar_jefe() -> void:
 	ojo_vulnerable = false
 	print("[JefeFinal] ¡¡NIHIL-GENOME DERROTADO!! Iniciando temblor violento y desvanecimiento agónico.")
 	_actualizar_ui()
+
+	# Qué hace: Dispara el sonido de muerte de Nihil Genome a volumen alto durante toda su secuencia de derrota.
+	# Para qué sirve: Acompañar el temblor violento y la disolución final del jefe del Nivel 14.
+	# Cómo funciona: Invoca GestorGlobal.reproducir_sfx_nihil_muerte(5.0) sincronizado con los ~5.1s de animación.
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nihil_muerte"):
+		GestorGlobal.reproducir_sfx_nihil_muerte(5.0)
 	
 	# Desvanecer UI del jefe de inmediato
 	if panel_ui_jefe != null:
@@ -1025,6 +1089,8 @@ func derrotar_jefe() -> void:
 	
 	await tw_disolver.finished
 	visible = false
+	if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_nihil_muerte"):
+		GestorGlobal.detener_sfx_nihil_muerte()
 	
 	# Emitimos la señal de derrota tras completarse la secuencia visual de muerte
 	jefe_derrotado.emit()

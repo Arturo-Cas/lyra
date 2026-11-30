@@ -23,7 +23,7 @@ const MEJORAS_MUNDO_2: Array[Dictionary] = [
 		"color_heroe": Color(0.25, 1.3, 0.6),
 		"valor": "Dron Bio-Médico & Ofensivo",
 		"descripcion": "Un dron sobrevuela encima del escuadrón. Cura periódicamente al aliado más herido con pulsos restauradores y, cuando no está curando, dispara rayos láser verdes a los patógenos.",
-		"icono_textura": "res://sprites/UI/Tarjetas/icono_dron_aura.png",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_dron_aura_nuevo.png",
 		"color_tema": Color(0.3, 1.25, 0.6, 1.0),
 		"color_borde": Color(0.35, 1.45, 0.7, 1.0),
 		"color_fondo": Color(0.03, 0.12, 0.07, 0.95),

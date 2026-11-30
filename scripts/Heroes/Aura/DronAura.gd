@@ -55,7 +55,9 @@ var temporizador_rafaga: float = 0.0
 var punto_patrulla_actual: Vector2 = Vector2.ZERO
 var temporizador_cambio_patrulla: float = 0.0
 var particulas_curacion_dron: CPUParticles2D = null
+var rayo_laser_nucleo: Line2D = null
 var tiempo_acumulado: float = 0.0
+var tiempo_animacion_accion: float = 0.0
 
 
 func _ready() -> void:
@@ -63,7 +65,21 @@ func _ready() -> void:
 	z_index = 15
 	if rayo_laser != null:
 		rayo_laser.visible = false
-		rayo_laser.default_color = Color(0.85, 0.3, 1.45, 0.98)
+		rayo_laser.width = 11.0
+		rayo_laser.default_color = Color(0.2, 1.55, 1.05, 0.95)
+		rayo_laser.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		rayo_laser.end_cap_mode = Line2D.LINE_CAP_ROUND
+
+		# Qué hace: Crea un núcleo luminoso interno dentro del rayo de ataque del dron.
+		# Para qué sirve: Replicar el brillo verde-menta del núcleo del dron y hacer el rayo mucho más visible.
+		# Cómo funciona: Añade un Line2D hijo más delgado y brillante que sigue exactamente los puntos de rayo_laser.
+		rayo_laser_nucleo = Line2D.new()
+		rayo_laser_nucleo.name = "RayoLaserNucleo"
+		rayo_laser_nucleo.width = 4.5
+		rayo_laser_nucleo.default_color = Color(0.75, 1.9, 1.45, 1.0)
+		rayo_laser_nucleo.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		rayo_laser_nucleo.end_cap_mode = Line2D.LINE_CAP_ROUND
+		rayo_laser.add_child(rayo_laser_nucleo)
 	if rayo_curacion != null:
 		rayo_curacion.visible = false
 	_inicializar_particulas_curacion()
@@ -102,9 +118,18 @@ func _inicializar_particulas_curacion() -> void:
 func _physics_process(delta: float) -> void:
 	tiempo_acumulado += delta
 
-	# Animación cíclica de los 30 frames del dron a 10 fps
-	if sprite != null and sprite.hframes > 1:
-		sprite.frame = int(tiempo_acumulado * 10.0) % sprite.hframes
+	# Qué hace: Controla la animación por cuadros del nuevo dron según su estado actual.
+	# Para qué sirve: Reproducir la animación de 9 cuadros únicamente al atacar o curar, y mantenerlo
+	#                 sin animación (frame 0) mientras sobrevuela patrullando o desplazándose.
+	# Cómo funciona: Si estado_actual es ATACANDO o CURANDO avanza tiempo_animacion_accion a 12 fps;
+	#                 en cualquier otro estado fija sprite.frame = 0.
+	if sprite != null:
+		if (estado_actual == EstadoDron.ATACANDO or estado_actual == EstadoDron.CURANDO) and sprite.hframes > 1:
+			tiempo_animacion_accion += delta
+			sprite.frame = int(tiempo_animacion_accion * 12.0) % sprite.hframes
+		else:
+			tiempo_animacion_accion = 0.0
+			sprite.frame = 0
 
 	if temporizador_curacion > 0.0 and estado_actual != EstadoDron.CURANDO:
 		temporizador_curacion -= delta
@@ -366,14 +391,20 @@ func _buscar_enemigo_cercano() -> Node2D:
 ## Dispara un rayo láser morado rápido hacia el enemigo debajo del dron
 func _ejecutar_disparo_laser_morado(enemigo: Node2D) -> void:
 	if rayo_laser != null:
+		var p_origen := Vector2(0.0, 8.0)
+		var p_destino := to_local(enemigo.global_position + Vector2(0.0, -12.0))
 		rayo_laser.clear_points()
-		rayo_laser.add_point(Vector2(0.0, 8.0))
-		rayo_laser.add_point(to_local(enemigo.global_position + Vector2(0.0, -12.0)))
+		rayo_laser.add_point(p_origen)
+		rayo_laser.add_point(p_destino)
+		if rayo_laser_nucleo != null:
+			rayo_laser_nucleo.clear_points()
+			rayo_laser_nucleo.add_point(p_origen)
+			rayo_laser_nucleo.add_point(p_destino)
 		rayo_laser.visible = true
 		rayo_laser.modulate.a = 1.0
 
 		var tw := create_tween()
-		tw.tween_property(rayo_laser, "modulate:a", 0.0, 0.14)
+		tw.tween_property(rayo_laser, "modulate:a", 0.0, 0.26)
 		tw.finished.connect(func():
 			if rayo_laser != null:
 				rayo_laser.visible = false
@@ -396,8 +427,8 @@ func _generar_destello_impacto(pos: Vector2) -> void:
 		return
 
 	var destello = Line2D.new()
-	destello.width = 2.2
-	destello.default_color = Color(0.9, 0.4, 1.5, 1.0)
+	destello.width = 4.0
+	destello.default_color = Color(0.25, 1.65, 1.15, 1.0)
 	destello.points = PackedVector2Array([Vector2(-6, 0), Vector2(6, 0), Vector2(0, -6), Vector2(0, 6)])
 	destello.global_position = pos
 	escena_raiz.add_child(destello)

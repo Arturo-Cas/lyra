@@ -226,6 +226,11 @@ func _iniciar_cura(aliado_objetivo: CharacterBody2D) -> void:
 				if aliado_objetivo.has_method("curar"):
 					aliado_objetivo.curar(cantidad_cura_aliado)
 					_crear_efecto_visual_cura(aliado_objetivo.global_position)
+					# Qué hace: Dispara el efecto sonoro de curación del Nexo Ígneo al sanar a un aliado.
+					# Para qué sirve: Sincronizar el audio con la emisión del haz verde de sanación.
+					# Cómo funciona: Verifica de forma segura que GestorGlobal exista y tenga el método antes de invocarlo.
+					if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nexo_igneo_cura"):
+						GestorGlobal.reproducir_sfx_nexo_igneo_cura()
 	)
 
 func _iniciar_ataque(heroe_objetivo: Node2D) -> void:

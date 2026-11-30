@@ -36,6 +36,11 @@ func _ready() -> void:
 func recibir_dano(cantidad: float, _atacante = null) -> void:
 	if vida_actual <= 0.0:
 		return
+	# Qué hace: Bloquea cualquier daño o efecto visual de impacto mientras el jefe esté oculto en Fase 0.
+	# Para qué sirve: Evitar que el tween de hit-flash restaure modulate.a = 1.0 y revele el brazo en la niebla.
+	# Cómo funciona: Verifica si jefe_padre está en Fase 0 (valor 0 del enum FaseJefe) y retorna de inmediato.
+	if jefe_padre != null and "fase_actual" in jefe_padre and jefe_padre.fase_actual == 0:
+		return
 	
 	vida_actual = max(0.0, vida_actual - cantidad)
 	print("[ExtremidadJefe] ", nombre_extremidad, " recibió ", cantidad, " daño. Vida restante: ", vida_actual)

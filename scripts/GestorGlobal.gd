@@ -236,7 +236,8 @@ const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_ch
 const SFX_EMBOLIA_MORDIDA: AudioStream = preload("res://audio/Mordida Embolia Abisal.mp3")
 const SFX_EMBOLIA_INICIO: AudioStream = preload("res://audio/Sonidos inicio Megacariocito Abisal.mp3")
 const SFX_EMBOLIA_CARGA_EMBESTIDA: AudioStream = preload("res://audio/enemigos/jefe_grunido_temblor_opcion2.wav")
-const SFX_EMBOLIA_MUERTE: AudioStream = preload("res://audio/Muerte Megacariosito Aberrante.mp3")
+const SFX_EMBOLIA_MUERTE: AudioStream = preload("res://audio/Muerte megacariocito.mp3")
+const SFX_NIHIL_MUERTE: AudioStream = preload("res://audio/Muerte Nihil Genome.mp3")
 const SFX_EMBOLIA_ESCUPITAJO: AudioStream = preload("res://audio/Baba venenosa Jefe 1.wav")
 const SFX_EMBOLIA_PINCHOS_BABA: AudioStream = preload("res://audio/enemigos/jefe_dano_pinchos_org_opcion3.wav")
 const SFX_ESPICULO_SALTO: AudioStream = preload("res://audio/Salto Espiculo.wav")
@@ -255,15 +256,23 @@ const SFX_XENO_CYST_MUERTE: AudioStream = preload("res://audio/Muerte Xeno Cyst.
 const SFX_NEXO_IGNEO_ATAQUE: AudioStream = preload("res://audio/Ataque Nexo igneo.wav")
 const SFX_NEXO_IGNEO_ENTERRAR: AudioStream = preload("res://audio/Enterrar nexo igneo.ogg")
 const SFX_NEXO_IGNEO_QUEMADURA: AudioStream = preload("res://audio/Quemadura Nexo igneo.ogg")
+const SFX_NEXO_IGNEO_CURA: AudioStream = preload("res://audio/Cura Nexo igneo.wav")
+const SFX_NIHIL_RUGIDO_NIEBLA: AudioStream = preload("res://audio/Rugido Nihil Genome.mp3")
+const SFX_NIEBLA_NIVEL_14: AudioStream = preload("res://audio/Niebla.wav")
+const SFX_NIHIL_ATAQUE_TENAZA: AudioStream = preload("res://audio/Ataque tenaza.wav")
+const SFX_NIHIL_ATAQUE_GARRA: AudioStream = preload("res://audio/Ataque garra.wav")
+const SFX_NIHIL_ISLA_CAIDA: AudioStream = preload("res://audio/Isla caida.wav")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
 const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
 const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo mundo 2.wav")
 const MUSICA_JEFE_MUNDO_2: AudioStream = preload("res://audio/Jefe Xeno Cyst.wav")
+const MUSICA_BATALLA_MUNDO_3: AudioStream = preload("res://audio/Musica de fondo niveles 11 al 13.wav")
 
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
+const VOLUMEN_MUSICA_BATALLA_MUNDO_3_DB: float = -1.0
 const VOLUMEN_MUSICA_JEFE_DB: float = -11.0
 const VOLUMEN_MUSICA_JEFE_MUNDO_2_DB: float = -3.5
 const VOLUMEN_MUSICA_ATENUADA_DB: float = -26.0
@@ -291,6 +300,12 @@ var _quemadura_nexo_activa: bool = false
 var _tween_quemadura_nexo: Tween = null
 var _heroes_quemados_nexo_sfx: Dictionary = {}
 const VOLUMEN_SFX_QUEMADURA_NEXO_DB: float = -5.0
+var _reproductor_sfx_nihil_rugido: AudioStreamPlayer = null
+var _tween_nihil_rugido: Tween = null
+const VOLUMEN_SFX_NIHIL_RUGIDO_DB: float = 6.5
+var _reproductor_sfx_niebla_n14: AudioStreamPlayer = null
+var _tween_niebla_n14: Tween = null
+const VOLUMEN_SFX_NIEBLA_N14_DB: float = -3.0
 var _reproductor_sfx_escudo_lyra: AudioStreamPlayer = null
 var _escudo_lyra_activo: bool = false
 var _tween_escudo_lyra: Tween = null
@@ -376,6 +391,24 @@ func _inicializar_audio_ui() -> void:
 	)
 	add_child(_reproductor_sfx_quemadura_nexo)
 
+	_reproductor_sfx_nihil_rugido = AudioStreamPlayer.new()
+	_reproductor_sfx_nihil_rugido.name = "ReproductorSfxNihilRugido"
+	_reproductor_sfx_nihil_rugido.bus = "Master"
+	_reproductor_sfx_nihil_rugido.volume_db = VOLUMEN_SFX_NIHIL_RUGIDO_DB
+	if SFX_NIHIL_RUGIDO_NIEBLA != null:
+		_reproductor_sfx_nihil_rugido.stream = SFX_NIHIL_RUGIDO_NIEBLA
+	add_child(_reproductor_sfx_nihil_rugido)
+
+	_configurar_bus_niebla_eco()
+
+	_reproductor_sfx_niebla_n14 = AudioStreamPlayer.new()
+	_reproductor_sfx_niebla_n14.name = "ReproductorSfxNieblaN14"
+	_reproductor_sfx_niebla_n14.bus = "NieblaEco" if AudioServer.get_bus_index("NieblaEco") != -1 else "Master"
+	_reproductor_sfx_niebla_n14.volume_db = VOLUMEN_SFX_NIEBLA_N14_DB
+	if SFX_NIEBLA_NIVEL_14 != null:
+		_reproductor_sfx_niebla_n14.stream = SFX_NIEBLA_NIVEL_14
+	add_child(_reproductor_sfx_niebla_n14)
+
 	_reproductor_sfx_escudo_lyra = AudioStreamPlayer.new()
 	_reproductor_sfx_escudo_lyra.name = "ReproductorSfxEscudoLyra"
 	_reproductor_sfx_escudo_lyra.bus = "Master"
@@ -459,8 +492,9 @@ func detener_musica_menus(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_musica_menus.stop()
 
-## Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Batalla mundo 1, 5 -> Jefe mundo 1, 6-9 -> Batalla mundo 2, 10 -> Jefe Xeno-Cyst)
-## Si viene atenuada de una victoria anterior o inicia desde cero, sube su volumen gradualmente.
+## Qué hace: Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Mundo 1, 5 -> Jefe 1, 6-9 -> Mundo 2, 10 -> Jefe 2, 11-13 -> Mundo 3).
+## Para qué sirve: Reproducir la pista ambiental de cada mundo con continuidad entre niveles y transiciones suaves.
+## Cómo funciona: Selecciona la pista y volumen según numero_nivel; si difiere de la actual o está detenida, la inicia con fade-in de 1.5s.
 func actualizar_musica_nivel(numero_nivel: int) -> void:
 	var pista_objetivo: AudioStream = null
 	var vol_objetivo: float = VOLUMEN_MUSICA_BATALLA_DB
@@ -476,6 +510,9 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 	elif numero_nivel == 10:
 		pista_objetivo = MUSICA_JEFE_MUNDO_2
 		vol_objetivo = VOLUMEN_MUSICA_JEFE_MUNDO_2_DB
+	elif numero_nivel >= 11 and numero_nivel <= 13:
+		pista_objetivo = MUSICA_BATALLA_MUNDO_3
+		vol_objetivo = VOLUMEN_MUSICA_BATALLA_MUNDO_3_DB
 
 	_volumen_objetivo_batalla_actual = vol_objetivo
 
@@ -522,6 +559,9 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_aura_curacion(false)
 	detener_sfx_veneno_lyra(false)
 	detener_sfx_quemadura_nexo(false)
+	detener_sfx_nihil_rugido_niebla(false)
+	detener_sfx_niebla_nivel14(false)
+	detener_sfx_nihil_muerte()
 	detener_sfx_escudo_lyra(false)
 	detener_sfx_xeno_cyst_rayo(false)
 	detener_sfx_dron_cura(false)
@@ -913,6 +953,12 @@ func reproducir_sfx_nexo_igneo_ataque() -> void:
 func reproducir_sfx_nexo_igneo_enterrar() -> void:
 	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ENTERRAR, 0.96, 1.04, -2.0)
 
+## Qué hace: Reproduce el sonido de la habilidad de curación del Nexo Ígneo usando el pool de gameplay.
+## Para qué sirve: Dar retroalimentación sonora cuando el Nexo Ígneo sana a un aliado enemigo con su haz curativo.
+## Cómo funciona: Invoca _reproducir_sfx_en_pool() con variación de tono sutil (0.96-1.04) para mantener frescura auditiva.
+func reproducir_sfx_nexo_igneo_cura() -> void:
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_CURA, 0.96, 1.04, -2.0)
+
 ## Qué hace: Registra un héroe afectado por la quemadura del Nexo Ígneo y activa su sonido continuo.
 ## Para qué sirve: Mantener sonando el crepitar de quemadura mientras al menos un héroe esté ardiendo, sin duplicar capas.
 ## Cómo funciona: Guarda una WeakRef del héroe por instance_id y arranca _reproductor_sfx_quemadura_nexo con fade-in.
@@ -974,6 +1020,132 @@ func detener_sfx_quemadura_nexo(desvanecer: bool = true) -> void:
 		_reproductor_sfx_quemadura_nexo.stop()
 		_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
 
+## Qué hace: Reproduce el rugido de Nihil Genome durante la fase de neblina inicial del Nivel 14.
+## Para qué sirve: Anunciar la aparición del ojo entre la niebla y mantener la tensión cada vez que asoma.
+## Cómo funciona: Usa un AudioStreamPlayer dedicado evitando superponer dos rugidos simultáneos.
+func reproducir_sfx_nihil_rugido_niebla() -> void:
+	if _reproductor_sfx_nihil_rugido == null or SFX_NIHIL_RUGIDO_NIEBLA == null:
+		return
+	if _reproductor_sfx_nihil_rugido.playing:
+		return
+	if _tween_nihil_rugido != null and _tween_nihil_rugido.is_valid():
+		_tween_nihil_rugido.kill()
+	_reproductor_sfx_nihil_rugido.volume_db = VOLUMEN_SFX_NIHIL_RUGIDO_DB
+	_reproductor_sfx_nihil_rugido.play()
+
+## Qué hace: Detiene el rugido de Nihil Genome cuando se disipa la neblina o al salir del nivel.
+## Para qué sirve: Garantizar que el rugido deje de sonar en cuanto termina la etapa de neblina.
+## Cómo funciona: Si desvanecer es true, atenúa suavemente el volumen en 0.45s antes de hacer stop().
+func detener_sfx_nihil_rugido_niebla(desvanecer: bool = true) -> void:
+	if _tween_nihil_rugido != null and _tween_nihil_rugido.is_valid():
+		_tween_nihil_rugido.kill()
+	if _reproductor_sfx_nihil_rugido == null or not _reproductor_sfx_nihil_rugido.playing:
+		return
+	if desvanecer:
+		_tween_nihil_rugido = create_tween()
+		_tween_nihil_rugido.tween_property(_reproductor_sfx_nihil_rugido, "volume_db", -38.0, 0.45)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_nihil_rugido.finished.connect(func():
+			if _reproductor_sfx_nihil_rugido != null:
+				_reproductor_sfx_nihil_rugido.stop()
+				_reproductor_sfx_nihil_rugido.volume_db = VOLUMEN_SFX_NIHIL_RUGIDO_DB
+		)
+	else:
+		_reproductor_sfx_nihil_rugido.stop()
+		_reproductor_sfx_nihil_rugido.volume_db = VOLUMEN_SFX_NIHIL_RUGIDO_DB
+
+## Qué hace: Configura un bus de audio dedicado ('NieblaEco') con retardo (eco) y reverberación larga.
+## Para qué sirve: Alargar la cola final del sonido 'Niebla.wav' con eco envolvente sin afectar otros audios.
+## Cómo funciona: Crea el bus en AudioServer si no existe, lo envía a 'Master' y adjunta AudioEffectDelay + AudioEffectReverb.
+func _configurar_bus_niebla_eco() -> void:
+	if AudioServer.get_bus_index("NieblaEco") != -1:
+		return
+	var idx: int = AudioServer.bus_count
+	AudioServer.add_bus(idx)
+	AudioServer.set_bus_name(idx, "NieblaEco")
+	AudioServer.set_bus_send(idx, "Master")
+
+	var efecto_eco := AudioEffectDelay.new()
+	efecto_eco.tap1_active = true
+	efecto_eco.tap1_delay_ms = 320.0
+	efecto_eco.tap1_level_db = -8.0
+	efecto_eco.tap2_active = true
+	efecto_eco.tap2_delay_ms = 640.0
+	efecto_eco.tap2_level_db = -14.0
+	efecto_eco.feedback_active = true
+	efecto_eco.feedback_delay_ms = 420.0
+	efecto_eco.feedback_level_db = -14.0
+	AudioServer.add_bus_effect(idx, efecto_eco)
+
+	var efecto_reverb := AudioEffectReverb.new()
+	efecto_reverb.room_size = 0.85
+	efecto_reverb.damping = 0.80
+	efecto_reverb.spread = 0.85
+	efecto_reverb.wet = 0.42
+	efecto_reverb.dry = 0.82
+	AudioServer.add_bus_effect(idx, efecto_reverb)
+
+	# Qué hace: Filtra las frecuencias agudas en la salida del bus 'NieblaEco'.
+	# Para qué sirve: Cumplir la regla de diseño sonoro eliminando cualquier silbido o chirrido metálico
+	#                 al final de la cola del eco y la reverberación.
+	# Cómo funciona: Aplica un filtro pasa-bajos suave en 1750 Hz para conservar solo calidez y cuerpo grave.
+	var filtro_calido := AudioEffectLowPassFilter.new()
+	filtro_calido.cutoff_hz = 1750.0
+	filtro_calido.resonance = 0.5
+	AudioServer.add_bus_effect(idx, filtro_calido)
+
+## Qué hace: Reproduce el sonido ambiental periódico de la neblina del Nivel 14.
+## Para qué sirve: Dar atmósfera sonora mientras la niebla cubre el escenario en la Fase 0.
+## Cómo funciona: Usa un AudioStreamPlayer dedicado evitando superponer dos reproducciones simultáneas.
+func reproducir_sfx_niebla_nivel14() -> void:
+	if _reproductor_sfx_niebla_n14 == null or SFX_NIEBLA_NIVEL_14 == null:
+		return
+	if _reproductor_sfx_niebla_n14.playing:
+		return
+	if _tween_niebla_n14 != null and _tween_niebla_n14.is_valid():
+		_tween_niebla_n14.kill()
+	_reproductor_sfx_niebla_n14.volume_db = VOLUMEN_SFX_NIEBLA_N14_DB
+	_reproductor_sfx_niebla_n14.play()
+
+## Qué hace: Detiene el sonido de la neblina del Nivel 14 de forma suave o inmediata.
+## Para qué sirve: Limpiar el audio si se sale del nivel o se reinicia la batalla.
+## Cómo funciona: Si desvanecer es true, atenúa en 0.45s antes de hacer stop().
+func detener_sfx_niebla_nivel14(desvanecer: bool = true) -> void:
+	if _tween_niebla_n14 != null and _tween_niebla_n14.is_valid():
+		_tween_niebla_n14.kill()
+	if _reproductor_sfx_niebla_n14 == null or not _reproductor_sfx_niebla_n14.playing:
+		return
+	if desvanecer:
+		_tween_niebla_n14 = create_tween()
+		_tween_niebla_n14.tween_property(_reproductor_sfx_niebla_n14, "volume_db", -38.0, 0.45)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween_niebla_n14.finished.connect(func():
+			if _reproductor_sfx_niebla_n14 != null:
+				_reproductor_sfx_niebla_n14.stop()
+				_reproductor_sfx_niebla_n14.volume_db = VOLUMEN_SFX_NIEBLA_N14_DB
+		)
+	else:
+		_reproductor_sfx_niebla_n14.stop()
+		_reproductor_sfx_niebla_n14.volume_db = VOLUMEN_SFX_NIEBLA_N14_DB
+
+## Qué hace: Reproduce el sonido de ataque al suelo del brazo tenaza de Nihil Genome.
+## Para qué sirve: Dar impacto sonoro cuando la tenaza izquierda golpea y desgarra el suelo.
+## Cómo funciona: Usa el pool de gameplay con ligera variación de tono (0.96-1.04).
+func reproducir_sfx_nihil_ataque_tenaza() -> void:
+	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_TENAZA, 0.96, 1.04, 4.5)
+
+## Qué hace: Reproduce el sonido de ataque al suelo del brazo de garra de Nihil Genome.
+## Para qué sirve: Dar impacto sonoro cuando la garra derecha entra en contacto con el suelo.
+## Cómo funciona: Usa el pool de gameplay con ligera variación de tono (0.96-1.04).
+func reproducir_sfx_nihil_ataque_garra() -> void:
+	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_GARRA, 0.96, 1.04, 4.5)
+
+## Qué hace: Reproduce el sonido de derrumbe cuando Nihil Genome tira una plataforma flotante.
+## Para qué sirve: Reforzar auditivamente la caída y destrucción de la isla en el Nivel 14.
+## Cómo funciona: Usa el pool de gameplay con variación de tono sutil (0.97-1.03).
+func reproducir_sfx_nihil_isla_caida() -> void:
+	_reproducir_sfx_en_pool(SFX_NIHIL_ISLA_CAIDA, 0.97, 1.03, 1.0)
+
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:
 	if _reproductor_sfx_xeno_cyst_rayo == null or SFX_XENO_CYST_RAYO == null:
@@ -1010,6 +1182,9 @@ func detener_sfx_xeno_cyst_rayo(desvanecer: bool = true) -> void:
 var _reproductor_embolia_muerte: AudioStreamPlayer = null
 var _tween_embolia_muerte: Tween = null
 var _embolia_muerte_activa: bool = false
+var _reproductor_nihil_muerte: AudioStreamPlayer = null
+var _tween_nihil_muerte: Tween = null
+var _nihil_muerte_activa: bool = false
 
 ## Reproduce el sonido de muerte del jefe Megacariocito Aberrante sosteniéndolo y atenuándolo hasta que desaparece
 func reproducir_sfx_embolia_muerte(duracion_desvanecimiento: float = 3.2) -> void:
@@ -1021,7 +1196,7 @@ func reproducir_sfx_embolia_muerte(duracion_desvanecimiento: float = 3.2) -> voi
 	_reproductor_embolia_muerte.name = "ReproductorSfxEmboliaMuerte"
 	_reproductor_embolia_muerte.bus = "Master"
 	_reproductor_embolia_muerte.stream = SFX_EMBOLIA_MUERTE
-	_reproductor_embolia_muerte.volume_db = -2.0
+	_reproductor_embolia_muerte.volume_db = 5.0
 	add_child(_reproductor_embolia_muerte)
 
 	_reproductor_embolia_muerte.finished.connect(func():
@@ -1031,9 +1206,12 @@ func reproducir_sfx_embolia_muerte(duracion_desvanecimiento: float = 3.2) -> voi
 	)
 	_reproductor_embolia_muerte.play()
 
+	var tiempo_sostenido: float = minf(0.9, maxf(duracion_desvanecimiento * 0.3, 0.1))
+	var tiempo_caida: float = maxf(duracion_desvanecimiento - tiempo_sostenido, 0.2)
 	_tween_embolia_muerte = create_tween()
-	_tween_embolia_muerte.tween_property(_reproductor_embolia_muerte, "volume_db", -38.0, maxf(duracion_desvanecimiento, 0.2))\
-		.set_trans(Tween.TRANS_LINEAR).set_ease(Tween.EASE_IN_OUT)
+	_tween_embolia_muerte.tween_interval(tiempo_sostenido)
+	_tween_embolia_muerte.tween_property(_reproductor_embolia_muerte, "volume_db", -34.0, tiempo_caida)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_tween_embolia_muerte.tween_callback(detener_sfx_embolia_muerte)
 
 ## Detiene inmediatamente el sonido de muerte del jefe al terminar su desaparición
@@ -1046,6 +1224,48 @@ func detener_sfx_embolia_muerte() -> void:
 		_reproductor_embolia_muerte.stop()
 		_reproductor_embolia_muerte.queue_free()
 	_reproductor_embolia_muerte = null
+
+## Qué hace: Reproduce el sonido de muerte del jefe final Nihil Genome a volumen alto durante su agonía y disolución.
+## Para qué sirve: Dar impacto sonoro contundente a la derrota de Nihil Genome en el Nivel 14.
+## Cómo funciona: Crea un AudioStreamPlayer dedicado a 6.0 dB, lo sostiene durante el temblor y lo atenúa al final.
+func reproducir_sfx_nihil_muerte(duracion_desvanecimiento: float = 5.0) -> void:
+	detener_sfx_nihil_muerte()
+	if SFX_NIHIL_MUERTE == null:
+		return
+	_nihil_muerte_activa = true
+	_reproductor_nihil_muerte = AudioStreamPlayer.new()
+	_reproductor_nihil_muerte.name = "ReproductorSfxNihilMuerte"
+	_reproductor_nihil_muerte.bus = "Master"
+	_reproductor_nihil_muerte.stream = SFX_NIHIL_MUERTE
+	_reproductor_nihil_muerte.volume_db = 6.0
+	add_child(_reproductor_nihil_muerte)
+
+	_reproductor_nihil_muerte.finished.connect(func():
+		if _nihil_muerte_activa and is_instance_valid(_reproductor_nihil_muerte):
+			_reproductor_nihil_muerte.play()
+	)
+	_reproductor_nihil_muerte.play()
+
+	var tiempo_sostenido: float = minf(2.2, maxf(duracion_desvanecimiento * 0.45, 0.2))
+	var tiempo_caida: float = maxf(duracion_desvanecimiento - tiempo_sostenido, 0.3)
+	_tween_nihil_muerte = create_tween()
+	_tween_nihil_muerte.tween_interval(tiempo_sostenido)
+	_tween_nihil_muerte.tween_property(_reproductor_nihil_muerte, "volume_db", -34.0, tiempo_caida)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_nihil_muerte.tween_callback(detener_sfx_nihil_muerte)
+
+## Qué hace: Detiene y libera el reproductor de muerte de Nihil Genome.
+## Para qué sirve: Evitar fugas o que el sonido quede activo al terminar la secuencia o salir del nivel.
+## Cómo funciona: Detiene el tween activo, para el AudioStreamPlayer y lo libera con queue_free().
+func detener_sfx_nihil_muerte() -> void:
+	_nihil_muerte_activa = false
+	if _tween_nihil_muerte != null and _tween_nihil_muerte.is_valid():
+		_tween_nihil_muerte.kill()
+	_tween_nihil_muerte = null
+	if _reproductor_nihil_muerte != null and is_instance_valid(_reproductor_nihil_muerte):
+		_reproductor_nihil_muerte.stop()
+		_reproductor_nihil_muerte.queue_free()
+	_reproductor_nihil_muerte = null
 
 ## Reproduce la provocación / atracción de enemigos de Phagos
 func reproducir_sfx_phagos_provocacion() -> void:
