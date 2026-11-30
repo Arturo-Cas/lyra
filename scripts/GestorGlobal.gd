@@ -269,6 +269,7 @@ const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
 const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo mundo 2.wav")
 const MUSICA_JEFE_MUNDO_2: AudioStream = preload("res://audio/Jefe Xeno Cyst.wav")
 const MUSICA_BATALLA_MUNDO_3: AudioStream = preload("res://audio/Musica de fondo niveles 11 al 13.wav")
+const MUSICA_NIEBLA_NIVEL_14: AudioStream = preload("res://audio/Musica de fondo niebla.wav")
 
 const VOLUMEN_MUSICA_MENUS_DB: float = -6.5
 const VOLUMEN_MUSICA_BATALLA_DB: float = -6.5
@@ -284,6 +285,10 @@ var _pool_sfx_gameplay: Array[AudioStreamPlayer] = []
 var _indice_pool_sfx: int = 0
 var _reproductor_musica_menus: AudioStreamPlayer = null
 var _reproductor_musica_batalla: AudioStreamPlayer = null
+var _reproductor_musica_niebla_b: AudioStreamPlayer = null
+var _niebla_musica_canal_b_activo: bool = false
+var _niebla_crossfade_en_curso: bool = false
+var _tween_niebla_crossfade: Tween = null
 var _musica_batalla_activa: bool = false
 var _volumen_objetivo_batalla_actual: float = VOLUMEN_MUSICA_BATALLA_DB
 var _tween_musica_batalla: Tween = null
@@ -351,9 +356,21 @@ func _inicializar_audio_ui() -> void:
 	_reproductor_musica_batalla.process_mode = Node.PROCESS_MODE_ALWAYS
 	_reproductor_musica_batalla.finished.connect(func():
 		if _musica_batalla_activa and _reproductor_musica_batalla != null:
-			_reproductor_musica_batalla.play()
+			if _reproductor_musica_batalla.stream == MUSICA_NIEBLA_NIVEL_14:
+				_reproducir_siguiente_bucle_niebla_atenuado()
+			else:
+				_reproductor_musica_batalla.play()
 	)
 	add_child(_reproductor_musica_batalla)
+
+	_reproductor_musica_niebla_b = AudioStreamPlayer.new()
+	_reproductor_musica_niebla_b.name = "ReproductorMusicaNieblaB"
+	_reproductor_musica_niebla_b.bus = "Master"
+	_reproductor_musica_niebla_b.volume_db = VOLUMEN_MUSICA_BATALLA_DB
+	_reproductor_musica_niebla_b.process_mode = Node.PROCESS_MODE_ALWAYS
+	if MUSICA_NIEBLA_NIVEL_14 != null:
+		_reproductor_musica_niebla_b.stream = MUSICA_NIEBLA_NIVEL_14
+	add_child(_reproductor_musica_niebla_b)
 
 	_reproductor_sfx_aura_curacion = AudioStreamPlayer.new()
 	_reproductor_sfx_aura_curacion.name = "ReproductorSfxAuraCuracion"
@@ -513,6 +530,9 @@ func actualizar_musica_nivel(numero_nivel: int) -> void:
 	elif numero_nivel >= 11 and numero_nivel <= 13:
 		pista_objetivo = MUSICA_BATALLA_MUNDO_3
 		vol_objetivo = VOLUMEN_MUSICA_BATALLA_MUNDO_3_DB
+	elif numero_nivel == 14:
+		pista_objetivo = MUSICA_NIEBLA_NIVEL_14
+		vol_objetivo = VOLUMEN_MUSICA_BATALLA_DB
 
 	_volumen_objetivo_batalla_actual = vol_objetivo
 
@@ -566,6 +586,22 @@ func detener_musica_batalla(desvanecer: bool = true) -> void:
 	detener_sfx_xeno_cyst_rayo(false)
 	detener_sfx_dron_cura(false)
 	_musica_batalla_activa = false
+	_niebla_musica_canal_b_activo = false
+	_niebla_crossfade_en_curso = false
+	if _tween_niebla_crossfade != null and _tween_niebla_crossfade.is_valid():
+		_tween_niebla_crossfade.kill()
+	if _reproductor_musica_niebla_b != null and _reproductor_musica_niebla_b.playing:
+		if desvanecer:
+			var tw_b = create_tween()
+			tw_b.tween_property(_reproductor_musica_niebla_b, "volume_db", -40.0, 0.5)
+			tw_b.finished.connect(func():
+				if not _musica_batalla_activa and _reproductor_musica_niebla_b != null:
+					_reproductor_musica_niebla_b.stop()
+					_reproductor_musica_niebla_b.volume_db = VOLUMEN_MUSICA_BATALLA_DB
+			)
+		else:
+			_reproductor_musica_niebla_b.stop()
+			_reproductor_musica_niebla_b.volume_db = VOLUMEN_MUSICA_BATALLA_DB
 	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
 		_tween_musica_batalla.kill()
 	if _reproductor_musica_batalla == null or not _reproductor_musica_batalla.playing:
@@ -1053,6 +1089,21 @@ func detener_sfx_nihil_rugido_niebla(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_sfx_nihil_rugido.stop()
 		_reproductor_sfx_nihil_rugido.volume_db = VOLUMEN_SFX_NIHIL_RUGIDO_DB
+
+## Qué hace: Reinicia la música de la niebla tras terminar completa, entrando con una atenuación suave (fade-in).
+## Para qué sirve: Suavizar el ataque inicial de cada repetición después de que el audio concluye por completo.
+## Cómo funciona: Arranca el reproductor desde 0.0s en -30 dB y sube gradualmente al volumen objetivo en 0.85s.
+func _reproducir_siguiente_bucle_niebla_atenuado() -> void:
+	if not _musica_batalla_activa or _reproductor_musica_batalla == null:
+		return
+	if _tween_musica_batalla != null and _tween_musica_batalla.is_valid():
+		_tween_musica_batalla.kill()
+	_reproductor_musica_batalla.volume_db = -30.0
+	_reproductor_musica_batalla.play(0.0)
+	_tween_musica_batalla = create_tween()
+	_tween_musica_batalla.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", _volumen_objetivo_batalla_actual, 0.85)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Qué hace: Configura un bus de audio dedicado ('NieblaEco') con retardo (eco) y reverberación larga.
 ## Para qué sirve: Alargar la cola final del sonido 'Niebla.wav' con eco envolvente sin afectar otros audios.
