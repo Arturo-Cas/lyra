@@ -714,8 +714,7 @@ func iniciar_fase_2_vortice_cercano() -> void:
 		if cam.has_method("fijar_vista_panoramica"):
 			cam.fijar_vista_panoramica(false)
 	
-	# Descenso muy suave y majestuoso del cuerpo/vórtice hacia el suelo
-	nodo_vortice.z_index = 8
+	# Descenso muy suave y majestuoso del cuerpo/vórtice hacia el suelo (manteniendo z_index = 5 detrás de PisoPrimerPlano)
 	var duracion_bajada: float = 6.0
 	var tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(nodo_vortice, "position", posicion_cercana_vortice, duracion_bajada)
@@ -811,7 +810,7 @@ func _iniciar_subfase_niebla_jefe1() -> void:
 	print("[JefeFinal] SUBFASE A: Vuelve la niebla. El ojo se vuelve translúcido e inmune.")
 	_ajustar_niebla(true)
 	
-	# Ojo y vórtice se vuelven translúcidos
+	# Ojo y vórtice se vuelven translúcidos detrás del suelo durante la niebla
 	var tw = create_tween().set_parallel(true)
 	tw.tween_property(sprite_vortice, "modulate:a", 0.18, 1.5)
 	if sprite_ojo_animado != null:
