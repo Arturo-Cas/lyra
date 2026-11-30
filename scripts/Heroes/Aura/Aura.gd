@@ -370,7 +370,7 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if aliado.has_method("aplicar_resonancia_vital"):
-				aliado.aplicar_resonancia_vital(5.0, 0.20)
+				aliado.aplicar_resonancia_vital(5.0, 0.20, tiene_resonancia_cadena)
 
 			# Perk Mayor Mundo 3: Resonancia de Pulso Curativo en Cadena (Curación instantánea + Inmunidad a inmovilización)
 			if tiene_resonancia_cadena:
@@ -378,14 +378,6 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 					aliado.curar_vida(aliado.vida_maxima * 0.25)
 				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
 					aliado.otorgar_inmunidad_inmovilizacion(6.0)
-			
-			var escena_raiz = get_tree().current_scene
-			if escena_raiz != null:
-				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-				if script_num != null and script_num.has_method("crear_texto"):
-					var msg: String = "¡RESONANCIA EN CADENA!" if tiene_resonancia_cadena else "¡ESCUDO RESONANCIA!"
-					var col: Color = Color(0.2, 1.5, 0.6) if tiene_resonancia_cadena else Color(0.3, 1.4, 0.9)
-					script_num.crear_texto(escena_raiz, aliado.global_position + Vector2(0.0, -32.0), msg, col, 12)
 
 
 ## Obtiene el radio efectivo de curación (Pasiva 1 amplía el área un 150%, radio 2.5x)
@@ -640,10 +632,6 @@ func _encadenar_rayo_plasma_desde(enemigo_impactado: Node2D) -> void:
 
 			linea_plasma.points = puntos
 			escena_raiz.add_child(linea_plasma)
-
-			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-			if script_num != null and script_num.has_method("crear_texto"):
-				script_num.crear_texto(escena_raiz, pos_destino + Vector2(0.0, -22.0), "⚡ RAYO PLASMA", Color(0.4, 2.0, 2.5), 11)
 
 			var script_impacto = load("res://scripts/Efectos/EfectoImpacto.gd")
 			if script_impacto != null and script_impacto.has_method("crear_impacto"):

@@ -1294,8 +1294,9 @@ func remover_escudo_emergencia() -> void:
 			relleno.color = Color(0.22, 0.72, 1.0, 0.32)
 
 
-## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura
-func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15) -> void:
+## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura.
+## Si es_verde_cadena es true (perk Resonancia en Cadena), el escudo se muestra verde translúcido; si no, azul.
+func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15, es_verde_cadena: bool = false) -> void:
 	tiene_escudo_emergencia = true
 	temporizador_escudo_emergencia = duracion
 	temporizador_buff_velocidad = duracion
@@ -1305,12 +1306,9 @@ func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15) -> 
 	if escudo_visual != null:
 		escudo_visual.visible = true
 		escudo_visual.modulate.a = 1.0
-
-	var escena_raiz = get_tree().current_scene
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -28.0), "¡RESONANCIA VITAL!", Color(0.4, 1.4, 0.9), 11)
+		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
+		if relleno != null:
+			relleno.color = Color(0.20, 0.95, 0.42, 0.34) if es_verde_cadena else Color(0.22, 0.72, 1.0, 0.32)
 
 
 func procesar_resonancia_vital_buffs(delta: float) -> void:
@@ -2614,11 +2612,6 @@ func aplicar_enlace_escudo(duracion: float, mitigacion: float = 0.35) -> void:
 	temporizador_enlace_escudo = maxf(temporizador_enlace_escudo, duracion)
 	porcentaje_mitigacion_enlace = mitigacion
 	_mostrar_destello_enlace_escudo()
-	var escena_raiz = get_tree().current_scene
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡ENLACE DE ESCUDO!", Color(0.35, 1.0, 1.4), 12)
 
 
 func _mostrar_destello_enlace_escudo() -> void:
@@ -2654,12 +2647,6 @@ func aplicar_sobrecarga_inmune(bono_dano_fijo: float = 1.5, bono_vel_ataque: flo
 		return
 	_mostrar_destello_sobrecarga_inmune()
 
-	var escena_raiz = get_tree().current_scene
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "+%.1f ATQ / +VEL" % bono_dano_fijo, Color(1.4, 0.6, 0.2), 12)
-
 
 func _terminar_sobrecarga_inmune() -> void:
 	# Sobrecarga Inmune ahora es permanente y acumulable; no se revierte.
@@ -2667,19 +2654,64 @@ func _terminar_sobrecarga_inmune() -> void:
 	sobrecarga_inmune_activa = false
 
 
+# Qué hace: Muestra una flecha morada hacia arriba con los textos "+ATK" y "+VEL" debajo sobre el héroe.
+# Para qué sirve: Indicar visualmente sobre cada héroe vivo el aumento permanente de Sobrecarga Inmune.
+# Cómo funciona: Crea un Node2D temporal con un Polygon2D de flecha morada y un Label "+ATK\n+VEL" que sube y se desvanece.
 func _mostrar_destello_sobrecarga_inmune() -> void:
-	var destello = Line2D.new()
-	destello.width = 2.0
-	destello.default_color = Color(1.5, 0.7, 0.2, 0.9)
-	destello.points = PackedVector2Array([Vector2(-12, -12), Vector2(12, 12), Vector2(0, 0), Vector2(12, -12), Vector2(-12, 12)])
-	destello.position = Vector2(0, -18)
-	add_child(destello)
+	if not is_inside_tree():
+		return
 
-	var tw = destello.create_tween()
+	var contenedor_fx: Node2D = Node2D.new()
+	contenedor_fx.name = "EfectoSobrecargaInmune"
+	contenedor_fx.position = Vector2(0.0, -34.0)
+	contenedor_fx.z_index = 12
+	contenedor_fx.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	add_child(contenedor_fx)
+
+	# Flecha morada apuntando hacia arriba
+	var flecha: Polygon2D = Polygon2D.new()
+	flecha.name = "FlechaMorada"
+	flecha.color = Color(0.76, 0.30, 1.0, 1.0)
+	flecha.position = Vector2(0.0, -10.0)
+	flecha.polygon = PackedVector2Array([
+		Vector2(0.0, -12.0),   # Punta superior
+		Vector2(9.0, -2.0),    # Ala derecha
+		Vector2(3.5, -2.0),    # Cuello derecho
+		Vector2(3.5, 7.0),     # Base derecha
+		Vector2(-3.5, 7.0),    # Base izquierda
+		Vector2(-3.5, -2.0),   # Cuello izquierdo
+		Vector2(-9.0, -2.0)    # Ala izquierda
+	])
+	contenedor_fx.add_child(flecha)
+
+	# Borde sutil brillante de la flecha para que resalte sobre cualquier fondo
+	var borde_flecha: Line2D = Line2D.new()
+	borde_flecha.width = 1.5
+	borde_flecha.closed = true
+	borde_flecha.default_color = Color(0.95, 0.72, 1.0, 0.95)
+	borde_flecha.points = flecha.polygon
+	flecha.add_child(borde_flecha)
+
+	# Textos "+ATK" y "+VEL" debajo de la flecha morada
+	var label_stats: Label = Label.new()
+	label_stats.name = "TextoStats"
+	label_stats.text = "+ATK\n+VEL"
+	label_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_stats.position = Vector2(-36.0, 0.0)
+	label_stats.custom_minimum_size = Vector2(72.0, 28.0)
+	label_stats.add_theme_font_size_override("font_size", 10)
+	label_stats.add_theme_color_override("font_color", Color(0.88, 0.56, 1.0))
+	label_stats.add_theme_color_override("font_outline_color", Color(0.16, 0.02, 0.28, 0.95))
+	label_stats.add_theme_constant_override("outline_size", 3)
+	contenedor_fx.add_child(label_stats)
+
+	# Animación: aparecer, subir un poco y desvanecerse
+	var tw: Tween = contenedor_fx.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(destello, "scale", Vector2(1.8, 1.8), 0.3)
-	tw.tween_property(destello, "modulate:a", 0.0, 0.3)
-	tw.finished.connect(destello.queue_free)
+	tw.tween_property(contenedor_fx, "modulate:a", 1.0, 0.14)
+	tw.tween_property(contenedor_fx, "position:y", -68.0, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(contenedor_fx, "modulate:a", 0.0, 0.28)
+	tw.chain().tween_callback(contenedor_fx.queue_free)
 
 
 ## 3. Sobrecarga Final (Lyra - Mundo 3: Al activar Desatada)
@@ -2691,11 +2723,6 @@ func activar_sobrecarga_final(duracion: float = 10.0, prob_crit: float = 0.35, b
 		velocidad_movimiento += _bono_vel_sobrecarga_final
 		_mostrar_destello_sobrecarga_final()
 		_aplicar_contorno_sobrecarga_final()
-		var escena_raiz = get_tree().current_scene
-		if escena_raiz != null:
-			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-			if script_num != null and script_num.has_method("crear_texto"):
-				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -36.0), "¡SOBRECARGA FINAL!", Color(1.1, 0.4, 1.5), 13)
 
 
 func desactivar_sobrecarga_final() -> void:
@@ -2717,12 +2744,9 @@ func _aplicar_contorno_sobrecarga_final() -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		return
 
-	# Si el sprite ya tiene un shader activo (ej. aura propia de Lyra Desatada), no lo sobreescribimos
-	if objetivo.material != null:
-		return
-
 	_sprite_contorno_sobrecarga = objetivo
-	_material_previo_sobrecarga = objetivo.material
+	if objetivo.material != _material_contorno_sobrecarga:
+		_material_previo_sobrecarga = objetivo.material
 
 	var shader_aura: Shader = load("res://shaders/aura_desatada.gdshader")
 	if shader_aura == null:

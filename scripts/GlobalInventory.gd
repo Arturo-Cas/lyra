@@ -53,7 +53,7 @@ var materiales_mejora: Dictionary = {
 # Qué hace: Almacena todos los artefactos no equipados en posesión del jugador.
 # Para qué sirve: Permitir al usuario explorar sus objetos y asignarlos a las ranuras de sus héroes.
 # Cómo funciona: Un arreglo tipado de instancias de Item con capacidad máxima definida por CAPACIDAD_MAXIMA_INVENTARIO.
-const CAPACIDAD_MAXIMA_INVENTARIO: int = 60
+const CAPACIDAD_MAXIMA_INVENTARIO: int = 120
 var lista_items_inventario: Array[Item] = []
 
 ## Consulta si el inventario de artefactos ya ha alcanzado su capacidad máxima
@@ -586,6 +586,29 @@ func vender_item(item: Item) -> bool:
 		item.nombre, item.obtener_texto_rareza(), item.nivel, ganancia_atp, monedas_atp
 	])
 	return true
+
+
+# Qué hace: Vende múltiples artefactos del inventario en un solo lote otorgando la suma de monedas ATP.
+# Para qué sirve: Permitir vender varios objetos seleccionados de golpe sin escrituras repetidas a disco.
+# Cómo funciona: Filtra los ítems válidos en lista_items_inventario, suma su precio de venta, los elimina y guarda una sola vez.
+func vender_items_lote(items: Array) -> int:
+	var ganancia_total: int = 0
+	var vendidos: int = 0
+	for item in items:
+		if item is Item and item in lista_items_inventario:
+			ganancia_total += calcular_precio_venta(item)
+			lista_items_inventario.erase(item)
+			vendidos += 1
+	if vendidos <= 0:
+		return 0
+	monedas_atp += ganancia_total
+	monedas_atp_actualizadas.emit(monedas_atp)
+	inventario_actualizado.emit()
+	guardar_inventario_en_disco()
+	print("[GlobalInventory] Vendidos %d objetos en lote por +%d ATP. Total ATP: %d." % [
+		vendidos, ganancia_total, monedas_atp
+	])
+	return vendidos
 
 
 # --- AGREGACIÓN DE EFECTOS PASIVOS A LAS ESTADÍSTICAS DEL HÉROE EN COMBATE ---

@@ -141,6 +141,9 @@ var etiqueta_cooldown_3: Label:
 @onready var boton_reanudar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReanudar
 @onready var boton_reiniciar: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonReiniciar
 @onready var boton_salir_menu: Button = $MenuPausa/PanelCentral/MargenPanel/ContenedorVertical/BotonSalir
+var _indicador_notificacion_pausa: Panel = null
+var _tween_pulso_pausa: Tween = null
+var _etiqueta_aviso_inventario_pausa: Label = null
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
@@ -294,9 +297,14 @@ func _ready() -> void:
 		boton_salir_menu.mouse_entered.connect(_al_hover_boton)
 
 	var inv_global = get_node_or_null("/root/GlobalInventory")
-	if inv_global != null and inv_global.has_signal("monedas_atp_actualizadas"):
-		inv_global.monedas_atp_actualizadas.connect(_al_actualizar_monedas_hud)
+	if inv_global != null:
+		if inv_global.has_signal("monedas_atp_actualizadas"):
+			inv_global.monedas_atp_actualizadas.connect(_al_actualizar_monedas_hud)
+		if inv_global.has_signal("inventario_actualizado"):
+			inv_global.inventario_actualizado.connect(_al_actualizar_inventario_pausa)
 	_actualizar_contador_monedas_hud()
+
+	_configurar_notificacion_inventario_pausa()
 
 
 # ==============================================================================
@@ -1015,6 +1023,7 @@ func _al_pulsar_pausa() -> void:
 func pausar_juego() -> void:
 	# Actualizar la información del nivel en el menú de pausa si no se había configurado:
 	_actualizar_texto_nivel_pausa()
+	_actualizar_notificacion_inventario_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = true
 	var gestor = get_node_or_null("/root/GestorGlobal")
@@ -1044,6 +1053,102 @@ func _actualizar_texto_nivel_pausa() -> void:
 		var nombre_escena: String = padre.name
 		if "Nivel" in nombre_escena:
 			etiqueta_nivel_pausa.text = nombre_escena.to_upper()
+
+
+# Qué hace: Crea el círculo rojo palpitante en la esquina del botón de pausa y el aviso en el menú pausa.
+# Para qué sirve: Notificar al jugador que su inventario está lleno sin saturar el combate con mensajes ni sonidos.
+# Cómo funciona: Reinicia la bandera de nivel en GestorGlobal, añade un Panel circular con Tween en bucle y un Label oculto en MenuPausa.
+func _configurar_notificacion_inventario_pausa() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null:
+		if gestor.has_method("reiniciar_notificacion_inventario_nivel"):
+			gestor.reiniciar_notificacion_inventario_nivel()
+		if gestor.has_signal("notificacion_inventario_lleno_cambiada"):
+			if not gestor.notificacion_inventario_lleno_cambiada.is_connected(_al_cambiar_notificacion_inventario):
+				gestor.notificacion_inventario_lleno_cambiada.connect(_al_cambiar_notificacion_inventario)
+
+	if boton_pausa != null and _indicador_notificacion_pausa == null:
+		_indicador_notificacion_pausa = Panel.new()
+		_indicador_notificacion_pausa.name = "IndicadorNotificacionInventario"
+		_indicador_notificacion_pausa.custom_minimum_size = Vector2(12, 12)
+		_indicador_notificacion_pausa.size = Vector2(12, 12)
+		_indicador_notificacion_pausa.pivot_offset = Vector2(6, 6)
+		_indicador_notificacion_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_indicador_notificacion_pausa.anchor_left = 1.0
+		_indicador_notificacion_pausa.anchor_right = 1.0
+		_indicador_notificacion_pausa.anchor_top = 0.0
+		_indicador_notificacion_pausa.anchor_bottom = 0.0
+		_indicador_notificacion_pausa.offset_left = -8.0
+		_indicador_notificacion_pausa.offset_right = 4.0
+		_indicador_notificacion_pausa.offset_top = -4.0
+		_indicador_notificacion_pausa.offset_bottom = 8.0
+		var st_circ := StyleBoxFlat.new()
+		st_circ.bg_color = Color(0.98, 0.16, 0.18, 1.0)
+		st_circ.border_color = Color(1.0, 0.85, 0.85, 0.95)
+		st_circ.set_border_width_all(1)
+		st_circ.set_corner_radius_all(6)
+		_indicador_notificacion_pausa.add_theme_stylebox_override("panel", st_circ)
+		_indicador_notificacion_pausa.visible = false
+		boton_pausa.add_child(_indicador_notificacion_pausa)
+
+	if etiqueta_nivel_pausa != null and etiqueta_nivel_pausa.get_parent() != null and _etiqueta_aviso_inventario_pausa == null:
+		var cont_v := etiqueta_nivel_pausa.get_parent()
+		_etiqueta_aviso_inventario_pausa = Label.new()
+		_etiqueta_aviso_inventario_pausa.name = "AvisoInventarioLlenoPausa"
+		_etiqueta_aviso_inventario_pausa.text = "⚠ Tu inventario está lleno.\nNo podrás recoger más objetos hasta hacer espacio.\n(Las monedas ATP sí se recogen)"
+		_etiqueta_aviso_inventario_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_etiqueta_aviso_inventario_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_etiqueta_aviso_inventario_pausa.custom_minimum_size = Vector2(260, 0)
+		_etiqueta_aviso_inventario_pausa.add_theme_font_size_override("font_size", 11)
+		_etiqueta_aviso_inventario_pausa.add_theme_color_override("font_color", Color(1.0, 0.45, 0.36, 1.0))
+		_etiqueta_aviso_inventario_pausa.add_theme_color_override("font_outline_color", Color(0.15, 0.02, 0.02, 0.95))
+		_etiqueta_aviso_inventario_pausa.add_theme_constant_override("outline_size", 2)
+		_etiqueta_aviso_inventario_pausa.visible = false
+		cont_v.add_child(_etiqueta_aviso_inventario_pausa)
+		cont_v.move_child(_etiqueta_aviso_inventario_pausa, etiqueta_nivel_pausa.get_index() + 1)
+
+	_actualizar_notificacion_inventario_pausa()
+
+
+func _al_cambiar_notificacion_inventario(_activa: bool) -> void:
+	_actualizar_notificacion_inventario_pausa()
+
+
+func _al_actualizar_inventario_pausa() -> void:
+	var inv_global = get_node_or_null("/root/GlobalInventory")
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if inv_global != null and inv_global.has_method("esta_inventario_lleno") and not inv_global.esta_inventario_lleno():
+		if gestor != null and gestor.has_method("limpiar_notificacion_inventario_lleno"):
+			gestor.limpiar_notificacion_inventario_lleno()
+	_actualizar_notificacion_inventario_pausa()
+
+
+func _actualizar_notificacion_inventario_pausa() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	var inv_global = get_node_or_null("/root/GlobalInventory")
+	var esta_lleno: bool = (inv_global != null and inv_global.has_method("esta_inventario_lleno") and inv_global.esta_inventario_lleno())
+	var activa: bool = (gestor != null and bool(gestor.notificacion_inventario_lleno_activa) and esta_lleno)
+
+	if _etiqueta_aviso_inventario_pausa != null:
+		_etiqueta_aviso_inventario_pausa.visible = activa
+
+	if _indicador_notificacion_pausa != null:
+		_indicador_notificacion_pausa.visible = activa
+		if activa:
+			if _tween_pulso_pausa == null or not _tween_pulso_pausa.is_valid():
+				_indicador_notificacion_pausa.scale = Vector2.ONE
+				_indicador_notificacion_pausa.modulate.a = 1.0
+				_tween_pulso_pausa = _indicador_notificacion_pausa.create_tween()
+				_tween_pulso_pausa.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				_tween_pulso_pausa.set_loops()
+				_tween_pulso_pausa.tween_property(_indicador_notificacion_pausa, "scale", Vector2(1.32, 1.32), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				_tween_pulso_pausa.parallel().tween_property(_indicador_notificacion_pausa, "modulate:a", 0.65, 0.45)
+				_tween_pulso_pausa.tween_property(_indicador_notificacion_pausa, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				_tween_pulso_pausa.parallel().tween_property(_indicador_notificacion_pausa, "modulate:a", 1.0, 0.45)
+		else:
+			if _tween_pulso_pausa != null and _tween_pulso_pausa.is_valid():
+				_tween_pulso_pausa.kill()
+			_tween_pulso_pausa = null
 
 
 func reanudar_juego() -> void:

@@ -657,6 +657,10 @@ func ejecutar_ataque() -> bool:
 # 2. Resta el daño a vida_actual y actualiza la barra gráfica de vida ($BarraVida).
 # 3. Si la vida llega a cero o menos, emite enemigo_muerto y llama a queue_free() para eliminar la entidad.
 func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
+	# Evita procesar daño, drops, XP o conteo de bajas si el enemigo ya murió en este frame.
+	if vida_actual <= 0.0 or is_queued_for_deletion():
+		return
+
 	if atacante_heroe != null and is_instance_valid(atacante_heroe):
 		ultimo_heroe_atacante = atacante_heroe
 	else:

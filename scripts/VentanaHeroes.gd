@@ -123,6 +123,9 @@ var heroe_seleccionado_id: String = "lyra"
 
 var seccion_actual: String = "habilidades" # "habilidades" o "objetos"
 var item_seleccionado_obj: Item = null
+var items_seleccionados_venta: Array[Item] = []
+var modo_seleccion_multiple_obj: bool = false
+var boton_sel_multiple_obj: Button = null
 var filtro_rareza_activa_obj: int = -1
 var filtro_nivel_activo_obj: int = 0
 var filtro_rol_activo_obj: int = -1
@@ -206,6 +209,7 @@ func _ready() -> void:
 		boton_vender_obj.pressed.connect(_al_vender_objeto_seleccionado)
 		boton_vender_obj.mouse_entered.connect(_al_hover_sfx)
 		_aplicar_estilo_boton_accion(boton_vender_obj, Color(0.95, 0.34, 0.40, 1.0))
+		_crear_boton_seleccion_multiple()
 
 	# Reactividad con GlobalInventory
 	if GlobalInventory != null:
@@ -628,6 +632,12 @@ func _actualizar_indicador_monedas() -> void:
 
 
 func _refrescar_sistema_objetos() -> void:
+	if GlobalInventory != null:
+		var filtrados: Array[Item] = []
+		for it in items_seleccionados_venta:
+			if it != null and it in GlobalInventory.lista_items_inventario and not (it in filtrados):
+				filtrados.append(it)
+		items_seleccionados_venta = filtrados
 	_actualizar_indicador_monedas()
 	_refrescar_ranuras_heroe_obj()
 	_refrescar_cuadricula_items()
@@ -761,19 +771,47 @@ func _refrescar_cuadricula_items() -> void:
 		else:
 			btn_item.text = item.nombre.substr(0, 4)
 
-		btn_item.tooltip_text = "%s (Nv. %d)\n%s" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
+		btn_item.tooltip_text = "%s (Nv. %d)\n%s\n[Clic derecho o Ctrl+Clic para seleccionar para venta]" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
 		btn_item.modulate = Color.WHITE
 
-		# Si es el ítem actualmente seleccionado, darle un borde o realce visual
-		if item_seleccionado_obj == item:
+		var esta_en_lote: bool = item in items_seleccionados_venta
+		if esta_en_lote:
+			btn_item.modulate = Color(1.0, 0.72, 0.78, 1.0)
+			var st_sel := StyleBoxFlat.new()
+			st_sel.bg_color = Color(0.28, 0.10, 0.16, 0.92)
+			st_sel.border_color = Color(1.0, 0.40, 0.50, 1.0)
+			st_sel.set_border_width_all(2)
+			st_sel.set_corner_radius_all(6)
+			btn_item.add_theme_stylebox_override("normal", st_sel)
+			btn_item.add_theme_stylebox_override("hover", st_sel)
+			var badge_chk := Label.new()
+			badge_chk.text = "✓"
+			badge_chk.position = Vector2(40.0, 2.0)
+			badge_chk.add_theme_font_size_override("font_size", 14)
+			badge_chk.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35, 1.0))
+			badge_chk.add_theme_color_override("font_outline_color", Color(0.15, 0.0, 0.05, 1.0))
+			badge_chk.add_theme_constant_override("outline_size", 3)
+			btn_item.add_child(badge_chk)
+		elif item_seleccionado_obj == item:
+			# Si es el ítem actualmente seleccionado, darle un realce visual
 			btn_item.modulate = Color(1.2, 1.2, 1.2)
 
 		var curr_item = item
 		btn_item.mouse_entered.connect(_al_hover_objeto_sfx)
+		btn_item.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+				_al_seleccionar_objeto_sfx()
+				_alternar_item_en_seleccion_venta(curr_item)
+				get_viewport().set_input_as_handled()
+		)
 		btn_item.pressed.connect(func():
 			_al_seleccionar_objeto_sfx()
 			item_seleccionado_obj = curr_item
-			_refrescar_panel_detalles_obj()
+			if modo_seleccion_multiple_obj or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_SHIFT):
+				_alternar_item_en_seleccion_venta(curr_item)
+			else:
+				_refrescar_cuadricula_items()
+				_refrescar_panel_detalles_obj()
 		)
 		cuadricula_items.add_child(btn_item)
 
@@ -849,8 +887,13 @@ func _refrescar_panel_detalles_obj() -> void:
 			boton_mejorar_obj.disabled = true
 			boton_mejorar_obj.text = "Mejorar Nivel"
 		if boton_vender_obj != null:
-			boton_vender_obj.disabled = true
-			boton_vender_obj.text = "Vender"
+			if items_seleccionados_venta.size() > 0:
+				var total_atp_vacio: int = _calcular_total_atp_seleccionados()
+				boton_vender_obj.disabled = false
+				boton_vender_obj.text = "Vender (%d) (+%d ATP)" % [items_seleccionados_venta.size(), total_atp_vacio]
+			else:
+				boton_vender_obj.disabled = true
+				boton_vender_obj.text = "Vender"
 		return
 
 	var it: Item = item_seleccionado_obj
@@ -923,7 +966,11 @@ func _refrescar_panel_detalles_obj() -> void:
 			boton_mejorar_obj.disabled = not puede_pagar
 
 	if boton_vender_obj != null:
-		if not esta_en_inventario:
+		if items_seleccionados_venta.size() > 0:
+			var total_atp_lote: int = _calcular_total_atp_seleccionados()
+			boton_vender_obj.disabled = false
+			boton_vender_obj.text = "Vender (%d) (+%d ATP)" % [items_seleccionados_venta.size(), total_atp_lote]
+		elif not esta_en_inventario:
 			boton_vender_obj.disabled = true
 			boton_vender_obj.text = "Equipado (No vendible)" if descubierto else "No Obtenido"
 		else:
@@ -1023,10 +1070,74 @@ func _al_mejorar_objeto_seleccionado() -> void:
 		_refrescar_datos_heroe()
 
 
+# Qué hace: Crea el botón de selección múltiple junto al botón de vender en la barra de acciones de objetos.
+# Para qué sirve: Permitir activar/desactivar el modo de selección múltiple para vender varios objetos a la vez.
+# Cómo funciona: Añade un Button con toggle_mode al padre de boton_vender_obj y conecta su señal toggled.
+func _crear_boton_seleccion_multiple() -> void:
+	if boton_vender_obj == null or boton_vender_obj.get_parent() == null:
+		return
+	var padre := boton_vender_obj.get_parent()
+	boton_sel_multiple_obj = Button.new()
+	boton_sel_multiple_obj.name = "BotonSelMultipleObj"
+	boton_sel_multiple_obj.toggle_mode = true
+	boton_sel_multiple_obj.text = "Sel. Múltiple"
+	boton_sel_multiple_obj.tooltip_text = "Activa para marcar varios objetos y venderlos juntos (también funciona con Ctrl+Clic o Clic derecho)."
+	_aplicar_estilo_boton_accion(boton_sel_multiple_obj, Color(0.32, 0.78, 0.98, 1.0))
+	boton_sel_multiple_obj.mouse_entered.connect(_al_hover_sfx)
+	boton_sel_multiple_obj.toggled.connect(_al_alternar_modo_seleccion_multiple)
+	padre.add_child(boton_sel_multiple_obj)
+	padre.move_child(boton_sel_multiple_obj, boton_vender_obj.get_index())
+
+
+func _al_alternar_modo_seleccion_multiple(activo: bool) -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
+	modo_seleccion_multiple_obj = activo
+	if boton_sel_multiple_obj != null:
+		boton_sel_multiple_obj.text = "Sel. Múltiple: ON" if activo else "Sel. Múltiple"
+	if not activo and items_seleccionados_venta.size() > 0:
+		items_seleccionados_venta.clear()
+		_refrescar_cuadricula_items()
+		_refrescar_panel_detalles_obj()
+
+
+func _alternar_item_en_seleccion_venta(item: Item) -> void:
+	if item == null or GlobalInventory == null or not (item in GlobalInventory.lista_items_inventario):
+		return
+	if item in items_seleccionados_venta:
+		items_seleccionados_venta.erase(item)
+	else:
+		items_seleccionados_venta.append(item)
+	_refrescar_cuadricula_items()
+	_refrescar_panel_detalles_obj()
+
+
+func _calcular_total_atp_seleccionados() -> int:
+	if GlobalInventory == null:
+		return 0
+	var total: int = 0
+	for it in items_seleccionados_venta:
+		if it != null and it in GlobalInventory.lista_items_inventario:
+			total += GlobalInventory.calcular_precio_venta(it)
+	return total
+
+
 func _al_vender_objeto_seleccionado() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
 		GestorGlobal.reproducir_sfx_click()
-	if item_seleccionado_obj == null or GlobalInventory == null:
+	if GlobalInventory == null:
+		return
+	if items_seleccionados_venta.size() > 0:
+		var lote: Array = items_seleccionados_venta.duplicate()
+		var vendidos: int = GlobalInventory.vender_items_lote(lote)
+		if vendidos > 0:
+			if item_seleccionado_obj in lote:
+				item_seleccionado_obj = null
+			items_seleccionados_venta.clear()
+			_refrescar_sistema_objetos()
+			_refrescar_datos_heroe()
+		return
+	if item_seleccionado_obj == null:
 		return
 	var item_a_vender: Item = item_seleccionado_obj
 	var vendido: bool = GlobalInventory.vender_item(item_a_vender)

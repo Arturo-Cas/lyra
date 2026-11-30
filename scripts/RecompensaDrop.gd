@@ -361,15 +361,28 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 
-	# Si es un artefacto equipable y el inventario está lleno, rechazar recolección y avisar al jugador
+	# Si es un artefacto equipable y el inventario está lleno, rechazar recolección y avisar al jugador una sola vez por nivel
 	if tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO:
 		if inventario_global != null and inventario_global.has_method("esta_inventario_lleno") and inventario_global.esta_inventario_lleno():
-			if _cooldown_aviso_inventario_lleno <= 0.0:
+			var gestor = get_node_or_null("/root/GestorGlobal")
+			if gestor != null:
+				if not gestor.aviso_inventario_lleno_mostrado_nivel:
+					gestor.aviso_inventario_lleno_mostrado_nivel = true
+					_mostrar_aviso_inventario_lleno()
+				if gestor.has_method("activar_notificacion_inventario_lleno"):
+					gestor.activar_notificacion_inventario_lleno()
+			elif _cooldown_aviso_inventario_lleno <= 0.0:
 				_cooldown_aviso_inventario_lleno = 1.2
 				_mostrar_aviso_inventario_lleno()
 			return
 
 	ya_recolectado = true
+
+	# Qué hace: Dispara el sonido de recolección de ítems/monedas desde el pool global.
+	# Para qué sirve: Garantizar que el audio siga sonando aunque este nodo de drop sea destruido tras la animación.
+	# Cómo funciona: Llama a reproducir_sfx_recoger_recompensa() en GestorGlobal solo tras confirmar que la recompensa es recogible.
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_recoger_recompensa"):
+		GestorGlobal.reproducir_sfx_recoger_recompensa()
 
 	# Desactivamos la colisión física para no disparar eventos redundantes:
 	if colision_area != null:

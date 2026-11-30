@@ -733,6 +733,15 @@ func _actualizar_aura_material() -> void:
 	if sprite == null:
 		return
 
+	# Qué hace: Prioriza el brillo morado en el contorno mientras Sobrecarga Final esté activa.
+	# Para qué sirve: Mostrar el contorno morado también en Lyra Desatada en lugar de sobreescribirlo.
+	# Cómo funciona: Si sobrecarga_final_activa es true y el material actual no es _material_contorno_sobrecarga,
+	#                 reaplica _aplicar_contorno_sobrecarga_final().
+	if sobrecarga_final_activa:
+		if sprite.material != _material_contorno_sobrecarga or _material_contorno_sobrecarga == null:
+			_aplicar_contorno_sobrecarga_final()
+		return
+
 	if debe_tener_aura:
 		if sprite.material != material_aura:
 			sprite.material = material_aura

@@ -14,6 +14,9 @@ signal escuadron_actualizado(nuevo_escuadron: Array)
 # Señal emitida cuando el inventario de artefactos cambia.
 signal inventario_actualizado(nuevos_artefactos: Array)
 
+# Señal emitida cuando cambia el estado de la notificación de inventario lleno en el botón/menú pausa.
+signal notificacion_inventario_lleno_cambiada(activa: bool)
+
 
 # --- DATOS PERSISTENTES DEL JUGADOR ---
 
@@ -234,6 +237,11 @@ const SFX_PHAGOS_ENLACE_ESCUDO: AudioStream = preload("res://audio/Phagos enlace
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
 const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_choque_division_opcion2.wav")
+const SFX_RECOGER_RECOMPENSA: AudioStream = preload("res://audio/Recoger items-monedas.wav")
+const SFX_SOBRECARGA_INMUNE: AudioStream = preload("res://audio/heroes/sobrecarga_inmune.wav")
+const SFX_SUBIR_NIVEL_HEROE: AudioStream = preload("res://audio/heroes/heroe_subir_nivel.wav")
+var _ultimo_sfx_subir_nivel_ms: int = 0
+var _ultimo_sfx_sobrecarga_ms: int = 0
 const SFX_EMBOLIA_MORDIDA: AudioStream = preload("res://audio/Mordida Embolia Abisal.mp3")
 const SFX_EMBOLIA_INICIO: AudioStream = preload("res://audio/Sonidos inicio Megacariocito Abisal.mp3")
 const SFX_EMBOLIA_CARGA_EMBESTIDA: AudioStream = preload("res://audio/enemigos/jefe_grunido_temblor_opcion2.wav")
@@ -969,6 +977,32 @@ func reproducir_sfx_phagos_ataque() -> void:
 func reproducir_sfx_phagos_escudo() -> void:
 	_reproducir_sfx_en_pool(SFX_PHAGOS_ESCUDO, 0.98, 1.02)
 
+# Qué hace: Reproduce el sonido de recolección al recoger monedas ATP, materiales o artefactos caídos.
+# Para qué sirve: Dar retroalimentación auditiva inmediata cuando el jugador recoge recompensas de enemigos derrotados.
+# Cómo funciona: Envía SFX_RECOGER_RECOMPENSA al pool global de audio con una leve variación de tono.
+func reproducir_sfx_recoger_recompensa() -> void:
+	_reproducir_sfx_en_pool(SFX_RECOGER_RECOMPENSA, 0.96, 1.05, -15.0)
+
+# Qué hace: Reproduce el sonido de subida de estadística de la tarjeta "Sobrecarga Inmune" de Lyra.
+# Para qué sirve: Indicar auditivamente cada acumulación permanente de daño y velocidad de ataque cada 3 bajas.
+# Cómo funciona: Envía SFX_SOBRECARGA_INMUNE (opción 3 aprobada) al pool con volumen moderado y anti-solapamiento.
+func reproducir_sfx_sobrecarga_inmune() -> void:
+	var ahora_ms: int = Time.get_ticks_msec()
+	if ahora_ms - _ultimo_sfx_sobrecarga_ms < 150:
+		return
+	_ultimo_sfx_sobrecarga_ms = ahora_ms
+	_reproducir_sfx_en_pool(SFX_SOBRECARGA_INMUNE, 0.98, 1.03, -8.0)
+
+# Qué hace: Reproduce el sonido de subida de nivel de un héroe.
+# Para qué sirve: Dar retroalimentación auditiva cálida cuando un héroe sube de nivel (por XP o en pruebas).
+# Cómo funciona: Usa un enfriamiento corto de 150 ms para evitar que se superponga 3 veces si todo el escuadrón sube a la vez.
+func reproducir_sfx_subir_nivel_heroe() -> void:
+	var ahora_ms: int = Time.get_ticks_msec()
+	if ahora_ms - _ultimo_sfx_subir_nivel_ms < 150:
+		return
+	_ultimo_sfx_subir_nivel_ms = ahora_ms
+	_reproducir_sfx_en_pool(SFX_SUBIR_NIVEL_HEROE, 0.98, 1.02, -1.0)
+
 ## Qué hace: Inicia el bucle continuo del sonido de Enlace de Escudo de Phagos.
 ## Para qué sirve: Mantener el audio eléctrico activo mientras dure el enlace defensivo con los aliados.
 ## Cómo funciona: Reproduce ReproductorSfxPhagosEnlace con fade-in de 0.15s y lo repite al terminar.
@@ -1669,6 +1703,8 @@ func otorgar_experiencia_a_heroe(id_h: String, cantidad_xp: int) -> void:
 			break
 
 	datos["experiencia"] = xp_actual
+	if subio:
+		reproducir_sfx_subir_nivel_heroe()
 	var xp_req_final: int = obtener_xp_requerida_para_siguiente_nivel(nivel_actual)
 	heroe_experiencia_actualizada.emit(id_h, xp_actual, xp_req_final)
 	guardar_progreso_en_disco()
@@ -1755,6 +1791,7 @@ func subir_nivel_heroe_prueba(id_h: String = "") -> void:
 			datos["puntos_habilidad_totales"] = int(datos.get("puntos_habilidad_totales", 0)) + 1
 			
 			var req: int = obtener_xp_requerida_para_siguiente_nivel(datos["nivel"])
+			reproducir_sfx_subir_nivel_heroe()
 			heroe_subio_nivel.emit(id_heroe_subir, datos["nivel"])
 			heroe_experiencia_actualizada.emit(id_heroe_subir, 0, req)
 			habilidades_heroe_actualizadas.emit(id_heroe_subir)
@@ -1829,7 +1866,35 @@ func reiniciar_estado_partida() -> void:
 	mejoras_seleccionadas_por_nivel.clear()
 	contador_bajas_lyra = 0
 	sobrecarga_inmune_acumulada_cargas = 0
+	reiniciar_notificacion_inventario_nivel()
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
+
+
+# --- NOTIFICACIÓN DE INVENTARIO LLENO POR NIVEL ---
+var aviso_inventario_lleno_mostrado_nivel: bool = false
+var notificacion_inventario_lleno_activa: bool = false
+
+## Qué hace: Reinicia el aviso y la notificación de inventario lleno al iniciar un nuevo nivel.
+## Para qué sirve: Garantizar que el texto flotante de inventario lleno salga como máximo una vez por nivel jugado.
+## Cómo funciona: Restablece ambas banderas y emite notificacion_inventario_lleno_cambiada(false).
+func reiniciar_notificacion_inventario_nivel() -> void:
+	aviso_inventario_lleno_mostrado_nivel = false
+	if notificacion_inventario_lleno_activa:
+		notificacion_inventario_lleno_activa = false
+		notificacion_inventario_lleno_cambiada.emit(false)
+
+## Qué hace: Activa la notificación de inventario lleno en el menú pausa y su indicador rojo en el botón de pausa.
+## Para qué sirve: Avisar al jugador sin interrumpir el combate con spam de textos ni sonidos falsos de recolección.
+## Cómo funciona: Marca notificacion_inventario_lleno_activa = true y emite la señal si no estaba activa.
+func activar_notificacion_inventario_lleno() -> void:
+	if not notificacion_inventario_lleno_activa:
+		notificacion_inventario_lleno_activa = true
+		notificacion_inventario_lleno_cambiada.emit(true)
+
+func limpiar_notificacion_inventario_lleno() -> void:
+	if notificacion_inventario_lleno_activa:
+		notificacion_inventario_lleno_activa = false
+		notificacion_inventario_lleno_cambiada.emit(false)
 
 
 ## Verifica si el escuadrón tiene una mejora especial activa obtenida en algún nivel
@@ -1862,6 +1927,7 @@ func registrar_baja_por_lyra() -> void:
 ## Cómo funciona: Incrementa sobrecarga_inmune_acumulada_cargas y aplica el bono fijo a cada héroe vivo en escena.
 func activar_sobrecarga_inmune_escuadron() -> void:
 	sobrecarga_inmune_acumulada_cargas += 1
+	reproducir_sfx_sobrecarga_inmune()
 	print("[GestorGlobal] ¡¡SOBRECARGA INMUNE PERMANENTE #%d!! (+%.1f daño, +%.2f vel. ataque a todo el escuadrón)" % [sobrecarga_inmune_acumulada_cargas, BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE])
 	var arbol = Engine.get_main_loop() as SceneTree
 	if arbol != null:
