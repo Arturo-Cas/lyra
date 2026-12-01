@@ -260,6 +260,8 @@ func _ready() -> void:
 		if boton_hab != null:
 			boton_hab.pivot_offset = boton_hab.custom_minimum_size / 2.0
 
+	_agregar_etiquetas_teclas_pc()
+
 	# Conectamos las señales 'pressed' y 'mouse_entered' vinculadas a cada ranura fija:
 	for ranura in range(lista_botones_heroes.size()):
 		var boton_h: Button = lista_botones_heroes[ranura]
@@ -1435,3 +1437,33 @@ func _actualizar_contador_monedas_hud() -> void:
 		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
 		if ResourceLoader.exists(ruta):
 			icono_moneda_hud.texture = load(ruta)
+
+
+func _agregar_etiquetas_teclas_pc() -> void:
+	if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
+		return
+
+	var teclas_heroes: Array[String] = ["1", "2", "3"]
+	var teclas_hab_1: Array[String] = ["Q", "W", "E"]
+	var teclas_hab_2: Array[String] = ["A", "S", "D"]
+
+	for i in range(min(lista_botones_heroes.size(), teclas_heroes.size())):
+		_crear_etiqueta_tecla(lista_botones_heroes[i], teclas_heroes[i], 15)
+	for i in range(min(lista_botones_hab_1.size(), teclas_hab_1.size())):
+		_crear_etiqueta_tecla(lista_botones_hab_1[i], teclas_hab_1[i], 13)
+	for i in range(min(lista_botones_hab_2.size(), teclas_hab_2.size())):
+		_crear_etiqueta_tecla(lista_botones_hab_2[i], teclas_hab_2[i], 13)
+
+
+func _crear_etiqueta_tecla(boton: Control, texto: String, tam_fuente: int) -> void:
+	if boton == null:
+		return
+	var lbl := Label.new()
+	lbl.text = texto
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", tam_fuente)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.25, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.position = Vector2(3, 1)
+	boton.add_child(lbl)

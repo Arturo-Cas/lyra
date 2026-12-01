@@ -15,6 +15,8 @@ const ESCENA_HEROE: PackedScene = preload("res://escenas/Heroe.tscn")
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://escenas/Heroes/Lyra/Lyra.tscn")
 const ESCENA_ENEMIGO: PackedScene = preload("res://escenas/Enemigo.tscn")
 const ESCENA_SISTEMA_DIALOGO: PackedScene = preload("res://escenas/UI/SistemaDialogo.tscn")
+const ESCENA_TUTORIAL_NIVEL_1: PackedScene = preload("res://escenas/UI/TutorialNivel1.tscn")
+const ESCENA_EFECTO_COMIC_LYRA: PackedScene = preload("res://escenas/UI/EfectoComicLyra.tscn")
 
 # --- POSICIONES DE DESPLIEGUE TÁCTICO INICIAL ---
 # Qué hace: Define las coordenadas fijas (Vector2) donde aparecerán los 3 héroes del escuadrón.
@@ -270,6 +272,8 @@ func _ready() -> void:
 
 	# Sistema de selección de mejoras al inicio de cada nivel (excepto en el Nivel 1):
 	if not es_primer_nivel:
+		if numero_nivel_actual == 2:
+			_preparar_historia_nivel_2()
 		_mostrar_seleccion_mejoras_inicial()
 	else:
 		# En el primer nivel, iniciamos la historia (sin Lyra) y luego el combate:
@@ -606,7 +610,7 @@ func _al_disparar_oleada() -> void:
 				ultima_oleada_con_enemigo_fuerte = numero_oleada_actual
 				total_fuertes_vivos += 1
 
-		var es_trombo: bool = (not es_espiculo) and (not es_coraza) and (not es_nexo) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
+		var es_trombo: bool = (not es_primer_nivel) and (numero_nivel_actual != 1) and (not es_espiculo) and (not es_coraza) and (not es_nexo) and (escena_trombo_vastago != null) and ((i == enemigos_por_oleada - 1) or (numero_oleada_actual % 2 == 0 and i == 0))
 		var plantilla_enemigo: PackedScene
 		if es_nexo:
 			plantilla_enemigo = escena_nexo_igneo
@@ -2063,6 +2067,8 @@ func _transicionar_a_siguiente_nivel() -> void:
 # ==============================================================================
 func _iniciar_historia_nivel_1() -> void:
 	_desactivar_lyra_en_nivel_1()
+	oleadas_totales = 3
+	enemigos_por_oleada = 1
 
 	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
 	add_child(dialogo)
@@ -2082,7 +2088,12 @@ func _iniciar_historia_nivel_1() -> void:
 
 	dialogo.dialogo_finalizado.connect(func():
 		dialogo.queue_free()
-		_iniciar_generador_oleadas()
+		var tutorial: TutorialNivel1 = ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
+		add_child(tutorial)
+		tutorial.tutorial_finalizado.connect(func():
+			_iniciar_generador_oleadas()
+		)
+		tutorial.iniciar_tutorial(self)
 	)
 	dialogo.iniciar_dialogo(lineas)
 
@@ -2093,6 +2104,11 @@ func _desactivar_lyra_en_nivel_1() -> void:
 		heroes_en_batalla.erase(lyra)
 		ranuras_escuadron[0] = null
 		lyra.queue_free()
+	var ui = get_node_or_null("InterfazBatalla")
+	if ui != null:
+		var fila1 = ui.get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1")
+		if fila1 != null:
+			fila1.visible = false
 
 
 func _obtener_retrato_heroe(indice_ranura: int, ruta_avatar_respaldo: String) -> Dictionary:
@@ -2126,3 +2142,132 @@ func _crear_linea_dialogo(nombre: String, texto: String, color: Color, retrato: 
 	elif retrato.has("textura"):
 		linea["textura"] = retrato["textura"]
 	return linea
+
+
+# ==============================================================================
+# HISTORIA NIVEL 2: APARICIÓN DRAMÁTICA DE LYRA
+# ==============================================================================
+var _nivel2_historia_activa: bool = false
+var _nivel2_lyra_aparecio: bool = false
+var _nivel2_fase_final_2_enemigos: bool = false
+var _nivel2_dialogo_final_lanzado: bool = false
+var _nivel2_tiempo_transcurrido: float = 0.0
+var _lyra_guardada_nivel2: CharacterBody2D = null
+
+
+func _preparar_historia_nivel_2() -> void:
+	_nivel2_historia_activa = true
+	_nivel2_lyra_aparecio = false
+	_nivel2_fase_final_2_enemigos = false
+	_nivel2_dialogo_final_lanzado = false
+	_nivel2_tiempo_transcurrido = 0.0
+
+	if ranuras_escuadron.size() > 0 and ranuras_escuadron[0] != null:
+		_lyra_guardada_nivel2 = ranuras_escuadron[0]
+		heroes_en_batalla.erase(_lyra_guardada_nivel2)
+		ranuras_escuadron[0] = null
+		_lyra_guardada_nivel2.visible = false
+		_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _process(delta: float) -> void:
+	if _nivel2_historia_activa and not _nivel2_lyra_aparecio:
+		if not get_tree().paused:
+			_nivel2_tiempo_transcurrido += delta
+			var vida_baja: bool = false
+			for h in heroes_en_batalla:
+				if is_instance_valid(h) and "vida_actual" in h and "vida_maxima" in h:
+					if h.vida_actual <= h.vida_maxima * 0.25:
+						vida_baja = true
+						break
+			if _nivel2_tiempo_transcurrido >= 14.0 or vida_baja:
+				_activar_aparicion_lyra_nivel2()
+
+	if _nivel2_fase_final_2_enemigos and not _nivel2_dialogo_final_lanzado:
+		# Ningún héroe puede morir durante este combate final del Nivel 2
+		for h in heroes_en_batalla:
+			if is_instance_valid(h) and "vida_actual" in h:
+				if h.vida_actual < 1.0:
+					h.vida_actual = 1.0
+		if enemigos_en_batalla.is_empty():
+			_nivel2_dialogo_final_lanzado = true
+			_iniciar_dialogo_final_nivel2()
+
+
+func _activar_aparicion_lyra_nivel2() -> void:
+	_nivel2_lyra_aparecio = true
+	if temporizador_oleadas != null:
+		temporizador_oleadas.stop()
+
+	get_tree().paused = true
+	var comic: EfectoComicLyra = ESCENA_EFECTO_COMIC_LYRA.instantiate() as EfectoComicLyra
+	add_child(comic)
+
+	comic.efecto_terminado.connect(func():
+		# 1. Activar fase final y generar 2 enemigos ANTES de limpiar para que no salte la victoria
+		_nivel2_fase_final_2_enemigos = true
+		_generar_dos_enemigos_finales_nivel2()
+
+		# 2. Eliminar los enemigos anteriores (dejando intactos los 2 recién creados)
+		var copia_enemigos: Array = enemigos_en_batalla.duplicate()
+		var total_a_mantener: int = 2
+		for idx in range(max(0, copia_enemigos.size() - total_a_mantener)):
+			var e = copia_enemigos[idx]
+			if is_instance_valid(e):
+				enemigos_en_batalla.erase(e)
+				e.queue_free()
+
+		# 3. Aparecer a Lyra en el centro con su estado base (sin diálogo aún; pelean primero)
+		if _lyra_guardada_nivel2 != null:
+			ranuras_escuadron[0] = _lyra_guardada_nivel2
+			if not heroes_en_batalla.has(_lyra_guardada_nivel2):
+				heroes_en_batalla.append(_lyra_guardada_nivel2)
+			_lyra_guardada_nivel2.global_position = Vector2(480.0, 420.0)
+			_lyra_guardada_nivel2.visible = true
+			_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_INHERIT
+
+		get_tree().paused = false
+	)
+
+
+func _generar_dos_enemigos_finales_nivel2() -> void:
+	_nivel2_fase_final_2_enemigos = true
+	var contenedor = get_node_or_null("ContenedorEnemigos")
+	if contenedor == null:
+		contenedor = self
+	for i in range(2):
+		var enemigo = ESCENA_ENEMIGO.instantiate()
+		enemigo.global_position = Vector2(920.0 + i * 50.0, 395.0 + i * 45.0)
+		contenedor.add_child(enemigo)
+		if not enemigos_en_batalla.has(enemigo):
+			enemigos_en_batalla.append(enemigo)
+
+
+func _iniciar_dialogo_final_nivel2() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Bueno, yo lo tenía todo bajo control... más o menos. Fuimos enviados para erradicar esta infección antes de que colapse el cuerpo.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.", c_lyra, r_lyra),
+		_crear_linea_dialogo("Aura", "Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Exacto. Y si conoces el terreno, nos vendría bien una guía hacia la barrera.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Hmpf... veremos cuánto duran. Síganme, les abriré paso.", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+		activar_secuencia_victoria()
+	)
+	dialogo.iniciar_dialogo(lineas)

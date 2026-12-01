@@ -227,16 +227,17 @@ func _ready() -> void:
 	else:
 		temporizador_ataque_muro = randf_range(2.5, 5.0)
 
-	# Reducción de estadísticas en Niveles 1 y 2 para una curva de dificultad inicial más accesible:
+	# Reducción de estadísticas solo en Nivel 1 para el tutorial:
 	var escena_nivel = get_tree().current_scene
-	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual in [1, 2]:
-		var factor_nivel: float = 0.65
-		vida_maxima *= factor_nivel
-		velocidad_movimiento *= 0.85
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 1:
+		var factor_vida: float = 0.20
+		var factor_dano: float = 0.15
+		vida_maxima *= factor_vida
+		velocidad_movimiento *= 0.70
 		if "dano_ataque" in self:
-			self.set("dano_ataque", self.get("dano_ataque") * factor_nivel)
+			self.set("dano_ataque", self.get("dano_ataque") * factor_dano)
 		if "dano" in self:
-			self.set("dano", self.get("dano") * factor_nivel)
+			self.set("dano", self.get("dano") * factor_dano)
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima

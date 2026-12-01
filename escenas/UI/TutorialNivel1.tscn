@@ -1,0 +1,63 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/TutorialNivel1.gd" id="1_script"]
+[ext_resource type="Shader" path="res://shaders/tutorial_spotlight.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_spotlight"]
+shader = ExtResource("2_shader")
+shader_parameter/rect_iluminado = Vector4(0, 0, 0, 0)
+shader_parameter/color_oscuro = Color(0, 0.02, 0.06, 0.72)
+shader_parameter/suavizado = 0.005
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.06, 0.12, 0.24, 0.42)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.72, 0.95, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="TutorialNivel1" type="CanvasLayer"]
+layer = 95
+script = ExtResource("1_script")
+
+[node name="OverlayOscuro" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_spotlight")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LineaIndicadora" type="Line2D" parent="."]
+width = 3.0
+default_color = Color(0.35, 0.85, 1, 0.95)
+
+[node name="PanelTexto" type="Panel" parent="."]
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 280.0
+offset_bottom = 108.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="LblInstruccion" type="Label" parent="PanelTexto"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 14
+text = "Instrucción del tutorial..."
+vertical_alignment = 1
+autowrap_mode = 3
