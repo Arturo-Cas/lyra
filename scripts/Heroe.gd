@@ -1132,6 +1132,12 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 
 	vida_actual -= dano_efectivo
 
+	# En el Nivel 2 ningún héroe puede bajar de 1 de vida
+	var escena_nivel = get_tree().current_scene
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 2:
+		if vida_actual < 1.0:
+			vida_actual = 1.0
+
 	# Emitimos la señal de daño recibido para retroalimentación visual o numérica en pantalla:
 	dano_recibido.emit(vida_actual, dano_efectivo)
 

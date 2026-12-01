@@ -18,11 +18,13 @@ enum Paso {
 	SELECCIONAR_HEROE,
 	MOVER_HEROE,
 	USAR_HABILIDAD,
+	SELECCIONAR_ENEMIGO,
 	COMPLETADO
 }
 
 var _paso_actual: Paso = Paso.SELECCIONAR_HEROE
 var _nivel: Node = null
+var _enemigo_objetivo: Node2D = null
 var _es_movil: bool = false
 var _rect_objetivo_pantalla: Rect2 = Rect2()
 var _cooldown_paso: float = 0.0
@@ -43,6 +45,15 @@ func iniciar_tutorial(nivel_ref: Node) -> void:
 	_paso_actual = Paso.SELECCIONAR_HEROE
 	_cooldown_paso = 0.25
 	_establecer_habilidades_phagos_activas(false)
+	_actualizar_paso_visual()
+
+
+func iniciar_tutorial_objetivo(nivel_ref: Node, enemigo_objetivo: Node2D) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_nivel = nivel_ref
+	_enemigo_objetivo = enemigo_objetivo
+	_paso_actual = Paso.SELECCIONAR_ENEMIGO
+	_cooldown_paso = 0.25
 	_actualizar_paso_visual()
 
 
@@ -93,6 +104,12 @@ func _input(event: InputEvent) -> void:
 		elif event is InputEventKey and event.pressed and (event.keycode == KEY_W or event.keycode == KEY_S or event.keycode == KEY_SPACE):
 			_finalizar_tutorial()
 
+	elif _paso_actual == Paso.SELECCIONAR_ENEMIGO:
+		if es_clic_o_toque and _rect_objetivo_pantalla.has_point(event.position):
+			_finalizar_tutorial()
+		elif event.is_action_pressed("ui_accept"):
+			_finalizar_tutorial()
+
 
 func _avanzar_a_paso(nuevo_paso: Paso) -> void:
 	_paso_actual = nuevo_paso
@@ -135,6 +152,18 @@ func _actualizar_paso_visual() -> void:
 				lbl_instruccion.text = "Toca una habilidad de Phagos para activarla."
 			else:
 				lbl_instruccion.text = "Haz clic en la habilidad de Phagos (o presiona 'W')."
+
+		Paso.SELECCIONAR_ENEMIGO:
+			es_circulo = true
+			var pos_pantalla_enemigo: Vector2 = tam_pantalla * 0.65
+			if is_instance_valid(_enemigo_objetivo):
+				pos_pantalla_enemigo = _enemigo_objetivo.get_global_transform_with_canvas().origin
+			var diam: float = 95.0
+			_rect_objetivo_pantalla = Rect2(pos_pantalla_enemigo.x - diam * 0.5, pos_pantalla_enemigo.y - diam * 0.5, diam, diam)
+			if _es_movil:
+				lbl_instruccion.text = "Toca a este enemigo débil para fijarlo como prioridad de ataque."
+			else:
+				lbl_instruccion.text = "Haz clic en este enemigo débil para que los héroes lo ataquen primero."
 
 	_aplicar_spotlight_y_linea(tam_pantalla, es_circulo)
 

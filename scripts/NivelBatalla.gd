@@ -2067,7 +2067,7 @@ func _transicionar_a_siguiente_nivel() -> void:
 # ==============================================================================
 func _iniciar_historia_nivel_1() -> void:
 	_desactivar_lyra_en_nivel_1()
-	oleadas_totales = 3
+	oleadas_totales = 2
 	enemigos_por_oleada = 1
 
 	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
@@ -2102,13 +2102,15 @@ func _desactivar_lyra_en_nivel_1() -> void:
 	if ranuras_escuadron.size() > 0 and ranuras_escuadron[0] != null:
 		var lyra: CharacterBody2D = ranuras_escuadron[0]
 		heroes_en_batalla.erase(lyra)
-		ranuras_escuadron[0] = null
-		lyra.queue_free()
+		lyra.global_position = Vector2(-5000.0, -5000.0)
+		lyra.visible = false
+		lyra.process_mode = Node.PROCESS_MODE_DISABLED
 	var ui = get_node_or_null("InterfazBatalla")
 	if ui != null:
 		var fila1 = ui.get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1")
 		if fila1 != null:
 			fila1.visible = false
+			fila1.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _obtener_retrato_heroe(indice_ranura: int, ruta_avatar_respaldo: String) -> Dictionary:
@@ -2147,6 +2149,7 @@ func _crear_linea_dialogo(nombre: String, texto: String, color: Color, retrato: 
 # ==============================================================================
 # HISTORIA NIVEL 2: APARICIÓN DRAMÁTICA DE LYRA
 # ==============================================================================
+var _nivel1_tutorial_objetivo_mostrado: bool = false
 var _nivel2_historia_activa: bool = false
 var _nivel2_lyra_aparecio: bool = false
 var _nivel2_fase_final_2_enemigos: bool = false
@@ -2161,17 +2164,62 @@ func _preparar_historia_nivel_2() -> void:
 	_nivel2_fase_final_2_enemigos = false
 	_nivel2_dialogo_final_lanzado = false
 	_nivel2_tiempo_transcurrido = 0.0
+	enemigos_por_oleada = 6
+	if temporizador_oleadas != null:
+		temporizador_oleadas.wait_time = 2.5
 
 	if ranuras_escuadron.size() > 0 and ranuras_escuadron[0] != null:
 		_lyra_guardada_nivel2 = ranuras_escuadron[0]
 		heroes_en_batalla.erase(_lyra_guardada_nivel2)
-		ranuras_escuadron[0] = null
+		_lyra_guardada_nivel2.global_position = Vector2(-5000.0, -5000.0)
+		_lyra_guardada_nivel2.visible = false
+		_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_DISABLED
+	elif ranuras_escuadron.size() > 0:
+		_lyra_guardada_nivel2 = ESCENA_HEROE_LYRA.instantiate() as CharacterBody2D
+		var cont_esc = get_node_or_null("ContenedorEscuadron")
+		if cont_esc != null:
+			cont_esc.add_child(_lyra_guardada_nivel2)
+		else:
+			add_child(_lyra_guardada_nivel2)
+		ranuras_escuadron[0] = _lyra_guardada_nivel2
+		_lyra_guardada_nivel2.global_position = Vector2(-5000.0, -5000.0)
 		_lyra_guardada_nivel2.visible = false
 		_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _process(delta: float) -> void:
+	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
+		_nivel1_tutorial_objetivo_mostrado = true
+		var primer_enemigo = enemigos_en_batalla[0]
+		var contenedor = get_node_or_null("ContenedorEnemigos")
+		if contenedor == null:
+			contenedor = self
+		var enemigo_debil = ESCENA_ENEMIGO.instantiate()
+		enemigo_debil.global_position = PUNTOS_SPAWN_COAGULO_DERECHO[1]
+		contenedor.add_child(enemigo_debil)
+		if not enemigos_en_batalla.has(enemigo_debil):
+			enemigos_en_batalla.append(enemigo_debil)
+		if "vida_actual" in enemigo_debil and "vida_maxima" in enemigo_debil:
+			enemigo_debil.vida_actual = enemigo_debil.vida_maxima * 0.5
+			if enemigo_debil.has_method("actualizar_interfaz_visual"):
+				enemigo_debil.actualizar_interfaz_visual()
+		get_tree().paused = true
+		var tut_obj: TutorialNivel1 = ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
+		add_child(tut_obj)
+		tut_obj.tutorial_finalizado.connect(func():
+			get_tree().paused = false
+		)
+		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
+
+	if _nivel2_historia_activa:
+		# Ningún héroe puede morir en todo el Nivel 2
+		for h in heroes_en_batalla:
+			if is_instance_valid(h) and "vida_actual" in h:
+				if h.vida_actual < 1.0:
+					h.vida_actual = 1.0
+
 	if _nivel2_historia_activa and not _nivel2_lyra_aparecio:
+		_ocultar_mostrar_fila_lyra_nivel2(false)
 		if not get_tree().paused:
 			_nivel2_tiempo_transcurrido += delta
 			var vida_baja: bool = false
@@ -2189,7 +2237,12 @@ func _process(delta: float) -> void:
 			if is_instance_valid(h) and "vida_actual" in h:
 				if h.vida_actual < 1.0:
 					h.vida_actual = 1.0
-		if enemigos_en_batalla.is_empty():
+		var enemigos_vivos: int = 0
+		for e in enemigos_en_batalla:
+			if is_instance_valid(e) and not e.is_queued_for_deletion():
+				if not ("vida_actual" in e) or e.vida_actual > 0.0:
+					enemigos_vivos += 1
+		if enemigos_vivos == 0:
 			_nivel2_dialogo_final_lanzado = true
 			_iniciar_dialogo_final_nivel2()
 
@@ -2217,14 +2270,32 @@ func _activar_aparicion_lyra_nivel2() -> void:
 				enemigos_en_batalla.erase(e)
 				e.queue_free()
 
-		# 3. Aparecer a Lyra en el centro con su estado base (sin diálogo aún; pelean primero)
-		if _lyra_guardada_nivel2 != null:
+		# 3. Aparecer a Lyra junto al escuadrón con su estado base (sin diálogo aún; pelean primero)
+		if not is_instance_valid(_lyra_guardada_nivel2):
+			_lyra_guardada_nivel2 = ESCENA_HEROE_LYRA.instantiate() as CharacterBody2D
+			var cont_esc = get_node_or_null("ContenedorEscuadron")
+			if cont_esc != null:
+				cont_esc.add_child(_lyra_guardada_nivel2)
+			else:
+				add_child(_lyra_guardada_nivel2)
+
+		if is_instance_valid(_lyra_guardada_nivel2):
 			ranuras_escuadron[0] = _lyra_guardada_nivel2
 			if not heroes_en_batalla.has(_lyra_guardada_nivel2):
 				heroes_en_batalla.append(_lyra_guardada_nivel2)
-			_lyra_guardada_nivel2.global_position = Vector2(480.0, 420.0)
+			var pos_aparicion: Vector2 = Vector2(300.0, 420.0)
+			_lyra_guardada_nivel2.global_position = pos_aparicion
 			_lyra_guardada_nivel2.visible = true
+			_lyra_guardada_nivel2.modulate = Color.WHITE
+			if "vida_actual" in _lyra_guardada_nivel2 and "vida_maxima" in _lyra_guardada_nivel2:
+				_lyra_guardada_nivel2.vida_actual = _lyra_guardada_nivel2.vida_maxima
+			if "esta_muerto" in _lyra_guardada_nivel2:
+				_lyra_guardada_nivel2.esta_muerto = false
+			if _lyra_guardada_nivel2.has_method("actualizar_interfaz_visual"):
+				_lyra_guardada_nivel2.actualizar_interfaz_visual()
 			_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_INHERIT
+
+		_ocultar_mostrar_fila_lyra_nivel2(true)
 
 		get_tree().paused = false
 	)
@@ -2271,3 +2342,20 @@ func _iniciar_dialogo_final_nivel2() -> void:
 		activar_secuencia_victoria()
 	)
 	dialogo.iniciar_dialogo(lineas)
+
+
+func _ocultar_mostrar_fila_lyra_nivel2(mostrar: bool) -> void:
+	var ui = get_node_or_null("InterfazBatalla")
+	if ui == null and "interfaz_batalla" in self:
+		ui = self.get("interfaz_batalla")
+	if ui != null:
+		var fila1 = ui.get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1")
+		if fila1 != null:
+			fila1.visible = mostrar
+			fila1.process_mode = Node.PROCESS_MODE_INHERIT if mostrar else Node.PROCESS_MODE_DISABLED
+			if mostrar:
+				fila1.modulate = Color.WHITE
+				for nodo in fila1.find_children("*", "BaseButton", true, false):
+					if nodo is BaseButton:
+						nodo.disabled = false
+						nodo.modulate = Color.WHITE

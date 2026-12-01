@@ -694,15 +694,22 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 	disco.color = Color(1.0, 0.15, 0.25, 0.18) # Muy translúcido
 	nodo_visual_onda.add_child(disco)
 
-	var radio_max_x: float = 400.0
+	var radio_max_x: float = 1250.0
 	var entidades_danadas: Array[Node] = []
 
 	var tw_onda = create_tween()
 	tw_onda.tween_method(func(r: float):
 		shape.radius = r
+		var progreso: float = clampf(r / radio_max_x, 0.0, 1.0)
+		var alfa_fade: float = 1.0 - progreso
 		aro_exterior.scale = Vector2(r, r)
-		aro_interior.scale = Vector2(maxf(0.0, r - 18.0), maxf(0.0, r - 18.0))
+		aro_exterior.width = maxf(2.0, 14.0 * alfa_fade)
+		aro_exterior.default_color.a = 0.9 * alfa_fade
+		aro_interior.scale = Vector2(maxf(0.0, r * 0.82), maxf(0.0, r * 0.82))
+		aro_interior.width = maxf(1.5, 8.0 * alfa_fade)
+		aro_interior.default_color.a = 0.75 * alfa_fade
 		disco.scale = Vector2(r, r)
+		disco.color.a = 0.22 * alfa_fade
 
 		# Colisiones en espacio elíptico (X con radio r, Y con radio r * 0.52 para simular profundidad real)
 		var radio_y = r * 0.52

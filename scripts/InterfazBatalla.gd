@@ -452,6 +452,9 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		return
 
 	# HÉROE VIVO EN ESTA RANURA FIJA:
+	if boton_h != null and boton_h.disabled:
+		boton_h.disabled = false
+		boton_h.modulate = Color.WHITE
 	# Actualizar la barra de vida secundaria del HUD:
 	if ranura < lista_barras_vida_avatar.size() and lista_barras_vida_avatar[ranura] != null:
 		var barra_hp = lista_barras_vida_avatar[ranura]
