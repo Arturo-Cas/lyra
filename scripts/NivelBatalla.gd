@@ -20,9 +20,9 @@ const ESCENA_ENEMIGO: PackedScene = preload("res://escenas/Enemigo.tscn")
 # Para qué sirve: Ubica al escuadrón en formación inicial dentro del lecho vascular, a salvo de obstáculos.
 # Cómo funciona: Un arreglo constante de Vector2 donde los índices 0, 1 y 2 corresponden a cada héroe.
 const POSICIONES_INICIALES_ESCUADRON: Array[Vector2] = [
-	Vector2(210.0, 400.0), # Posición inicial para el héroe 1 (Bajo la jeringa, lecho vascular superior)
-	Vector2(160.0, 450.0), # Posición inicial para el héroe 2 (Centro del lecho vascular izquierdo)
-	Vector2(220.0, 490.0)  # Posición inicial para el héroe 3 (Flanco inferior del lecho vascular)
+	Vector2(175.0, 400.0), # Posición inicial para flanco superior
+	Vector2(245.0, 445.0), # Posición inicial central adelantada (vanguardia / Phagos)
+	Vector2(185.0, 490.0)  # Posición inicial para flanco inferior
 ]
 
 # --- PUNTOS DE GENERACIÓN DE OLEADAS DE PATÓGENOS ---
@@ -1499,9 +1499,25 @@ func _instanciar_escuadron() -> void:
 			GestorGlobal.estado_vida_escuadron.clear()
 			print("[NivelBatalla] ¡Inicio de nuevo Mundo (Nivel %d)! Todos los héroes son curados al 100%% y resucitados." % numero_nivel_actual)
 
+	# Asignamos índices de formación para que Phagos ("macrofago") siempre ocupe la posición central adelantada (índice 1)
+	var mapa_posicion_escuadron: Array[int] = []
+	var phagos_presente: bool = false
+	for d_h in datos_escuadron:
+		if str(d_h.get("id", "")) == "macrofago":
+			phagos_presente = true
+			break
+	if phagos_presente and datos_escuadron.size() == 3:
+		var flancos_libres: Array[int] = [0, 2]
+		for d_h in datos_escuadron:
+			if str(d_h.get("id", "")) == "macrofago":
+				mapa_posicion_escuadron.append(1)
+			else:
+				mapa_posicion_escuadron.append(flancos_libres.pop_front())
+
 	for indice in range(datos_escuadron.size()):
 		var datos_heroe: Dictionary = datos_escuadron[indice]
 		var id_heroe: String = datos_heroe.get("id", "")
+		var pos_indice: int = mapa_posicion_escuadron[indice] if indice < mapa_posicion_escuadron.size() else indice
 		
 		# --- VERIFICACIÓN DE SUPERVIVENCIA DESDE EL NIVEL ANTERIOR ---
 		# Si el héroe murió en el nivel anterior (vida guardada <= 0), no se instancia en el siguiente nivel:
@@ -1542,12 +1558,12 @@ func _instanciar_escuadron() -> void:
 		padre_heroe.add_child(nuevo_heroe)
 		
 		# Determinamos la posición inicial respetando personalizaciones del nivel (ej. centro en Nivel 2)
-		if posiciones_iniciales_personalizadas.size() > indice:
-			nuevo_heroe.position = posiciones_iniciales_personalizadas[indice]
-		elif indice < POSICIONES_INICIALES_ESCUADRON.size():
-			nuevo_heroe.position = POSICIONES_INICIALES_ESCUADRON[indice]
+		if posiciones_iniciales_personalizadas.size() > pos_indice:
+			nuevo_heroe.position = posiciones_iniciales_personalizadas[pos_indice]
+		elif pos_indice < POSICIONES_INICIALES_ESCUADRON.size():
+			nuevo_heroe.position = POSICIONES_INICIALES_ESCUADRON[pos_indice]
 		else:
-			nuevo_heroe.position = Vector2(100.0, 100.0 + (indice * 80.0))
+			nuevo_heroe.position = Vector2(100.0, 100.0 + (pos_indice * 80.0))
 		
 		if nuevo_heroe.has_method("configurar_con_datos"):
 			nuevo_heroe.configurar_con_datos(datos_heroe)
