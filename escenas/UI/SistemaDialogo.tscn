@@ -1,0 +1,125 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/UI/SistemaDialogo.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.06, 0.12, 0.24, 0.42)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.72, 0.95, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_retrato"]
+bg_color = Color(0.05, 0.10, 0.20, 0.42)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.72, 0.95, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="SistemaDialogo" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1_script")
+
+[node name="ContenedorRaiz" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="PanelRetrato" type="Panel" parent="ContenedorRaiz"]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -170.0
+offset_right = 160.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_retrato")
+
+[node name="CentroRetrato" type="Control" parent="ContenedorRaiz/PanelRetrato"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RetratoAnimado" type="AnimatedSprite2D" parent="ContenedorRaiz/PanelRetrato/CentroRetrato"]
+scale = Vector2(2.2, 2.2)
+
+[node name="RetratoEstatico" type="TextureRect" parent="ContenedorRaiz/PanelRetrato"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_top = -55.0
+offset_right = 20.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PanelTexto" type="PanelContainer" parent="ContenedorRaiz"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 176.0
+offset_top = -170.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margen" type="MarginContainer" parent="ContenedorRaiz/PanelTexto"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="ContenedorRaiz/PanelTexto/Margen"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LblNombre" type="Label" parent="ContenedorRaiz/PanelTexto/Margen/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Nombre"
+
+[node name="LblTexto" type="RichTextLabel" parent="ContenedorRaiz/PanelTexto/Margen/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 18
+bbcode_enabled = true
+text = "Texto del diálogo..."
+scroll_active = false
+
+[node name="LblContinuar" type="Label" parent="ContenedorRaiz/PanelTexto/Margen/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 0.95, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "Toca o presiona Espacio para continuar..."
+horizontal_alignment = 2

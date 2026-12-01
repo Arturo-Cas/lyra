@@ -1,0 +1,158 @@
+extends CanvasLayer
+class_name SistemaDialogo
+
+## ==============================================================================
+## SISTEMA DE DIÁLOGOS REUTILIZABLE (SistemaDialogo.gd)
+## ==============================================================================
+## Muestra una caja de diálogo en la parte inferior de la pantalla con:
+## - Retrato animado (AnimatedSprite2D) o imagen estática (TextureRect) en la esquina inferior izquierda.
+## - Nombre del hablante con color distintivo.
+## - Texto con efecto máquina de escribir (typewriter).
+## - Avance mediante clic/toque o tecla ui_accept (Espacio / Enter).
+## Funciona incluso con el árbol pausado (PROCESS_MODE_ALWAYS).
+## ==============================================================================
+
+signal dialogo_finalizado
+
+const VELOCIDAD_TEXTO: float = 45.0 # Caracteres por segundo
+
+@onready var contenedor_raiz: Control = $ContenedorRaiz
+@onready var retrato_animado: AnimatedSprite2D = $ContenedorRaiz/PanelRetrato/CentroRetrato/RetratoAnimado
+@onready var retrato_estatico: TextureRect = $ContenedorRaiz/PanelRetrato/RetratoEstatico
+@onready var lbl_nombre: Label = $ContenedorRaiz/PanelTexto/Margen/VBox/LblNombre
+@onready var lbl_texto: RichTextLabel = $ContenedorRaiz/PanelTexto/Margen/VBox/LblTexto
+@onready var lbl_continuar: Label = $ContenedorRaiz/PanelTexto/Margen/VBox/LblContinuar
+
+var _lineas: Array = []
+var _indice_actual: int = 0
+var _activo: bool = false
+var _escribiendo: bool = false
+var _caracteres_visibles_float: float = 0.0
+var _tiempo_parpadeo: float = 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 100
+	if contenedor_raiz:
+		contenedor_raiz.visible = false
+
+
+func _process(delta: float) -> void:
+	if not _activo:
+		return
+
+	if _escribiendo:
+		_caracteres_visibles_float += VELOCIDAD_TEXTO * delta
+		var total: int = lbl_texto.get_total_character_count()
+		if int(_caracteres_visibles_float) >= total:
+			lbl_texto.visible_characters = total
+			_escribiendo = false
+			if lbl_continuar:
+				lbl_continuar.visible = true
+		else:
+			lbl_texto.visible_characters = int(_caracteres_visibles_float)
+	else:
+		if lbl_continuar:
+			_tiempo_parpadeo += delta * 4.0
+			lbl_continuar.modulate.a = 0.5 + 0.5 * sin(_tiempo_parpadeo)
+
+
+func _input(event: InputEvent) -> void:
+	if not _activo:
+		return
+
+	var avanzar: bool = false
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		avanzar = true
+	elif event is InputEventScreenTouch and event.pressed:
+		avanzar = true
+	elif event.is_action_pressed("ui_accept"):
+		avanzar = true
+
+	if avanzar:
+		get_viewport().set_input_as_handled()
+		_manejar_avance()
+
+
+## Inicia una secuencia de diálogo.
+## Cada elemento de `lineas` es un Dictionary con:
+## - "nombre": String (ej. "Aura", "Phagos", "Lyra")
+## - "texto": String
+## - "color": Color (opcional)
+## - "sprite_frames": SpriteFrames (opcional, usa animación "idle" o la indicada en "animacion")
+## - "animacion": String (opcional, por defecto "idle")
+## - "textura": Texture2D (opcional, si se usa imagen estática en lugar de SpriteFrames)
+func iniciar_dialogo(lineas: Array) -> void:
+	if lineas.is_empty():
+		emit_signal("dialogo_finalizado")
+		return
+
+	_lineas = lineas
+	_indice_actual = 0
+	_activo = true
+	if contenedor_raiz:
+		contenedor_raiz.visible = true
+	_mostrar_linea_actual()
+
+
+func _mostrar_linea_actual() -> void:
+	if _indice_actual >= _lineas.size():
+		_finalizar_dialogo()
+		return
+
+	var datos: Dictionary = _lineas[_indice_actual]
+	var nombre: String = datos.get("nombre", "")
+	var texto: String = datos.get("texto", "")
+	var color_nombre: Color = datos.get("color", Color.WHITE)
+
+	lbl_nombre.text = nombre
+	lbl_nombre.modulate = color_nombre
+
+	lbl_texto.text = texto
+	lbl_texto.visible_characters = 0
+	_caracteres_visibles_float = 0.0
+	_escribiendo = true
+
+	if lbl_continuar:
+		lbl_continuar.visible = false
+
+	# Configurar retrato (animado o estático)
+	var frames: SpriteFrames = datos.get("sprite_frames", null)
+	var textura: Texture2D = datos.get("textura", null)
+
+	if frames != null and retrato_animado != null:
+		retrato_estatico.visible = false
+		retrato_animado.visible = true
+		retrato_animado.sprite_frames = frames
+		var anim: String = datos.get("animacion", "idle")
+		if frames.has_animation(anim):
+			retrato_animado.play(anim)
+		elif frames.get_animation_names().size() > 0:
+			retrato_animado.play(frames.get_animation_names()[0])
+	elif textura != null and retrato_estatico != null:
+		retrato_animado.visible = false
+		retrato_estatico.visible = true
+		retrato_estatico.texture = textura
+	else:
+		retrato_animado.visible = false
+		retrato_estatico.visible = false
+
+
+func _manejar_avance() -> void:
+	if _escribiendo:
+		lbl_texto.visible_characters = lbl_texto.get_total_character_count()
+		_escribiendo = false
+		if lbl_continuar:
+			lbl_continuar.visible = true
+	else:
+		_indice_actual += 1
+		_mostrar_linea_actual()
+
+
+func _finalizar_dialogo() -> void:
+	_activo = false
+	_escribiendo = false
+	if contenedor_raiz:
+		contenedor_raiz.visible = false
+	emit_signal("dialogo_finalizado")

@@ -33,6 +33,7 @@ const SUELO_X_MIN: float = 20.0  ## Límite lateral izquierdo
 const SUELO_X_MAX: float = 460.0 ## Límite lateral derecho
 
 const RUTA_TEXTURA_FONDO: String = "res://Assets/Environments/Nivel_1/fondo_nivel_1.png"
+const ESCENA_SISTEMA_DIALOGO: PackedScene = preload("res://escenas/UI/SistemaDialogo.tscn")
 
 # --- POSICIONES DE DESPLIEGUE ADAPTADAS AL SUELO 3/4 (Nivel 1) ---
 const POSICIONES_SUELO_NIVEL_1: Array[Vector2] = [
@@ -74,6 +75,14 @@ func _ready() -> void:
 
 	# 5. Reajustar posiciones iniciales del escuadrón a la zona del suelo plano
 	_reposicionar_escuadron_en_suelo()
+
+	# 6. Historia Nivel 1: Lyra aún no está en el cuerpo; solo Phagos y Aura
+	_desactivar_lyra_en_nivel_1()
+
+	# 7. Pausar oleadas e iniciar el diálogo de introducción
+	if temporizador_oleadas != null:
+		temporizador_oleadas.stop()
+	_iniciar_dialogo_intro_nivel_1()
 
 	print("[Nivel 1] Escenario de batalla configurado exitosamente: Suelo transitable Y=[%d, %d]." % [int(SUELO_Y_MIN), int(SUELO_Y_MAX)])
 
@@ -343,3 +352,71 @@ func _al_disparar_oleada() -> void:
 	if oleadas_totales > 0 and numero_oleada_actual >= oleadas_totales:
 		if temporizador_oleadas != null:
 			temporizador_oleadas.stop()
+
+
+# ==============================================================================
+# HISTORIA NIVEL 1: INTRO SIN LYRA Y DIÁLOGO INICIAL
+# ==============================================================================
+func _desactivar_lyra_en_nivel_1() -> void:
+	if ranuras_escuadron.size() > 0 and ranuras_escuadron[0] != null:
+		var lyra: CharacterBody2D = ranuras_escuadron[0]
+		heroes_en_batalla.erase(lyra)
+		ranuras_escuadron[0] = null
+		lyra.queue_free()
+
+
+func _obtener_retrato_heroe(indice_ranura: int, ruta_avatar_respaldo: String) -> Dictionary:
+	var resultado: Dictionary = {}
+	if indice_ranura < ranuras_escuadron.size() and ranuras_escuadron[indice_ranura] != null:
+		var heroe: Node = ranuras_escuadron[indice_ranura]
+		var anim_sprite: AnimatedSprite2D = heroe.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if anim_sprite != null and anim_sprite.sprite_frames != null:
+			resultado["sprite_frames"] = anim_sprite.sprite_frames
+			resultado["animacion"] = "idle"
+			return resultado
+		var sprite: Sprite2D = heroe.get_node_or_null("SpritePersonaje") as Sprite2D
+		if sprite != null and sprite.texture != null:
+			resultado["textura"] = sprite.texture
+			return resultado
+
+	if ResourceLoader.exists(ruta_avatar_respaldo):
+		resultado["textura"] = load(ruta_avatar_respaldo)
+	return resultado
+
+
+func _iniciar_dialogo_intro_nivel_1() -> void:
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var retrato_aura: Dictionary = _obtener_retrato_heroe(2, "res://sprites/UI/Avatares/avatar_aura.png")
+	var retrato_phagos: Dictionary = _obtener_retrato_heroe(1, "res://sprites/UI/Avatares/avatar_phagos.png")
+
+	var color_aura: Color = Color(0.35, 0.95, 0.75)
+	var color_phagos: Color = Color(0.4, 0.75, 1.0)
+
+	var lineas: Array = [
+		_crear_linea("Aura", "Inserción completada. Hemos atravesado la pared vascular... ya hay presencia viral en el tejido, aunque por ahora parece contenida.", color_aura, retrato_aura),
+		_crear_linea("Phagos", "Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?", color_phagos, retrato_phagos),
+		_crear_linea("Aura", "Muy poca actividad, Phagos. Si dejamos que esto avance hacia las zonas más profundas, la infección podría volverse incontrolable.", color_aura, retrato_aura),
+		_crear_linea("Phagos", "Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.", color_phagos, retrato_phagos)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		_iniciar_generador_oleadas()
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _crear_linea(nombre: String, texto: String, color: Color, retrato: Dictionary) -> Dictionary:
+	var linea: Dictionary = {
+		"nombre": nombre,
+		"texto": texto,
+		"color": color
+	}
+	if retrato.has("sprite_frames"):
+		linea["sprite_frames"] = retrato["sprite_frames"]
+		linea["animacion"] = retrato.get("animacion", "idle")
+	elif retrato.has("textura"):
+		linea["textura"] = retrato["textura"]
+	return linea
