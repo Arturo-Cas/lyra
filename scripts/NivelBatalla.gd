@@ -2152,6 +2152,8 @@ func _crear_linea_dialogo(nombre: String, texto: String, color: Color, retrato: 
 		linea["animacion"] = retrato.get("animacion", "idle")
 	elif retrato.has("textura"):
 		linea["textura"] = retrato["textura"]
+		if retrato.get("retrato_completo", false):
+			linea["retrato_completo"] = true
 	return linea
 
 
@@ -2219,6 +2221,11 @@ func _process(delta: float) -> void:
 			get_tree().paused = false
 		)
 		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
+
+	if numero_nivel_actual == 11 and not _nivel11_intro_mostrado:
+		if not get_tree().paused:
+			_nivel11_intro_mostrado = true
+			_iniciar_dialogo_intro_nivel_11()
 
 	if numero_nivel_actual == 10 and not _nivel10_intro_mostrado:
 		if not get_tree().paused:
@@ -2610,11 +2617,39 @@ func _iniciar_dialogo_final_nivel_10() -> void:
 
 
 func _obtener_retrato_xeno_cyst() -> Dictionary:
-	var xeno: Node = find_child("XenoCyst", true, false)
-	if xeno != null:
-		var anim: AnimatedSprite2D = xeno.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-		if anim != null and anim.sprite_frames != null:
-			return {"sprite_frames": anim.sprite_frames, "animacion": "idle"}
-	if ResourceLoader.exists("res://sprites/Enemigos/XenoCyst/xeno_enraizado_sheet.png"):
-		return {"textura": load("res://sprites/Enemigos/XenoCyst/xeno_enraizado_sheet.png")}
+	var ruta: String = "res://Assets/Enemigos/Referencias/Xeno Cyst sprite sheet/Xeno completo.png"
+	if ResourceLoader.exists(ruta):
+		return {"textura": load(ruta), "retrato_completo": true}
 	return {}
+
+
+# ==============================================================================
+# HISTORIA NIVEL 11: INICIO DEL MUNDO 3 (SISTEMA NERVIOSO CENTRAL)
+# ==============================================================================
+var _nivel11_intro_mostrado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_11() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "Atravesamos la barrera... estamos dentro del sistema nervioso central. La actividad eléctrica aquí es altísima.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Fantástico. De nadar en sangre pasamos a caminar sobre cables vivos. ¿Alguna señal de quien mandaba a Xeno Cyst?", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "No lo sé, pero se dirige directo al cerebro. Si llega ahí, todo habrá terminado. ¡No nos detengamos!", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)

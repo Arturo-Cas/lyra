@@ -134,6 +134,16 @@ func _mostrar_linea_actual() -> void:
 		retrato_animado.visible = false
 		retrato_estatico.visible = true
 		retrato_estatico.texture = textura
+		if datos.get("retrato_completo", false):
+			retrato_estatico.offset_left = -70.0
+			retrato_estatico.offset_top = -110.0
+			retrato_estatico.offset_right = 70.0
+			retrato_estatico.offset_bottom = 110.0
+		else:
+			retrato_estatico.offset_left = -20.0
+			retrato_estatico.offset_top = -55.0
+			retrato_estatico.offset_right = 20.0
+			retrato_estatico.offset_bottom = 110.0
 	else:
 		retrato_animado.visible = false
 		retrato_estatico.visible = false
