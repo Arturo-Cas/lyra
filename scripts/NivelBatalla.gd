@@ -2370,6 +2370,8 @@ func _iniciar_dialogo_final_nivel2() -> void:
 	dialogo.dialogo_finalizado.connect(func():
 		dialogo.queue_free()
 		get_tree().paused = false
+		_eliminar_todos_los_enemigos_restantes()
+		activar_secuencia_victoria()
 	)
 	dialogo.iniciar_dialogo(lineas)
 
