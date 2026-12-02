@@ -126,7 +126,10 @@ func _physics_process(delta: float) -> void:
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if _rayo_activo:
-		_actualizar_geometria_rayo()
+		if not is_instance_valid(objetivo_ataque_actual) or objetivo_ataque_actual.is_queued_for_deletion() or ("vida_actual" in objetivo_ataque_actual and objetivo_ataque_actual.vida_actual <= 0.0):
+			_ocultar_rayo()
+		else:
+			_actualizar_geometria_rayo()
 
 	if not esta_totalmente_inmovil and not ejecutando_cast_curar:
 		# PRIORIDAD EXCLUSIVA: LOCOMOCIÓN

@@ -1485,6 +1485,7 @@ func actualizar_interfaz_visual() -> void:
 	# Mostramos el nombre del héroe y su nivel formateados en el Label.
 	if etiqueta_texto:
 		etiqueta_texto.text = "%s (Nv. %d)" % [nombre_heroe, nivel]
+		etiqueta_texto.visible = false
 
 
 ## Ilumina temporalmente la barra de vida en un tono rojizo claro brillante cuando el héroe es golpeado

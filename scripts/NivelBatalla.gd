@@ -1921,6 +1921,14 @@ func _es_posicion_caminable_isla_valida(pos: Vector2) -> bool:
 # Cumple con el requerimiento de la secuencia de victoria: fin de enemigos, marcha automática triunfal,
 # fundido a negro progresivo y transición limpia de escena.
 func activar_secuencia_victoria() -> void:
+	if numero_nivel_actual == 5 and not _nivel5_dialogo_final_lanzado:
+		_nivel5_dialogo_final_lanzado = true
+		_iniciar_dialogo_final_nivel_5()
+		return
+	if numero_nivel_actual == 10 and not _nivel10_dialogo_final_lanzado:
+		_nivel10_dialogo_final_lanzado = true
+		_iniciar_dialogo_final_nivel_10()
+		return
 	if victoria_activada:
 		return
 
@@ -1939,18 +1947,19 @@ func activar_secuencia_victoria() -> void:
 			# Desactivamos acciones y habilidades del héroe:
 			if "acciones_desactivadas" in heroe:
 				heroe.acciones_desactivadas = true
-			if "modo_marcha_victoria" in heroe:
-				heroe.modo_marcha_victoria = true
+			if numero_nivel_actual != 9:
+				if "modo_marcha_victoria" in heroe:
+					heroe.modo_marcha_victoria = true
 
-			# Desactivamos colisiones para que puedan cruzar libremente sin atascarse
-			heroe.collision_layer = 0
-			heroe.collision_mask = 0
+				# Desactivamos colisiones para que puedan cruzar libremente sin atascarse
+				heroe.collision_layer = 0
+				heroe.collision_mask = 0
 
-			# Aseguramos que mire visualmente hacia la derecha y comience animación de caminata:
-			if heroe.has_method("orientar_personaje"):
-				heroe.orientar_personaje(false)
-			if heroe.has_method("reproducir_caminata"):
-				heroe.reproducir_caminata()
+				# Aseguramos que mire visualmente hacia la derecha y comience animación de caminata:
+				if heroe.has_method("orientar_personaje"):
+					heroe.orientar_personaje(false)
+				if heroe.has_method("reproducir_caminata"):
+					heroe.reproducir_caminata()
 
 			# Ocultamos la barra de vida y círculo de selección para dejar la toma limpia
 			var barra_v = heroe.get_node_or_null("BarraVida")
@@ -2211,6 +2220,28 @@ func _process(delta: float) -> void:
 		)
 		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
 
+	if numero_nivel_actual == 10 and not _nivel10_intro_mostrado:
+		if not get_tree().paused:
+			_nivel10_intro_mostrado = true
+			_iniciar_dialogo_intro_nivel_10()
+
+	if numero_nivel_actual == 9 and not _nivel9_intro_mostrado:
+		if not get_tree().paused:
+			_nivel9_intro_mostrado = true
+			_iniciar_dialogo_intro_nivel_9()
+
+	if numero_nivel_actual == 6 and not _nivel6_intro_mostrado:
+		if not get_tree().paused:
+			_nivel6_intro_mostrado = true
+			_iniciar_dialogo_intro_nivel_6()
+
+	if numero_nivel_actual == 5 and not _nivel5_intro_mostrado:
+		if not get_tree().paused:
+			_nivel5_tiempo_intro += delta
+			if _nivel5_tiempo_intro >= 2.0:
+				_nivel5_intro_mostrado = true
+				_iniciar_dialogo_intro_nivel_5()
+
 	if _nivel2_historia_activa:
 		# Ningún héroe puede morir en todo el Nivel 2
 		for h in heroes_en_batalla:
@@ -2339,7 +2370,6 @@ func _iniciar_dialogo_final_nivel2() -> void:
 	dialogo.dialogo_finalizado.connect(func():
 		dialogo.queue_free()
 		get_tree().paused = false
-		activar_secuencia_victoria()
 	)
 	dialogo.iniciar_dialogo(lineas)
 
@@ -2359,3 +2389,230 @@ func _ocultar_mostrar_fila_lyra_nivel2(mostrar: bool) -> void:
 					if nodo is BaseButton:
 						nodo.disabled = false
 						nodo.modulate = Color.WHITE
+
+
+# ==============================================================================
+# HISTORIA NIVEL 5: JEFE DEL MUNDO 1 E HISTORIA DE LYRA
+# ==============================================================================
+var _nivel5_intro_mostrado: bool = false
+var _nivel5_tiempo_intro: float = 0.0
+var _nivel5_dialogo_final_lanzado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_5() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Si caemos aquí, el patógeno avanzará sin freno hacia las venas principales. No se contengan.", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _iniciar_dialogo_final_nivel_5() -> void:
+	var capas_ocultas: Array[CanvasLayer] = []
+	for hijo in get_children():
+		if hijo is CanvasLayer and hijo.visible and hijo.name != "SistemaDialogo":
+			hijo.visible = false
+			capas_ocultas.append(hijo)
+
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Phagos", "Bueno... eso sí fue un calentamiento decente. Nada mal para una célula local, Lyra.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Aura", "Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?", c_aura, r_aura),
+		_crear_linea_dialogo("Lyra", "Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.", c_lyra, r_lyra),
+		_crear_linea_dialogo("Lyra", "Por eso dudé de ustedes al principio. Pero... tal vez esta vez sí tengamos oportunidad de salvar nuestro hogar.", c_lyra, r_lyra),
+		_crear_linea_dialogo("Aura", "No estás sola ahora, Lyra. Vamos hacia las venas; la infección aún no termina.", c_aura, r_aura)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		for capa in capas_ocultas:
+			if is_instance_valid(capa):
+				capa.visible = true
+		get_tree().paused = false
+		_eliminar_todos_los_enemigos_restantes()
+		activar_secuencia_victoria()
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+# ==============================================================================
+# HISTORIA NIVEL 6: INICIO DEL MUNDO 2 (LAS VENAS)
+# ==============================================================================
+var _nivel6_intro_mostrado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_6() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "Entramos a las venas principales. El virus está usando el flujo sanguíneo para acercarse cada vez más a la barrera hematoencefálica.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Genial, ahora peleamos contra corriente. Al menos ya tenemos a alguien que conoce el vecindario.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "No bajen la guardia. Si cruzan este tramo, estarán a las puertas del sistema nervioso. ¡Avancemos!", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+# ==============================================================================
+# HISTORIA NIVEL 9: LA BARRERA HEMATOENCEFÁLICA
+# ==============================================================================
+var _nivel9_intro_mostrado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_9() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "Llegamos... esta es la barrera hematoencefálica. Es la última línea que separa el torrente sanguíneo del sistema nervioso.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Perfecto. Nada de presión... solo tenemos que evitar que derrumben un muro entero.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Si la infección atraviesa esta barrera, el cerebro colapsará. ¡Formen línea y defiéndanla a toda costa!", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+# ==============================================================================
+# HISTORIA NIVEL 10: XENO CYST
+# ==============================================================================
+var _nivel10_intro_mostrado: bool = false
+var _nivel10_dialogo_final_lanzado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_10() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+	var c_xeno: Color = Color(0.95, 0.25, 0.35)
+
+	var r_xeno: Dictionary = _obtener_retrato_xeno_cyst()
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Phagos", "Bueno, la barrera sigue en pie. ¿Eso significa que ya podemos tomarnos el día libre?", c_phagos, r_phagos),
+		_crear_linea_dialogo("Aura", "Las lecturas se están estabilizando... creo que lo logramos, equipo.", c_aura, r_aura),
+		_crear_linea_dialogo("Voz Misteriosa", "¿De verdad creen que esto terminó... simples defensas?", c_xeno, {}),
+		_crear_linea_dialogo("Xeno Cyst", "Esta barrera caerá hoy, y nadie detendrá el colapso del sistema nervioso.", c_xeno, r_xeno),
+		_crear_linea_dialogo("Lyra", "¡Prepárense! ¡Ese no es un patógeno común!", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _iniciar_dialogo_final_nivel_10() -> void:
+	var capas_ocultas: Array[CanvasLayer] = []
+	for hijo in get_children():
+		if hijo is CanvasLayer and hijo.visible and hijo.name != "SistemaDialogo":
+			hijo.visible = false
+			capas_ocultas.append(hijo)
+
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+	var c_xeno: Color = Color(0.95, 0.25, 0.35)
+
+	var r_xeno: Dictionary = _obtener_retrato_xeno_cyst()
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Xeno Cyst", "Perdóname... no pude... derribar la barrera...", c_xeno, r_xeno),
+		_crear_linea_dialogo("Aura", "¿Perdóname? ¿A quién le estaba hablando?", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "No me gusta cómo suena eso. Si él solo era la vanguardia...", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Algo mucho peor nos espera al otro lado, en el sistema nervioso. No podemos detenernos ahora.", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		for capa in capas_ocultas:
+			if is_instance_valid(capa):
+				capa.visible = true
+		get_tree().paused = false
+		_eliminar_todos_los_enemigos_restantes()
+		activar_secuencia_victoria()
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _obtener_retrato_xeno_cyst() -> Dictionary:
+	var xeno: Node = find_child("XenoCyst", true, false)
+	if xeno != null:
+		var anim: AnimatedSprite2D = xeno.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if anim != null and anim.sprite_frames != null:
+			return {"sprite_frames": anim.sprite_frames, "animacion": "idle"}
+	if ResourceLoader.exists("res://sprites/Enemigos/XenoCyst/xeno_enraizado_sheet.png"):
+		return {"textura": load("res://sprites/Enemigos/XenoCyst/xeno_enraizado_sheet.png")}
+	return {}
