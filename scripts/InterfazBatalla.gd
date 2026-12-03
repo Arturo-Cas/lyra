@@ -197,9 +197,15 @@ var lista_barras: Array[ProgressBar] = []
 var lista_etiquetas: Array[Label] = []
 
 # --- TEXTURAS PRECARGADAS DE AVATARES Y HABILIDADES ---
-const TEXTURA_AVATAR_LYRA = preload("res://sprites/UI/Avatares/avatar_lyra.png")
-const TEXTURA_AVATAR_PHAGOS = preload("res://sprites/UI/Avatares/avatar_phagos.png")
-const TEXTURA_AVATAR_AURA = preload("res://sprites/UI/Avatares/avatar_aura.png")
+var TEXTURA_AVATAR_LYRA: Texture2D = _crear_avatar_pecho("res://sprites/remake/lyra/idle/lyra_dl_0.png")
+var TEXTURA_AVATAR_PHAGOS: Texture2D = _crear_avatar_pecho("res://sprites/remake/tank/idle/tank_idle_run_0.png")
+var TEXTURA_AVATAR_AURA: Texture2D = _crear_avatar_pecho("res://sprites/remake/support/idle/idle_0000.png")
+
+static func _crear_avatar_pecho(ruta: String) -> AtlasTexture:
+	var atlas := AtlasTexture.new()
+	atlas.atlas = load(ruta) as Texture2D
+	atlas.region = Rect2(440.0, 110.0, 400.0, 320.0)
+	return atlas
 
 const TEXTURA_HAB_DESATADA = preload("res://sprites/UI/Habilidades/icono_desatada.png")
 const TEXTURA_HAB_RAFAGA = preload("res://sprites/UI/Habilidades/icono_rafaga.png")
