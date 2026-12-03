@@ -10,25 +10,25 @@ const RUTA_MENU_PRINCIPAL: String = "res://escenas/MenuPrincipal.tscn"
 # Referencias a los datos de animación de busto de cada héroe
 const DATOS_BUSTOS: Dictionary = {
 	"lyra": {
-		"ruta": "res://sprites/Heroes/LyraChibi/Secuencias_48x48/Idle/spritesheet.png",
-		"hframes": 22,
-		"escala": Vector2(4.5, 4.5),
+		"patron_ruta": "res://sprites/remake/lyra/idle/lyra_dl_%d.png",
+		"hframes": 10,
+		"escala": Vector2(0.30, 0.30),
 		"offset": Vector2(0, 30), # Enfoca de los hombros hacia arriba
-		"fps": 12.0
+		"fps": 8.0
 	},
 	"macrofago": {
-		"ruta": "res://Assets/Heroes/Phagos/Secuencias_48x48/Phagos assets Idle/spritesheet.png",
-		"hframes": 14,
-		"escala": Vector2(4.2, 4.2),
+		"patron_ruta": "res://sprites/remake/tank/idle/tank_idle_run_%d.png",
+		"hframes": 18,
+		"escala": Vector2(0.28, 0.28),
 		"offset": Vector2(0, 32),
 		"fps": 10.0
 	},
 	"dendritica": {
-		"ruta": "res://Assets/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png",
-		"hframes": 10,
-		"escala": Vector2(4.5, 4.5),
+		"patron_ruta": "res://sprites/remake/support/idle/idle_%04d.png",
+		"hframes": 5,
+		"escala": Vector2(0.30, 0.30),
 		"offset": Vector2(0, 30),
-		"fps": 10.0
+		"fps": 6.0
 	}
 }
 
@@ -132,6 +132,7 @@ var filtro_rol_activo_obj: int = -1
 
 # Variables de animación de sprite
 var _tiempo_anim: float = 0.0
+var _frames_actuales: Array[Texture2D] = []
 var _frame_actual: int = 0
 var _hframes_actual: int = 1
 var _fps_actual: float = 10.0
@@ -237,13 +238,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# Animar el busto de idle en tiempo real de forma fluida
-	if sprite_busto != null and _hframes_actual > 1:
+	if sprite_busto != null and _frames_actuales.size() > 1:
 		_tiempo_anim += delta
 		var duracion_frame: float = 1.0 / max(1.0, _fps_actual)
 		if _tiempo_anim >= duracion_frame:
 			_tiempo_anim -= duracion_frame
-			_frame_actual = (_frame_actual + 1) % _hframes_actual
-			sprite_busto.frame = _frame_actual
+			_frame_actual = (_frame_actual + 1) % _frames_actuales.size()
+			sprite_busto.texture = _frames_actuales[_frame_actual]
 
 	# Animación de respiración / pulso de las flechas indicadoras (sin romper el layout de HBoxContainer)
 	_tiempo_flechas += delta
@@ -322,13 +323,21 @@ func _cargar_busto_heroe(id_h: String) -> void:
 		return
 
 	var d: Dictionary = DATOS_BUSTOS[id_h]
-	var ruta: String = d["ruta"]
-	if ResourceLoader.exists(ruta):
-		sprite_busto.texture = load(ruta)
+	var patron_ruta: String = d["patron_ruta"]
+	var cantidad: int = d["hframes"]
+	_frames_actuales.clear()
+	for i in range(cantidad):
+		var ruta_frame: String = patron_ruta % i
+		if ResourceLoader.exists(ruta_frame):
+			var tex := load(ruta_frame) as Texture2D
+			if tex != null:
+				_frames_actuales.append(tex)
+	if not _frames_actuales.is_empty():
+		sprite_busto.texture = _frames_actuales[0]
 		sprite_busto.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_hframes_actual = d["hframes"]
+		_hframes_actual = _frames_actuales.size()
 		_fps_actual = d["fps"]
-		sprite_busto.hframes = _hframes_actual
+		sprite_busto.hframes = 1
 		sprite_busto.vframes = 1
 		sprite_busto.frame = 0
 		_frame_actual = 0

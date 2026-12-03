@@ -344,37 +344,19 @@ color_ramp = SubResource("Gradient_particulas")
 [node name="PedestalHeroe" type="Node2D" parent="." unique_id=432281346]
 position = Vector2(178, 446)
 
-[node name="SpriteLyra" type="Sprite2D" parent="PedestalHeroe" unique_id=2102121050]
-scale = Vector2(2.4, 2.4)
-texture = ExtResource("15_lyra_sheet")
-offset = Vector2(0, -17)
-hframes = 22
+[node name="SpriteLyra" type="AnimatedSprite2D" parent="PedestalHeroe" unique_id=2102121050]
+scale = Vector2(0.16, 0.16)
+offset = Vector2(0, -270)
 
-[node name="AnimLyra" type="AnimationPlayer" parent="PedestalHeroe/SpriteLyra" unique_id=1442107]
-libraries/ = SubResource("AnimationLibrary_lyra")
-autoplay = &"idle"
-
-[node name="SpritePhagos" type="Sprite2D" parent="PedestalHeroe" unique_id=1034728111]
+[node name="SpritePhagos" type="AnimatedSprite2D" parent="PedestalHeroe" unique_id=1034728111]
 modulate = Color(1, 1, 1, 0)
-scale = Vector2(2.4, 2.4)
-texture = ExtResource("16_phagos_sheet")
-offset = Vector2(0, -18)
-hframes = 14
+scale = Vector2(0.16, 0.16)
+offset = Vector2(0, -270)
 
-[node name="AnimPhagos" type="AnimationPlayer" parent="PedestalHeroe/SpritePhagos" unique_id=536478995]
-libraries/ = SubResource("AnimationLibrary_phagos")
-autoplay = &"idle"
-
-[node name="SpriteAura" type="Sprite2D" parent="PedestalHeroe" unique_id=1127694213]
+[node name="SpriteAura" type="AnimatedSprite2D" parent="PedestalHeroe" unique_id=1127694213]
 modulate = Color(1, 1, 1, 0)
-scale = Vector2(2.4, 2.4)
-texture = ExtResource("17_aura_sheet")
-offset = Vector2(0, -18)
-hframes = 10
-
-[node name="AnimAura" type="AnimationPlayer" parent="PedestalHeroe/SpriteAura" unique_id=309766124]
-libraries/ = SubResource("AnimationLibrary_aura")
-autoplay = &"idle"
+scale = Vector2(0.16, 0.16)
+offset = Vector2(0, -270)
 
 [node name="LuzPedestal" type="CPUParticles2D" parent="PedestalHeroe" unique_id=1055889195]
 position = Vector2(0, -6)

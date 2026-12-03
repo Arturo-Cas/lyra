@@ -18,9 +18,9 @@ const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 @onready var contenedor_logo: Control = $ContenedorLogo
 
 # --- REFERENCIAS A HÉROES EN EL PEDESTAL ---
-@onready var sprite_lyra: Sprite2D = $PedestalHeroe/SpriteLyra
-@onready var sprite_phagos: Sprite2D = $PedestalHeroe/SpritePhagos
-@onready var sprite_aura: Sprite2D = $PedestalHeroe/SpriteAura
+@onready var sprite_lyra: AnimatedSprite2D = $PedestalHeroe/SpriteLyra
+@onready var sprite_phagos: AnimatedSprite2D = $PedestalHeroe/SpritePhagos
+@onready var sprite_aura: AnimatedSprite2D = $PedestalHeroe/SpriteAura
 
 var _tiempo_acumulado: float = 0.0
 var _pos_base_contenedor_logo: Vector2 = Vector2.ZERO
@@ -56,7 +56,8 @@ func _ready() -> void:
 	if is_instance_valid(contenedor_logo):
 		_pos_base_contenedor_logo = contenedor_logo.position
 	
-	# Inicializar héroe visible (Lyra primero)
+	# Configurar animaciones idle de los nuevos sprites remake y mostrar el primer héroe
+	_configurar_animaciones_idle_heroes()
 	_mostrar_heroe_activo(0)
 
 	# Iniciar música persistente en los menús
@@ -90,9 +91,30 @@ func _process(delta: float) -> void:
 		_mostrar_heroe_activo(_indice_heroe_actual)
 
 
+func _configurar_animaciones_idle_heroes() -> void:
+	_cargar_idle_en_animated_sprite(sprite_lyra, "res://sprites/remake/lyra/idle/lyra_dl_%d.png", 10, 8.0)
+	_cargar_idle_en_animated_sprite(sprite_phagos, "res://sprites/remake/tank/idle/tank_idle_run_%d.png", 18, 10.0)
+	_cargar_idle_en_animated_sprite(sprite_aura, "res://sprites/remake/support/idle/idle_%04d.png", 5, 6.0)
+
+
+func _cargar_idle_en_animated_sprite(nodo: AnimatedSprite2D, patron_ruta: String, cantidad_frames: int, fps: float) -> void:
+	if nodo == null:
+		return
+	var sf := SpriteFrames.new()
+	sf.add_animation(&"idle")
+	sf.set_animation_loop(&"idle", true)
+	sf.set_animation_speed(&"idle", fps)
+	for i in range(cantidad_frames):
+		var tex := load(patron_ruta % i) as Texture2D
+		if tex != null:
+			sf.add_frame(&"idle", tex)
+	nodo.sprite_frames = sf
+	nodo.play(&"idle")
+
+
 func _mostrar_heroe_activo(indice: int) -> void:
 	# 0 = Lyra, 1 = Phagos, 2 = Aura
-	var lista_heroes: Array[Sprite2D] = [sprite_lyra, sprite_phagos, sprite_aura]
+	var lista_heroes: Array[AnimatedSprite2D] = [sprite_lyra, sprite_phagos, sprite_aura]
 	
 	if _tween_heroe and _tween_heroe.is_valid():
 		_tween_heroe.kill()
@@ -100,7 +122,7 @@ func _mostrar_heroe_activo(indice: int) -> void:
 	_tween_heroe = create_tween().set_parallel(true)
 	
 	for i in range(lista_heroes.size()):
-		var heroe: Sprite2D = lista_heroes[i]
+		var heroe: AnimatedSprite2D = lista_heroes[i]
 		if is_instance_valid(heroe):
 			heroe.visible = true
 			if i == indice:
