@@ -1179,11 +1179,20 @@ func actualizar_modulacion_estados() -> void:
 		# Tinte verde claro suave translúcido/celular sin opacar ni perder el color original:
 		sprite_enemigo.modulate = Color(0.72, 1.18, 0.75, 1.0)
 	elif esta_vulnerable_enzimatico:
-		# Tinte violeta / magenta bioluminiscente distintivo que denota la Vulnerabilidad Enzimática:
-		sprite_enemigo.modulate = Color(1.35, 0.65, 1.45, 1.0)
+		# Contorno y tinte naranja brillante distintivo que denota la Vulnerabilidad Enzimática:
+		sprite_enemigo.modulate = Color(1.4, 0.9, 0.5, 1.0)
+		var mat_vuln := ShaderMaterial.new()
+		mat_vuln.shader = load("res://shaders/aura_desatada.gdshader")
+		mat_vuln.set_shader_parameter("color_aura", Color(1.0, 0.22, 0.05, 1.0))
+		mat_vuln.set_shader_parameter("grosor_min", 2.0)
+		mat_vuln.set_shader_parameter("grosor_max", 3.5)
+		mat_vuln.set_shader_parameter("velocidad_pulso", 4.0)
+		mat_vuln.set_shader_parameter("intensidad_brillo", 2.0)
+		sprite_enemigo.material = mat_vuln
 	else:
 		# Restauración a su color original natural:
 		sprite_enemigo.modulate = Color.WHITE
+		sprite_enemigo.material = null
 
 
 ## Aplica la marca de Vulnerabilidad Enzimática (Catálisis Acelerada de Aura)

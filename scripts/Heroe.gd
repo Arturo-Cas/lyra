@@ -1461,6 +1461,34 @@ func establecer_seleccionado(estado: bool) -> void:
 	# 1. Visibilidad del círculo de selección ubicado en la base del héroe.
 	if circulo_seleccion != null:
 		circulo_seleccion.visible = esta_seleccionado
+
+	# 1.5 Contorno blanco al estar seleccionado (si no tiene Sobrecarga Final activa)
+	if not sobrecarga_final_activa:
+		var nodo_sprite: CanvasItem = get_node_or_null("Visual/AnimatedSprite2D")
+		if nodo_sprite == null or not nodo_sprite.visible:
+			nodo_sprite = get_node_or_null("Visual/Sprite2D")
+		if nodo_sprite == null:
+			nodo_sprite = sprite_personaje
+		if nodo_sprite != null and is_instance_valid(nodo_sprite):
+			if esta_seleccionado:
+				var mat_sel := ShaderMaterial.new()
+				mat_sel.shader = load("res://shaders/aura_desatada.gdshader")
+				mat_sel.set_shader_parameter("color_aura", Color(1.0, 1.0, 1.0, 1.0))
+				var es_anim: bool = nodo_sprite is AnimatedSprite2D
+				mat_sel.set_shader_parameter("grosor_min", 26.0 if es_anim else 1.8)
+				mat_sel.set_shader_parameter("grosor_max", 38.0 if es_anim else 3.0)
+				mat_sel.set_shader_parameter("velocidad_pulso", 3.0)
+				mat_sel.set_shader_parameter("intensidad_brillo", 2.0)
+				nodo_sprite.material = mat_sel
+			else:
+				nodo_sprite.material = null
+
+	# 1.6 Escala sutil del nodo Visual al estar seleccionado (preservando orientación X)
+	var nodo_visual: Node2D = get_node_or_null("Visual")
+	if nodo_visual != null:
+		var signo_x: float = -1.0 if nodo_visual.scale.x < 0.0 else 1.0
+		var mag: float = 1.12 if esta_seleccionado else 1.0
+		nodo_visual.scale = Vector2(mag * signo_x, mag)
 	
 	# 2. Modulación de brillo/tinte del personaje:
 	# Si está invisible, mantenemos su translucidez distintiva
