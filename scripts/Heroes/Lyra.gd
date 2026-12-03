@@ -443,7 +443,7 @@ func _actualizar_aura_material() -> void:
 			_aplicar_contorno_sobrecarga_final()
 		return
 	if debe_tener_aura:
-		if animated_sprite_2d.material != material_aura:
+		if not sobrecarga_final_activa and not esta_seleccionado and animated_sprite_2d.material != material_aura:
 			animated_sprite_2d.material = material_aura
 		if material_aura != null:
 			material_aura.set_shader_parameter("multiplicador_brillo", 0.5 if esta_invisible else 1.35)

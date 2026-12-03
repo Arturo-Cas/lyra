@@ -1183,11 +1183,11 @@ func actualizar_modulacion_estados() -> void:
 		sprite_enemigo.modulate = Color(1.4, 0.9, 0.5, 1.0)
 		var mat_vuln := ShaderMaterial.new()
 		mat_vuln.shader = load("res://shaders/aura_desatada.gdshader")
-		mat_vuln.set_shader_parameter("color_aura", Color(1.0, 0.22, 0.05, 1.0))
+		mat_vuln.set_shader_parameter("color_aura", Color(1.0, 0.08, 0.12, 1.0))
 		mat_vuln.set_shader_parameter("grosor_min", 2.0)
-		mat_vuln.set_shader_parameter("grosor_max", 3.5)
-		mat_vuln.set_shader_parameter("velocidad_pulso", 4.0)
-		mat_vuln.set_shader_parameter("intensidad_brillo", 2.0)
+		mat_vuln.set_shader_parameter("grosor_max", 4.0)
+		mat_vuln.set_shader_parameter("velocidad_pulso", 12.0)
+		mat_vuln.set_shader_parameter("intensidad_brillo", 2.6)
 		sprite_enemigo.material = mat_vuln
 	else:
 		# Restauración a su color original natural:
