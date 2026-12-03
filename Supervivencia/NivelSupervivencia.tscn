@@ -1,0 +1,141 @@
+[gd_scene format=3 uid="uid://blr4rk0y40e75"]
+
+[ext_resource type="Script" uid="uid://cc0y6ue8xabkh" path="res://Supervivencia/NivelSupervivencia.gd" id="1_script"]
+
+[node name="NivelSupervivencia" type="Node2D" unique_id=1472357665]
+script = ExtResource("1_script")
+
+[node name="Suelo5x5" type="ColorRect" parent="." unique_id=753549952]
+offset_right = 5760.0
+offset_bottom = 3240.0
+mouse_filter = 2
+
+[node name="EntidadesYSort" type="Node2D" parent="." unique_id=625949233]
+y_sort_enabled = true
+
+[node name="NubeRojaMundo" type="ColorRect" parent="." unique_id=106752506]
+z_index = 40
+offset_right = 5760.0
+offset_bottom = 3240.0
+mouse_filter = 2
+color = Color(0.55, 0.04, 0.07, 0.16)
+
+[node name="CapaNiebla" type="Sprite2D" parent="." unique_id=1710851959]
+
+[node name="CamaraLibre" type="Camera2D" parent="." unique_id=1473705030]
+position = Vector2(2880, 1620)
+limit_left = 0
+limit_top = 0
+limit_right = 5760
+limit_bottom = 3240
+
+[node name="HUDSupervivencia" type="CanvasLayer" parent="." unique_id=1569382613]
+layer = 2
+
+[node name="BarraSuperior" type="HBoxContainer" parent="HUDSupervivencia" unique_id=526982908]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 52.0
+grow_horizontal = 2
+theme_override_constants/separation = 20
+
+[node name="LblTiempo" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=1266544185]
+layout_mode = 2
+text = "Tiempo: 00:00"
+
+[node name="LblExplorado" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=771002392]
+layout_mode = 2
+text = "Explorado: 0%"
+
+[node name="LblPuntos" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=803662084]
+layout_mode = 2
+text = "Puntos: 0"
+
+[node name="BarraCelulas" type="ProgressBar" parent="HUDSupervivencia/BarraSuperior" unique_id=652294265]
+custom_minimum_size = Vector2(220, 24)
+layout_mode = 2
+size_flags_horizontal = 10
+max_value = 10.0
+
+[node name="BotonesHabilidades" type="HBoxContainer" parent="HUDSupervivencia" unique_id=735947262]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -124.0
+offset_right = 210.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnHabLyra" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=1391896228]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "Q"
+
+[node name="BtnHab2Lyra" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=437091461]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "A"
+
+[node name="BtnHabPhagos" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=192778150]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "W"
+
+[node name="BtnHab2Phagos" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=666288069]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "S"
+
+[node name="BtnHabAura" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=1179890189]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "E"
+
+[node name="BtnHab2Aura" type="Button" parent="HUDSupervivencia/BotonesHabilidades" unique_id=1788611365]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+text = "D"
+
+[node name="BotonesEscuadron" type="HBoxContainer" parent="HUDSupervivencia" unique_id=1401246696]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -64.0
+offset_right = 210.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnLyra" type="Button" parent="HUDSupervivencia/BotonesEscuadron" unique_id=1614821313]
+custom_minimum_size = Vector2(95, 44)
+layout_mode = 2
+text = "1. Lyra"
+
+[node name="BtnPhagos" type="Button" parent="HUDSupervivencia/BotonesEscuadron" unique_id=1470180919]
+custom_minimum_size = Vector2(95, 44)
+layout_mode = 2
+text = "2. Phagos"
+
+[node name="BtnAura" type="Button" parent="HUDSupervivencia/BotonesEscuadron" unique_id=386278742]
+custom_minimum_size = Vector2(95, 44)
+layout_mode = 2
+text = "3. Aura"
+
+[node name="BtnTodos" type="Button" parent="HUDSupervivencia/BotonesEscuadron" unique_id=215476307]
+custom_minimum_size = Vector2(95, 44)
+layout_mode = 2
+text = "4. Todos"
