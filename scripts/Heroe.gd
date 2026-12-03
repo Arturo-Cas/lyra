@@ -1475,10 +1475,11 @@ func establecer_seleccionado(estado: bool) -> void:
 				mat_sel.shader = load("res://shaders/aura_desatada.gdshader")
 				mat_sel.set_shader_parameter("color_aura", Color(1.0, 1.0, 1.0, 1.0))
 				var es_anim: bool = nodo_sprite is AnimatedSprite2D
-				mat_sel.set_shader_parameter("grosor_min", 26.0 if es_anim else 1.8)
-				mat_sel.set_shader_parameter("grosor_max", 38.0 if es_anim else 3.0)
+				var es_lyra: bool = "lyra" in nombre_heroe.to_lower()
+				mat_sel.set_shader_parameter("grosor_min", (38.0 if es_lyra else 26.0) if es_anim else 1.8)
+				mat_sel.set_shader_parameter("grosor_max", (55.0 if es_lyra else 38.0) if es_anim else 3.0)
 				mat_sel.set_shader_parameter("velocidad_pulso", 3.0)
-				mat_sel.set_shader_parameter("intensidad_brillo", 2.0)
+				mat_sel.set_shader_parameter("intensidad_brillo", 2.5 if es_lyra else 2.0)
 				nodo_sprite.material = mat_sel
 			else:
 				nodo_sprite.material = null
@@ -1499,7 +1500,7 @@ func establecer_seleccionado(estado: bool) -> void:
 	# Si está seleccionado, aumentamos el brillo con un tinte dorado/celestial.
 	# Si no lo está, vuelve a su coloración normal sin modulación (Color.WHITE).
 	if esta_seleccionado:
-		modulate = Color(1.25, 1.25, 0.7, 1.0)
+		modulate = Color.WHITE
 	else:
 		modulate = Color.WHITE
 
@@ -2871,12 +2872,12 @@ func _aplicar_contorno_sobrecarga_final() -> void:
 		return
 	_material_contorno_sobrecarga = ShaderMaterial.new()
 	_material_contorno_sobrecarga.shader = shader_aura
-	_material_contorno_sobrecarga.set_shader_parameter("color_aura", Color(0.2, 0.95, 1.0, 1.0))
+	_material_contorno_sobrecarga.set_shader_parameter("color_aura", Color(0.75, 0.12, 1.0, 1.0))
 	var es_anim_remake: bool = objetivo is AnimatedSprite2D
 	_material_contorno_sobrecarga.set_shader_parameter("grosor_min", 22.0 if es_anim_remake else 1.2)
 	_material_contorno_sobrecarga.set_shader_parameter("grosor_max", 42.0 if es_anim_remake else 2.6)
-	_material_contorno_sobrecarga.set_shader_parameter("velocidad_pulso", 4.5)
-	_material_contorno_sobrecarga.set_shader_parameter("intensidad_brillo", 2.0)
+	_material_contorno_sobrecarga.set_shader_parameter("velocidad_pulso", 12.0)
+	_material_contorno_sobrecarga.set_shader_parameter("intensidad_brillo", 2.6)
 	objetivo.material = _material_contorno_sobrecarga
 
 

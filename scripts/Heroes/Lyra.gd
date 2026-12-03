@@ -413,10 +413,11 @@ func _al_terminar_animacion() -> void:
 func orientar_personaje(mirar_izquierda: bool) -> void:
 	if visual == null:
 		return
-	var magnitud_x: float = abs(escala_base_visual.x)
+	var mult_sel: float = 1.12 if esta_seleccionado else 1.0
+	var magnitud_x: float = abs(escala_base_visual.x) * mult_sel
 	var signo: float = -magnitud_x if mirar_izquierda else magnitud_x
 	visual.scale.x = signo
-	visual.scale.y = escala_base_visual.y
+	visual.scale.y = escala_base_visual.y * mult_sel
 	if punto_disparo != null:
 		punto_disparo.position.x = absf(punto_disparo.position.x) * (1.0 if not mirar_izquierda else -1.0)
 func _inicializar_shader_aura() -> void:
@@ -448,7 +449,7 @@ func _actualizar_aura_material() -> void:
 		if material_aura != null:
 			material_aura.set_shader_parameter("multiplicador_brillo", 0.5 if esta_invisible else 1.35)
 	else:
-		if animated_sprite_2d.material != null:
+		if not sobrecarga_final_activa and not esta_seleccionado and animated_sprite_2d.material != null:
 			animated_sprite_2d.material = null
 func _tiene_mejora(clave: String) -> bool:
 	var gestor = get_node_or_null("/root/GestorGlobal")
@@ -487,8 +488,10 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	var distancia: float = trayecto.length()
 	var direccion_norm: Vector2 = trayecto.normalized() if distancia > 0.001 else Vector2.RIGHT
 	if visual != null and abs(direccion_norm.x) > 0.1:
-		var magnitud_x: float = abs(escala_base_visual.x)
+		var mult_sel: float = 1.12 if esta_seleccionado else 1.0
+		var magnitud_x: float = abs(escala_base_visual.x) * mult_sel
 		visual.scale.x = -magnitud_x if direccion_norm.x < 0.0 else magnitud_x
+		visual.scale.y = escala_base_visual.y * mult_sel
 	var num_sombras: int = clampi(int(distancia / 45.0), 3, 6)
 	var parent_escena: Node = get_parent()
 	if parent_escena != null and animated_sprite_2d != null and animated_sprite_2d.sprite_frames != null:
