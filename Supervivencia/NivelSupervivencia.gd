@@ -16,19 +16,19 @@ const ESCENA_HEROE_LYRA: PackedScene = preload("res://escenas/Heroes/Lyra/Lyra.t
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://escenas/Heroes/Phagos/Phagos.tscn")
 const ESCENA_HEROE_AURA: PackedScene = preload("res://escenas/Heroes/Aura/Aura.tscn")
 const ESCENA_ENEMIGO_BASE: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
-const ESCENA_ENEMIGO_MEDIO: PackedScene = preload("res://escenas/Enemigos/Espiculo.tscn")
+const ESCENA_ENEMIGO_MEDIO: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 const ESCENA_ENEMIGO_FUERTE: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
 
 const SHADER_SUELO: Shader = preload("res://Supervivencia/suelo_transicion.gdshader")
 const TEX_AVATAR_LYRA: Texture2D = preload("res://sprites/UI/Avatares/avatar_lyra.png")
 const TEX_AVATAR_PHAGOS: Texture2D = preload("res://sprites/UI/Avatares/avatar_phagos.png")
 const TEX_AVATAR_AURA: Texture2D = preload("res://sprites/UI/Avatares/avatar_aura.png")
-const TEX_HAB_LYRA_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_rafaga.png")
-const TEX_HAB_LYRA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_desatada.png")
+const TEX_HAB_LYRA_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_desatada.png")
+const TEX_HAB_LYRA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_rafaga.png")
 const TEX_HAB_PHAGOS_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_escudo.png")
 const TEX_HAB_PHAGOS_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_provocar.png")
 const TEX_HAB_AURA_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_curacion.png")
-const TEX_HAB_AURA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_expansion.png")
+const TEX_HAB_AURA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
 const SCRIPT_QUISTE: GDScript = preload("res://Supervivencia/QuisteEmboscada.gd")
 const TEX_PISO_CALMADO: Texture2D = preload("res://Supervivencia/Piso calmado.webp")
 const TEX_PISO_INTERMEDIO: Texture2D = preload("res://Supervivencia/Suelo Zona intermedia.webp")
@@ -48,16 +48,16 @@ const TEX_CONTENCION_SHEET: Texture2D = preload("res://Supervivencia/Zona de con
 @onready var lbl_puntos: Label = $HUDSupervivencia/BarraSuperior/LblPuntos
 @onready var barra_celulas: ProgressBar = $HUDSupervivencia/BarraSuperior/BarraCelulas
 
-@onready var btn_lyra: Button = $HUDSupervivencia/BotonesEscuadron/BtnLyra
-@onready var btn_phagos: Button = $HUDSupervivencia/BotonesEscuadron/BtnPhagos
-@onready var btn_aura: Button = $HUDSupervivencia/BotonesEscuadron/BtnAura
-@onready var btn_todos: Button = $HUDSupervivencia/BotonesEscuadron/BtnTodos
-@onready var btn_hab_lyra: Button = $HUDSupervivencia/BotonesHabilidades/BtnHabLyra
-@onready var btn_hab2_lyra: Button = $HUDSupervivencia/BotonesHabilidades/BtnHab2Lyra
-@onready var btn_hab_phagos: Button = $HUDSupervivencia/BotonesHabilidades/BtnHabPhagos
-@onready var btn_hab2_phagos: Button = $HUDSupervivencia/BotonesHabilidades/BtnHab2Phagos
-@onready var btn_hab_aura: Button = $HUDSupervivencia/BotonesHabilidades/BtnHabAura
-@onready var btn_hab2_aura: Button = $HUDSupervivencia/BotonesHabilidades/BtnHab2Aura
+@onready var btn_lyra: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaLyra/BtnLyra
+@onready var btn_phagos: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos/BtnPhagos
+@onready var btn_aura: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaAura/BtnAura
+@onready var btn_todos: Button = $HUDSupervivencia/PanelEscuadronDerecha/BtnTodos
+@onready var btn_hab_lyra: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaLyra/HabsLyra/BtnHabLyra
+@onready var btn_hab2_lyra: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaLyra/HabsLyra/BtnHab2Lyra
+@onready var btn_hab_phagos: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos/HabsPhagos/BtnHabPhagos
+@onready var btn_hab2_phagos: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos/HabsPhagos/BtnHab2Phagos
+@onready var btn_hab_aura: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaAura/HabsAura/BtnHabAura
+@onready var btn_hab2_aura: Button = $HUDSupervivencia/PanelEscuadronDerecha/FilaAura/HabsAura/BtnHab2Aura
 
 # Estado de cámara libre
 var _arrastrando_camara: bool = false
@@ -87,6 +87,8 @@ var _timer_oleada: float = 4.0
 var _timer_jefe: float = 120.0
 var _indice_jefe: int = 0
 var _ultimo_tap_boton: Dictionary = {}
+var _cooldowns_hab1: Array[float] = [0.0, 0.0, 0.0]
+var _cooldowns_hab2: Array[float] = [0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	_configurar_navegacion_5x5()
@@ -373,6 +375,15 @@ func _instanciar_escuadron_inicial() -> void:
 			h.configurar_con_datos(datos)
 		if h.has_method("establecer_seleccionado"):
 			h.establecer_seleccionado(true)
+		var idx_h: int = i
+		if h.has_signal("habilidad_activada"):
+			h.habilidad_activada.connect(func(_nom: String, recarga: float):
+				_cooldowns_hab1[idx_h] = recarga
+			)
+		if h.has_signal("segunda_habilidad_activada"):
+			h.segunda_habilidad_activada.connect(func(_nom: String, recarga: float):
+				_cooldowns_hab2[idx_h] = recarga
+			)
 		heroes_supervivencia.append(h)
 	heroes_seleccionados = heroes_supervivencia.duplicate()
 	for h in heroes_supervivencia:
@@ -394,11 +405,26 @@ func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	tiempo_sobrevivido += delta
+	for i in range(3):
+		if _cooldowns_hab1[i] > 0.0:
+			_cooldowns_hab1[i] = maxf(0.0, _cooldowns_hab1[i] - delta)
+		if _cooldowns_hab2[i] > 0.0:
+			_cooldowns_hab2[i] = maxf(0.0, _cooldowns_hab2[i] - delta)
 	for h in heroes_supervivencia:
 		if is_instance_valid(h):
 			_despejar_niebla_en(h.position)
 	_actualizar_oleadas(delta)
+	_actualizar_audio_enemigos_por_camara()
 	_actualizar_hud()
+
+func _actualizar_audio_enemigos_por_camara() -> void:
+	var pos_cam: Vector2 = camara.position
+	for nodo in contenedor_entidades.get_children():
+		if nodo is Node2D and nodo.is_in_group("enemigos"):
+			var lejos: bool = (nodo as Node2D).global_position.distance_to(pos_cam) > 760.0
+			for hijo in nodo.get_children():
+				if hijo is AudioStreamPlayer or hijo is AudioStreamPlayer2D:
+					hijo.volume_db = -80.0 if lejos else 0.0
 
 func _actualizar_oleadas(delta: float) -> void:
 	_timer_oleada -= delta
@@ -439,6 +465,24 @@ func _actualizar_hud() -> void:
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
 	lbl_puntos.text = "Puntos: %d" % puntos
 	barra_celulas.value = celulas_verdes
+	_actualizar_cooldowns_botones()
+
+func _actualizar_cooldowns_botones() -> void:
+	var pares := [
+		[0, btn_hab_lyra, btn_hab2_lyra, "Q", "A"],
+		[1, btn_hab_phagos, btn_hab2_phagos, "W", "S"],
+		[2, btn_hab_aura, btn_hab2_aura, "E", "D"]
+	]
+	for p in pares:
+		var idx: int = p[0]
+		var b1: Button = p[1]
+		var b2: Button = p[2]
+		var cd1: float = _cooldowns_hab1[idx]
+		var cd2: float = _cooldowns_hab2[idx]
+		b1.disabled = cd1 > 0.05
+		b1.text = "%ds" % ceili(cd1) if cd1 > 0.05 else p[3]
+		b2.disabled = cd2 > 0.05
+		b2.text = "%ds" % ceili(cd2) if cd2 > 0.05 else p[4]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
