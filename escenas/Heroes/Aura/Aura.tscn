@@ -1,11 +1,240 @@
 [gd_scene format=3 uid="uid://c8aura48sheet"]
 
-[ext_resource type="Script" path="res://scripts/Heroes/Aura/Aura.gd" id="1_script_aura"]
-[ext_resource type="Texture2D" path="res://Assets/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png" id="2_sheet_idle"]
+[ext_resource type="Script" uid="uid://n1lgbygxq05t" path="res://scripts/Heroes/Aura/Aura.gd" id="1_script_aura"]
+[ext_resource type="Texture2D" uid="uid://hqafpprxtn4r" path="res://Assets/Heroes/Aura/Secuencias_48x48/Aura Idle/spritesheet.png" id="2_sheet_idle"]
+[ext_resource type="Texture2D" uid="uid://by6la8x0syyle" path="res://sprites/remake/support/attack/attack_0000.png" id="3_nyody"]
+[ext_resource type="Texture2D" uid="uid://d2tfsjydlpbec" path="res://sprites/remake/support/attack/attack_0001.png" id="4_tqx8t"]
+[ext_resource type="Texture2D" uid="uid://dx73hsqilgjjt" path="res://sprites/remake/support/attack/attack_0002.png" id="5_xba15"]
+[ext_resource type="Texture2D" uid="uid://cc0jypshyt776" path="res://sprites/remake/support/attack/attack_0003.png" id="6_wyiuh"]
+[ext_resource type="Texture2D" uid="uid://1p2vxnekq4c1" path="res://sprites/remake/support/attack/attack_0004.png" id="7_b77xf"]
+[ext_resource type="Texture2D" uid="uid://bwwx60yabh5ie" path="res://sprites/remake/support/attack/attack_0005.png" id="8_bo5o4"]
+[ext_resource type="Texture2D" uid="uid://dpkstonfyn8tk" path="res://sprites/remake/support/attack/attack_0006.png" id="9_h542l"]
+[ext_resource type="Texture2D" uid="uid://b4fv8oilft6wk" path="res://sprites/remake/support/attack/attack_0007.png" id="10_a4h1x"]
+[ext_resource type="Texture2D" uid="uid://d2pi5toj1dmnq" path="res://sprites/remake/support/attack/attack_0008.png" id="11_if3jt"]
+[ext_resource type="Texture2D" uid="uid://c2v13e32k26qh" path="res://sprites/remake/support/idle/idle_0000.png" id="12_7p2md"]
+[ext_resource type="Texture2D" uid="uid://dt1igpkf5ey4p" path="res://sprites/remake/support/idle/idle_0001.png" id="13_afxse"]
+[ext_resource type="Texture2D" uid="uid://bdh40giq70008" path="res://sprites/remake/support/idle/idle_0002.png" id="14_8ywk3"]
+[ext_resource type="Texture2D" uid="uid://bewkdma3wdhu0" path="res://sprites/remake/support/idle/idle_0003.png" id="15_e3uva"]
+[ext_resource type="Texture2D" uid="uid://lip1q3vatct1" path="res://sprites/remake/support/idle/idle_0004.png" id="16_60rc8"]
+[ext_resource type="Texture2D" uid="uid://cci5k8yb5c0c3" path="res://sprites/remake/support/walk/walk_0000.png" id="17_dfbfl"]
+[ext_resource type="Texture2D" uid="uid://ckyy0vaaxwsun" path="res://sprites/remake/support/walk/walk_0001.png" id="18_7fbwt"]
+[ext_resource type="Texture2D" uid="uid://4ka0xhipqgu6" path="res://sprites/remake/support/walk/walk_0002.png" id="19_pnwx3"]
+[ext_resource type="Texture2D" uid="uid://ddtupsdgbckwe" path="res://sprites/remake/support/walk/walk_0003.png" id="20_gtvvw"]
+[ext_resource type="Texture2D" uid="uid://dixkw8moqkgsa" path="res://sprites/remake/support/walk/walk_0004.png" id="21_bmbm3"]
+[ext_resource type="Texture2D" uid="uid://cqulai5f01mgg" path="res://sprites/remake/support/walk/walk_0005.png" id="22_b3ms7"]
+[ext_resource type="Texture2D" uid="uid://cf7etaqf1xp6p" path="res://sprites/remake/support/walk/walk_0006.png" id="23_mpvnh"]
+[ext_resource type="Texture2D" uid="uid://53rsoiayt8pi" path="res://sprites/remake/support/walk/walk_0007.png" id="24_fn8jy"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_aura"]
 radius = 12.0
 height = 28.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7exgu"]
+atlas = ExtResource("3_nyody")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6611y"]
+atlas = ExtResource("4_tqx8t")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_husnd"]
+atlas = ExtResource("5_xba15")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kkepc"]
+atlas = ExtResource("6_wyiuh")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k1t7m"]
+atlas = ExtResource("7_b77xf")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ml71s"]
+atlas = ExtResource("8_bo5o4")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x7qb7"]
+atlas = ExtResource("9_h542l")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hi3bc"]
+atlas = ExtResource("10_a4h1x")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vi8r0"]
+atlas = ExtResource("11_if3jt")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vuxxa"]
+atlas = ExtResource("12_7p2md")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g1lqf"]
+atlas = ExtResource("13_afxse")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d3f0m"]
+atlas = ExtResource("14_8ywk3")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vg7mo"]
+atlas = ExtResource("15_e3uva")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_btprt"]
+atlas = ExtResource("16_60rc8")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h1bhh"]
+atlas = ExtResource("17_dfbfl")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p5ujh"]
+atlas = ExtResource("18_7fbwt")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ccig"]
+atlas = ExtResource("19_pnwx3")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hbq1a"]
+atlas = ExtResource("20_gtvvw")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0wfsj"]
+atlas = ExtResource("21_bmbm3")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gvq0k"]
+atlas = ExtResource("22_b3ms7")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u37k7"]
+atlas = ExtResource("23_mpvnh")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c44bq"]
+atlas = ExtResource("24_fn8jy")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_3derb"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7exgu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6611y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_husnd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kkepc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k1t7m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ml71s")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x7qb7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hi3bc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vi8r0")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 19.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7exgu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6611y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_husnd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kkepc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k1t7m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ml71s")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x7qb7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hi3bc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vi8r0")
+}],
+"loop": 0,
+"name": &"curar",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vuxxa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g1lqf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d3f0m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vg7mo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_btprt")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h1bhh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p5ujh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ccig")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hbq1a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0wfsj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gvq0k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u37k7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c44bq")
+}],
+"loop": 1,
+"name": &"move",
+"speed": 12.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
+radius = 180.0
 
 [sub_resource type="Animation" id="Animation_reset"]
 resource_name = "RESET"
@@ -71,7 +300,6 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
-length = 1.0
 loop_mode = 1
 step = 0.1
 tracks/0/type = "value"
@@ -114,30 +342,35 @@ _data = {
 &"move": SubResource("Animation_move")
 }
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
-radius = 180.0
-
-[node name="Aura" type="CharacterBody2D" groups=["heroes"]]
+[node name="Aura" type="CharacterBody2D" unique_id=571803018 groups=["heroes"]]
 collision_layer = 2
-collision_mask = 1
 script = ExtResource("1_script_aura")
 
-[node name="ColisionCircular" type="CollisionShape2D" parent="."]
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=576358824]
 position = Vector2(0, -14)
 shape = SubResource("CapsuleShape2D_aura")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=434791954]
 
-[node name="Sprite2D" type="Sprite2D" parent="Visual"]
+[node name="Sprite2D" type="Sprite2D" parent="Visual" unique_id=1089762731]
+visible = false
 texture_filter = 1
 texture = ExtResource("2_sheet_idle")
 offset = Vector2(0, -18)
 hframes = 10
 
-[node name="PuntoBaculo" type="Marker2D" parent="Visual"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Visual" unique_id=1900867028]
+position = Vector2(6.9999995, -24.999998)
+scale = Vector2(0.1, 0.1)
+sprite_frames = SubResource("SpriteFrames_3derb")
+animation = &"curar"
+frame = 8
+frame_progress = 1.0
+
+[node name="PuntoBaculo" type="Marker2D" parent="Visual" unique_id=1904402971]
 position = Vector2(16, -26)
 
-[node name="RayoVisual" type="Line2D" parent="."]
+[node name="RayoVisual" type="Line2D" parent="." unique_id=672157638]
 visible = false
 z_index = 5
 texture_filter = 1
@@ -147,7 +380,7 @@ default_color = Color(0.15, 1.25, 0.45, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="RayoNucleo" type="Line2D" parent="RayoVisual"]
+[node name="RayoNucleo" type="Line2D" parent="RayoVisual" unique_id=393544413]
 texture_filter = 1
 points = PackedVector2Array(0, 0, 50, 0)
 width = 2.0
@@ -155,15 +388,15 @@ default_color = Color(0.85, 1.3, 0.9, 1)
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="SensorEnemigos" type="Area2D" parent="."]
+[node name="SensorEnemigos" type="Area2D" parent="." unique_id=1407231453]
 position = Vector2(0, -14)
 collision_layer = 0
 collision_mask = 4
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SensorEnemigos"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SensorEnemigos" unique_id=595398429]
 shape = SubResource("CircleShape2D_sensor")
 
-[node name="BarraVida" type="ProgressBar" parent="."]
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=544888009]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -179,7 +412,7 @@ mouse_filter = 2
 value = 100.0
 show_percentage = false
 
-[node name="EtiquetaTexto" type="Label" parent="."]
+[node name="EtiquetaTexto" type="Label" parent="." unique_id=2000982321]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -196,18 +429,18 @@ text = "Aura"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="EscudoVisual" type="Line2D" parent="."]
+[node name="EscudoVisual" type="Line2D" parent="." unique_id=443982834]
 visible = false
 position = Vector2(0, -16)
 points = PackedVector2Array(24, 0, 22.17, 9.18, 16.97, 16.97, 9.18, 22.17, 0, 24, -9.18, 22.17, -16.97, 16.97, -22.17, 9.18, -24, 0, -22.17, -9.18, -16.97, -16.97, -9.18, -22.17, 0, -24, 9.18, -22.17, 16.97, -16.97, 22.17, -9.18, 24, 0)
 width = 2.8
 default_color = Color(0.2, 0.75, 1, 0.85)
 
-[node name="AgenteNavegacion" type="NavigationAgent2D" parent="."]
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=104704568]
 path_desired_distance = 12.0
 target_desired_distance = 12.0
 radius = 16.0
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=672446869]
 libraries/ = SubResource("AnimationLibrary_aura")
 autoplay = &"idle"

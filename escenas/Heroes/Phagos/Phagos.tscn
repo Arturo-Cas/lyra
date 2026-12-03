@@ -1,15 +1,276 @@
-[gd_scene format=3 uid="uid://c6phagos48sheet"]
+[gd_scene format=3 uid="uid://dips4hr26qf3h"]
 
-[ext_resource type="Script" path="res://scripts/Heroes/Phagos.gd" id="1_script_phagos"]
-[ext_resource type="Texture2D" path="res://Assets/Heroes/Phagos/Secuencias_48x48/Phagos assets Idle/spritesheet.png" id="2_sheet_idle"]
-[ext_resource type="Texture2D" path="res://Assets/Heroes/Phagos/Piezas/burbuja_escudo_bio.png" id="3_escudo_burbuja"]
+[ext_resource type="Script" uid="uid://m7gr1lfeef7c" path="res://scripts/Heroes/Phagos.gd" id="1_script_phagos"]
+[ext_resource type="Texture2D" uid="uid://bpgi5myye30w2" path="res://Assets/Heroes/Phagos/Secuencias_48x48/Phagos assets Idle/spritesheet.png" id="2_sheet_idle"]
+[ext_resource type="Texture2D" uid="uid://dyhe7yuvmryyx" path="res://Assets/Heroes/Phagos/Piezas/burbuja_escudo_bio.png" id="3_escudo_burbuja"]
+[ext_resource type="Texture2D" uid="uid://da14qkst4u3qr" path="res://sprites/remake/tank/attack/attack_0000.png" id="4_3derb"]
+[ext_resource type="Texture2D" uid="uid://bbojpowtwq1au" path="res://sprites/remake/tank/attack/attack_0001.png" id="5_01sqt"]
+[ext_resource type="Texture2D" uid="uid://b1w8554putjgo" path="res://sprites/remake/tank/attack/attack_0002.png" id="6_nnb4h"]
+[ext_resource type="Texture2D" uid="uid://cfurcol73p8tt" path="res://sprites/remake/tank/attack/attack_0003.png" id="7_oao77"]
+[ext_resource type="Texture2D" uid="uid://bnexb5gjpt7mi" path="res://sprites/remake/tank/attack/attack_0004.png" id="8_p8v5x"]
+[ext_resource type="Texture2D" uid="uid://05qrog6ndei1" path="res://sprites/remake/tank/attack/attack_0005.png" id="9_qofe8"]
+[ext_resource type="Texture2D" uid="uid://of03sjgnn5qg" path="res://sprites/remake/tank/attack/attack_0006.png" id="10_h5v0h"]
+[ext_resource type="Texture2D" uid="uid://cpcp4l4ab5cyd" path="res://sprites/remake/tank/idle/tank_idle_run_0.png" id="11_irh4w"]
+[ext_resource type="Texture2D" uid="uid://cvht8273e86i1" path="res://sprites/remake/tank/idle/tank_idle_run_1.png" id="12_s4a0m"]
+[ext_resource type="Texture2D" uid="uid://c68bbimv3n5ng" path="res://sprites/remake/tank/idle/tank_idle_run_2.png" id="13_haxdf"]
+[ext_resource type="Texture2D" uid="uid://r6q5247p3v0l" path="res://sprites/remake/tank/idle/tank_idle_run_3.png" id="14_osvhb"]
+[ext_resource type="Texture2D" uid="uid://fts51bdaxsrt" path="res://sprites/remake/tank/idle/tank_idle_run_4.png" id="15_o6kn2"]
+[ext_resource type="Texture2D" uid="uid://um5oq45t6non" path="res://sprites/remake/tank/idle/tank_idle_run_5.png" id="16_fusun"]
+[ext_resource type="Texture2D" uid="uid://dv46n35v21p8u" path="res://sprites/remake/tank/idle/tank_idle_run_6.png" id="17_iqgro"]
+[ext_resource type="Texture2D" uid="uid://tbdpomwtsepj" path="res://sprites/remake/tank/idle/tank_idle_run_7.png" id="18_y48su"]
+[ext_resource type="Texture2D" uid="uid://c7vg0fapkppv5" path="res://sprites/remake/tank/idle/tank_idle_run_8.png" id="19_oo3r3"]
+[ext_resource type="Texture2D" uid="uid://bkm12w8mw423k" path="res://sprites/remake/tank/idle/tank_idle_run_9.png" id="20_kbkcb"]
+[ext_resource type="Texture2D" uid="uid://dp8jffp4rje3g" path="res://sprites/remake/tank/idle/tank_idle_run_10.png" id="21_myen1"]
+[ext_resource type="Texture2D" uid="uid://djru0tasfv44u" path="res://sprites/remake/tank/idle/tank_idle_run_11.png" id="22_hxwgp"]
+[ext_resource type="Texture2D" uid="uid://ba81pdv1sghs1" path="res://sprites/remake/tank/idle/tank_idle_run_12.png" id="23_6ufjj"]
+[ext_resource type="Texture2D" uid="uid://5r06odgjvbud" path="res://sprites/remake/tank/idle/tank_idle_run_13.png" id="24_6l5ou"]
+[ext_resource type="Texture2D" uid="uid://dof3kiclvc6p6" path="res://sprites/remake/tank/idle/tank_idle_run_14.png" id="25_r3f5m"]
+[ext_resource type="Texture2D" uid="uid://cp4h1mdfqdskk" path="res://sprites/remake/tank/idle/tank_idle_run_15.png" id="26_rh81u"]
+[ext_resource type="Texture2D" uid="uid://b2mo8lk42mmy5" path="res://sprites/remake/tank/idle/tank_idle_run_16.png" id="27_10sgp"]
+[ext_resource type="Texture2D" uid="uid://bwxkutbejvkh7" path="res://sprites/remake/tank/idle/tank_idle_run_17.png" id="28_smokp"]
+[ext_resource type="Texture2D" uid="uid://i4t7awjq36tt" path="res://sprites/remake/tank/walk/walk_0000.png" id="29_ak5b1"]
+[ext_resource type="Texture2D" uid="uid://bi2tmmf5uamr3" path="res://sprites/remake/tank/walk/walk_0001.png" id="30_63pca"]
+[ext_resource type="Texture2D" uid="uid://dadnyqmslfa4d" path="res://sprites/remake/tank/walk/walk_0002.png" id="31_oheum"]
+[ext_resource type="Texture2D" uid="uid://bahwglifomxjn" path="res://sprites/remake/tank/walk/walk_0003.png" id="32_108wn"]
+[ext_resource type="Texture2D" uid="uid://dyt33cmipwyii" path="res://sprites/remake/tank/walk/walk_0004.png" id="33_id4x3"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_phagos"]
 radius = 14.0
 height = 36.0
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_ejn7r"]
+atlas = ExtResource("4_3derb")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mq00f"]
+atlas = ExtResource("5_01sqt")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gm3jt"]
+atlas = ExtResource("6_nnb4h")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4bi2y"]
+atlas = ExtResource("7_oao77")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nly0w"]
+atlas = ExtResource("8_p8v5x")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g1fbx"]
+atlas = ExtResource("9_qofe8")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0045v"]
+atlas = ExtResource("10_h5v0h")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_syv4l"]
+atlas = ExtResource("11_irh4w")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_acb24"]
+atlas = ExtResource("12_s4a0m")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ya0ao"]
+atlas = ExtResource("13_haxdf")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oe1up"]
+atlas = ExtResource("14_osvhb")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ydfdg"]
+atlas = ExtResource("15_o6kn2")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jajnm"]
+atlas = ExtResource("16_fusun")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xvr5f"]
+atlas = ExtResource("17_iqgro")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xqmei"]
+atlas = ExtResource("18_y48su")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wdv8w"]
+atlas = ExtResource("19_oo3r3")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wyjwa"]
+atlas = ExtResource("20_kbkcb")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_35l33"]
+atlas = ExtResource("21_myen1")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hde5j"]
+atlas = ExtResource("22_hxwgp")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fmbgp"]
+atlas = ExtResource("23_6ufjj")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_unmtt"]
+atlas = ExtResource("24_6l5ou")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yj618"]
+atlas = ExtResource("25_r3f5m")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hfdp1"]
+atlas = ExtResource("26_rh81u")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hcel4"]
+atlas = ExtResource("27_10sgp")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vw8ut"]
+atlas = ExtResource("28_smokp")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xtf4n"]
+atlas = ExtResource("29_ak5b1")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0km33"]
+atlas = ExtResource("30_63pca")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kr7r2"]
+atlas = ExtResource("31_oheum")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_psstc"]
+atlas = ExtResource("32_108wn")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y8q0r"]
+atlas = ExtResource("33_id4x3")
+region = Rect2(0, 0, 1280, 720)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_qeo7b"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ejn7r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mq00f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gm3jt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4bi2y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nly0w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g1fbx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0045v")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_syv4l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_acb24")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ya0ao")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oe1up")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ydfdg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jajnm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xvr5f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xqmei")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wdv8w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wyjwa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_35l33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hde5j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fmbgp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_unmtt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yj618")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hfdp1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hcel4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vw8ut")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xtf4n")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0km33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kr7r2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_psstc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y8q0r")
+}],
+"loop": 1,
+"name": &"move",
+"speed": 12.0
+}]
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox_melee"]
 radius = 22.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
+radius = 180.0
 
 [sub_resource type="Animation" id="Animation_reset"]
 resource_name = "RESET"
@@ -100,52 +361,58 @@ _data = {
 &"move": SubResource("Animation_move")
 }
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
-radius = 180.0
-
-[node name="Phagos" type="CharacterBody2D" groups=["heroes"]]
+[node name="Phagos" type="CharacterBody2D" unique_id=13409284 groups=["heroes"]]
 collision_layer = 2
-collision_mask = 1
 script = ExtResource("1_script_phagos")
 
-[node name="ColisionCircular" type="CollisionShape2D" parent="."]
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=1775548094]
 position = Vector2(0, -14)
 shape = SubResource("CapsuleShape2D_phagos")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1419948884]
 
-[node name="Sprite2D" type="Sprite2D" parent="Visual"]
+[node name="Sprite2D" type="Sprite2D" parent="Visual" unique_id=983835425]
+visible = false
 texture_filter = 1
 texture = ExtResource("2_sheet_idle")
 offset = Vector2(0, -18)
 hframes = 14
 
-[node name="EscudoVisual" type="Node2D" parent="Visual"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Visual" unique_id=423855456]
+position = Vector2(6.9999995, -24.999998)
+scale = Vector2(0.1, 0.1)
+sprite_frames = SubResource("SpriteFrames_qeo7b")
+animation = &"attack"
+frame = 6
+frame_progress = 1.0
+
+[node name="EscudoVisual" type="Node2D" parent="Visual" unique_id=1993693030]
 visible = false
 position = Vector2(0, -18)
+scale = Vector2(2, 2)
 
-[node name="EscudoSprite" type="Sprite2D" parent="Visual/EscudoVisual"]
+[node name="EscudoSprite" type="Sprite2D" parent="Visual/EscudoVisual" unique_id=1014660007]
 texture_filter = 1
 texture = ExtResource("3_escudo_burbuja")
 
-[node name="HitboxMelee" type="Area2D" parent="."]
+[node name="HitboxMelee" type="Area2D" parent="." unique_id=1197809333]
 position = Vector2(18, -14)
 collision_layer = 0
 collision_mask = 4
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxMelee"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxMelee" unique_id=1954778399]
 shape = SubResource("CircleShape2D_hitbox_melee")
 
-[node name="SensorEnemigos" type="Area2D" parent="."]
+[node name="SensorEnemigos" type="Area2D" parent="." unique_id=1693227380]
 position = Vector2(0, -14)
 collision_layer = 0
 collision_mask = 4
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SensorEnemigos"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SensorEnemigos" unique_id=1957105599]
 shape = SubResource("CircleShape2D_sensor")
 
-[node name="BarraVida" type="ProgressBar" parent="."]
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=315464551]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -161,7 +428,7 @@ mouse_filter = 2
 value = 100.0
 show_percentage = false
 
-[node name="EtiquetaTexto" type="Label" parent="."]
+[node name="EtiquetaTexto" type="Label" parent="." unique_id=885448426]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -178,18 +445,18 @@ text = "Phagos"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="EscudoVisual" type="Line2D" parent="."]
+[node name="EscudoVisual" type="Line2D" parent="." unique_id=1567189262]
 visible = false
 position = Vector2(0, -16)
 points = PackedVector2Array(24, 0, 22.17, 9.18, 16.97, 16.97, 9.18, 22.17, 0, 24, -9.18, 22.17, -16.97, 16.97, -22.17, 9.18, -24, 0, -22.17, -9.18, -16.97, -16.97, -9.18, -22.17, 0, -24, 9.18, -22.17, 16.97, -16.97, 22.17, -9.18, 24, 0)
 width = 2.8
 default_color = Color(0.2, 0.75, 1, 0.85)
 
-[node name="AgenteNavegacion" type="NavigationAgent2D" parent="."]
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=1542656116]
 path_desired_distance = 12.0
 target_desired_distance = 12.0
 radius = 16.0
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=570040332]
 libraries/ = SubResource("AnimationLibrary_phagos")
 autoplay = &"idle"
