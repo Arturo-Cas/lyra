@@ -1929,6 +1929,10 @@ func activar_secuencia_victoria() -> void:
 		_nivel10_dialogo_final_lanzado = true
 		_iniciar_dialogo_final_nivel_10()
 		return
+	if numero_nivel_actual == 14 and not _nivel14_dialogo_final_lanzado:
+		_nivel14_dialogo_final_lanzado = true
+		_iniciar_dialogo_final_nivel_14()
+		return
 	if victoria_activada:
 		return
 
@@ -2221,6 +2225,16 @@ func _process(delta: float) -> void:
 			get_tree().paused = false
 		)
 		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
+
+	if numero_nivel_actual == 14:
+		if not _nivel14_intro_mostrado and not get_tree().paused:
+			_nivel14_intro_mostrado = true
+			_iniciar_dialogo_intro_nivel_14()
+		if nivel14_fase_actual == 1 and not _nivel14_jefe_dialogo_mostrado and not get_tree().paused:
+			_nivel14_tiempo_post_niebla += delta
+			if _nivel14_tiempo_post_niebla >= 3.2:
+				_nivel14_jefe_dialogo_mostrado = true
+				_iniciar_dialogo_jefe_nivel_14()
 
 	if numero_nivel_actual == 11 and not _nivel11_intro_mostrado:
 		if not get_tree().paused:
@@ -2651,5 +2665,104 @@ func _iniciar_dialogo_intro_nivel_11() -> void:
 	dialogo.dialogo_finalizado.connect(func():
 		dialogo.queue_free()
 		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+# ==============================================================================
+# HISTORIA NIVEL 14: JEFE FINAL NIHIL (NIEBLA, REVELACIÓN Y FINAL)
+# ==============================================================================
+var _nivel14_intro_mostrado: bool = false
+var _nivel14_jefe_dialogo_mostrado: bool = false
+var _nivel14_tiempo_post_niebla: float = 0.0
+var _nivel14_dialogo_final_lanzado: bool = false
+
+
+func _iniciar_dialogo_intro_nivel_14() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "Esta niebla neuronal bloquea casi toda la visibilidad... pero detecto una presencia colosal vigilándonos desde las sombras.", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Genial, un ojo gigante observándonos en la oscuridad. Nada espeluznante.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Manténganse alerta. Despejemos a los patógenos del camino antes de que salga a la luz.", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _iniciar_dialogo_jefe_nivel_14() -> void:
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+	var c_nihil: Color = Color(0.85, 0.2, 0.45)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Aura", "¡Ese organismo es la mente detrás de toda la infección! ¡Está protegido por sus extremidades!", c_aura, r_aura),
+		_crear_linea_dialogo("Nihil", "Llegaron demasiado tarde, defensas. Pronto el sistema nervioso colapsará y este cuerpo será mío.", c_nihil, {}),
+		_crear_linea_dialogo("Lyra", "¡Ataquen sus extremidades primero para debilitarlo! ¡Por nuestro hogar!", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		get_tree().paused = false
+	)
+	dialogo.iniciar_dialogo(lineas)
+
+
+func _iniciar_dialogo_final_nivel_14() -> void:
+	var capas_ocultas: Array[CanvasLayer] = []
+	for hijo in get_children():
+		if hijo is CanvasLayer and hijo.visible and hijo.name != "SistemaDialogo":
+			hijo.visible = false
+			capas_ocultas.append(hijo)
+
+	get_tree().paused = true
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+
+	var c_aura: Color = Color(0.35, 0.95, 0.75)
+	var c_phagos: Color = Color(0.4, 0.75, 1.0)
+	var c_lyra: Color = Color(0.95, 0.45, 0.85)
+	var c_nihil: Color = Color(0.85, 0.2, 0.45)
+
+	var lineas: Array = [
+		_crear_linea_dialogo("Nihil", "Imposible... cómo pudieron... detenerme...", c_nihil, {}),
+		_crear_linea_dialogo("Aura", "La carga viral está cayendo a cero... ¡el cerebro está a salvo! ¡Lo logramos!", c_aura, r_aura),
+		_crear_linea_dialogo("Phagos", "Vaya, y pensar que casi nos quedamos sin trabajo. Nada mal, equipo.", c_phagos, r_phagos),
+		_crear_linea_dialogo("Lyra", "Gracias, Phagos... gracias, Aura. Por primera vez en mucho tiempo, nuestro hogar está en paz.", c_lyra, r_lyra)
+	]
+
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		for capa in capas_ocultas:
+			if is_instance_valid(capa):
+				capa.visible = true
+		get_tree().paused = false
+		_eliminar_todos_los_enemigos_restantes()
+		activar_secuencia_victoria()
 	)
 	dialogo.iniciar_dialogo(lineas)
