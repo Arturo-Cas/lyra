@@ -304,8 +304,33 @@ func _ready() -> void:
 		boton_reanudar.pressed.connect(reanudar_juego)
 		boton_reanudar.mouse_entered.connect(_al_hover_boton)
 	if boton_reiniciar != null:
+		var btn_pausa: Button = get_node_or_null("ControlRaiz/MargenSuperiorIzquierdo/BotonPausa") as Button
+		if btn_pausa == null:
+			btn_pausa = find_child("BotonPausa", true, false) as Button
+		if btn_pausa != null:
+			var lbl_esc := Label.new()
+			lbl_esc.text = "ESC"
+			lbl_esc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbl_esc.add_theme_font_size_override("font_size", 10)
+			lbl_esc.add_theme_color_override("font_color", Color(1.0, 0.88, 0.25, 1.0))
+			lbl_esc.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			lbl_esc.offset_left = -26
+			lbl_esc.offset_top = -15
+			lbl_esc.offset_right = -3
+			lbl_esc.offset_bottom = -2
+			btn_pausa.add_child(lbl_esc)
 		boton_reiniciar.pressed.connect(reiniciar_partida)
 		boton_reiniciar.mouse_entered.connect(_al_hover_boton)
+		var padre_botones: Node = boton_reiniciar.get_parent()
+		if padre_botones != null:
+			var boton_reiniciar_mundo: Button = boton_reiniciar.duplicate() as Button
+			boton_reiniciar_mundo.name = "BotonReiniciarMundo"
+			boton_reiniciar_mundo.text = "Reiniciar Mundo"
+			padre_botones.add_child(boton_reiniciar_mundo)
+			padre_botones.move_child(boton_reiniciar_mundo, boton_reiniciar.get_index() + 1)
+			boton_reiniciar_mundo.pressed.connect(_al_pulsar_reiniciar_mundo)
+			boton_reiniciar_mundo.mouse_entered.connect(_al_hover_boton)
+			_agregar_controles_volumen_pausa(padre_botones)
 	if boton_salir_menu != null:
 		boton_salir_menu.pressed.connect(salir_al_menu_principal)
 		boton_salir_menu.mouse_entered.connect(_al_hover_boton)
@@ -1125,6 +1150,191 @@ func actualizar_panel_habilidad(_heroe_instancia: CharacterBody2D) -> void:
 # tiene process_mode en Node.PROCESS_MODE_ALWAYS / WHEN_PAUSED, sigue recibiendo eventos y procesando clics.
 func _al_pulsar_pausa() -> void:
 	pausar_juego()
+
+
+func _agregar_controles_volumen_pausa(padre: Node) -> void:
+	if padre == null:
+		return
+	var caja := VBoxContainer.new()
+	caja.name = "ControlesVolumenPausa"
+	caja.add_theme_constant_override("separation", 6)
+	padre.add_child(caja)
+
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	var v_mus: float = gestor.volumen_musica if gestor != null and "volumen_musica" in gestor else 1.0
+	var v_sfx: float = gestor.volumen_sfx if gestor != null and "volumen_sfx" in gestor else 1.0
+
+	_crear_slider_pausa(caja, "Música", v_mus, func(v: float):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null and g.has_method("establecer_volumen_musica"):
+			g.establecer_volumen_musica(v)
+	)
+	_crear_slider_pausa(caja, "Sonidos de Combate", v_sfx, func(v: float):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null and g.has_method("establecer_volumen_sfx"):
+			g.establecer_volumen_sfx(v)
+	)
+
+
+func _crear_slider_pausa(contenedor: Control, titulo: String, valor_inicial: float, al_cambiar: Callable) -> void:
+	var lbl := Label.new()
+	lbl.text = "%s: %d%%" % [titulo, int(round(valor_inicial * 100.0))]
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+	contenedor.add_child(lbl)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = valor_inicial
+	slider.custom_minimum_size = Vector2(220, 20)
+
+	var estilo_fondo := StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.12, 0.18, 0.95)
+	estilo_fondo.border_color = Color(0.20, 0.45, 0.65, 0.65)
+	estilo_fondo.set_border_width_all(1)
+	estilo_fondo.set_corner_radius_all(4)
+	estilo_fondo.content_margin_top = 4
+	estilo_fondo.content_margin_bottom = 4
+	slider.add_theme_stylebox_override("slider", estilo_fondo)
+
+	var estilo_fill := StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.22, 0.82, 0.96, 0.95)
+	estilo_fill.set_corner_radius_all(4)
+	slider.add_theme_stylebox_override("grabber_area", estilo_fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", estilo_fill)
+
+	slider.value_changed.connect(func(nuevo_val: float):
+		lbl.text = "%s: %d%%" % [titulo, int(round(nuevo_val * 100.0))]
+		al_cambiar.call(nuevo_val)
+	)
+	contenedor.add_child(slider)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if get_tree().paused:
+			reanudar_juego()
+		else:
+			pausar_juego()
+		get_viewport().set_input_as_handled()
+
+
+func _al_pulsar_reiniciar_mundo() -> void:
+	var escena_actual: Node = get_tree().current_scene
+	var nivel_actual: int = 1
+	if escena_actual != null and "numero_nivel_actual" in escena_actual:
+		nivel_actual = int(escena_actual.numero_nivel_actual)
+	var mundo: int = 1
+	var nivel_destino: int = 1
+	if nivel_actual >= 11:
+		mundo = 3
+		nivel_destino = 11
+	elif nivel_actual >= 6:
+		mundo = 2
+		nivel_destino = 6
+
+	var capa_modal := ColorRect.new()
+	capa_modal.name = "ModalReiniciarMundo"
+	capa_modal.color = Color(0.02, 0.04, 0.08, 0.78)
+	capa_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	capa_modal.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(capa_modal)
+
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	capa_modal.add_child(centro)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(480, 230)
+	var estilo_panel := StyleBoxFlat.new()
+	estilo_panel.bg_color = Color(0.07, 0.10, 0.16, 0.96)
+	estilo_panel.border_color = Color(0.28, 0.72, 0.95, 0.9)
+	estilo_panel.set_border_width_all(2)
+	estilo_panel.set_corner_radius_all(10)
+	estilo_panel.set_content_margin_all(24)
+	panel.add_theme_stylebox_override("panel", estilo_panel)
+	centro.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	panel.add_child(vbox)
+
+	var lbl_titulo := Label.new()
+	lbl_titulo.text = "REINICIAR MUNDO %d" % mundo
+	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo.add_theme_font_size_override("font_size", 22)
+	lbl_titulo.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+	vbox.add_child(lbl_titulo)
+
+	var lbl_desc := Label.new()
+	lbl_desc.text = "¿Estás seguro de reiniciar el Mundo %d?\n\nRegresarás al Nivel %d y perderás las tarjetas que ya hayas elegido en este mundo (conservarás las de mundos anteriores)." % [mundo, nivel_destino]
+	lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_desc.add_theme_font_size_override("font_size", 15)
+	lbl_desc.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
+	vbox.add_child(lbl_desc)
+
+	var hbox := HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 18)
+	vbox.add_child(hbox)
+
+	var btn_confirmar := boton_reiniciar.duplicate() as Button
+	btn_confirmar.text = "Sí, reiniciar"
+	btn_confirmar.custom_minimum_size = Vector2(160, 42)
+	var r_norm := StyleBoxFlat.new()
+	r_norm.bg_color = Color(0.28, 0.08, 0.10, 0.90)
+	r_norm.border_color = Color(0.90, 0.25, 0.30, 0.90)
+	r_norm.set_border_width_all(2)
+	r_norm.set_corner_radius_all(6)
+	var r_hov := r_norm.duplicate() as StyleBoxFlat
+	r_hov.bg_color = Color(0.45, 0.12, 0.16, 0.95)
+	r_hov.border_color = Color(1.0, 0.45, 0.48, 1.0)
+	var r_pres := r_norm.duplicate() as StyleBoxFlat
+	r_pres.bg_color = Color(0.20, 0.05, 0.07, 0.95)
+	btn_confirmar.add_theme_stylebox_override("normal", r_norm)
+	btn_confirmar.add_theme_stylebox_override("hover", r_hov)
+	btn_confirmar.add_theme_stylebox_override("pressed", r_pres)
+	btn_confirmar.add_theme_color_override("font_color", Color(1.0, 0.85, 0.85))
+	hbox.add_child(btn_confirmar)
+
+	var btn_cancelar := boton_reiniciar.duplicate() as Button
+	btn_cancelar.text = "Cancelar"
+	btn_cancelar.custom_minimum_size = Vector2(140, 42)
+	var a_norm := StyleBoxFlat.new()
+	a_norm.bg_color = Color(0.22, 0.16, 0.06, 0.90)
+	a_norm.border_color = Color(0.85, 0.60, 0.20, 0.90)
+	a_norm.set_border_width_all(2)
+	a_norm.set_corner_radius_all(6)
+	var a_hov := a_norm.duplicate() as StyleBoxFlat
+	a_hov.bg_color = Color(0.36, 0.26, 0.09, 0.95)
+	a_hov.border_color = Color(1.0, 0.82, 0.35, 1.0)
+	var a_pres := a_norm.duplicate() as StyleBoxFlat
+	a_pres.bg_color = Color(0.15, 0.11, 0.04, 0.95)
+	btn_cancelar.add_theme_stylebox_override("normal", a_norm)
+	btn_cancelar.add_theme_stylebox_override("hover", a_hov)
+	btn_cancelar.add_theme_stylebox_override("pressed", a_pres)
+	btn_cancelar.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
+	hbox.add_child(btn_cancelar)
+
+	btn_confirmar.pressed.connect(func():
+		var gestor = get_node_or_null("/root/GestorGlobal")
+		if gestor != null and gestor.has_method("reiniciar_mundo_actual"):
+			nivel_destino = gestor.reiniciar_mundo_actual(nivel_actual)
+		get_tree().paused = false
+		if menu_pausa != null:
+			menu_pausa.visible = false
+		var ruta_nivel: String = "res://escenas/NivelBatalla.tscn" if nivel_destino == 1 else ("res://escenas/Nivel%d.tscn" % nivel_destino)
+		capa_modal.queue_free()
+		if ResourceLoader.exists(ruta_nivel):
+			get_tree().change_scene_to_file(ruta_nivel)
+		else:
+			get_tree().reload_current_scene()
+	)
+	btn_cancelar.pressed.connect(capa_modal.queue_free)
 
 
 func pausar_juego() -> void:

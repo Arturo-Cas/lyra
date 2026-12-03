@@ -42,6 +42,90 @@ func _ready() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
 		GestorGlobal.iniciar_musica_menus()
 
+	_crear_controles_volumen()
+
+
+func _crear_controles_volumen() -> void:
+	var panel_audio := PanelContainer.new()
+	panel_audio.name = "PanelAudio"
+	panel_audio.custom_minimum_size = Vector2(820, 145)
+	panel_audio.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel_audio.offset_left = -410
+	panel_audio.offset_right = 410
+	panel_audio.offset_top = 108
+	panel_audio.offset_bottom = 253
+
+	if boton_borrar_progreso != null:
+		var panel_prog: Control = boton_borrar_progreso.get_parent().get_parent() as Control
+		if panel_prog != null:
+			panel_prog.position.y += 75
+
+	var estilo_panel := StyleBoxFlat.new()
+	estilo_panel.bg_color = Color(0.05, 0.08, 0.14, 0.92)
+	estilo_panel.border_color = Color(0.24, 0.68, 0.92, 0.75)
+	estilo_panel.set_border_width_all(2)
+	estilo_panel.set_corner_radius_all(8)
+	estilo_panel.set_content_margin_all(18)
+	panel_audio.add_theme_stylebox_override("panel", estilo_panel)
+	add_child(panel_audio)
+
+	var caja := VBoxContainer.new()
+	caja.name = "ControlesVolumen"
+	caja.add_theme_constant_override("separation", 10)
+	panel_audio.add_child(caja)
+
+	var lbl_sec := Label.new()
+	lbl_sec.text = "AUDIO"
+	lbl_sec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_sec.add_theme_font_size_override("font_size", 18)
+	lbl_sec.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+	caja.add_child(lbl_sec)
+
+	_agregar_slider_volumen(caja, "Volumen de Música", GestorGlobal.volumen_musica if GestorGlobal != null else 1.0, func(v: float):
+		if GestorGlobal != null and GestorGlobal.has_method("establecer_volumen_musica"):
+			GestorGlobal.establecer_volumen_musica(v)
+	)
+	_agregar_slider_volumen(caja, "Sonidos de Combate", GestorGlobal.volumen_sfx if GestorGlobal != null else 1.0, func(v: float):
+		if GestorGlobal != null and GestorGlobal.has_method("establecer_volumen_sfx"):
+			GestorGlobal.establecer_volumen_sfx(v)
+	)
+
+
+func _agregar_slider_volumen(contenedor: Control, titulo: String, valor_inicial: float, al_cambiar: Callable) -> void:
+	var lbl := Label.new()
+	lbl.text = "%s: %d%%" % [titulo, int(round(valor_inicial * 100.0))]
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	contenedor.add_child(lbl)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = valor_inicial
+	slider.custom_minimum_size = Vector2(760, 22)
+
+	var estilo_fondo := StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.12, 0.18, 0.95)
+	estilo_fondo.border_color = Color(0.20, 0.45, 0.65, 0.65)
+	estilo_fondo.set_border_width_all(1)
+	estilo_fondo.set_corner_radius_all(4)
+	estilo_fondo.content_margin_top = 4
+	estilo_fondo.content_margin_bottom = 4
+	slider.add_theme_stylebox_override("slider", estilo_fondo)
+
+	var estilo_fill := StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.22, 0.82, 0.96, 0.95)
+	estilo_fill.set_corner_radius_all(4)
+	slider.add_theme_stylebox_override("grabber_area", estilo_fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", estilo_fill)
+
+	slider.value_changed.connect(func(nuevo_val: float):
+		lbl.text = "%s: %d%%" % [titulo, int(round(nuevo_val * 100.0))]
+		al_cambiar.call(nuevo_val)
+	)
+	contenedor.add_child(slider)
+
 
 func _al_hover_sfx() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_hover"):

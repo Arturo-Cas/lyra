@@ -299,6 +299,9 @@ var _indice_pool_sfx: int = 0
 var _reproductor_musica_menus: AudioStreamPlayer = null
 var _reproductor_musica_batalla: AudioStreamPlayer = null
 var _reproductor_musica_niebla_b: AudioStreamPlayer = null
+const RUTA_AJUSTES_AUDIO: String = "user://ajustes_audio.cfg"
+var volumen_musica: float = 1.0
+var volumen_sfx: float = 1.0
 var _niebla_musica_canal_b_activo: bool = false
 var _niebla_crossfade_en_curso: bool = false
 var _tween_niebla_crossfade: Tween = null
@@ -348,7 +351,10 @@ var _tween_phagos_enlace: Tween = null
 const VOLUMEN_SFX_PHAGOS_ENLACE_DB: float = -3.0
 
 func _inicializar_audio_ui() -> void:
+	_asegurar_buses_audio()
+	_cargar_ajustes_audio()
 	_reproductor_sfx_ui = AudioStreamPlayer.new()
+	_reproductor_sfx_ui.bus = "SFX"
 	_reproductor_sfx_ui.name = "ReproductorSfxUI"
 	_reproductor_sfx_ui.bus = "Master"
 	_reproductor_sfx_ui.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -357,6 +363,7 @@ func _inicializar_audio_ui() -> void:
 	_pool_sfx_gameplay.clear()
 	for i in range(POOL_SFX_GAMEPLAY_TAMANO):
 		var canal: AudioStreamPlayer = AudioStreamPlayer.new()
+		canal.bus = "SFX"
 		canal.name = "ReproductorSfxGameplay_%d" % i
 		canal.bus = "Master"
 		add_child(canal)
@@ -364,7 +371,7 @@ func _inicializar_audio_ui() -> void:
 
 	_reproductor_musica_menus = AudioStreamPlayer.new()
 	_reproductor_musica_menus.name = "ReproductorMusicaMenus"
-	_reproductor_musica_menus.bus = "Master"
+	_reproductor_musica_menus.bus = "Musica"
 	_reproductor_musica_menus.volume_db = VOLUMEN_MUSICA_MENUS_DB
 	if MUSICA_MENUS != null:
 		_reproductor_musica_menus.stream = MUSICA_MENUS
@@ -372,7 +379,7 @@ func _inicializar_audio_ui() -> void:
 
 	_reproductor_musica_batalla = AudioStreamPlayer.new()
 	_reproductor_musica_batalla.name = "ReproductorMusicaBatalla"
-	_reproductor_musica_batalla.bus = "Master"
+	_reproductor_musica_batalla.bus = "Musica"
 	_reproductor_musica_batalla.volume_db = VOLUMEN_MUSICA_BATALLA_DB
 	_reproductor_musica_batalla.process_mode = Node.PROCESS_MODE_ALWAYS
 	_reproductor_musica_batalla.finished.connect(func():
@@ -969,6 +976,56 @@ func detener_sfx_veneno_lyra(desvanecer: bool = true) -> void:
 	else:
 		_reproductor_sfx_veneno_lyra.stop()
 		_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
+
+func _asegurar_buses_audio() -> void:
+	if AudioServer.get_bus_index("Musica") == -1:
+		var idx: int = AudioServer.bus_count
+		AudioServer.add_bus(idx)
+		AudioServer.set_bus_name(idx, "Musica")
+		AudioServer.set_bus_send(idx, "Master")
+	if AudioServer.get_bus_index("SFX") == -1:
+		var idx_sfx: int = AudioServer.bus_count
+		AudioServer.add_bus(idx_sfx)
+		AudioServer.set_bus_name(idx_sfx, "SFX")
+		AudioServer.set_bus_send(idx_sfx, "Master")
+
+
+func establecer_volumen_musica(valor: float) -> void:
+	volumen_musica = clampf(valor, 0.0, 1.0)
+	var idx: int = AudioServer.get_bus_index("Musica")
+	if idx != -1:
+		AudioServer.set_bus_mute(idx, volumen_musica <= 0.01)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(volumen_musica, 0.0001)))
+	_guardar_ajustes_audio()
+
+
+func establecer_volumen_sfx(valor: float) -> void:
+	volumen_sfx = clampf(valor, 0.0, 1.0)
+	var idx: int = AudioServer.get_bus_index("SFX")
+	if idx != -1:
+		AudioServer.set_bus_mute(idx, volumen_sfx <= 0.01)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(volumen_sfx, 0.0001)))
+	for hijo in get_children():
+		if hijo is AudioStreamPlayer and hijo != _reproductor_musica_menus and hijo != _reproductor_musica_batalla and hijo != _reproductor_musica_niebla_b:
+			hijo.bus = "SFX"
+	_guardar_ajustes_audio()
+
+
+func _guardar_ajustes_audio() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "volumen_musica", volumen_musica)
+	cfg.set_value("audio", "volumen_sfx", volumen_sfx)
+	cfg.save(RUTA_AJUSTES_AUDIO)
+
+
+func _cargar_ajustes_audio() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(RUTA_AJUSTES_AUDIO) == OK:
+		volumen_musica = clampf(float(cfg.get_value("audio", "volumen_musica", 1.0)), 0.0, 1.0)
+		volumen_sfx = clampf(float(cfg.get_value("audio", "volumen_sfx", 1.0)), 0.0, 1.0)
+	establecer_volumen_musica(volumen_musica)
+	establecer_volumen_sfx(volumen_sfx)
+
 
 ## Reproduce el golpe cuerpo a cuerpo de Phagos
 func reproducir_sfx_phagos_ataque() -> void:
@@ -1873,6 +1930,21 @@ func reiniciar_estado_partida() -> void:
 	sobrecarga_inmune_acumulada_cargas = 0
 	reiniciar_notificacion_inventario_nivel()
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
+
+
+func reiniciar_mundo_actual(nivel_actual: int) -> int:
+	var nivel_inicio: int = 1
+	if nivel_actual >= 11:
+		nivel_inicio = 11
+	elif nivel_actual >= 6:
+		nivel_inicio = 6
+	var claves_borrar: Array = []
+	for lvl in mejoras_seleccionadas_por_nivel.keys():
+		if int(lvl) >= nivel_inicio:
+			claves_borrar.append(lvl)
+	for k in claves_borrar:
+		mejoras_seleccionadas_por_nivel.erase(k)
+	return nivel_inicio
 
 
 # --- NOTIFICACIÓN DE INVENTARIO LLENO POR NIVEL ---
