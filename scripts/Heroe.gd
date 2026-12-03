@@ -2745,7 +2745,9 @@ func desactivar_sobrecarga_final() -> void:
 ## Para qué sirve: Mostrar visualmente el estado potenciado alrededor de la silueta exacta de cada héroe.
 ## Cómo funciona: Usa el shader aura_desatada.gdshader sobre Visual/Sprite2D (o sprite_personaje) guardando su material previo.
 func _aplicar_contorno_sobrecarga_final() -> void:
-	var objetivo: CanvasItem = get_node_or_null("Visual/Sprite2D")
+	var objetivo: CanvasItem = get_node_or_null("Visual/AnimatedSprite2D")
+	if objetivo == null or not objetivo.visible:
+		objetivo = get_node_or_null("Visual/Sprite2D")
 	if objetivo == null:
 		objetivo = sprite_personaje
 	if objetivo == null or not is_instance_valid(objetivo):
@@ -2760,11 +2762,12 @@ func _aplicar_contorno_sobrecarga_final() -> void:
 		return
 	_material_contorno_sobrecarga = ShaderMaterial.new()
 	_material_contorno_sobrecarga.shader = shader_aura
-	_material_contorno_sobrecarga.set_shader_parameter("color_aura", Color(0.85, 0.25, 1.0, 1.0))
-	_material_contorno_sobrecarga.set_shader_parameter("grosor_min", 1.2)
-	_material_contorno_sobrecarga.set_shader_parameter("grosor_max", 2.6)
+	_material_contorno_sobrecarga.set_shader_parameter("color_aura", Color(0.2, 0.95, 1.0, 1.0))
+	var es_anim_remake: bool = objetivo is AnimatedSprite2D
+	_material_contorno_sobrecarga.set_shader_parameter("grosor_min", 22.0 if es_anim_remake else 1.2)
+	_material_contorno_sobrecarga.set_shader_parameter("grosor_max", 42.0 if es_anim_remake else 2.6)
 	_material_contorno_sobrecarga.set_shader_parameter("velocidad_pulso", 4.5)
-	_material_contorno_sobrecarga.set_shader_parameter("intensidad_brillo", 1.7)
+	_material_contorno_sobrecarga.set_shader_parameter("intensidad_brillo", 2.0)
 	objetivo.material = _material_contorno_sobrecarga
 
 

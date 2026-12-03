@@ -121,6 +121,7 @@ func _mostrar_linea_actual() -> void:
 	var frames: SpriteFrames = datos.get("sprite_frames", null)
 	var textura: Texture2D = datos.get("textura", null)
 	var es_remake_heroe: bool = false
+	var es_nihil: bool = false
 
 	if frames == null:
 		var nombre_lower: String = str(datos.get("nombre", "")).to_lower()
@@ -133,12 +134,24 @@ func _mostrar_linea_actual() -> void:
 		elif "aura" in nombre_lower:
 			frames = _obtener_frames_heroe_remake("aura")
 			es_remake_heroe = true
+		elif "xeno" in nombre_lower:
+			frames = _obtener_frames_jefe_sheet("xeno", "res://sprites/Enemigos/XenoCyst/xeno_flotando_sheet.png", 15, 8.0)
+		elif "nihil" in nombre_lower:
+			frames = _obtener_frames_jefe_sheet("nihil", "res://sprites/Enemigos/JefeFinal/ojo_pupila_anim_sheet.png", 16, 8.0)
+			es_nihil = true
 
 	if frames != null and retrato_animado != null:
 		retrato_estatico.visible = false
 		retrato_animado.visible = true
-		retrato_animado.scale = Vector2(0.28, 0.28) if es_remake_heroe else Vector2(2.2, 2.2)
-		retrato_animado.position = Vector2(0, 38) if es_remake_heroe else Vector2.ZERO
+		if es_remake_heroe:
+			retrato_animado.scale = Vector2(0.28, 0.28)
+			retrato_animado.position = Vector2(0, 38)
+		elif es_nihil:
+			retrato_animado.scale = Vector2(1.5, 1.5)
+			retrato_animado.position = Vector2.ZERO
+		else:
+			retrato_animado.scale = Vector2(2.2, 2.2)
+			retrato_animado.position = Vector2.ZERO
 		retrato_animado.sprite_frames = frames
 		var anim: String = datos.get("animacion", "idle")
 		if frames.has_animation(anim):
@@ -185,6 +198,27 @@ func _obtener_frames_heroe_remake(clave: String) -> SpriteFrames:
 		var tex := load(d["patron"] % i) as Texture2D
 		if tex != null:
 			sf.add_frame(&"idle", tex)
+	_cache_frames_remake[clave] = sf
+	return sf
+
+
+func _obtener_frames_jefe_sheet(clave: String, ruta_sheet: String, hframes: int, fps: float) -> SpriteFrames:
+	if _cache_frames_remake.has(clave):
+		return _cache_frames_remake[clave]
+	var tex := load(ruta_sheet) as Texture2D
+	if tex == null or hframes <= 0:
+		return null
+	var sf := SpriteFrames.new()
+	sf.add_animation(&"idle")
+	sf.set_animation_loop(&"idle", true)
+	sf.set_animation_speed(&"idle", fps)
+	var ancho_frame: float = float(tex.get_width()) / float(hframes)
+	var alto_frame: float = float(tex.get_height())
+	for i in range(hframes):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = tex
+		atlas.region = Rect2(i * ancho_frame, 0.0, ancho_frame, alto_frame)
+		sf.add_frame(&"idle", atlas)
 	_cache_frames_remake[clave] = sf
 	return sf
 
