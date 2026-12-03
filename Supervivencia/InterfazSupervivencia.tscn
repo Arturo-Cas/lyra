@@ -1,0 +1,853 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Supervivencia/InterfazSupervivencia.gd" id="1_script_interfaz"]
+[ext_resource type="Texture2D" uid="uid://biwhtc3rer3rc" path="res://sprites/UI/icono_pausa_grande.png" id="2_icono_pausa"]
+[ext_resource type="Texture2D" uid="uid://coc2mxohtggr1" path="res://sprites/UI/Banners/texto_victoria.png" id="3_texto_victoria"]
+[ext_resource type="Texture2D" uid="uid://cosvaanbnfdxt" path="res://sprites/UI/Banners/texto_derrota.png" id="4_texto_derrota"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sombra_cooldown"]
+bg_color = Color(0.08, 0.08, 0.12, 0.78)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_marco_activo"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9, 0.2, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_fondo"]
+bg_color = Color(0.1, 0.12, 0.18, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_vida_fill"]
+bg_color = Color(0.25, 0.85, 0.4, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_pausa"]
+bg_color = Color(0.05, 0.07, 0.12, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.45, 0.75, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_victoria"]
+bg_color = Color(0.04, 0.06, 0.1, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.65, 0.9, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_continuar"]
+bg_color = Color(0.12, 0.45, 0.85, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.8, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_derrota"]
+bg_color = Color(0.08, 0.04, 0.05, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.15, 0.2, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_reiniciar_derrota"]
+bg_color = Color(0.65, 0.18, 0.12, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.4, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boton_salir_derrota"]
+bg_color = Color(0.18, 0.2, 0.26, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.45, 0.55, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="InterfazBatalla" type="CanvasLayer" unique_id=1568403357]
+process_mode = 3
+script = ExtResource("1_script_interfaz")
+
+[node name="ControlRaiz" type="Control" parent="." unique_id=1793602885]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MargenSuperiorDerecho" type="MarginContainer" parent="ControlRaiz" unique_id=812129239]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_bottom = 360.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 12
+
+[node name="ContenedorVerticalTarjetas" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho" unique_id=877760043]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="FilaHeroe1" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas" unique_id=949008442]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ColumnaHabilidades1" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1" unique_id=1202758378]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelHabilidad1_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1" unique_id=1713234184]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad1_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1" unique_id=840217574]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown1_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1" unique_id=341881944]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown1_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1" unique_id=432468445]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown1_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_1" unique_id=1374056351]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad1_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1" unique_id=1971036962]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad1_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2" unique_id=983040770]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown1_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2" unique_id=1366506937]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown1_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2" unique_id=1641691482]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown1_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaHabilidades1/PanelHabilidad1_2" unique_id=665330901]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ColumnaAvatar1" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1" unique_id=1638935146]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1" unique_id=1112051605]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1" unique_id=1414824905]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="MarcoResalte1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1/PanelRetrato1" unique_id=191630930]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="BarraVidaAvatar1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe1/ColumnaAvatar1" unique_id=1723481215]
+custom_minimum_size = Vector2(76, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
+[node name="FilaHeroe2" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas" unique_id=1195907007]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ColumnaHabilidades2" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2" unique_id=725957440]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelHabilidad2_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2" unique_id=1884263872]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad2_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1" unique_id=44441238]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown2_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1" unique_id=271755048]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown2_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1" unique_id=371860431]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown2_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_1" unique_id=1681827117]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad2_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2" unique_id=1093011644]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad2_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2" unique_id=1106911527]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown2_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2" unique_id=754606325]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown2_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2" unique_id=1878841050]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown2_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaHabilidades2/PanelHabilidad2_2" unique_id=153969181]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ColumnaAvatar2" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2" unique_id=130384144]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2" unique_id=1403583974]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2" unique_id=179574613]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="MarcoResalte2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2/PanelRetrato2" unique_id=408945627]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="BarraVidaAvatar2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe2/ColumnaAvatar2" unique_id=83318511]
+custom_minimum_size = Vector2(76, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
+[node name="FilaHeroe3" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas" unique_id=1734273832]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ColumnaHabilidades3" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3" unique_id=1521836866]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelHabilidad3_1" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3" unique_id=2142808776]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad3_1" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1" unique_id=1919863729]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown3_1" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1" unique_id=1936394426]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown3_1" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1" unique_id=566663994]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown3_1" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_1" unique_id=453397117]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelHabilidad3_2" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3" unique_id=1044423519]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHabilidad3_2" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2" unique_id=2025730594]
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="SombreadoCooldown3_2" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2" unique_id=1275624601]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sombra_cooldown")
+
+[node name="BarraCooldown3_2" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2" unique_id=1395937205]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
+
+[node name="EtiquetaCooldown3_2" type="Label" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaHabilidades3/PanelHabilidad3_2" unique_id=1464664037]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_font_sizes/font_size = 10
+text = "0.0s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ColumnaAvatar3" type="VBoxContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3" unique_id=305236509]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="PanelRetrato3" type="PanelContainer" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3" unique_id=520248539]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BotonHeroe3" type="Button" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3" unique_id=1243181662]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+focus_mode = 0
+icon_alignment = 1
+expand_icon = true
+
+[node name="MarcoResalte3" type="Panel" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3/PanelRetrato3" unique_id=997969514]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_marco_activo")
+
+[node name="BarraVidaAvatar3" type="ProgressBar" parent="ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas/FilaHeroe3/ColumnaAvatar3" unique_id=2077565022]
+custom_minimum_size = Vector2(76, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_fondo")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_vida_fill")
+value = 100.0
+show_percentage = false
+
+[node name="MargenSuperiorIzquierdo" type="MarginContainer" parent="ControlRaiz" unique_id=519196178]
+layout_mode = 1
+offset_right = 260.0
+offset_bottom = 68.0
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+
+[node name="HBoxSuperiorIzquierdo" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorIzquierdo" unique_id=179148768]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BotonPausa" type="Button" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo" unique_id=370173528]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+focus_mode = 0
+icon = ExtResource("2_icono_pausa")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="PanelMonedasHUD" type="PanelContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo" unique_id=1310238103]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="MargenMonedasHUD" type="MarginContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD" unique_id=1350966341]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 10
+
+[node name="HBoxMonedasHUD" type="HBoxContainer" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD" unique_id=1401434084]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="IconoMonedaHUD" type="TextureRect" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD/HBoxMonedasHUD" unique_id=258796950]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="EtiquetaMonedaHUD" type="Label" parent="ControlRaiz/MargenSuperiorIzquierdo/HBoxSuperiorIzquierdo/PanelMonedasHUD/MargenMonedasHUD/HBoxMonedasHUD" unique_id=963469261]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 14
+text = "0 ATP"
+vertical_alignment = 1
+
+[node name="MenuPausa" type="ColorRect" parent="." unique_id=718201825]
+process_mode = 2
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.75)
+
+[node name="PanelCentral" type="PanelContainer" parent="MenuPausa" unique_id=1130664393]
+custom_minimum_size = Vector2(300, 290)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -145.0
+offset_right = 150.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_pausa")
+
+[node name="MargenPanel" type="MarginContainer" parent="MenuPausa/PanelCentral" unique_id=1554258532]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="ContenedorVertical" type="VBoxContainer" parent="MenuPausa/PanelCentral/MargenPanel" unique_id=1881157230]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="EtiquetaTitulo" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=262255528]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "JUEGO PAUSADO"
+horizontal_alignment = 1
+
+[node name="EtiquetaNivelPausa" type="Label" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=801109147]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.85, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
+text = "NIVEL 1"
+horizontal_alignment = 1
+
+[node name="SeparadorPausa" type="HSeparator" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=957980453]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BotonReanudar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=264930245]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Reanudar"
+
+[node name="BotonReiniciar" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=1537197054]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Reiniciar Misión"
+
+[node name="BotonSalir" type="Button" parent="MenuPausa/PanelCentral/MargenPanel/ContenedorVertical" unique_id=871794104]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Menú Principal"
+
+[node name="CapaVictoria" type="CanvasLayer" parent="." unique_id=149080157]
+layer = 5
+
+[node name="ContenedorVictoria" type="Control" parent="CapaVictoria" unique_id=346368897]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FundidoNegro" type="ColorRect" parent="CapaVictoria/ContenedorVictoria" unique_id=754811012]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.75)
+
+[node name="BannerVictoria" type="TextureRect" parent="CapaVictoria/ContenedorVictoria" unique_id=1771372722]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 50.0
+offset_right = 240.0
+offset_bottom = 170.0
+grow_horizontal = 2
+texture = ExtResource("3_texto_victoria")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EtiquetaVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria" unique_id=2120003427]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 150.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "¡VICTORIA!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PanelRecompensas" type="PanelContainer" parent="CapaVictoria/ContenedorVictoria" unique_id=609341709]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -65.0
+offset_right = 220.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_victoria")
+
+[node name="MargenRecompensas" type="MarginContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas" unique_id=877844638]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxRecompensas" type="VBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas" unique_id=528375910]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="EtiquetaBotin" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas" unique_id=2065596155]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "RECOMPENSAS OBTENIDAS"
+horizontal_alignment = 1
+
+[node name="ContenedorItems" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas" unique_id=822497840]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="HBoxRecursos" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas" unique_id=231131306]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="HBoxXP" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos" unique_id=1801459402]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconoXP" type="TextureRect" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP" unique_id=1612880230]
+custom_minimum_size = Vector2(30, 20)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="EtiquetaXP" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxXP" unique_id=2028350791]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "+35 XP"
+vertical_alignment = 1
+
+[node name="HBoxMonedas" type="HBoxContainer" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos" unique_id=370056264]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconoMonedaVictoria" type="TextureRect" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas" unique_id=1831302650]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="EtiquetaMonedasVictoria" type="Label" parent="CapaVictoria/ContenedorVictoria/PanelRecompensas/MargenRecompensas/VBoxRecompensas/HBoxRecursos/HBoxMonedas" unique_id=524528798]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 16
+text = "+25 ATP"
+vertical_alignment = 1
+
+[node name="BotonContinuar" type="Button" parent="CapaVictoria/ContenedorVictoria" unique_id=673591723]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -140.0
+offset_right = 110.0
+offset_bottom = -95.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(0.6, 1, 1, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_continuar")
+text = "CONTINUAR"
+
+[node name="CapaDerrota" type="CanvasLayer" parent="." unique_id=24096628]
+layer = 5
+
+[node name="ContenedorDerrota" type="Control" parent="CapaDerrota" unique_id=2145047168]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FundidoNegro" type="ColorRect" parent="CapaDerrota/ContenedorDerrota" unique_id=728155710]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.01, 0.02, 0.82)
+
+[node name="BannerDerrota" type="TextureRect" parent="CapaDerrota/ContenedorDerrota" unique_id=466034085]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
+offset_top = 80.0
+offset_right = 240.0
+offset_bottom = 200.0
+grow_horizontal = 2
+texture = ExtResource("4_texto_derrota")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PanelDerrota" type="PanelContainer" parent="CapaDerrota/ContenedorDerrota" unique_id=430607799]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -20.0
+offset_right = 180.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_derrota")
+
+[node name="MargenDerrota" type="MarginContainer" parent="CapaDerrota/ContenedorDerrota/PanelDerrota" unique_id=1383665749]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxBotonesDerrota" type="VBoxContainer" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota" unique_id=806115724]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="BotonReiniciarDerrota" type="Button" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota" unique_id=1661384250]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.85, 0.85, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_reiniciar_derrota")
+text = "REINTENTAR NIVEL"
+
+[node name="BotonSalirDerrota" type="Button" parent="CapaDerrota/ContenedorDerrota/PanelDerrota/MargenDerrota/VBoxBotonesDerrota" unique_id=1804517698]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_boton_salir_derrota")
+text = "MENÚ PRINCIPAL"

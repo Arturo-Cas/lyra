@@ -1,0 +1,486 @@
+# ==============================================================================
+# SCRIPT DE LA PANTALLA DE SELECCIÓN DE MEJORAS: PantallaSeleccionMejoras.gd
+# ==============================================================================
+# Muestra un modal interactivo con 3 cartas verticales de estadísticas/perks
+# estilizadas proceduralmente en Godot 4 con StyleBoxFlat y efectos de brillo/animación.
+# - En Nivel 6 (Inicio Mundo 2): Ofrece las 3 mejoras mayores de héroe (Dron, Enlace, Sobrecarga).
+# - En Nivel 11 (Inicio Mundo 3): Ofrece las 3 mejoras supremas de héroe (Resonancia, Sobrecarga Final, Bastión).
+# - En los demás niveles: Ofrece 3 mejoras biológicas regulares aleatorias.
+# ==============================================================================
+extends CanvasLayer
+
+signal mejora_seleccionada(datos_mejora: Dictionary)
+
+## Nivel actual en el que se despliega la pantalla (inyectado por NivelBatalla)
+var numero_nivel: int = 1
+
+# --- MEJORAS MAYORES DE HÉROE (INICIO MUNDO 2: NIVEL 6) ---
+const MEJORAS_MUNDO_2: Array[Dictionary] = [
+	{
+		"id": "dron_aura",
+		"titulo": "DRON DE AURA",
+		"heroe": "Aura",
+		"color_heroe": Color(0.25, 1.3, 0.6),
+		"valor": "Dron Bio-Médico & Ofensivo",
+		"descripcion": "Un dron sobrevuela encima del escuadrón. Cura periódicamente al aliado más herido con pulsos restauradores y, cuando no está curando, dispara rayos láser verdes a los patógenos.",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_dron_aura_nuevo.png",
+		"color_tema": Color(0.3, 1.25, 0.6, 1.0),
+		"color_borde": Color(0.35, 1.45, 0.7, 1.0),
+		"color_fondo": Color(0.03, 0.12, 0.07, 0.95),
+		"tipo": "dron_aura",
+		"magnitud": 1.0
+	},
+	{
+		"id": "enlace_escudo_compartido",
+		"titulo": "ENLACE DE ESCUDO",
+		"heroe": "Phagos",
+		"color_heroe": Color(0.35, 0.85, 1.4),
+		"valor": "Mitigación Grupal +35%",
+		"descripcion": "Al activar el Escudo Fagocítico, Phagos proyecta un enlace bioeléctrico hacia Lyra y Aura que les otorga un 35% de mitigación de daño mientras dure su barrera defensiva.",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_enlace_escudo.png",
+		"color_tema": Color(0.35, 0.85, 1.4, 1.0),
+		"color_borde": Color(0.45, 1.05, 1.6, 1.0),
+		"color_fondo": Color(0.04, 0.09, 0.15, 0.95),
+		"tipo": "enlace_escudo_compartido",
+		"magnitud": 0.35
+	},
+	{
+		"id": "sobrecarga_respuesta_inmune",
+		"titulo": "SOBRECARGA INMUNE",
+		"heroe": "Lyra",
+		"color_heroe": Color(1.3, 0.45, 0.2),
+		"valor": "+1.5 Daño & +0.05 Vel. Ataque (Permanente / 3 Bajas)",
+		"descripcion": "Cada vez que Lyra elimina a 3 enemigos, ella y sus aliados ganan permanentemente +1.5 puntos de daño de ataque y +0.05 de velocidad de ataque (acumulable).",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_sobrecarga_inmune.png",
+		"color_tema": Color(1.3, 0.45, 0.2, 1.0),
+		"color_borde": Color(1.5, 0.6, 0.25, 1.0),
+		"color_fondo": Color(0.15, 0.04, 0.03, 0.95),
+		"tipo": "sobrecarga_respuesta_inmune",
+		"magnitud": 3.0
+	}
+]
+
+# --- MEJORAS SUPREMAS DE HÉROE (INICIO MUNDO 3: NIVEL 11) ---
+const MEJORAS_MUNDO_3: Array[Dictionary] = [
+	{
+		"id": "resonancia_pulso_curativo",
+		"titulo": "RESONANCIA EN CADENA",
+		"heroe": "Aura",
+		"color_heroe": Color(0.25, 1.3, 0.6),
+		"valor": "Cura 25% + Anti-Inmovilización",
+		"descripcion": "Al activar el Escudo de Resonancia Vital, Aura restaura instantáneamente un 25% de vida máxima a todos los aliados y les otorga inmunidad total contra aturdimientos, minas e inmovilización por 6s.",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_pulso_curativo_cadena.png",
+		"color_tema": Color(0.3, 1.35, 0.7, 1.0),
+		"color_borde": Color(0.4, 1.5, 0.85, 1.0),
+		"color_fondo": Color(0.04, 0.14, 0.08, 0.95),
+		"tipo": "resonancia_pulso_curativo",
+		"magnitud": 0.25
+	},
+	{
+		"id": "sobrecarga_final",
+		"titulo": "SOBRECARGA FINAL",
+		"heroe": "Lyra",
+		"color_heroe": Color(0.9, 0.45, 1.4),
+		"valor": "+35% Crítico & +30% Velocidad",
+		"descripcion": "Al activar el estado Desatada, Lyra propaga su frenesí a todo el escuadrón, otorgando +35% de probabilidad de golpe crítico (1.75x daño) y +30% de velocidad de movimiento mientras dure.",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_sobrecarga_final.png",
+		"color_tema": Color(0.9, 0.45, 1.4, 1.0),
+		"color_borde": Color(1.15, 0.55, 1.6, 1.0),
+		"color_fondo": Color(0.12, 0.04, 0.16, 0.95),
+		"tipo": "sobrecarga_final",
+		"magnitud": 0.35
+	},
+	{
+		"id": "bastion_acero_sinaptico",
+		"titulo": "BASTIÓN SINÁPTICO",
+		"heroe": "Phagos",
+		"color_heroe": Color(1.3, 1.1, 0.3),
+		"valor": "5 Pulsos de Choque Aturdidores",
+		"descripcion": "Al activar Provocación Celular, Phagos libera 5 ondas de choque bioeléctricas periódicas que aturden a los patógenos cercanos e infligen daño por descarga en área.",
+		"icono_textura": "res://sprites/UI/Tarjetas/icono_bastion_acero.png",
+		"color_tema": Color(1.3, 1.1, 0.3, 1.0),
+		"color_borde": Color(1.5, 1.3, 0.4, 1.0),
+		"color_fondo": Color(0.15, 0.13, 0.03, 0.95),
+		"tipo": "bastion_acero_sinaptico",
+		"magnitud": 5.0
+	}
+]
+
+# --- CATÁLOGO DE MEJORAS REGULARES ---
+const MEJORAS_DISPONIBLES: Array[Dictionary] = [
+	{
+		"id": "dano_5",
+		"titulo": "POTENCIA CELULAR",
+		"valor": "+5% Daño",
+		"descripcion": "Incrementa el daño de ataque de todos los héroes un 5%.",
+		"icono": "⚔️",
+		"color_tema": Color(1.0, 0.35, 0.3, 1.0),
+		"color_borde": Color(1.4, 0.4, 0.35, 1.0),
+		"color_fondo": Color(0.12, 0.04, 0.06, 0.95),
+		"tipo": "dano",
+		"magnitud": 0.05
+	},
+	{
+		"id": "curacion_20",
+		"titulo": "REGENERACIÓN",
+		"valor": "Recuperar 20% Vida",
+		"descripcion": "Restaura instantáneamente un 20% de la vida máxima a todo el escuadrón.",
+		"icono": "🧪",
+		"color_tema": Color(0.3, 1.2, 0.5, 1.0),
+		"color_borde": Color(0.35, 1.4, 0.6, 1.0),
+		"color_fondo": Color(0.04, 0.12, 0.06, 0.95),
+		"tipo": "curacion",
+		"magnitud": 0.20
+	},
+	{
+		"id": "cadencia_5",
+		"titulo": "CINETISMO ACTIVO",
+		"valor": "+5% Vel. Ataque",
+		"descripcion": "Acelera la cadencia de disparo y ataque un 5%.",
+		"icono": "⚡",
+		"color_tema": Color(0.35, 0.85, 1.4, 1.0),
+		"color_borde": Color(0.4, 1.0, 1.6, 1.0),
+		"color_fondo": Color(0.04, 0.08, 0.15, 0.95),
+		"tipo": "cadencia",
+		"magnitud": 0.05
+	},
+	{
+		"id": "vida_max_10",
+		"titulo": "MEMBRANA REFORZADA",
+		"valor": "+10% Vida Máx.",
+		"descripcion": "Aumenta la vida máxima un 10% y cura la cantidad añadida.",
+		"icono": "🛡️",
+		"color_tema": Color(0.9, 0.75, 0.25, 1.0),
+		"color_borde": Color(1.3, 1.1, 0.3, 1.0),
+		"color_fondo": Color(0.14, 0.11, 0.04, 0.95),
+		"tipo": "vida_maxima",
+		"magnitud": 0.10
+	},
+	{
+		"id": "robo_vida_5",
+		"titulo": "FAGOCITOSIS VITAL",
+		"valor": "+5% Robo de Vida",
+		"descripcion": "Cada impacto recupera salud proporcional al daño infligido.",
+		"icono": "🩸",
+		"color_tema": Color(1.3, 0.3, 0.85, 1.0),
+		"color_borde": Color(1.5, 0.4, 1.0, 1.0),
+		"color_fondo": Color(0.13, 0.04, 0.11, 0.95),
+		"tipo": "robo_vida",
+		"magnitud": 5.0
+	}
+]
+
+var fondo_oscuro: ColorRect = null
+var contenedor_principal: Control = null
+var contenedor_cartas: HBoxContainer = null
+var titulo_pantalla: Label = null
+var subtitulo_pantalla: Label = null
+var cartas_instanciadas: Array[Control] = []
+var seleccion_bloqueada: bool = false
+
+
+func _init() -> void:
+	layer = 120 # Por encima del HUD habitual
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	_construir_interfaz_visual()
+	_generar_tres_opciones()
+
+
+func _construir_interfaz_visual() -> void:
+	# Fondo atenuador con tinte biológico
+	fondo_oscuro = ColorRect.new()
+	fondo_oscuro.name = "FondoOscuro"
+	fondo_oscuro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo_oscuro.color = Color(0.02, 0.01, 0.04, 0.82)
+	add_child(fondo_oscuro)
+
+	contenedor_principal = Control.new()
+	contenedor_principal.name = "ContenedorPrincipal"
+	contenedor_principal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	contenedor_principal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(contenedor_principal)
+
+	var cabecera = VBoxContainer.new()
+	cabecera.name = "Cabecera"
+	cabecera.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	cabecera.offset_top = 28.0
+	cabecera.offset_bottom = 110.0
+	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
+	cabecera.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenedor_principal.add_child(cabecera)
+
+	titulo_pantalla = Label.new()
+	titulo_pantalla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo_pantalla.add_theme_font_size_override("font_size", 24)
+	titulo_pantalla.add_theme_color_override("font_color", Color(1.2, 1.2, 1.2, 1.0))
+	titulo_pantalla.add_theme_color_override("font_shadow_color", Color(0.1, 0.6, 0.9, 0.8))
+	titulo_pantalla.add_theme_constant_override("shadow_offset_x", 0)
+	titulo_pantalla.add_theme_constant_override("shadow_offset_y", 2)
+	cabecera.add_child(titulo_pantalla)
+
+	subtitulo_pantalla = Label.new()
+	subtitulo_pantalla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitulo_pantalla.add_theme_font_size_override("font_size", 13)
+	subtitulo_pantalla.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95, 0.9))
+	cabecera.add_child(subtitulo_pantalla)
+
+	# Textos adaptativos según el nivel
+	if numero_nivel == 6:
+		titulo_pantalla.text = "¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!"
+		titulo_pantalla.add_theme_color_override("font_color", Color(1.35, 1.15, 0.35, 1.0))
+		subtitulo_pantalla.text = "Selecciona 1 MEJORA MAYOR de héroe para potenciar las capacidades de tu escuadrón"
+	elif numero_nivel == 11:
+		titulo_pantalla.text = "¡INICIO DEL MUNDO 3: EL CEREBRO!"
+		titulo_pantalla.add_theme_color_override("font_color", Color(0.95, 0.55, 1.45, 1.0))
+		subtitulo_pantalla.text = "Selecciona 1 MEJORA SUPREMA de héroe para desbloquear el máximo poder celular"
+	else:
+		titulo_pantalla.text = "MUTACIÓN CELULAR ADAPTATIVA"
+		subtitulo_pantalla.text = "Selecciona 1 mejora biológica para potenciar a tu escuadrón en este nivel"
+
+	contenedor_cartas = HBoxContainer.new()
+	contenedor_cartas.name = "ContenedorCartas"
+	contenedor_cartas.set_anchors_preset(Control.PRESET_CENTER)
+	contenedor_cartas.custom_minimum_size = Vector2(920, 440)
+	contenedor_cartas.alignment = BoxContainer.ALIGNMENT_CENTER
+	contenedor_cartas.add_theme_constant_override("separation", 28)
+	contenedor_cartas.offset_left = -460
+	contenedor_cartas.offset_top = -185
+	contenedor_cartas.offset_right = 460
+	contenedor_cartas.offset_bottom = 255
+	contenedor_principal.add_child(contenedor_cartas)
+
+
+func _generar_tres_opciones() -> void:
+	var seleccionadas: Array[Dictionary] = []
+	if numero_nivel == 6:
+		seleccionadas = MEJORAS_MUNDO_2.duplicate()
+	elif numero_nivel == 11:
+		seleccionadas = MEJORAS_MUNDO_3.duplicate()
+	else:
+		var opciones_barajadas: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+		opciones_barajadas.shuffle()
+		for i in range(min(3, opciones_barajadas.size())):
+			seleccionadas.append(opciones_barajadas[i])
+
+	for i in range(seleccionadas.size()):
+		var carta: Control = _crear_carta_vertical(seleccionadas[i], i)
+		contenedor_cartas.add_child(carta)
+		cartas_instanciadas.append(carta)
+
+
+func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
+	var tarjeta = PanelContainer.new()
+	tarjeta.name = "CartaMejora_%d" % indice
+	tarjeta.custom_minimum_size = Vector2(264, 420)
+	tarjeta.pivot_offset = Vector2(132, 210)
+	tarjeta.mouse_filter = Control.MOUSE_FILTER_PASS
+
+	var color_borde: Color = datos.get("color_borde", Color.CYAN)
+	var color_fondo: Color = datos.get("color_fondo", Color(0.08, 0.08, 0.12, 0.95))
+	var color_tema: Color = datos.get("color_tema", Color.WHITE)
+
+	# Estilo normal de la tarjeta
+	var style_normal = StyleBoxFlat.new()
+	style_normal.bg_color = color_fondo
+	style_normal.set_border_width_all(2)
+	style_normal.border_color = color_borde.darkened(0.15)
+	style_normal.set_corner_radius_all(14)
+	style_normal.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+	style_normal.shadow_size = 14
+	style_normal.shadow_offset = Vector2(0, 6)
+	tarjeta.add_theme_stylebox_override("panel", style_normal)
+
+	# Contenedor interno con márgenes
+	var margin = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tarjeta.add_child(margin)
+
+	var vbox = VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 10)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(vbox)
+
+	# Si es tarjeta de héroe, mostrar distintivo superior de héroe
+	if datos.has("heroe"):
+		var pnl_heroe = PanelContainer.new()
+		var st_heroe = StyleBoxFlat.new()
+		var col_h: Color = datos.get("color_heroe", color_tema)
+		st_heroe.bg_color = col_h.darkened(0.7)
+		st_heroe.set_border_width_all(1)
+		st_heroe.border_color = col_h
+		st_heroe.set_corner_radius_all(6)
+		pnl_heroe.add_theme_stylebox_override("panel", st_heroe)
+
+		var lbl_heroe = Label.new()
+		lbl_heroe.text = "★ HÉROE: %s ★" % str(datos.get("heroe", "")).to_upper()
+		lbl_heroe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_heroe.add_theme_font_size_override("font_size", 11)
+		lbl_heroe.add_theme_color_override("font_color", col_h)
+		pnl_heroe.add_child(lbl_heroe)
+		vbox.add_child(pnl_heroe)
+
+	# Icono (textura pixel art personalizada si existe, o emoji si es regular)
+	if datos.has("icono_textura") and ResourceLoader.exists(datos["icono_textura"]):
+		var tex_rect = TextureRect.new()
+		tex_rect.texture = load(datos["icono_textura"])
+		tex_rect.custom_minimum_size = Vector2(56, 56)
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		vbox.add_child(tex_rect)
+	else:
+		var icono_label = Label.new()
+		icono_label.text = datos.get("icono", "★")
+		icono_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icono_label.add_theme_font_size_override("font_size", 38)
+		vbox.add_child(icono_label)
+
+	# Título de la tarjeta
+	var lbl_titulo = Label.new()
+	lbl_titulo.text = datos.get("titulo", "MEJORA")
+	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_titulo.add_theme_font_size_override("font_size", 13)
+	lbl_titulo.add_theme_color_override("font_color", color_tema)
+	vbox.add_child(lbl_titulo)
+
+	# Línea decorativa
+	var separador = ColorRect.new()
+	separador.custom_minimum_size = Vector2(0, 2)
+	separador.color = color_borde * 0.7
+	vbox.add_child(separador)
+
+	# Badge de valor destacado (ej. Mitigación Grupal +35%)
+	var panel_badge = PanelContainer.new()
+	var style_badge = StyleBoxFlat.new()
+	style_badge.bg_color = color_tema.darkened(0.75)
+	style_badge.set_border_width_all(1)
+	style_badge.border_color = color_tema
+	style_badge.set_corner_radius_all(6)
+	panel_badge.add_theme_stylebox_override("panel", style_badge)
+
+	var lbl_valor = Label.new()
+	lbl_valor.text = datos.get("valor", "+10%")
+	lbl_valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_valor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_valor.add_theme_font_size_override("font_size", 12)
+	lbl_valor.add_theme_color_override("font_color", Color(1.3, 1.3, 1.3, 1.0))
+	panel_badge.add_child(lbl_valor)
+	vbox.add_child(panel_badge)
+
+	# Descripción explicativa
+	var lbl_desc = Label.new()
+	lbl_desc.text = datos.get("descripcion", "")
+	lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lbl_desc.add_theme_font_size_override("font_size", 11)
+	lbl_desc.add_theme_color_override("font_color", Color(0.85, 0.9, 0.95, 0.88))
+	vbox.add_child(lbl_desc)
+
+	# Botón interactivo de selección
+	var btn_seleccionar = Button.new()
+	btn_seleccionar.text = "EQUIPAR" if datos.has("heroe") else "MUTAR"
+	btn_seleccionar.custom_minimum_size = Vector2(0, 34)
+	btn_seleccionar.focus_mode = Control.FOCUS_NONE
+
+	var btn_style_norm = StyleBoxFlat.new()
+	btn_style_norm.bg_color = color_borde.darkened(0.45)
+	btn_style_norm.set_border_width_all(1)
+	btn_style_norm.border_color = color_borde
+	btn_style_norm.set_corner_radius_all(8)
+	btn_seleccionar.add_theme_stylebox_override("normal", btn_style_norm)
+
+	var btn_style_hover = StyleBoxFlat.new()
+	btn_style_hover.bg_color = color_borde
+	btn_style_hover.set_border_width_all(2)
+	btn_style_hover.border_color = Color.WHITE
+	btn_style_hover.set_corner_radius_all(8)
+	btn_seleccionar.add_theme_stylebox_override("hover", btn_style_hover)
+	btn_seleccionar.add_theme_color_override("font_hover_color", Color(0.05, 0.05, 0.05, 1.0))
+	btn_seleccionar.add_theme_font_size_override("font_size", 12)
+	vbox.add_child(btn_seleccionar)
+
+	# Conexión del botón
+	btn_seleccionar.pressed.connect(_al_pulsar_carta.bind(datos, tarjeta))
+
+	# Conexiones para efecto hover en la tarjeta entera
+	tarjeta.mouse_entered.connect(_al_entrar_raton_carta.bind(tarjeta, style_normal, color_borde))
+	tarjeta.mouse_exited.connect(_al_salir_raton_carta.bind(tarjeta, style_normal, color_borde.darkened(0.15)))
+
+	# Animación de entrada escalonada
+	tarjeta.scale = Vector2(0.85, 0.85)
+	tarjeta.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+	var tween_in = tarjeta.create_tween()
+	tween_in.tween_interval(float(indice) * 0.1)
+	tween_in.parallel().tween_property(tarjeta, "scale", Vector2.ONE, 0.4)
+	tween_in.parallel().tween_property(tarjeta, "modulate:a", 1.0, 0.3)
+
+	return tarjeta
+
+
+func _al_entrar_raton_carta(tarjeta: PanelContainer, style: StyleBoxFlat, color_borde_resaltado: Color) -> void:
+	if seleccion_bloqueada:
+		return
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_hover"):
+		gestor.reproducir_sfx_hover()
+	style.border_color = color_borde_resaltado
+	style.set_border_width_all(3)
+	tarjeta.z_index = 5
+
+	var tween = tarjeta.create_tween()
+	tween.tween_property(tarjeta, "scale", Vector2(1.04, 1.04), 0.15)
+
+
+func _al_salir_raton_carta(tarjeta: PanelContainer, style: StyleBoxFlat, color_borde_normal: Color) -> void:
+	if seleccion_bloqueada:
+		return
+	style.border_color = color_borde_normal
+	style.set_border_width_all(2)
+	tarjeta.z_index = 0
+
+	var tween = tarjeta.create_tween()
+	tween.tween_property(tarjeta, "scale", Vector2.ONE, 0.15)
+
+
+func _al_pulsar_carta(datos_mejora: Dictionary, tarjeta_pulsada: PanelContainer) -> void:
+	if seleccion_bloqueada:
+		return
+	seleccion_bloqueada = true
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null:
+		if datos_mejora.has("heroe") and gestor.has_method("reproducir_sfx_carta_heroe"):
+			gestor.reproducir_sfx_carta_heroe()
+		elif gestor.has_method("reproducir_sfx_cooldown_listo"):
+			gestor.reproducir_sfx_cooldown_listo()
+
+	# Desvanecer las otras cartas
+	var tw_fade = create_tween()
+	for carta in cartas_instanciadas:
+		if carta != tarjeta_pulsada:
+			tw_fade.parallel().tween_property(carta, "modulate:a", 0.0, 0.25)
+			tw_fade.parallel().tween_property(carta, "scale", Vector2(0.8, 0.8), 0.25)
+
+	# Resaltar la tarjeta elegida
+	var tw_sel = tarjeta_pulsada.create_tween()
+	tw_sel.tween_property(tarjeta_pulsada, "scale", Vector2(1.1, 1.1), 0.2)
+	tw_sel.tween_property(tarjeta_pulsada, "modulate:a", 0.0, 0.3)
+
+	var tw_fondo = fondo_oscuro.create_tween()
+	tw_fondo.tween_property(fondo_oscuro, "color:a", 0.0, 0.35)
+
+	await tw_sel.finished
+
+	# Emitir señal con los datos elegidos y liberar la interfaz
+	mejora_seleccionada.emit(datos_mejora)
+	queue_free()

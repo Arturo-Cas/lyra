@@ -1,145 +1,74 @@
 [gd_scene format=3 uid="uid://blr4rk0y40e75"]
 
 [ext_resource type="Script" uid="uid://cc0y6ue8xabkh" path="res://Supervivencia/NivelSupervivencia.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bx5770vscypm8" path="res://Supervivencia/InterfazSupervivencia.tscn" id="2_interfaz"]
 
-[node name="NivelSupervivencia" type="Node2D" unique_id=436825357]
+[node name="NivelSupervivencia" type="Node2D" unique_id=1022750228]
 script = ExtResource("1_script")
 
-[node name="Suelo5x5" type="ColorRect" parent="." unique_id=1708247575]
+[node name="Suelo5x5" type="ColorRect" parent="." unique_id=897254941]
 offset_right = 5760.0
 offset_bottom = 3240.0
 mouse_filter = 2
 
-[node name="EntidadesYSort" type="Node2D" parent="." unique_id=75048839]
+[node name="EntidadesYSort" type="Node2D" parent="." unique_id=294879585]
 y_sort_enabled = true
 
-[node name="NubeRojaMundo" type="ColorRect" parent="." unique_id=959020887]
+[node name="NubeRojaMundo" type="ColorRect" parent="." unique_id=651754727]
 z_index = 40
 offset_right = 5760.0
 offset_bottom = 3240.0
 mouse_filter = 2
 color = Color(0.55, 0.04, 0.07, 0.16)
 
-[node name="CapaNiebla" type="Sprite2D" parent="." unique_id=1773879331]
+[node name="CapaNiebla" type="Sprite2D" parent="." unique_id=253314894]
 
-[node name="CamaraLibre" type="Camera2D" parent="." unique_id=317871092]
+[node name="CamaraLibre" type="Camera2D" parent="." unique_id=1725990551]
 position = Vector2(2880, 1620)
 limit_left = 0
 limit_top = 0
 limit_right = 5760
 limit_bottom = 3240
 
-[node name="HUDSupervivencia" type="CanvasLayer" parent="." unique_id=933275177]
-layer = 2
+[node name="InterfazSupervivencia" parent="." unique_id=272234905 instance=ExtResource("2_interfaz")]
 
-[node name="BarraSuperior" type="HBoxContainer" parent="HUDSupervivencia" unique_id=594445994]
+[node name="HUDSupervivencia" type="CanvasLayer" parent="." unique_id=363742939]
+layer = 3
+
+[node name="BarraSuperior" type="HBoxContainer" parent="HUDSupervivencia" unique_id=1877923583]
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 16.0
+offset_left = 180.0
 offset_top = 12.0
-offset_right = -180.0
+offset_right = -200.0
 offset_bottom = 48.0
 grow_horizontal = 2
 theme_override_constants/separation = 20
 
-[node name="LblTiempo" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=287745796]
+[node name="LblTiempo" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=580429652]
 layout_mode = 2
 text = "Tiempo: 00:00"
 
-[node name="LblExplorado" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=29922201]
+[node name="LblExplorado" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=565035207]
 layout_mode = 2
 text = "Explorado: 0%"
 
-[node name="LblPuntos" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=851211130]
+[node name="LblPuntos" type="Label" parent="HUDSupervivencia/BarraSuperior" unique_id=963066629]
 layout_mode = 2
 text = "Puntos: 0"
 
-[node name="BarraCelulas" type="ProgressBar" parent="HUDSupervivencia/BarraSuperior" unique_id=1741183344]
+[node name="BarraCelulas" type="ProgressBar" parent="HUDSupervivencia/BarraSuperior" unique_id=1053217325]
 custom_minimum_size = Vector2(180, 22)
 layout_mode = 2
 max_value = 10.0
 
-[node name="PanelEscuadronDerecha" type="VBoxContainer" parent="HUDSupervivencia" unique_id=489864454]
+[node name="BtnTodos" type="Button" parent="HUDSupervivencia" unique_id=981034609]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -152.0
-offset_top = 14.0
-offset_right = -12.0
-offset_bottom = 310.0
+offset_left = -132.0
+offset_top = 340.0
+offset_right = -14.0
+offset_bottom = 376.0
 grow_horizontal = 0
-theme_override_constants/separation = 10
-
-[node name="FilaLyra" type="HBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha" unique_id=1912014790]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="HabsLyra" type="VBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaLyra" unique_id=1244551237]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="BtnHabLyra" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaLyra/HabsLyra" unique_id=687366651]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "Q"
-
-[node name="BtnHab2Lyra" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaLyra/HabsLyra" unique_id=1627303747]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "A"
-
-[node name="BtnLyra" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaLyra" unique_id=1656775393]
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-text = "1"
-
-[node name="FilaPhagos" type="HBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha" unique_id=340688638]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="HabsPhagos" type="VBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos" unique_id=580174999]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="BtnHabPhagos" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos/HabsPhagos" unique_id=1546755996]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "W"
-
-[node name="BtnHab2Phagos" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos/HabsPhagos" unique_id=1952144017]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "S"
-
-[node name="BtnPhagos" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaPhagos" unique_id=1579493379]
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-text = "2"
-
-[node name="FilaAura" type="HBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha" unique_id=1636637728]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="HabsAura" type="VBoxContainer" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaAura" unique_id=699561593]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="BtnHabAura" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaAura/HabsAura" unique_id=1463632738]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "E"
-
-[node name="BtnHab2Aura" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaAura/HabsAura" unique_id=1650822995]
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-text = "D"
-
-[node name="BtnAura" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha/FilaAura" unique_id=627292118]
-custom_minimum_size = Vector2(76, 76)
-layout_mode = 2
-text = "3"
-
-[node name="BtnTodos" type="Button" parent="HUDSupervivencia/PanelEscuadronDerecha" unique_id=1609631254]
-custom_minimum_size = Vector2(118, 36)
-layout_mode = 2
 text = "4. Todos"

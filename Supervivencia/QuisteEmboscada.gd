@@ -4,6 +4,7 @@ class_name QuisteEmboscada
 var vida_actual: float = 150.0
 var vida_max: float = 150.0
 var activado: bool = false
+var _cooldown_reapertura: float = 0.0
 var heroes_ref: Array[CharacterBody2D] = []
 var contenedor_entidades: Node2D = null
 var escena_enemigo: PackedScene = null
@@ -14,6 +15,9 @@ var al_destruirse: Callable
 
 func _ready() -> void:
 	add_to_group("enemigos")
+	collision_layer = 2
+	collision_mask = 0
+	input_pickable = true
 
 func configurar(p_heroes: Array[CharacterBody2D], p_contenedor: Node2D, p_enemigo: PackedScene, p_anim: AnimatedSprite2D, p_barra: ProgressBar, p_callback: Callable) -> void:
 	heroes_ref = p_heroes
@@ -22,12 +26,19 @@ func configurar(p_heroes: Array[CharacterBody2D], p_contenedor: Node2D, p_enemig
 	anim_sprite = p_anim
 	barra_vida = p_barra
 	al_destruirse = p_callback
-	
+	_iniciar_pulso()
+
+func _iniciar_pulso() -> void:
+	if tween_pulso != null:
+		tween_pulso.kill()
 	tween_pulso = create_tween().set_loops()
 	tween_pulso.tween_property(anim_sprite, "scale", Vector2(0.35, 0.35), 0.7).set_trans(Tween.TRANS_SINE)
 	tween_pulso.tween_property(anim_sprite, "scale", Vector2(0.31, 0.31), 0.7).set_trans(Tween.TRANS_SINE)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _cooldown_reapertura > 0.0:
+		_cooldown_reapertura -= delta
+		return
 	if activado:
 		return
 	for h in heroes_ref:
@@ -37,23 +48,50 @@ func _process(_delta: float) -> void:
 
 func _activar_emboscada() -> void:
 	activado = true
+	_cooldown_reapertura = 16.0
 	if tween_pulso != null:
 		tween_pulso.kill()
 	if anim_sprite != null:
 		anim_sprite.scale = Vector2(0.32, 0.32)
 		anim_sprite.play("default")
+	
 	if escena_enemigo != null and contenedor_entidades != null:
 		for j in range(3):
-			var offset := Vector2(randf_range(-70.0, 70.0), randf_range(-70.0, 70.0))
+			var offset := Vector2(randf_range(-95.0, 95.0), randf_range(-65.0, 85.0))
 			var enemigo: Node2D = escena_enemigo.instantiate()
-			enemigo.position = global_position + offset
+			var origen := global_position + Vector2(0, -16)
+			var destino := global_position + offset
+			enemigo.position = origen
+			enemigo.scale = Vector2(0.25, 0.25)
 			contenedor_entidades.add_child(enemigo)
+			
+			# Parábola de salida desde el centro del quiste
+			var tw_salto := enemigo.create_tween()
+			var pico := origen.lerp(destino, 0.5) + Vector2(0, -75.0)
+			tw_salto.tween_property(enemigo, "position", pico, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw_salto.parallel().tween_property(enemigo, "scale", Vector2(0.65, 0.65), 0.25)
+			tw_salto.tween_property(enemigo, "position", destino, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw_salto.parallel().tween_property(enemigo, "scale", Vector2(1.0, 1.0), 0.25)
+	
+	# Cerrar el quiste después de escupir enemigos y volver a palpitar
+	var tw_cierre := create_tween()
+	tw_cierre.tween_interval(1.3)
+	tw_cierre.tween_callback(func():
+		if is_instance_valid(anim_sprite):
+			anim_sprite.play_backwards("default")
+	)
+	tw_cierre.tween_interval(1.1)
+	tw_cierre.tween_callback(func():
+		activado = false
+		if is_instance_valid(anim_sprite):
+			_iniciar_pulso()
+	)
 
 func recibir_dano(cantidad: float, _origen: Node2D = null, _es_critico: bool = false) -> void:
 	vida_actual -= cantidad
 	if barra_vida != null:
 		barra_vida.value = maxf(0.0, vida_actual)
-	if not activado:
+	if not activado and _cooldown_reapertura <= 0.0:
 		_activar_emboscada()
 	if vida_actual <= 0.0:
 		if al_destruirse.is_valid():
