@@ -393,6 +393,9 @@ func _limpiar_arcos_enlace() -> void:
 
 
 func _emitir_pulso_bastion_sinaptico() -> void:
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_phagos_bastion_sinaptico"):
+		gestor.reproducir_sfx_phagos_bastion_sinaptico()
 	var escena_raiz = get_tree().current_scene
 	if escena_raiz == null:
 		return

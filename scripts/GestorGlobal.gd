@@ -236,6 +236,7 @@ const SFX_PHAGOS_ESCUDO: AudioStream = preload("res://sounds/barrier.wav")
 const SFX_PHAGOS_ENLACE_ESCUDO: AudioStream = preload("res://audio/Phagos enlace de escudo.wav")
 const SFX_PHAGOS_PROVOCACION: AudioStream = preload("res://audio/heroes/Provocacion_Phagos.wav")
 const SFX_PHAGOS_REPULSION: AudioStream = preload("res://audio/heroes/phagos_repulsion.wav")
+const SFX_PHAGOS_BASTION_SINAPTICO: AudioStream = preload("res://sounds/thunder_hit.ogg")
 const SFX_TROMBO_DIVISION: AudioStream = preload("res://audio/enemigos/trombo_choque_division_opcion2.wav")
 const SFX_RECOGER_RECOMPENSA: AudioStream = preload("res://audio/Recoger items-monedas.wav")
 const SFX_SOBRECARGA_INMUNE: AudioStream = preload("res://audio/heroes/sobrecarga_inmune.wav")
@@ -1526,6 +1527,10 @@ func reproducir_sfx_phagos_provocacion() -> void:
 ## Reproduce la onda de choque / repulsión de Phagos
 func reproducir_sfx_phagos_repulsion() -> void:
 	_reproducir_sfx_en_pool(SFX_PHAGOS_REPULSION, 0.97, 1.03)
+
+## Reproduce el pulso eléctrico de la tarjeta Bastión Sináptico de Phagos
+func reproducir_sfx_phagos_bastion_sinaptico() -> void:
+	_reproducir_sfx_en_pool(SFX_PHAGOS_BASTION_SINAPTICO, 0.96, 1.04)
 
 
 # --- MÉTODOS DE CICLO DE VIDA ---
