@@ -828,7 +828,7 @@ func detener_sfx_dron_cura(desvanecer: bool = true) -> void:
 
 ## Reproduce el rayo láser desintegrador de Aura
 func reproducir_sfx_aura_rayo() -> void:
-	_reproducir_sfx_en_pool(SFX_ATAQUE_LASER_AURA, 0.98, 1.02, -6.0)
+	_reproducir_sfx_en_pool(SFX_ATAQUE_LASER_AURA, 0.98, 1.02, 1.0)
 
 ## Reproduce el despliegue del Escudo de Resonancia Vital de Aura
 func reproducir_sfx_aura_escudo() -> void:

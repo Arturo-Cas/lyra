@@ -120,10 +120,25 @@ func _mostrar_linea_actual() -> void:
 	# Configurar retrato (animado o estático)
 	var frames: SpriteFrames = datos.get("sprite_frames", null)
 	var textura: Texture2D = datos.get("textura", null)
+	var es_remake_heroe: bool = false
+
+	if frames == null:
+		var nombre_lower: String = str(datos.get("nombre", "")).to_lower()
+		if "lyra" in nombre_lower:
+			frames = _obtener_frames_heroe_remake("lyra")
+			es_remake_heroe = true
+		elif "phagos" in nombre_lower:
+			frames = _obtener_frames_heroe_remake("phagos")
+			es_remake_heroe = true
+		elif "aura" in nombre_lower:
+			frames = _obtener_frames_heroe_remake("aura")
+			es_remake_heroe = true
 
 	if frames != null and retrato_animado != null:
 		retrato_estatico.visible = false
 		retrato_animado.visible = true
+		retrato_animado.scale = Vector2(0.28, 0.28) if es_remake_heroe else Vector2(2.2, 2.2)
+		retrato_animado.position = Vector2(0, 38) if es_remake_heroe else Vector2.ZERO
 		retrato_animado.sprite_frames = frames
 		var anim: String = datos.get("animacion", "idle")
 		if frames.has_animation(anim):
@@ -147,6 +162,31 @@ func _mostrar_linea_actual() -> void:
 	else:
 		retrato_animado.visible = false
 		retrato_estatico.visible = false
+
+
+var _cache_frames_remake: Dictionary = {}
+
+func _obtener_frames_heroe_remake(clave: String) -> SpriteFrames:
+	if _cache_frames_remake.has(clave):
+		return _cache_frames_remake[clave]
+	var config: Dictionary = {
+		"lyra": {"patron": "res://sprites/remake/lyra/idle/lyra_dl_%d.png", "cantidad": 10, "fps": 8.0},
+		"phagos": {"patron": "res://sprites/remake/tank/idle/tank_idle_run_%d.png", "cantidad": 18, "fps": 10.0},
+		"aura": {"patron": "res://sprites/remake/support/idle/idle_%04d.png", "cantidad": 5, "fps": 6.0},
+	}
+	if not config.has(clave):
+		return null
+	var d: Dictionary = config[clave]
+	var sf := SpriteFrames.new()
+	sf.add_animation(&"idle")
+	sf.set_animation_loop(&"idle", true)
+	sf.set_animation_speed(&"idle", d["fps"])
+	for i in range(d["cantidad"]):
+		var tex := load(d["patron"] % i) as Texture2D
+		if tex != null:
+			sf.add_frame(&"idle", tex)
+	_cache_frames_remake[clave] = sf
+	return sf
 
 
 func _manejar_avance() -> void:

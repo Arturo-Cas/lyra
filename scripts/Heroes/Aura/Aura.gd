@@ -184,7 +184,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	dano_aplicado_en_este_ataque = false
 	_cambiar_estado_sprite("attack")
 
-	var temporizador_disparo_rayo = get_tree().create_timer(0.5)
+	var temporizador_disparo_rayo = get_tree().create_timer(0.26)
 	temporizador_disparo_rayo.timeout.connect(func():
 		if atacando and not ejecutando_cast_curar:
 			_disparar_rayo()
