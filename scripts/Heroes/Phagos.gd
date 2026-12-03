@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 		if escudo_nodo != null and not escudo_nodo.visible:
 			escudo_nodo.visible = true
 		if escudo_nodo != null and escudo_sprite != null:
-			var pulso: float = 1.15 + sin(Time.get_ticks_msec() * 0.007) * 0.04
+			var pulso: float = 1.85 + sin(Time.get_ticks_msec() * 0.007) * 0.06
 			escudo_nodo.scale = Vector2(pulso, pulso)
 			var alfa_base: float = 0.35 + sin(Time.get_ticks_msec() * 0.005) * 0.04
 			if temporizador_escudo < 1.2:
@@ -490,12 +490,13 @@ func _desplegar_efecto_visual_escudo() -> void:
 	escudo_nodo.visible = true
 	escudo_nodo.scale = Vector2(0.7, 0.7)
 	escudo_sprite.modulate = Color(0.2, 0.75, 1.3, 0.0)
+	escudo_nodo.scale = Vector2(1.85, 1.85)
 	_tween_escudo = create_tween()
 	_tween_escudo.set_parallel(true)
-	_tween_escudo.tween_property(escudo_nodo, "scale", Vector2(1.22, 1.22), 0.22)\
+	_tween_escudo.tween_property(escudo_nodo, "scale", Vector2(1.95, 1.95), 0.22)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween_escudo.tween_property(escudo_sprite, "modulate", Color(0.25, 0.8, 1.25, 0.45), 0.2)
-	_tween_escudo.chain().tween_property(escudo_nodo, "scale", Vector2(1.15, 1.15), 0.18)
+	_tween_escudo.chain().tween_property(escudo_nodo, "scale", Vector2(1.85, 1.85), 0.18)
 	_tween_escudo.parallel().tween_property(escudo_sprite, "modulate:a", 0.35, 0.18)
 
 
@@ -507,7 +508,7 @@ func desactivar_escudo() -> void:
 			_tween_escudo.kill()
 		_tween_escudo = create_tween()
 		_tween_escudo.set_parallel(true)
-		_tween_escudo.tween_property(escudo_nodo, "scale", Vector2(1.35, 1.35), 0.2)
+		_tween_escudo.tween_property(escudo_nodo, "scale", Vector2(2.1, 2.1), 0.2)
 		_tween_escudo.tween_property(escudo_sprite, "modulate:a", 0.0, 0.2)
 		_tween_escudo.chain().tween_callback(func():
 			if escudo_nodo:

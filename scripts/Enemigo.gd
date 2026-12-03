@@ -21,11 +21,11 @@ signal enemigo_muerto(enemigo_instancia: CharacterBody2D)
 # Cómo funciona: Las variables con @export son serializadas por Godot e interpretadas según su tipo.
 
 @export_group("Configuración de Drops y Recompensas (Fase 11)")
-## Probabilidad de que el enemigo suelte Materiales de Mejora Celular (aumentada para pruebas a 50%).
-@export_range(0.0, 1.0) var probabilidad_drop_material: float = 0.50
+## Probabilidad de que el enemigo suelte Materiales de Mejora Celular (18% balanceado).
+@export_range(0.0, 1.0) var probabilidad_drop_material: float = 0.18
 
-## Probabilidad de que el enemigo suelte un Artefacto directo equipable (aumentada para pruebas a 40%).
-@export_range(0.0, 1.0) var probabilidad_drop_artefacto: float = 0.40
+## Probabilidad de que el enemigo suelte un Artefacto directo equipable (8% balanceado).
+@export_range(0.0, 1.0) var probabilidad_drop_artefacto: float = 0.08
 
 ## Escena del coleccionable visual a instanciar en el mapa arterial.
 @export var escena_recompensa_drop: PackedScene = preload("res://escenas/RecompensaDrop.tscn")
@@ -921,22 +921,23 @@ func procesar_drop_materiales() -> void:
 	# --------------------------------------------------------------------------
 	# RECOMPENSA 1: SOLTAR ARTEFACTO ALEATORIO SEGÚN LA RAREZA DEL MUNDO ACTUAL
 	# --------------------------------------------------------------------------
-	var num_nivel: int = 1
-	var nivel_escena = get_tree().current_scene
-	if nivel_escena != null and "numero_nivel_actual" in nivel_escena:
-		num_nivel = int(nivel_escena.numero_nivel_actual)
+	if randf() <= probabilidad_drop_artefacto:
+		var num_nivel: int = 1
+		var nivel_escena = get_tree().current_scene
+		if nivel_escena != null and "numero_nivel_actual" in nivel_escena:
+			num_nivel = int(nivel_escena.numero_nivel_actual)
 
-	var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria(num_nivel)
-	var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
+		var rareza_art: Item.Rareza = FabricaDeDrops.calcular_rareza_artefacto_aleatoria(num_nivel)
+		var nuevo_artefacto: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_art)
 
-	var offset_artefacto: Vector2 = Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0))
-	_instanciar_drop_en_mapa(punto_muerte + offset_artefacto, func(drop: RecompensaDrop):
-		drop.configurar_como_artefacto(nuevo_artefacto)
-	)
-	print("[Enemigo] ¡DROP 100% GARANTIZADO de ", name, "! '%s' (%s)" % [
-		nuevo_artefacto.nombre,
-		nuevo_artefacto.obtener_texto_rareza()
-	])
+		var offset_artefacto: Vector2 = Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0))
+		_instanciar_drop_en_mapa(punto_muerte + offset_artefacto, func(drop: RecompensaDrop):
+			drop.configurar_como_artefacto(nuevo_artefacto)
+		)
+		print("[Enemigo] ¡DROP de ", name, "! '%s' (%s)" % [
+			nuevo_artefacto.nombre,
+			nuevo_artefacto.obtener_texto_rareza()
+		])
 
 	# --------------------------------------------------------------------------
 	# RECOMPENSA 2: MONEDA DEL JUEGO (CHISPAS DE ATP) CON PROBABILIDAD MEDIA-ALTA (~65%)

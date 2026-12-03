@@ -266,6 +266,12 @@ var _ultima_posicion_avance: Vector2 = Vector2.ZERO
 @onready var sprite_personaje: Sprite2D = get_node_or_null("SpritePersonaje")
 @onready var pivote_arma: Node2D = get_node_or_null("PivoteArma")
 @onready var barra_vida: ProgressBar = get_node_or_null("BarraVida")
+var _barra_fantasma: ProgressBar = null
+var _tween_barra_fantasma: Tween = null
+var _vida_anterior_barra: float = -1.0
+var _estilo_fill_vida: StyleBoxFlat = null
+var _tween_pulso_vida_baja: Tween = null
+var _pulso_vida_baja_activo: bool = false
 @onready var etiqueta_texto: Label = get_node_or_null("EtiquetaTexto")
 @onready var circulo_seleccion: Line2D = get_node_or_null("CirculoSeleccion")
 @onready var escudo_visual: Line2D = get_node_or_null("EscudoVisual")
@@ -1477,15 +1483,90 @@ func establecer_seleccionado(estado: bool) -> void:
 # Para qué sirve: Mantiene la retroalimentación visual sincronizada con los datos del héroe.
 # Cómo funciona: Modifica las propiedades max_value, value y text de los nodos de interfaz (UI).
 func actualizar_interfaz_visual() -> void:
-	# Configuramos el valor máximo y actual de la ProgressBar.
+	# Configuramos el valor máximo y actual de la ProgressBar y su barra fantasma de daño.
 	if barra_vida:
+		_asegurar_barra_fantasma()
 		barra_vida.max_value = vida_maxima
 		barra_vida.value = vida_actual
+		if _barra_fantasma != null:
+			_barra_fantasma.max_value = vida_maxima
+			if _vida_anterior_barra < 0.0:
+				_barra_fantasma.value = vida_actual
+			elif vida_actual < _vida_anterior_barra:
+				if _tween_barra_fantasma != null and _tween_barra_fantasma.is_valid():
+					_tween_barra_fantasma.kill()
+				_tween_barra_fantasma = create_tween()
+				_tween_barra_fantasma.tween_interval(0.18)
+				_tween_barra_fantasma.tween_property(_barra_fantasma, "value", vida_actual, 0.45)\
+					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			elif vida_actual > _vida_anterior_barra:
+				if _tween_barra_fantasma != null and _tween_barra_fantasma.is_valid():
+					_tween_barra_fantasma.kill()
+				_barra_fantasma.value = vida_actual
+			_vida_anterior_barra = vida_actual
+		_actualizar_pulso_vida_baja()
 	
 	# Mostramos el nombre del héroe y su nivel formateados en el Label.
 	if etiqueta_texto:
 		etiqueta_texto.text = "%s (Nv. %d)" % [nombre_heroe, nivel]
 		etiqueta_texto.visible = false
+
+
+func _asegurar_barra_fantasma() -> void:
+	if barra_vida == null or _barra_fantasma != null:
+		return
+	var padre: Node = barra_vida.get_parent()
+	if padre == null:
+		return
+
+	_barra_fantasma = ProgressBar.new()
+	_barra_fantasma.name = "BarraVidaFantasma"
+	_barra_fantasma.show_percentage = false
+	_barra_fantasma.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_barra_fantasma.position = barra_vida.position
+	_barra_fantasma.size = barra_vida.size
+	_barra_fantasma.max_value = vida_maxima
+	_barra_fantasma.value = vida_actual
+
+	var estilo_fondo := StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.08, 0.10, 0.85)
+	estilo_fondo.set_corner_radius_all(2)
+	_barra_fantasma.add_theme_stylebox_override("background", estilo_fondo)
+
+	var estilo_fantasma := StyleBoxFlat.new()
+	estilo_fantasma.bg_color = Color(1.0, 0.88, 0.35, 0.95)
+	estilo_fantasma.set_corner_radius_all(2)
+	_barra_fantasma.add_theme_stylebox_override("fill", estilo_fantasma)
+
+	_estilo_fill_vida = StyleBoxFlat.new()
+	_estilo_fill_vida.bg_color = Color(0.22, 0.85, 0.42, 1.0)
+	_estilo_fill_vida.set_corner_radius_all(2)
+	barra_vida.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	barra_vida.add_theme_stylebox_override("fill", _estilo_fill_vida)
+
+	padre.add_child(_barra_fantasma)
+	padre.move_child(_barra_fantasma, barra_vida.get_index())
+
+
+func _actualizar_pulso_vida_baja() -> void:
+	if _estilo_fill_vida == null:
+		return
+	var en_critico: bool = vida_actual > 0.0 and vida_maxima > 0.0 and (vida_actual / vida_maxima) <= 0.25
+	if en_critico and not _pulso_vida_baja_activo:
+		_pulso_vida_baja_activo = true
+		if _tween_pulso_vida_baja != null and _tween_pulso_vida_baja.is_valid():
+			_tween_pulso_vida_baja.kill()
+		_estilo_fill_vida.bg_color = Color(0.95, 0.18, 0.20, 1.0)
+		_tween_pulso_vida_baja = create_tween().set_loops()
+		_tween_pulso_vida_baja.tween_property(_estilo_fill_vida, "bg_color", Color(1.0, 0.52, 0.15, 1.0), 0.35)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_tween_pulso_vida_baja.tween_property(_estilo_fill_vida, "bg_color", Color(0.95, 0.18, 0.20, 1.0), 0.35)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	elif not en_critico and _pulso_vida_baja_activo:
+		_pulso_vida_baja_activo = false
+		if _tween_pulso_vida_baja != null and _tween_pulso_vida_baja.is_valid():
+			_tween_pulso_vida_baja.kill()
+		_estilo_fill_vida.bg_color = Color(0.22, 0.85, 0.42, 1.0)
 
 
 ## Ilumina temporalmente la barra de vida en un tono rojizo claro brillante cuando el héroe es golpeado

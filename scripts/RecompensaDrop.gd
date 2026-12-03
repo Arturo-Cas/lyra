@@ -59,6 +59,7 @@ var velocidad_atraccion_victoria: float = 650.0
 @onready var sprite_icono: Sprite2D = $SpriteIcono
 @onready var indicador_halo: Line2D = $IndicadorHalo
 @onready var etiqueta_nombre: Label = $EtiquetaNombre
+var _aviso_lleno_mostrado_este_item: bool = false
 
 
 # ==============================================================================
@@ -241,7 +242,9 @@ func actualizar_aspecto_visual() -> void:
 	if indicador_halo != null:
 		indicador_halo.default_color = color_rareza
 
-	# 2. Etiqueta de texto descriptiva flotante:
+	# 2. Etiqueta de texto descriptiva flotante (oculta por solicitud del usuario):
+	if etiqueta_nombre != null:
+		etiqueta_nombre.visible = false
 	if etiqueta_nombre != null:
 		etiqueta_nombre.modulate = color_rareza
 		if tipo_recompensa == TipoRecompensa.MONEDA_ATP:
@@ -361,19 +364,15 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 
-	# Si es un artefacto equipable y el inventario está lleno, rechazar recolección y avisar al jugador una sola vez por nivel
+	# Si es un artefacto equipable y el inventario está lleno, rechazar recolección y avisar una sola vez por ítem
 	if tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO:
 		if inventario_global != null and inventario_global.has_method("esta_inventario_lleno") and inventario_global.esta_inventario_lleno():
-			var gestor = get_node_or_null("/root/GestorGlobal")
-			if gestor != null:
-				if not gestor.aviso_inventario_lleno_mostrado_nivel:
-					gestor.aviso_inventario_lleno_mostrado_nivel = true
-					_mostrar_aviso_inventario_lleno()
-				if gestor.has_method("activar_notificacion_inventario_lleno"):
-					gestor.activar_notificacion_inventario_lleno()
-			elif _cooldown_aviso_inventario_lleno <= 0.0:
-				_cooldown_aviso_inventario_lleno = 1.2
+			if not _aviso_lleno_mostrado_este_item:
+				_aviso_lleno_mostrado_este_item = true
 				_mostrar_aviso_inventario_lleno()
+			var gestor = get_node_or_null("/root/GestorGlobal")
+			if gestor != null and gestor.has_method("activar_notificacion_inventario_lleno"):
+				gestor.activar_notificacion_inventario_lleno()
 			return
 
 	ya_recolectado = true

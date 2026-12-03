@@ -149,7 +149,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 			objetivo.recibir_dano(poder_ataque, self)
 		aplicar_robo_de_vida(poder_ataque)
 		if debe_envenenar and objetivo.has_method("aplicar_veneno"):
-			objetivo.aplicar_veneno(45.0, 3.5)
+			objetivo.aplicar_veneno(_calcular_dano_veneno(), 3.5)
 			print("[Lyra] ¡Corte de Daga envenenó a %s! (Golpe #%d | Desatada: %s)" % [objetivo.name, contador_ataques_melee, desatada_activa])
 	elif distancia <= rango_max_disp:
 		modo_combate_actual = ModoCombate.DISTANCIA_BALLESTA
@@ -175,6 +175,10 @@ func _obtener_posicion_disparo() -> Vector2:
 		if punto_disparo != null:
 			return punto_disparo.global_position
 		return global_position + Vector2(25.0 * signo_x, -23.0)
+func _calcular_dano_veneno() -> float:
+	return 75.0 + float(maxi(0, nivel - 1)) * 15.0
+
+
 func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, con_veneno: bool) -> void:
 	if ESCENA_PROYECTIL == null:
 		return

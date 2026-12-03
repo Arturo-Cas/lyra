@@ -177,6 +177,12 @@ var lista_filas: Array[HBoxContainer] = []
 var lista_botones_heroes: Array[Button] = []
 var lista_marcos: Array[Panel] = []
 var lista_barras_vida_avatar: Array[ProgressBar] = []
+var _barras_fantasma_avatar: Array[ProgressBar] = [null, null, null]
+var _tweens_fantasma_avatar: Array[Tween] = [null, null, null]
+var _vida_anterior_avatar: Array[float] = [-1.0, -1.0, -1.0]
+var _estilos_fill_avatar: Array[StyleBoxFlat] = [null, null, null]
+var _tweens_pulso_avatar: Array[Tween] = [null, null, null]
+var _pulso_activo_avatar: Array[bool] = [false, false, false]
 
 # Listas Habilidad 1 (Principal - Arriba):
 var lista_botones_hab_1: Array[Button] = []
@@ -454,7 +460,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 			etiqueta2.text = "X"
 
 		if ranura < lista_barras_vida_avatar.size() and lista_barras_vida_avatar[ranura] != null:
-			lista_barras_vida_avatar[ranura].value = 0.0
+			var barra_hp_muerta = lista_barras_vida_avatar[ranura]
+			_actualizar_barra_vida_avatar(ranura, barra_hp_muerta, 0.0, barra_hp_muerta.max_value)
 		return
 
 	# HÉROE VIVO EN ESTA RANURA FIJA:
@@ -466,8 +473,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		var barra_hp = lista_barras_vida_avatar[ranura]
 		var v_max: float = heroe.get("vida_maxima") if heroe.get("vida_maxima") != null else 100.0
 		var v_act: float = heroe.get("vida_actual") if heroe.get("vida_actual") != null else 0.0
-		barra_hp.max_value = v_max
-		barra_hp.value = v_act
+		_actualizar_barra_vida_avatar(ranura, barra_hp, v_act, v_max)
 
 	# --------------------------------------------------------------------------
 	# 1. HABILIDAD PRINCIPAL (ARRIBA)
@@ -957,6 +963,96 @@ func actualizar_resalte_botones(ranura_activa: int) -> void:
 				boton.modulate = Color(1.2, 1.15, 0.6, 1.0)
 			else:
 				boton.modulate = Color(0.85, 0.85, 0.85, 0.9)
+
+
+func _actualizar_barra_vida_avatar(ranura: int, barra_hp: ProgressBar, v_act: float, v_max: float) -> void:
+	if barra_hp == null or ranura < 0 or ranura >= 3:
+		return
+	if _barras_fantasma_avatar[ranura] == null:
+		var padre: Node = barra_hp.get_parent()
+		if padre != null:
+			var fantasma := ProgressBar.new()
+			fantasma.name = "BarraVidaFantasmaAvatar_%d" % ranura
+			fantasma.show_percentage = false
+			fantasma.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			fantasma.layout_mode = barra_hp.layout_mode
+			fantasma.anchors_preset = barra_hp.anchors_preset
+			fantasma.anchor_left = barra_hp.anchor_left
+			fantasma.anchor_top = barra_hp.anchor_top
+			fantasma.anchor_right = barra_hp.anchor_right
+			fantasma.anchor_bottom = barra_hp.anchor_bottom
+			fantasma.offset_left = barra_hp.offset_left
+			fantasma.offset_top = barra_hp.offset_top
+			fantasma.offset_right = barra_hp.offset_right
+			fantasma.offset_bottom = barra_hp.offset_bottom
+			fantasma.custom_minimum_size = barra_hp.custom_minimum_size
+			fantasma.size_flags_horizontal = barra_hp.size_flags_horizontal
+			fantasma.size_flags_vertical = barra_hp.size_flags_vertical
+			fantasma.max_value = v_max
+			fantasma.value = v_act
+
+			var estilo_fondo := StyleBoxFlat.new()
+			estilo_fondo.bg_color = Color(0.08, 0.08, 0.10, 0.85)
+			estilo_fondo.set_corner_radius_all(2)
+			fantasma.add_theme_stylebox_override("background", estilo_fondo)
+
+			var estilo_fantasma := StyleBoxFlat.new()
+			estilo_fantasma.bg_color = Color(1.0, 0.88, 0.35, 0.95)
+			estilo_fantasma.set_corner_radius_all(2)
+			fantasma.add_theme_stylebox_override("fill", estilo_fantasma)
+
+			var estilo_fill := StyleBoxFlat.new()
+			estilo_fill.bg_color = Color(0.22, 0.85, 0.42, 1.0)
+			estilo_fill.set_corner_radius_all(2)
+			barra_hp.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+			barra_hp.add_theme_stylebox_override("fill", estilo_fill)
+
+			_estilos_fill_avatar[ranura] = estilo_fill
+			_barras_fantasma_avatar[ranura] = fantasma
+			# Si está dentro de un Container, no podemos superponerlo como hermano sin ocupar espacio;
+			# en su lugar lo hacemos hijo directo de barra_hp con show_behind_parent = true.
+			fantasma.show_behind_parent = true
+			fantasma.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			barra_hp.add_child(fantasma)
+
+	barra_hp.max_value = v_max
+	barra_hp.value = v_act
+
+	var bf: ProgressBar = _barras_fantasma_avatar[ranura]
+	if bf != null:
+		bf.max_value = v_max
+		if _vida_anterior_avatar[ranura] < 0.0:
+			bf.value = v_act
+		elif v_act < _vida_anterior_avatar[ranura]:
+			if _tweens_fantasma_avatar[ranura] != null and _tweens_fantasma_avatar[ranura].is_valid():
+				_tweens_fantasma_avatar[ranura].kill()
+			var tw := create_tween()
+			tw.tween_interval(0.18)
+			tw.tween_property(bf, "value", v_act, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_tweens_fantasma_avatar[ranura] = tw
+		elif v_act > _vida_anterior_avatar[ranura]:
+			if _tweens_fantasma_avatar[ranura] != null and _tweens_fantasma_avatar[ranura].is_valid():
+				_tweens_fantasma_avatar[ranura].kill()
+			bf.value = v_act
+	_vida_anterior_avatar[ranura] = v_act
+
+	var estilo: StyleBoxFlat = _estilos_fill_avatar[ranura]
+	if estilo != null:
+		var en_critico: bool = v_act > 0.0 and v_max > 0.0 and (v_act / v_max) <= 0.25
+		if en_critico and not _pulso_activo_avatar[ranura]:
+			_pulso_activo_avatar[ranura] = true
+			if _tweens_pulso_avatar[ranura] != null and _tweens_pulso_avatar[ranura].is_valid():
+				_tweens_pulso_avatar[ranura].kill()
+			estilo.bg_color = Color(0.95, 0.18, 0.20, 1.0)
+			var tw_p := create_tween().set_loops()
+			tw_p.tween_property(estilo, "bg_color", Color(1.0, 0.52, 0.15, 1.0), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			tw_p.tween_property(estilo, "bg_color", Color(0.95, 0.18, 0.20, 1.0), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_tweens_pulso_avatar[ranura] = tw_p
+		elif not en_critico and _pulso_activo_avatar[ranura]:
+			_pulso_activo_avatar[ranura] = false
+			if _tweens_pulso_avatar[ranura] != null and _tweens_pulso_avatar[ranura].is_valid():
+				_tweens_pulso_avatar[ranura].kill()
+			estilo.bg_color = Color(0.22, 0.85, 0.42, 1.0)
 
 
 # ==============================================================================
