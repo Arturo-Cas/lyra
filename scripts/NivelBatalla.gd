@@ -2231,6 +2231,8 @@ func _process(delta: float) -> void:
 		var enemigo_debil = ESCENA_ENEMIGO.instantiate()
 		enemigo_debil.global_position = PUNTOS_SPAWN_COAGULO_DERECHO[1]
 		contenedor.add_child(enemigo_debil)
+		if enemigo_debil.has_signal("enemigo_muerto") and not enemigo_debil.enemigo_muerto.is_connected(_al_morir_enemigo):
+			enemigo_debil.enemigo_muerto.connect(_al_morir_enemigo)
 		if not enemigos_en_batalla.has(enemigo_debil):
 			enemigos_en_batalla.append(enemigo_debil)
 		if "vida_actual" in enemigo_debil and "vida_maxima" in enemigo_debil:
@@ -2242,8 +2244,14 @@ func _process(delta: float) -> void:
 		add_child(tut_obj)
 		tut_obj.tutorial_finalizado.connect(func():
 			get_tree().paused = false
+			call_deferred("verificar_condicion_victoria")
 		)
 		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
+
+	# Respaldo de no-regresión exclusivo de Nivel 1: si ya salió el tutorial de objetivo y la oleada final terminó sin enemigos vivos, dispara victoria
+	if es_primer_nivel and _nivel1_tutorial_objetivo_mostrado and not victoria_activada and not derrota_activada and not get_tree().paused:
+		if numero_oleada_actual >= oleadas_totales:
+			call_deferred("verificar_condicion_victoria")
 
 	if numero_nivel_actual == 14:
 		if not _nivel14_intro_mostrado and not get_tree().paused:
