@@ -11,8 +11,84 @@ extends CanvasLayer
 
 signal mejora_seleccionada(datos_mejora: Dictionary)
 
-## Nivel actual en el que se despliega la pantalla (inyectado por NivelBatalla)
+## Nivel actual en el que se despliega la pantalla (99 = Tarjetas exclusivas de Supervivencia)
 var numero_nivel: int = 1
+var ids_excluidos: Array[String] = []
+
+const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
+	{
+		"id": "vel_mov_18",
+		"titulo": "IMPULSO SINÁPTICO",
+		"valor": "+18% Vel. Movimiento",
+		"descripcion": "Acelera de forma permanente el desplazamiento de todos los héroes un 18%.",
+		"icono": "💨",
+		"color_tema": Color(0.35, 0.95, 1.3, 1.0),
+		"color_borde": Color(0.45, 1.15, 1.5, 1.0),
+		"color_fondo": Color(0.04, 0.11, 0.16, 0.95),
+		"tipo": "vel_mov_18",
+		"magnitud": 0.18
+	},
+	{
+		"id": "arcos_electricos",
+		"titulo": "ARCOS BIOELÉCTRICOS",
+		"valor": "2 Orbes Eléctricos (3 Rebotes)",
+		"descripcion": "Cada héroe lanza periódicamente 2 esferas eléctricas lentas que rebotan hasta 3 veces entre enemigos.",
+		"icono": "⚡",
+		"color_tema": Color(0.3, 1.1, 1.5, 1.0),
+		"color_borde": Color(0.45, 1.3, 1.7, 1.0),
+		"color_fondo": Color(0.03, 0.08, 0.18, 0.95),
+		"tipo": "arcos_electricos",
+		"magnitud": 1.0
+	},
+	{
+		"id": "onda_morada",
+		"titulo": "PULSO NEÓN CORROSIVO",
+		"valor": "Onda Ralentizadora",
+		"descripcion": "Cada héroe emite ondas morado neón de alcance medio que dañan y ralentizan a los enemigos cercanos.",
+		"icono": "🟣",
+		"color_tema": Color(1.1, 0.35, 1.5, 1.0),
+		"color_borde": Color(1.3, 0.45, 1.7, 1.0),
+		"color_fondo": Color(0.11, 0.03, 0.16, 0.95),
+		"tipo": "onda_morada",
+		"magnitud": 1.0
+	},
+	{
+		"id": "quinto_explosivo",
+		"titulo": "CARGA DETONANTE",
+		"valor": "5º Ataque Explosivo",
+		"descripcion": "Cada quinto ataque de cada héroe detona al impactar, causando daño aumentado y explosión en área.",
+		"icono": "💥",
+		"color_tema": Color(1.4, 0.65, 0.2, 1.0),
+		"color_borde": Color(1.6, 0.8, 0.3, 1.0),
+		"color_fondo": Color(0.16, 0.06, 0.03, 0.95),
+		"tipo": "quinto_explosivo",
+		"magnitud": 1.0
+	},
+	{
+		"id": "contencion_ignea",
+		"titulo": "CONTENCIÓN ÍGNEA",
+		"valor": "Zonas de Fuego Masivo",
+		"descripcion": "Vuelve rojizas las Zonas de Contención; al activarlas liberan ondas de fuego que queman masivamente.",
+		"icono": "🔥",
+		"color_tema": Color(1.5, 0.35, 0.15, 1.0),
+		"color_borde": Color(1.7, 0.48, 0.2, 1.0),
+		"color_fondo": Color(0.18, 0.04, 0.03, 0.95),
+		"tipo": "contencion_ignea",
+		"magnitud": 1.0
+	},
+	{
+		"id": "triangulo_torres",
+		"titulo": "TRIÁNGULO BIOMECÁNICO",
+		"valor": "3 Torres de Rayos y Cura",
+		"descripcion": "Despliega 3 torres en triángulo; al activarlas unen rayos que aturden enemigos y curan dentro.",
+		"icono": "🔺",
+		"color_tema": Color(0.3, 1.4, 0.85, 1.0),
+		"color_borde": Color(0.45, 1.6, 1.0, 1.0),
+		"color_fondo": Color(0.03, 0.14, 0.11, 0.95),
+		"tipo": "triangulo_torres",
+		"magnitud": 1.0
+	}
+]
 
 # --- MEJORAS MAYORES DE HÉROE (INICIO MUNDO 2: NIVEL 6) ---
 const MEJORAS_MUNDO_2: Array[Dictionary] = [
@@ -228,17 +304,17 @@ func _construir_interfaz_visual() -> void:
 	cabecera.add_child(subtitulo_pantalla)
 
 	# Textos adaptativos según el nivel
-	if numero_nivel == 6:
-		titulo_pantalla.text = "¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!"
+	if numero_nivel == 99:
+		titulo_pantalla.text = "¡TARJETA EXCLUSIVA DE SUPERVIVENCIA!"
+		titulo_pantalla.add_theme_color_override("font_color", Color(0.4, 1.4, 1.2, 1.0))
+		subtitulo_pantalla.text = "Elige 1 poder especial único para el modo El Último Bastión"
+	elif numero_nivel == 6 or numero_nivel == 11:
+		titulo_pantalla.text = "¡JEFE DERROTADO! MEJORA DE HÉROE"
 		titulo_pantalla.add_theme_color_override("font_color", Color(1.35, 1.15, 0.35, 1.0))
-		subtitulo_pantalla.text = "Selecciona 1 MEJORA MAYOR de héroe para potenciar las capacidades de tu escuadrón"
-	elif numero_nivel == 11:
-		titulo_pantalla.text = "¡INICIO DEL MUNDO 3: EL CEREBRO!"
-		titulo_pantalla.add_theme_color_override("font_color", Color(0.95, 0.55, 1.45, 1.0))
-		subtitulo_pantalla.text = "Selecciona 1 MEJORA SUPREMA de héroe para desbloquear el máximo poder celular"
+		subtitulo_pantalla.text = "Selecciona 1 MEJORA DE HÉROE para potenciar las capacidades de tu escuadrón"
 	else:
 		titulo_pantalla.text = "MUTACIÓN CELULAR ADAPTATIVA"
-		subtitulo_pantalla.text = "Selecciona 1 mejora biológica para potenciar a tu escuadrón en este nivel"
+		subtitulo_pantalla.text = "Selecciona 1 mejora biológica para potenciar a tu escuadrón"
 
 	contenedor_cartas = HBoxContainer.new()
 	contenedor_cartas.name = "ContenedorCartas"
@@ -255,7 +331,17 @@ func _construir_interfaz_visual() -> void:
 
 func _generar_tres_opciones() -> void:
 	var seleccionadas: Array[Dictionary] = []
-	if numero_nivel == 6:
+	if numero_nivel == 99:
+		var disponibles: Array[Dictionary] = []
+		for m in MEJORAS_SUPERVIVENCIA:
+			if not ids_excluidos.has(m.get("id", "")):
+				disponibles.append(m)
+		if disponibles.is_empty():
+			disponibles = MEJORAS_SUPERVIVENCIA.duplicate()
+		disponibles.shuffle()
+		for i in range(min(3, disponibles.size())):
+			seleccionadas.append(disponibles[i])
+	elif numero_nivel == 6:
 		seleccionadas = MEJORAS_MUNDO_2.duplicate()
 	elif numero_nivel == 11:
 		seleccionadas = MEJORAS_MUNDO_3.duplicate()

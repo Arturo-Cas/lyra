@@ -17,9 +17,16 @@ const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://escenas/Heroes/Phagos/Ph
 const ESCENA_HEROE_AURA: PackedScene = preload("res://escenas/Heroes/Aura/Aura.tscn")
 const ESCENA_ENEMIGO_BASE: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
 const ESCENA_ENEMIGO_MEDIO: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
+const ESCENA_ENEMIGO_ESPICULO: PackedScene = preload("res://Supervivencia/EspiculoSupervivencia.tscn")
 const ESCENA_ENEMIGO_FUERTE: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
-const ESCENA_JEFE_1: PackedScene = preload("res://escenas/Enemigos/JefeMundo1.tscn")
+const ESCENA_ENEMIGO_NEXO: PackedScene = preload("res://escenas/Enemigos/NexoIgneo.tscn")
+const ESCENA_JEFE_1: PackedScene = preload("res://Supervivencia/JefeMundo1Supervivencia.tscn")
+const ESCENA_JEFE_2: PackedScene = preload("res://Supervivencia/XenoCystSupervivencia.tscn")
+const ESCENA_JEFE_3: PackedScene = preload("res://escenas/Enemigos/JefeFinalNihil.tscn")
 const SCRIPT_PANTALLA_MEJORAS: GDScript = preload("res://Supervivencia/PantallaMejorasSupervivencia.gd")
+const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
+const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
+const SCRIPT_PODERES: GDScript = preload("res://Supervivencia/PoderesSupervivencia.gd")
 
 const SHADER_SUELO: Shader = preload("res://Supervivencia/suelo_transicion.gdshader")
 const TEX_AVATAR_LYRA: Texture2D = preload("res://sprites/UI/Avatares/avatar_lyra.png")
@@ -38,7 +45,10 @@ const TEX_PISO_PELIGROSO: Texture2D = preload("res://Supervivencia/Suelo zona pe
 const TEX_PILAR_SHEET: Texture2D = preload("res://Supervivencia/Pilar_sheet.png")
 const TEX_QUISTE_SHEET: Texture2D = preload("res://Supervivencia/Quiste_sheet.png")
 const TEX_VESICULA_SHEET: Texture2D = preload("res://Supervivencia/Vesicula_sheet.png")
-const TEX_CONTENCION_SHEET: Texture2D = preload("res://Supervivencia/Zona de contencion_sheet.png")
+const TEX_CONTENCION_CIAN_SHEET: Texture2D = preload("res://Supervivencia/Zona de contencion_sheet.png")
+const TEX_CONTENCION_SHEET: Texture2D = preload("res://Supervivencia/Zona_contencion_roja_sheet.png")
+const TEX_TUMBA: Texture2D = preload("res://Supervivencia/tumba.png")
+const TEX_CRUZ_CURA_SHEET: Texture2D = preload("res://Supervivencia/cruz_cura_sheet.png")
 
 @onready var camara: Camera2D = $CamaraLibre
 @onready var contenedor_suelo: ColorRect = $Suelo5x5
@@ -46,12 +56,15 @@ const TEX_CONTENCION_SHEET: Texture2D = preload("res://Supervivencia/Zona de con
 @onready var capa_niebla: Sprite2D = $CapaNiebla
 
 @onready var interfaz_supervivencia: CanvasLayer = $InterfazSupervivencia
-@onready var lbl_tiempo: Label = $HUDSupervivencia/BarraSuperior/LblTiempo
-@onready var lbl_explorado: Label = $HUDSupervivencia/BarraSuperior/LblExplorado
-@onready var lbl_puntos: Label = $HUDSupervivencia/BarraSuperior/LblPuntos
-@onready var barra_celulas: ProgressBar = $HUDSupervivencia/BarraSuperior/BarraCelulas
+@onready var lbl_tiempo: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblTiempo
+@onready var lbl_explorado: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblExplorado
+@onready var lbl_puntos: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblPuntos
+@onready var barra_celulas: ProgressBar = $HUDSupervivencia/PanelSuperior/BarraSuperior/BarraCelulas
 
 @onready var btn_todos: Button = $HUDSupervivencia/BtnTodos
+@onready var panel_fin: PanelContainer = $HUDSupervivencia/PanelFinSupervivencia
+@onready var lbl_resumen_fin: Label = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/LblResumenFin
+@onready var btn_reintentar: Button = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/BtnReintentar
 
 # Estado de cámara libre
 var _arrastrando_camara: bool = false
@@ -80,13 +93,16 @@ var tiempo_sobrevivido: float = 0.0
 var enemigos_eliminados: int = 0
 var pois_completados: int = 0
 var celulas_verdes: float = 0.0
-var _timer_oleada: float = 4.0
+var _timer_oleada: float = 8.0
 var _timer_jefe: float = 120.0
 var _indice_jefe: int = 0
 var _ultimo_tap_boton: Dictionary = {}
 var _cooldowns_hab1: Array[float] = [0.0, 0.0, 0.0]
 var _cooldowns_hab2: Array[float] = [0.0, 0.0, 0.0]
 var _reproductor_musica: AudioStreamPlayer = null
+var _poderes: Node2D = null
+var _tarjetas_comunes_elegidas: int = 0
+var _ids_exclusivas_elegidas: Array[String] = []
 
 const MUSICA_MUNDO_1: String = "res://audio/Batalla mundo 1.wav"
 const MUSICA_JEFE_1: String = "res://audio/Jefe mundo1.wav"
@@ -105,6 +121,11 @@ func _ready() -> void:
 	_generar_pilares_iniciales()
 	_generar_puntos_de_interes()
 	_instanciar_escuadron_inicial()
+	_poderes = Node2D.new()
+	_poderes.set_script(SCRIPT_PODERES)
+	add_child(_poderes)
+	if _poderes.has_method("inicializar"):
+		_poderes.call("inicializar", contenedor_entidades, heroes_supervivencia)
 
 func _configurar_musica() -> void:
 	_reproductor_musica = AudioStreamPlayer.new()
@@ -148,6 +169,10 @@ func _configurar_camara() -> void:
 
 func _conectar_hud() -> void:
 	btn_todos.pressed.connect(_seleccionar_todos)
+	btn_reintentar.pressed.connect(func():
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	)
 	if interfaz_supervivencia != null:
 		if interfaz_supervivencia.has_signal("heroe_seleccionado_por_interfaz"):
 			interfaz_supervivencia.heroe_seleccionado_por_interfaz.connect(_seleccionar_heroe_indice)
@@ -336,20 +361,56 @@ func _instanciar_poi_por_indice(indice: int, pos: Vector2) -> void:
 		_crear_vesicula_recursos(pos)
 
 func _crear_zona_contencion(pos: Vector2) -> void:
-	var zona := _crear_sprite_animado(TEX_CONTENCION_SHEET, 15, 10.0)
+	var es_ignea: bool = _poderes != null and bool(_poderes.get("tiene_contencion_ignea"))
+	var tex_z: Texture2D = TEX_CONTENCION_SHEET if es_ignea else TEX_CONTENCION_CIAN_SHEET
+	var zona := _crear_sprite_animado(tex_z, 15, 10.0)
 	zona.position = pos
 	zona.scale = Vector2(0.45, 0.34)
 	zona.z_index = -1
-	var barra := ProgressBar.new()
-	barra.max_value = 3.0
-	barra.value = 0.0
-	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(80, 10)
-	barra.position = Vector2(-40, -70)
+	var barra := Node2D.new()
+	barra.set_script(SCRIPT_BARRA_CIRCULAR)
+	barra.set("max_value", 6.0)
+	barra.set("value", 0.0)
+	barra.set("radio", 150.0)
+	barra.set("grosor", 22.0)
+	barra.set("color_relleno", Color(1.0, 0.38, 0.08, 0.95) if es_ignea else Color(0.22, 0.95, 1.0, 0.95))
+	barra.z_index = 2
 	zona.add_child(barra)
+	zona.set_meta("barra_circular", barra)
 	zona.set_meta("progreso_contencion", 0.0)
+	zona.set_meta("activada_fuego", false)
+	zona.set_meta("ondas_restantes", 0)
+	zona.set_meta("timer_onda", 0.0)
 	zona.add_to_group("zonas_contencion")
 	contenedor_entidades.add_child(zona)
+
+func _convertir_zonas_contencion_a_rojas() -> void:
+	var fw: int = int(TEX_CONTENCION_SHEET.get_width() / 15.0)
+	var fh: int = TEX_CONTENCION_SHEET.get_height()
+	var sf := SpriteFrames.new()
+	sf.set_animation_loop("default", true)
+	sf.set_animation_speed("default", 10.0)
+	for i in range(15):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = TEX_CONTENCION_SHEET
+		atlas.region = Rect2(i * fw, 0, fw, fh)
+		sf.add_frame("default", atlas)
+	for nodo in contenedor_entidades.get_children():
+		if nodo is AnimatedSprite2D and nodo.is_in_group("zonas_contencion"):
+			var z := nodo as AnimatedSprite2D
+			z.sprite_frames = sf
+			z.play("default")
+			var raw_bc_z = z.get_meta("barra_circular", null)
+			if is_instance_valid(raw_bc_z) and raw_bc_z is Node2D:
+				(raw_bc_z as Node2D).set("color_relleno", Color(1.0, 0.38, 0.08, 0.95))
+
+func _soltar_cruz_cura(pos: Vector2) -> void:
+	var cruz := _crear_sprite_animado(TEX_CRUZ_CURA_SHEET, 8, 12.0)
+	cruz.position = pos
+	cruz.scale = Vector2(0.95, 0.95)
+	cruz.z_index = 5
+	cruz.add_to_group("cruces_cura")
+	contenedor_entidades.add_child(cruz)
 
 func _crear_vesicula_recursos(pos: Vector2) -> void:
 	var vesicula := _crear_sprite_animado(TEX_VESICULA_SHEET, 15, 10.0)
@@ -399,6 +460,10 @@ func _crear_quiste_emboscada(pos: Vector2) -> void:
 		celulas_verdes = minf(barra_celulas.max_value, celulas_verdes + 2.0)
 	)
 
+var _datos_escuadron_cache: Array[Dictionary] = []
+var _jefe_activo: Node2D = null
+var _nivel_tarjeta_pendiente: int = 1
+
 func _instanciar_escuadron_inicial() -> void:
 	var offsets := [
 		Vector2(0, -60),
@@ -406,39 +471,111 @@ func _instanciar_escuadron_inicial() -> void:
 		Vector2(70, 50)
 	]
 	var ids := ["lyra", "phagos", "aura"]
-	var escenas := [ESCENA_HEROE_LYRA, ESCENA_HEROE_PHAGOS, ESCENA_HEROE_AURA]
-	var datos_escuadron: Array[Dictionary] = []
 	if GestorGlobal != null and GestorGlobal.has_method("obtener_datos_escuadron"):
-		datos_escuadron = GestorGlobal.obtener_datos_escuadron()
+		_datos_escuadron_cache = GestorGlobal.obtener_datos_escuadron()
+	heroes_supervivencia.clear()
 	for i in range(3):
-		var h: CharacterBody2D = escenas[i].instantiate()
-		h.position = CENTRO_MAPA + offsets[i]
-		contenedor_entidades.add_child(h)
-		var datos: Dictionary = datos_escuadron[i] if i < datos_escuadron.size() else _obtener_datos_heroe(ids[i])
-		if i >= datos_escuadron.size():
-			datos_escuadron.append(datos)
-		if h.has_method("configurar_con_datos"):
-			h.configurar_con_datos(datos)
-		if h.has_method("establecer_seleccionado"):
-			h.establecer_seleccionado(true)
-		var idx_h: int = i
-		if h.has_signal("habilidad_activada"):
-			h.habilidad_activada.connect(func(_nom: String, recarga: float):
-				_cooldowns_hab1[idx_h] = recarga
-			)
-		if h.has_signal("segunda_habilidad_activada"):
-			h.segunda_habilidad_activada.connect(func(_nom: String, recarga: float):
-				_cooldowns_hab2[idx_h] = recarga
-			)
+		if i >= _datos_escuadron_cache.size():
+			_datos_escuadron_cache.append(_obtener_datos_heroe(ids[i]))
+		var h := _crear_heroe_en_ranura(i, CENTRO_MAPA + offsets[i])
 		heroes_supervivencia.append(h)
 	heroes_seleccionados = heroes_supervivencia.duplicate()
 	for h in heroes_supervivencia:
 		_despejar_niebla_en(h.position)
 	if interfaz_supervivencia != null:
 		if interfaz_supervivencia.has_method("configurar_retratos"):
-			interfaz_supervivencia.configurar_retratos(datos_escuadron)
+			interfaz_supervivencia.configurar_retratos(_datos_escuadron_cache)
 		if interfaz_supervivencia.has_method("vincular_heroes"):
 			interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
+
+func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
+	var escenas := [ESCENA_HEROE_LYRA, ESCENA_HEROE_PHAGOS, ESCENA_HEROE_AURA]
+	var h: CharacterBody2D = escenas[idx].instantiate()
+	h.position = pos
+	contenedor_entidades.add_child(h)
+	var datos: Dictionary = _datos_escuadron_cache[idx]
+	if h.has_method("configurar_con_datos"):
+		h.configurar_con_datos(datos)
+	if h.has_method("establecer_seleccionado"):
+		h.establecer_seleccionado(false)
+	if h.has_signal("habilidad_activada"):
+		h.habilidad_activada.connect(func(_nom: String, recarga: float):
+			_cooldowns_hab1[idx] = recarga
+		)
+	if h.has_signal("segunda_habilidad_activada"):
+		h.segunda_habilidad_activada.connect(func(_nom: String, recarga: float):
+			_cooldowns_hab2[idx] = recarga
+		)
+	if h.has_signal("heroe_muerto"):
+		h.heroe_muerto.connect(func(heroe_caido: CharacterBody2D):
+			if heroe_caido.has_meta("ya_murio_sup"):
+				return
+			heroe_caido.set_meta("ya_murio_sup", true)
+			if idx >= 0 and idx < heroes_supervivencia.size() and heroes_supervivencia[idx] == heroe_caido:
+				_al_caer_heroe(idx, heroe_caido.global_position)
+		)
+	if h.has_signal("ataque_ejecutado"):
+		h.ataque_ejecutado.connect(func(dano: float, _pos_o: Vector2):
+			if _poderes != null and _poderes.has_method("al_atacar_heroe"):
+				_poderes.call("al_atacar_heroe", h, dano)
+		)
+	return h
+
+func _obtener_heroes_vivos() -> Array[CharacterBody2D]:
+	var vivos: Array[CharacterBody2D] = []
+	for h in heroes_supervivencia:
+		if is_instance_valid(h) and not h.is_queued_for_deletion():
+			vivos.append(h)
+	return vivos
+
+func _al_caer_heroe(idx: int, pos_caida: Vector2) -> void:
+	if idx >= 0 and idx < heroes_supervivencia.size():
+		if heroes_supervivencia[idx] == null:
+			return
+		heroes_supervivencia[idx] = null
+	for n in contenedor_entidades.get_children():
+		if n.is_in_group("tumbas_heroes") and int(n.get_meta("idx_heroe", -1)) == idx:
+			return
+	_crear_tumba_heroe(idx, pos_caida)
+	if _obtener_heroes_vivos().is_empty():
+		_mostrar_fin_supervivencia()
+
+func _crear_tumba_heroe(idx: int, pos: Vector2) -> void:
+	var tumba := Node2D.new()
+	tumba.position = pos
+	tumba.z_index = -1
+	tumba.add_to_group("tumbas_heroes")
+	tumba.set_meta("idx_heroe", idx)
+	tumba.set_meta("progreso_revivir", 0.0)
+	
+	# Barra circular grande y llamativa en el suelo
+	var barra := Node2D.new()
+	barra.set_script(SCRIPT_BARRA_CIRCULAR)
+	barra.set("max_value", 3.5)
+	barra.set("value", 0.0)
+	barra.set("radio", 58.0)
+	barra.set("grosor", 10.0)
+	barra.set("color_relleno", Color(0.15, 0.95, 1.0, 0.98))
+	tumba.add_child(barra)
+	tumba.set_meta("barra_circular", barra)
+	
+	# Sprite de la tumba creada en Aseprite
+	var sprite_tumba := Sprite2D.new()
+	sprite_tumba.texture = TEX_TUMBA
+	sprite_tumba.scale = Vector2(1.0, 1.0)
+	sprite_tumba.position = Vector2(0, -10)
+	tumba.add_child(sprite_tumba)
+	
+	contenedor_entidades.add_child(tumba)
+
+func _mostrar_fin_supervivencia() -> void:
+	get_tree().paused = true
+	var mins := int(tiempo_sobrevivido) / 60
+	var segs := int(tiempo_sobrevivido) % 60
+	var pct := int(obtener_porcentaje_explorado())
+	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
+	lbl_resumen_fin.text = "Tiempo sobrevivido: %02d:%02d\nEnemigos eliminados: %d\nMapa explorado: %d%%\nPuntos de interés: %d\n\nPUNTUACIÓN TOTAL: %d" % [mins, segs, enemigos_eliminados, pct, pois_completados, puntos]
+	panel_fin.visible = true
 
 func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 	if GestorGlobal != null and GestorGlobal.has_method("obtener_datos_heroe"):
@@ -472,22 +609,33 @@ func _process(delta: float) -> void:
 	_actualizar_hud()
 
 func _actualizar_jefe(delta: float) -> void:
-	if _indice_jefe > 0:
+	if is_instance_valid(_jefe_activo):
 		return
 	_timer_jefe -= delta
 	if _timer_jefe <= 0.0:
-		_indice_jefe = 1
-		_cambiar_musica(MUSICA_JEFE_1)
-		if heroes_supervivencia.is_empty():
+		var vivos := _obtener_heroes_vivos()
+		if vivos.is_empty():
 			return
-		var ref := heroes_supervivencia[0]
-		if not is_instance_valid(ref):
-			return
-		var jefe: Node2D = ESCENA_JEFE_1.instantiate()
+		var ref := vivos[0]
+		var ciclo := _indice_jefe % 3
+		_indice_jefe += 1
+		var escenas_jefes := [ESCENA_JEFE_1, ESCENA_JEFE_2, ESCENA_JEFE_3]
+		var musicas_jefes := [MUSICA_JEFE_1, MUSICA_JEFE_2, MUSICA_JEFE_3]
+		var musicas_post := [MUSICA_MUNDO_2, MUSICA_MUNDO_3, MUSICA_MUNDO_1]
+		var niveles_tarjeta := [6, 11, 11]
+		
+		_cambiar_musica(musicas_jefes[ciclo])
+		var jefe: Node2D = escenas_jefes[ciclo].instantiate()
 		jefe.position = (ref.position + Vector2(360, 0)).clamp(Vector2(150, 150), Vector2(MAPA_ANCHO - 150, MAPA_ALTO - 150))
+		_jefe_activo = jefe
+		var musica_siguiente: String = musicas_post[ciclo]
+		var nivel_tarjeta: int = niveles_tarjeta[ciclo]
 		jefe.tree_exited.connect(func():
 			if is_inside_tree():
-				_cambiar_musica(MUSICA_MUNDO_2)
+				_jefe_activo = null
+				_timer_jefe = 120.0
+				_cambiar_musica(musica_siguiente)
+				_nivel_tarjeta_pendiente = nivel_tarjeta
 				_mostrar_eleccion_tarjeta(true)
 		)
 		contenedor_entidades.add_child(jefe)
@@ -498,22 +646,76 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 			continue
 		var pos_n := (nodo as Node2D).global_position
 		if nodo.is_in_group("zonas_contencion"):
-			var heroe_dentro := false
-			for h in heroes_supervivencia:
-				if is_instance_valid(h) and h.global_position.distance_to(pos_n) <= 105.0:
-					heroe_dentro = true
-					break
-			if heroe_dentro:
-				var prog: float = float(nodo.get_meta("progreso_contencion", 0.0)) + delta
-				nodo.set_meta("progreso_contencion", prog)
-				for hijo in nodo.get_children():
-					if hijo is ProgressBar:
-						hijo.value = prog
-				if prog >= 3.0:
-					pois_completados += 1
-					for j in range(3):
-						_soltar_celula_verde(pos_n + Vector2(randf_range(-40, 40), randf_range(-40, 40)))
+			var ya_activada: bool = bool(nodo.get_meta("activada_fuego", false))
+			if not ya_activada:
+				var heroe_dentro := false
+				for h in _obtener_heroes_vivos():
+					if h.global_position.distance_to(pos_n) <= 115.0:
+						heroe_dentro = true
+						break
+				if heroe_dentro:
+					var prog: float = float(nodo.get_meta("progreso_contencion", 0.0)) + delta
+					nodo.set_meta("progreso_contencion", prog)
+					var bc = nodo.get_meta("barra_circular", null)
+					if bc != null and is_instance_valid(bc):
+						bc.set("value", prog)
+					if prog >= 6.0:
+						pois_completados += 1
+						for j in range(4):
+							_soltar_celula_verde(pos_n + Vector2(randf_range(-55, 55), randf_range(-45, 45)))
+						for c in range(2):
+							_soltar_cruz_cura(pos_n + Vector2(randf_range(-65, 65), randf_range(-45, 45)))
+						if bc != null and is_instance_valid(bc):
+							bc.visible = false
+						var es_ignea_z: bool = _poderes != null and bool(_poderes.get("tiene_contencion_ignea"))
+						if es_ignea_z:
+							nodo.set_meta("activada_fuego", true)
+							nodo.set_meta("ondas_restantes", 4)
+							nodo.set_meta("timer_onda", 0.05)
+						else:
+							nodo.queue_free()
+			else:
+				var timer_o: float = float(nodo.get_meta("timer_onda", 0.0)) - delta
+				var restantes: int = int(nodo.get_meta("ondas_restantes", 0))
+				if timer_o <= 0.0 and restantes > 0:
+					nodo.set_meta("ondas_restantes", restantes - 1)
+					nodo.set_meta("timer_onda", 1.1)
+					if _poderes != null and _poderes.has_method("lanzar_onda_fuego_particulas"):
+						_poderes.call("lanzar_onda_fuego_particulas", pos_n)
+					if restantes - 1 <= 0:
+						var tw_fin := nodo.create_tween()
+						tw_fin.tween_interval(1.6)
+						tw_fin.tween_callback(nodo.queue_free)
+				else:
+					nodo.set_meta("timer_onda", timer_o)
+		elif nodo.is_in_group("ondas_fuego"):
+			var radio_actual: float = float(nodo.get_meta("radio_actual", 30.0)) + delta * 210.0
+			nodo.set_meta("radio_actual", radio_actual)
+			var raw_anillo_f = nodo.get_meta("anillo_visual", null)
+			if is_instance_valid(raw_anillo_f) and raw_anillo_f is Node2D:
+				(raw_anillo_f as Node2D).set("radio", radio_actual)
+			var golpeados: Array = nodo.get_meta("golpeados", [])
+			for e in contenedor_entidades.get_children():
+				if e is Node2D and e.is_in_group("enemigos") and not golpeados.has(e):
+					if (e as Node2D).global_position.distance_to(pos_n) <= radio_actual:
+						golpeados.append(e)
+						if e.has_method("recibir_dano"):
+							e.recibir_dano(85.0, null)
+						_aplicar_quemadura_a_enemigo(e as Node2D)
+			nodo.set_meta("golpeados", golpeados)
+			if radio_actual >= 360.0:
+				nodo.queue_free()
+		elif nodo.is_in_group("cruces_cura"):
+			for h in _obtener_heroes_vivos():
+				var dist_c := h.global_position.distance_to(pos_n)
+				if dist_c <= 115.0:
+					(nodo as Node2D).global_position = pos_n.lerp(h.global_position, delta * 8.0)
+				if dist_c <= 36.0:
+					for hv in _obtener_heroes_vivos():
+						if hv.has_method("curar_vida"):
+							hv.curar_vida(55.0)
 					nodo.queue_free()
+					break
 		elif nodo.is_in_group("vesiculas"):
 			for h in heroes_supervivencia:
 				if is_instance_valid(h) and h.global_position.distance_to(pos_n) <= 95.0:
@@ -522,6 +724,33 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 						_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
 					nodo.queue_free()
 					break
+		elif nodo.is_in_group("tumbas_heroes"):
+			if bool(nodo.get_meta("revivida", false)):
+				continue
+			var heroe_encima := false
+			for h in _obtener_heroes_vivos():
+				if h.global_position.distance_to(pos_n) <= 85.0:
+					heroe_encima = true
+					break
+			if heroe_encima:
+				var prog_r: float = float(nodo.get_meta("progreso_revivir", 0.0)) + delta
+				nodo.set_meta("progreso_revivir", prog_r)
+				var bc_r = nodo.get_meta("barra_circular", null)
+				if bc_r != null and is_instance_valid(bc_r):
+					bc_r.set("value", prog_r)
+				if prog_r >= 3.5:
+					nodo.set_meta("revivida", true)
+					var idx_rev: int = int(nodo.get_meta("idx_heroe", 0))
+					if idx_rev >= 0 and idx_rev < heroes_supervivencia.size() and heroes_supervivencia[idx_rev] == null:
+						var revivido := _crear_heroe_en_ranura(idx_rev, pos_n)
+						if revivido.has_method("curar_vida") and "vida_maxima" in revivido:
+							revivido.set("vida_actual", float(revivido.get("vida_maxima")) * 0.6)
+							if revivido.has_method("actualizar_interfaz_visual"):
+								revivido.actualizar_interfaz_visual()
+						heroes_supervivencia[idx_rev] = revivido
+						if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
+							interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
+					nodo.queue_free()
 		elif nodo.is_in_group("celulas_verdes"):
 			for h in heroes_supervivencia:
 				if is_instance_valid(h):
@@ -544,12 +773,21 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 	var pantalla := CanvasLayer.new()
 	pantalla.set_script(SCRIPT_PANTALLA_MEJORAS)
 	pantalla.name = "PantallaMejorasSupervivencia"
-	pantalla.set("numero_nivel", 6 if es_tarjeta_heroe else 1)
+	var num_nivel_pantalla: int = 1
+	if es_tarjeta_heroe:
+		num_nivel_pantalla = _nivel_tarjeta_pendiente
+	else:
+		_tarjetas_comunes_elegidas += 1
+		if _tarjetas_comunes_elegidas % 4 == 0:
+			num_nivel_pantalla = 99 # Cada 4ta tarjeta común: exclusiva de Supervivencia
+	pantalla.set("ids_excluidos", _ids_exclusivas_elegidas)
+	pantalla.set("numero_nivel", num_nivel_pantalla)
 	pantalla.connect("mejora_seleccionada", _al_seleccionar_mejora_supervivencia)
 	add_child(pantalla)
 
 func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 	get_tree().paused = false
+	var id_m: String = datos_mejora.get("id", "")
 	var tipo: String = datos_mejora.get("tipo", "")
 	var magnitud: float = float(datos_mejora.get("magnitud", 0.0))
 	for heroe in heroes_supervivencia:
@@ -575,7 +813,29 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 			"robo_vida":
 				if "bono_robo_vida_equipamiento" in heroe:
 					heroe.bono_robo_vida_equipamiento += magnitud
-	if tipo == "dron_aura" and get_node_or_null("DronAura") == null:
+			"vel_mov_18":
+				if "velocidad_movimiento" in heroe:
+					heroe.velocidad_movimiento = snapped(heroe.velocidad_movimiento * (1.0 + magnitud), 1.0)
+	if tipo == "arcos_electricos" and _poderes != null:
+		_poderes.set("tiene_arcos_electricos", true)
+		_ids_exclusivas_elegidas.append(id_m)
+	elif tipo == "onda_morada" and _poderes != null:
+		_poderes.set("tiene_onda_morada", true)
+		_ids_exclusivas_elegidas.append(id_m)
+	elif tipo == "quinto_explosivo" and _poderes != null:
+		_poderes.set("tiene_quinto_explosivo", true)
+		_ids_exclusivas_elegidas.append(id_m)
+	elif tipo == "contencion_ignea" and _poderes != null:
+		_poderes.set("tiene_contencion_ignea", true)
+		_ids_exclusivas_elegidas.append(id_m)
+		_convertir_zonas_contencion_a_rojas()
+	elif tipo == "triangulo_torres" and _poderes != null:
+		_poderes.set("tiene_triangulo_torres", true)
+		_ids_exclusivas_elegidas.append(id_m)
+		var vivos := _obtener_heroes_vivos()
+		var centro_t: Vector2 = vivos[0].global_position if not vivos.is_empty() else CENTRO_MAPA
+		_poderes.call("desplegar_triangulo_torres", centro_t)
+	elif tipo == "dron_aura" and get_node_or_null("DronAura") == null:
 		var escena_dron = load("res://escenas/Heroes/Aura/DronAura.tscn")
 		if escena_dron != null:
 			var dron = escena_dron.instantiate()
@@ -604,27 +864,38 @@ func _actualizar_oleadas(delta: float) -> void:
 	_timer_oleada -= delta
 	if _timer_oleada <= 0.0:
 		var explorado := obtener_porcentaje_explorado()
-		var intervalo := clampf(9.0 - (tiempo_sobrevivido / 240.0) - (explorado / 60.0), 3.0, 9.0)
+		var intervalo := clampf(12.0 - (tiempo_sobrevivido / 260.0) - (explorado / 70.0), 4.0, 12.0)
 		_timer_oleada = intervalo
 		_generar_oleada()
 
+func _contar_nexos_activos() -> int:
+	var c := 0
+	for n in contenedor_entidades.get_children():
+		if is_instance_valid(n) and "Nexo" in n.name:
+			c += 1
+	return c
+
 func _generar_oleada() -> void:
-	if heroes_supervivencia.is_empty():
+	var vivos := _obtener_heroes_vivos()
+	if vivos.is_empty():
 		return
-	var objetivo: CharacterBody2D = heroes_supervivencia[randi() % heroes_supervivencia.size()]
-	if not is_instance_valid(objetivo):
-		return
-	var cantidad := 1 + int(tiempo_sobrevivido / 75.0) + int(obtener_porcentaje_explorado() / 30.0)
-	cantidad = mini(cantidad, 7)
+	var objetivo: CharacterBody2D = vivos[randi() % vivos.size()]
+	var cantidad := 1 + int(tiempo_sobrevivido / 105.0) + int(obtener_porcentaje_explorado() / 35.0)
+	cantidad = mini(cantidad, 5)
 	for i in range(cantidad):
 		var angulo := randf() * TAU
 		var pos_spawn := objetivo.position + Vector2(cos(angulo), sin(angulo)) * 410.0
 		pos_spawn.x = clampf(pos_spawn.x, 80.0, MAPA_ANCHO - 80.0)
 		pos_spawn.y = clampf(pos_spawn.y, 80.0, MAPA_ALTO - 80.0)
 		var escena_enemigo := ESCENA_ENEMIGO_BASE
-		if tiempo_sobrevivido > 210.0 and randf() < 0.30:
+		var roll := randf()
+		if tiempo_sobrevivido > 180.0 and roll < 0.10 and _contar_nexos_activos() < 1:
+			escena_enemigo = ESCENA_ENEMIGO_NEXO
+		elif tiempo_sobrevivido > 135.0 and roll < 0.28:
 			escena_enemigo = ESCENA_ENEMIGO_FUERTE
-		elif tiempo_sobrevivido > 90.0 and randf() < 0.40:
+		elif tiempo_sobrevivido > 65.0 and roll < 0.50:
+			escena_enemigo = ESCENA_ENEMIGO_ESPICULO
+		elif tiempo_sobrevivido > 35.0 and roll < 0.72:
 			escena_enemigo = ESCENA_ENEMIGO_MEDIO
 		var enemigo: Node2D = escena_enemigo.instantiate()
 		enemigo.position = pos_spawn
@@ -635,14 +906,47 @@ func _generar_oleada() -> void:
 		)
 		contenedor_entidades.add_child(enemigo)
 
+func _lanzar_onda_fuego(pos: Vector2) -> void:
+	var onda := Node2D.new()
+	onda.position = pos
+	onda.z_index = 2
+	onda.add_to_group("ondas_fuego")
+	onda.set_meta("radio_actual", 35.0)
+	onda.set_meta("golpeados", [])
+	var anillo := Node2D.new()
+	anillo.set_script(SCRIPT_BARRA_CIRCULAR)
+	anillo.set("max_value", 1.0)
+	anillo.set("value", 1.0)
+	anillo.set("radio", 35.0)
+	anillo.set("grosor", 14.0)
+	anillo.set("color_fondo", Color(1.0, 0.25, 0.05, 0.0))
+	anillo.set("color_relleno", Color(1.0, 0.45, 0.08, 0.85))
+	onda.add_child(anillo)
+	onda.set_meta("anillo_visual", anillo)
+	contenedor_entidades.add_child(onda)
+
+func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
+	if not is_instance_valid(enemigo):
+		return
+	var existente: Node = enemigo.get_node_or_null("EfectoQuemaduraEnemigo")
+	if existente != null:
+		existente.set_meta("tiempo_restante", 5.0)
+		return
+	var q := Node.new()
+	q.name = "EfectoQuemaduraEnemigo"
+	q.set_meta("tiempo_restante", 5.0)
+	q.set_meta("dano_seg", 16.0)
+	q.set_script(SCRIPT_QUEMADURA_ENEMIGO)
+	enemigo.add_child(q)
+
 func _actualizar_hud() -> void:
 	var mins := int(tiempo_sobrevivido) / 60
 	var segs := int(tiempo_sobrevivido) % 60
-	lbl_tiempo.text = "Tiempo: %02d:%02d" % [mins, segs]
+	lbl_tiempo.text = "⏱ %02d:%02d" % [mins, segs]
 	var pct := obtener_porcentaje_explorado()
-	lbl_explorado.text = "Explorado: %d%%" % int(pct)
+	lbl_explorado.text = "🗺 %d%%" % int(pct)
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
-	lbl_puntos.text = "Puntos: %d" % puntos
+	lbl_puntos.text = "★ %d pts" % puntos
 	barra_celulas.value = celulas_verdes
 
 func _unhandled_input(event: InputEvent) -> void:

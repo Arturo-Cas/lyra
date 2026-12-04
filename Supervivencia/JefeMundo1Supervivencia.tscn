@@ -1,0 +1,198 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Supervivencia/JefeMundo1Supervivencia.gd" id="1_script_jefe"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet.png" id="2_sheet_jefe"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet_ataque.png" id="3_sheet_ataque"]
+[ext_resource type="Texture2D" path="res://sprites/Efectos/sombra_jefe_72x32.png" id="4_sombra_jefe"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_jefe"]
+radius = 56.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("SpriteEnemigo:texture")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("2_sheet_jefe")]
+}
+
+[sub_resource type="Animation" id="Animation_caminar"]
+resource_name = "caminar"
+length = 1.62
+loop_mode = 1
+step = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("2_sheet_jefe")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("SpriteEnemigo:frame")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.54, 0.72, 0.9, 1.08, 1.26, 1.44),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+}
+
+[sub_resource type="Animation" id="Animation_ataque_distancia"]
+resource_name = "ataque_distancia"
+length = 1.62
+step = 0.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("SpriteEnemigo:texture")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [ExtResource("3_sheet_ataque")]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("SpriteEnemigo:frame")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.36, 0.54, 0.72, 0.9, 1.08, 1.26, 1.44),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.72),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"disparar_cumulo_espinas"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_jefe"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"ataque_distancia": SubResource("Animation_ataque_distancia"),
+&"caminar": SubResource("Animation_caminar"),
+&"walk": SubResource("Animation_caminar")
+}
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_deteccion"]
+radius = 700.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_embestida"]
+radius = 65.0
+
+[node name="JefeMundo1" type="CharacterBody2D" unique_id=910000001]
+y_sort_enabled = true
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script_jefe")
+vida_maxima = 1200.0
+vida_actual = 1200.0
+poder_ataque = 32.0
+velocidad_movimiento = 60.0
+experiencia_al_morir = 250
+alcance_ataque = 70.0
+
+[node name="SombraSuelo" type="Sprite2D" parent="." unique_id=910000009]
+show_behind_parent = true
+texture_filter = 1
+position = Vector2(0, 4)
+scale = Vector2(1.6, 1.3)
+texture = ExtResource("4_sombra_jefe")
+
+[node name="ColisionCircular" type="CollisionShape2D" parent="." unique_id=910000002]
+position = Vector2(0, -56)
+shape = SubResource("CircleShape2D_jefe")
+
+[node name="SpriteEnemigo" type="Sprite2D" parent="." unique_id=910000003]
+texture_filter = 1
+position = Vector2(0, -64)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("2_sheet_jefe")
+hframes = 9
+vframes = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=910000004]
+libraries = {
+&"": SubResource("AnimationLibrary_jefe")
+}
+autoplay = "caminar"
+
+[node name="BarraVida" type="ProgressBar" parent="." unique_id=910000005]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_top = -142.0
+offset_right = 60.0
+offset_bottom = -130.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="AreaDeteccion" type="Area2D" parent="." unique_id=910000006]
+position = Vector2(0, -56)
+collision_layer = 0
+collision_mask = 2
+
+[node name="ColisionDeteccion" type="CollisionShape2D" parent="AreaDeteccion" unique_id=910000007]
+shape = SubResource("CircleShape2D_deteccion")
+
+[node name="AreaDanoEmbestida" type="Area2D" parent="." unique_id=910000010]
+position = Vector2(0, -56)
+collision_layer = 0
+collision_mask = 2
+
+[node name="ColisionEmbestida" type="CollisionShape2D" parent="AreaDanoEmbestida" unique_id=910000011]
+shape = SubResource("CircleShape2D_embestida")
+
+[node name="AgenteNavegacion" type="NavigationAgent2D" parent="." unique_id=910000008]
+path_desired_distance = 18.0
+target_desired_distance = 55.0
+radius = 56.0
