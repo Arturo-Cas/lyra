@@ -1311,13 +1311,19 @@ func _activar_habilidad_conjunta() -> void:
 	if _poderes == null or not _poderes.has_method("ejecutar_habilidad_conjunta"):
 		return
 	_conjunta_en_curso = true
+	var dano_frenesi: float = 0.0
 	for idx_p in participantes:
 		_cargas_conjuntas[idx_p] = 0.0
+		var h_p: CharacterBody2D = heroes_supervivencia[idx_p] if idx_p < heroes_supervivencia.size() else null
+		if is_instance_valid(h_p) and "poder_ataque" in h_p:
+			dano_frenesi += maxf(10.0, float(h_p.get("poder_ataque"))) * 9.0
+		else:
+			dano_frenesi += 135.0
 	_cooldown_conjunta = 40.0
 	_actualizar_ui_conjunta()
 	_poderes.call("ejecutar_habilidad_conjunta", participantes, camara.position, func():
 		_conjunta_en_curso = false
-	)
+	, dano_frenesi)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:

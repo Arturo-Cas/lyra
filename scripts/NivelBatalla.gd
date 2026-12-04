@@ -2914,8 +2914,14 @@ func _activar_frenesi_celular() -> void:
 		return
 
 	_frenesi_en_curso = true
+	var dano_frenesi: float = 0.0
 	for idx_p: int in participantes:
 		_cargas_frenesi[idx_p] = 0.0
+		var h_p: CharacterBody2D = ranuras_escuadron[idx_p] if idx_p < ranuras_escuadron.size() else null
+		if is_instance_valid(h_p) and "poder_ataque" in h_p:
+			dano_frenesi += maxf(10.0, float(h_p.get("poder_ataque"))) * 9.0
+		else:
+			dano_frenesi += 135.0
 	_cooldown_frenesi = 40.0
 	_actualizar_ui_frenesi()
 
@@ -2924,4 +2930,4 @@ func _activar_frenesi_celular() -> void:
 	_frenesi_celular.call("ejecutar_frenesi", participantes, centro_cam, func():
 		_frenesi_en_curso = false
 		_actualizar_ui_frenesi()
-	)
+	, dano_frenesi)

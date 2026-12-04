@@ -872,7 +872,7 @@ void fragment() {
 
 var _shader_comic_cache: Shader = null
 
-func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2, al_terminar: Callable) -> void:
+func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2, al_terminar: Callable, dano_personalizado: float = -1.0) -> void:
 	if participantes.is_empty():
 		if al_terminar.is_valid():
 			al_terminar.call()
@@ -1070,7 +1070,7 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 			lienzo.queue_redraw()
 	, 0.0, duracion, duracion)
 	tw.tween_callback(func():
-		var dano_total: float = 135.0 * float(participantes.size())
+		var dano_total: float = dano_personalizado if dano_personalizado >= 0.0 else (135.0 * float(participantes.size()))
 		for e in _obtener_enemigos_vivos():
 			if e.global_position.distance_to(camara_pos) <= 820.0 and e.has_method("recibir_dano"):
 				e.recibir_dano(dano_total, null)

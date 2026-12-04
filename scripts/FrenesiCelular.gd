@@ -99,7 +99,7 @@ var _shader_comic_cache: Shader = null
 # Para qué sirve: Ofrecer la habilidad conjunta sin bloquear ni romper estados previos de pausa o victoria.
 # Cómo funciona: Construye una CanvasLayer dedicada con nodos en español, corre un Tween en PROCESS_MODE_ALWAYS
 #                y aplica el daño al finalizar antes de devolver el control normal al árbol.
-func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_terminar: Callable) -> void:
+func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_terminar: Callable, dano_personalizado: float = -1.0) -> void:
 	if not is_inside_tree() or participantes.is_empty():
 		if al_terminar.is_valid():
 			al_terminar.call()
@@ -311,7 +311,7 @@ func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_term
 		if is_inside_tree():
 			# Reactivamos antes de aplicar el daño para que señales de muerte o victoria actúen en estado normal
 			get_tree().paused = false
-			var dano_total: float = 135.0 * float(participantes.size())
+			var dano_total: float = dano_personalizado if dano_personalizado >= 0.0 else (135.0 * float(participantes.size()))
 			for nodo in get_tree().get_nodes_in_group("enemigos"):
 				if is_instance_valid(nodo) and nodo is Node2D and not nodo.is_queued_for_deletion():
 					if "vida_actual" in nodo and float(nodo.get("vida_actual")) <= 0.0:
