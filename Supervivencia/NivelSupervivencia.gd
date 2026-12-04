@@ -12,9 +12,9 @@ const MAPA_ANCHO: float = PANTALLA_ANCHO * MAPA_COLUMNAS # 5760
 const MAPA_ALTO: float = PANTALLA_ALTO * MAPA_FILAS     # 3240
 const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
 
-const ESCENA_HEROE_LYRA: PackedScene = preload("res://escenas/Heroes/Lyra/Lyra.tscn")
-const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://escenas/Heroes/Phagos/Phagos.tscn")
-const ESCENA_HEROE_AURA: PackedScene = preload("res://escenas/Heroes/Aura/Aura.tscn")
+const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
+const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
+const ESCENA_HEROE_AURA: PackedScene = preload("res://Supervivencia/AuraSupervivencia.tscn")
 const ESCENA_ENEMIGO_BASE: PackedScene = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn")
 const ESCENA_ENEMIGO_MEDIO: PackedScene = preload("res://escenas/Enemigos/TromboVastago.tscn")
 const ESCENA_ENEMIGO_ESPICULO: PackedScene = preload("res://Supervivencia/EspiculoSupervivencia.tscn")
@@ -49,6 +49,8 @@ const TEX_CONTENCION_CIAN_SHEET: Texture2D = preload("res://Supervivencia/Zona d
 const TEX_CONTENCION_SHEET: Texture2D = preload("res://Supervivencia/Zona_contencion_roja_sheet.png")
 const TEX_TUMBA: Texture2D = preload("res://Supervivencia/tumba.png")
 const TEX_CRUZ_CURA_SHEET: Texture2D = preload("res://Supervivencia/cruz_cura_sheet.png")
+const TEX_ICONO_ESCUADRON: Texture2D = preload("res://Supervivencia/icono_escuadron.png")
+const TEX_ICONO_CONJUNTA: Texture2D = preload("res://Supervivencia/icono_conjunta.png")
 
 @onready var camara: Camera2D = $CamaraLibre
 @onready var contenedor_suelo: ColorRect = $Suelo5x5
@@ -59,9 +61,18 @@ const TEX_CRUZ_CURA_SHEET: Texture2D = preload("res://Supervivencia/cruz_cura_sh
 @onready var lbl_tiempo: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblTiempo
 @onready var lbl_explorado: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblExplorado
 @onready var lbl_puntos: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblPuntos
+@onready var lbl_revivir: Label = $HUDSupervivencia/PanelSuperior/BarraSuperior/LblRevivir
 @onready var barra_celulas: ProgressBar = $HUDSupervivencia/PanelSuperior/BarraSuperior/BarraCelulas
+@onready var panel_tooltip_hud: PanelContainer = $HUDSupervivencia/PanelTooltipHUD
+@onready var lbl_tooltip_hud: Label = $HUDSupervivencia/PanelTooltipHUD/LblTooltipHUD
 
 @onready var btn_todos: Button = $HUDSupervivencia/BtnTodos
+@onready var btn_conjunta: Button = $HUDSupervivencia/ContenedorConjunta/BtnConjunta
+@onready var barra_conjunta_0: ProgressBar = $HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor/BarraConjunta0
+@onready var barra_conjunta_1: ProgressBar = $HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor/BarraConjunta1
+@onready var barra_conjunta_2: ProgressBar = $HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor/BarraConjunta2
+@onready var indicador_jefe: PanelContainer = $HUDSupervivencia/IndicadorJefeFuera
+@onready var lbl_indicador_jefe: Label = $HUDSupervivencia/IndicadorJefeFuera/LblIndicadorJefe
 @onready var panel_fin: PanelContainer = $HUDSupervivencia/PanelFinSupervivencia
 @onready var lbl_resumen_fin: Label = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/LblResumenFin
 @onready var btn_reintentar: Button = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/BtnReintentar
@@ -103,7 +114,16 @@ var _reproductor_musica: AudioStreamPlayer = null
 var _poderes: Node2D = null
 var _tarjetas_comunes_elegidas: int = 0
 var _ids_exclusivas_elegidas: Array[String] = []
-var _pilares_activos_lava: bool = false
+var _pilares_activos_lava: bool = true
+var _revivir_restantes: int = 4
+var _tooltip_activo_control: Control = null
+var _cargas_conjuntas: Array[float] = [100.0, 100.0, 100.0] # Disponible al inicio de la partida
+var _cooldown_conjunta: float = 0.0
+var _conjunta_en_curso: bool = false
+var _perks_activos_supervivencia: Dictionary = {}
+var _bajas_lyra_supervivencia: int = 0
+var _resumen_tarjetas_elegidas: Dictionary = {}
+var _orden_tarjetas_elegidas: Array[String] = []
 
 const MUSICA_MUNDO_1: String = "res://audio/Batalla mundo 1.wav"
 const MUSICA_JEFE_1: String = "res://audio/Jefe mundo1.wav"
@@ -127,6 +147,23 @@ func _ready() -> void:
 	add_child(_poderes)
 	if _poderes.has_method("inicializar"):
 		_poderes.call("inicializar", contenedor_entidades, heroes_supervivencia)
+	contenedor_entidades.child_entered_tree.connect(_al_entrar_entidad_supervivencia)
+
+func _al_entrar_entidad_supervivencia(nodo: Node) -> void:
+	# Detectar flechas de Ráfaga de Flechas de Lyra para contarlas como ataques básicos en Supervivencia
+	if nodo is Area2D and ("Proyectil" in nodo.name or (nodo.get_script() != null and "Proyectil" in str(nodo.get_script().resource_path))):
+		call_deferred("_verificar_flecha_rafaga_lyra", nodo)
+
+func _verificar_flecha_rafaga_lyra(proyectil: Node) -> void:
+	if not is_instance_valid(proyectil) or heroes_supervivencia.is_empty():
+		return
+	var lyra := heroes_supervivencia[0]
+	if is_instance_valid(lyra) and bool(lyra.get("ejecutando_rafaga")):
+		var dano_rafaga: float = float(lyra.get("poder_ataque")) * 0.85
+		var inc_carga: float = clampf(dano_rafaga / 14.0, 2.2, 5.2)
+		_cargas_conjuntas[0] = minf(100.0, _cargas_conjuntas[0] + inc_carga)
+		if _poderes != null and _poderes.has_method("al_atacar_heroe"):
+			_poderes.call("al_atacar_heroe", lyra, dano_rafaga)
 
 func _configurar_musica() -> void:
 	_reproductor_musica = AudioStreamPlayer.new()
@@ -169,11 +206,18 @@ func _configurar_camara() -> void:
 	camara.make_current()
 
 func _conectar_hud() -> void:
+	btn_todos.icon = TEX_ICONO_ESCUADRON
+	btn_todos.text = "4"
 	btn_todos.pressed.connect(_seleccionar_todos)
+	btn_conjunta.icon = TEX_ICONO_CONJUNTA
+	btn_conjunta.text = "R"
+	btn_conjunta.tooltip_text = "Convergencia Inmune (R): Requiere recarga de 50s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
+	btn_conjunta.pressed.connect(_activar_habilidad_conjunta)
 	btn_reintentar.pressed.connect(func():
 		get_tree().paused = false
 		get_tree().reload_current_scene()
 	)
+	_conectar_tooltips_hud()
 	if interfaz_supervivencia != null:
 		if interfaz_supervivencia.has_signal("heroe_seleccionado_por_interfaz"):
 			interfaz_supervivencia.heroe_seleccionado_por_interfaz.connect(_seleccionar_heroe_indice)
@@ -181,6 +225,38 @@ func _conectar_hud() -> void:
 			interfaz_supervivencia.habilidad_heroe_solicitada.connect(func(idx: int): _activar_habilidad_heroe(idx, false))
 		if interfaz_supervivencia.has_signal("segunda_habilidad_heroe_solicitada"):
 			interfaz_supervivencia.segunda_habilidad_heroe_solicitada.connect(func(idx: int): _activar_habilidad_heroe(idx, true))
+
+func _conectar_tooltips_hud() -> void:
+	var items := [
+		[lbl_tiempo, "Tiempo Sobrevivido: Duración total de esta incursión en El Último Bastión."],
+		[lbl_explorado, "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5)."],
+		[lbl_puntos, "Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados."],
+		[lbl_revivir, "Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 4 veces por partida."],
+		[barra_celulas, "Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora."]
+	]
+	for item in items:
+		var ctrl: Control = item[0]
+		var texto: String = item[1]
+		ctrl.mouse_entered.connect(func():
+			_tooltip_activo_control = ctrl
+			lbl_tooltip_hud.text = texto
+			panel_tooltip_hud.visible = true
+		)
+		ctrl.mouse_exited.connect(func():
+			if _tooltip_activo_control == ctrl:
+				_tooltip_activo_control = null
+				panel_tooltip_hud.visible = false
+		)
+		ctrl.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
+				if _tooltip_activo_control == ctrl and panel_tooltip_hud.visible:
+					_tooltip_activo_control = null
+					panel_tooltip_hud.visible = false
+				else:
+					_tooltip_activo_control = ctrl
+					lbl_tooltip_hud.text = texto
+					panel_tooltip_hud.visible = true
+		)
 
 func _activar_habilidad_heroe(idx: int, es_segunda: bool = false) -> void:
 	if idx >= 0 and idx < heroes_supervivencia.size():
@@ -311,30 +387,13 @@ func _crear_pilar_translucido(pos: Vector2) -> void:
 	sprite.scale = Vector2(0.85, 1.45) # Pilares más anchos y muy altos
 	sprite.offset = Vector2(0, -145)
 	pilar.add_child(sprite)
+	pilar.set_meta("sprite_pilar", sprite)
 	
 	var col := CollisionShape2D.new()
 	var shape := CircleShape2D.new()
 	shape.radius = 42.0
 	col.shape = shape
 	pilar.add_child(col)
-	
-	var area_trans := Area2D.new()
-	var col_trans := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(160, 320)
-	col_trans.shape = rect
-	col_trans.position = Vector2(0, -170)
-	area_trans.add_child(col_trans)
-	pilar.add_child(area_trans)
-	
-	area_trans.body_entered.connect(func(body: Node2D):
-		if body in heroes_supervivencia:
-			sprite.modulate.a = 0.35
-	)
-	area_trans.body_exited.connect(func(body: Node2D):
-		if body in heroes_supervivencia:
-			sprite.modulate.a = 1.0
-	)
 	contenedor_entidades.add_child(pilar)
 
 func _generar_puntos_de_interes() -> void:
@@ -519,6 +578,9 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 		)
 	if h.has_signal("ataque_ejecutado"):
 		h.ataque_ejecutado.connect(func(dano: float, _pos_o: Vector2):
+			# Carga intermedia equilibrada para la Habilidad Conjunta
+			var inc_carga: float = clampf(dano / 14.0, 2.2, 5.2)
+			_cargas_conjuntas[idx] = minf(100.0, _cargas_conjuntas[idx] + inc_carga)
 			if _poderes != null and _poderes.has_method("al_atacar_heroe"):
 				_poderes.call("al_atacar_heroe", h, dano)
 		)
@@ -536,10 +598,14 @@ func _al_caer_heroe(idx: int, pos_caida: Vector2) -> void:
 		if heroes_supervivencia[idx] == null:
 			return
 		heroes_supervivencia[idx] = null
-	for n in contenedor_entidades.get_children():
-		if n.is_in_group("tumbas_heroes") and int(n.get_meta("idx_heroe", -1)) == idx:
-			return
-	_crear_tumba_heroe(idx, pos_caida)
+	if _revivir_restantes > 0:
+		var ya_hay_tumba := false
+		for n in contenedor_entidades.get_children():
+			if n.is_in_group("tumbas_heroes") and int(n.get_meta("idx_heroe", -1)) == idx:
+				ya_hay_tumba = true
+				break
+		if not ya_hay_tumba:
+			_crear_tumba_heroe(idx, pos_caida)
 	if _obtener_heroes_vivos().is_empty():
 		_mostrar_fin_supervivencia()
 
@@ -596,6 +662,8 @@ func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	tiempo_sobrevivido += delta
+	if _cooldown_conjunta > 0.0:
+		_cooldown_conjunta = maxf(0.0, _cooldown_conjunta - delta)
 	for i in range(3):
 		if _cooldowns_hab1[i] > 0.0:
 			_cooldowns_hab1[i] = maxf(0.0, _cooldowns_hab1[i] - delta)
@@ -607,10 +675,66 @@ func _process(delta: float) -> void:
 	_actualizar_oleadas(delta)
 	_actualizar_jefe(delta)
 	_actualizar_pilares_lava(delta)
+	_actualizar_transparencia_pilares()
 	_actualizar_pois_dinamicos(delta)
 	_actualizar_interacciones_pois(delta)
 	_actualizar_audio_enemigos_por_camara()
+	_actualizar_indicador_jefe_fuera_camara()
 	_actualizar_hud()
+
+func _actualizar_transparencia_pilares() -> void:
+	var entidades_trans: Array[Node2D] = []
+	for h in _obtener_heroes_vivos():
+		entidades_trans.append(h)
+	for n in contenedor_entidades.get_children():
+		if is_instance_valid(n) and n is Node2D and n.is_in_group("enemigos"):
+			if not ("vida_actual" in n and float(n.get("vida_actual")) <= 0.0):
+				entidades_trans.append(n as Node2D)
+	for p in contenedor_entidades.get_children():
+		if not is_instance_valid(p) or not p.is_in_group("pilares_lava"):
+			continue
+		var raw_sp = p.get_meta("sprite_pilar", null)
+		if not is_instance_valid(raw_sp) or not (raw_sp is AnimatedSprite2D):
+			continue
+		var sp: AnimatedSprite2D = raw_sp
+		var pos_p: Vector2 = (p as Node2D).global_position
+		var alguien_detras := false
+		for ent in entidades_trans:
+			var pos_e: Vector2 = ent.global_position
+			if absf(pos_e.x - pos_p.x) <= 95.0 and pos_e.y < pos_p.y + 10.0 and pos_e.y >= pos_p.y - 310.0:
+				alguien_detras = true
+				break
+		sp.modulate.a = 0.35 if alguien_detras else 1.0
+
+func _actualizar_indicador_jefe_fuera_camara() -> void:
+	if not is_instance_valid(_jefe_activo):
+		indicador_jefe.visible = false
+		return
+	var pos_cam: Vector2 = camara.position
+	var delta_jefe: Vector2 = _jefe_activo.global_position - pos_cam
+	var half_w: float = PANTALLA_ANCHO * 0.5
+	var half_h: float = PANTALLA_ALTO * 0.5
+	if absf(delta_jefe.x) <= half_w - 30.0 and absf(delta_jefe.y) <= half_h - 30.0:
+		indicador_jefe.visible = false
+		return
+	indicador_jefe.visible = true
+	var dir: Vector2 = delta_jefe.normalized()
+	var sx: float = (half_w - 68.0) / maxf(absf(dir.x), 0.001)
+	var sy: float = (half_h - 52.0) / maxf(absf(dir.y), 0.001)
+	var esc: float = minf(sx, sy)
+	var pos_pant: Vector2 = Vector2(half_w, half_h) + dir * esc
+	indicador_jefe.position = pos_pant - indicador_jefe.size * 0.5
+	var flecha := "➤"
+	var ang := rad_to_deg(dir.angle())
+	if ang >= -22.5 and ang < 22.5: flecha = "➡"
+	elif ang >= 22.5 and ang < 67.5: flecha = "↘"
+	elif ang >= 67.5 and ang < 112.5: flecha = "⬇"
+	elif ang >= 112.5 and ang < 157.5: flecha = "↙"
+	elif ang >= 157.5 or ang < -157.5: flecha = "⬅"
+	elif ang >= -157.5 and ang < -112.5: flecha = "↖"
+	elif ang >= -112.5 and ang < -67.5: flecha = "⬆"
+	elif ang >= -67.5 and ang < -22.5: flecha = "↗"
+	lbl_indicador_jefe.text = "%s ⚠ JEFE" % flecha
 
 func _actualizar_pilares_lava(delta: float) -> void:
 	if not _pilares_activos_lava or _poderes == null:
@@ -661,6 +785,7 @@ func _actualizar_jefe(delta: float) -> void:
 		var nivel_tarjeta: int = niveles_tarjeta[ciclo]
 		jefe.tree_exited.connect(func():
 			if is_inside_tree():
+				_verificar_baja_lyra_supervivencia(jefe)
 				_jefe_activo = null
 				_timer_jefe = 120.0
 				_cambiar_musica(musica_siguiente)
@@ -754,7 +879,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					nodo.queue_free()
 					break
 		elif nodo.is_in_group("tumbas_heroes"):
-			if bool(nodo.get_meta("revivida", false)):
+			if bool(nodo.get_meta("revivida", false)) or _revivir_restantes <= 0:
 				continue
 			var heroe_encima := false
 			for h in _obtener_heroes_vivos():
@@ -771,6 +896,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					nodo.set_meta("revivida", true)
 					var idx_rev: int = int(nodo.get_meta("idx_heroe", 0))
 					if idx_rev >= 0 and idx_rev < heroes_supervivencia.size() and heroes_supervivencia[idx_rev] == null:
+						_revivir_restantes = maxi(0, _revivir_restantes - 1)
 						var revivido := _crear_heroe_en_ranura(idx_rev, pos_n)
 						if revivido.has_method("curar_vida") and "vida_maxima" in revivido:
 							revivido.set("vida_actual", float(revivido.get("vida_maxima")) * 0.6)
@@ -779,6 +905,10 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 						heroes_supervivencia[idx_rev] = revivido
 						if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
 							interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
+					if _revivir_restantes <= 0:
+						for t_rem in contenedor_entidades.get_children():
+							if is_instance_valid(t_rem) and t_rem.is_in_group("tumbas_heroes"):
+								t_rem.queue_free()
 					nodo.queue_free()
 		elif nodo.is_in_group("celulas_verdes"):
 			for h in heroes_supervivencia:
@@ -814,11 +944,72 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 	pantalla.connect("mejora_seleccionada", _al_seleccionar_mejora_supervivencia)
 	add_child(pantalla)
 
+func tiene_perk_supervivencia(id_perk: String) -> bool:
+	return _perks_activos_supervivencia.has(id_perk)
+
+func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
+	if not is_inside_tree() or not is_instance_valid(enemigo):
+		return
+	if "vida_actual" in enemigo and float(enemigo.get("vida_actual")) > 0.0:
+		return
+	if not tiene_perk_supervivencia("sobrecarga_respuesta_inmune"):
+		return
+	var atacante = enemigo.get("ultimo_heroe_atacante")
+	if not is_instance_valid(atacante):
+		return
+	var id_a: String = str(atacante.get("id_heroe")).to_lower() if "id_heroe" in atacante else ""
+	var nom_a: String = str(atacante.get("nombre_heroe")).to_lower() if "nombre_heroe" in atacante else ""
+	if id_a == "lyra" or nom_a.contains("lyra"):
+		_bajas_lyra_supervivencia += 1
+		if _bajas_lyra_supervivencia >= 3:
+			_bajas_lyra_supervivencia -= 3
+			for h in _obtener_heroes_vivos():
+				if h.has_method("aplicar_sobrecarga_inmune"):
+					h.aplicar_sobrecarga_inmune(1.5, 0.05)
+			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_sobrecarga_inmune"):
+				GestorGlobal.reproducir_sfx_sobrecarga_inmune()
+
+func _registrar_tarjeta_pausa(datos_mejora: Dictionary) -> void:
+	var id_m: String = str(datos_mejora.get("id", ""))
+	var tipo: String = str(datos_mejora.get("tipo", ""))
+	if id_m == "":
+		id_m = tipo
+	var tipos_stat := ["dano", "cadencia", "vida_maxima", "robo_vida", "vel_mov_18"]
+	var es_stat: bool = tipo in tipos_stat
+	var mag_pct: float = float(datos_mejora.get("magnitud", 0.0)) * 100.0
+	if _resumen_tarjetas_elegidas.has(id_m):
+		var entrada: Dictionary = _resumen_tarjetas_elegidas[id_m]
+		entrada["cantidad"] = int(entrada.get("cantidad", 1)) + 1
+		if es_stat:
+			entrada["porcentaje_acumulado"] = float(entrada.get("porcentaje_acumulado", 0.0)) + mag_pct
+		_resumen_tarjetas_elegidas[id_m] = entrada
+	else:
+		_orden_tarjetas_elegidas.append(id_m)
+		_resumen_tarjetas_elegidas[id_m] = {
+			"id": id_m,
+			"titulo": str(datos_mejora.get("titulo", id_m)),
+			"descripcion": str(datos_mejora.get("descripcion", "")),
+			"icono": str(datos_mejora.get("icono", "★")),
+			"icono_textura": str(datos_mejora.get("icono_textura", "")),
+			"color_tema": datos_mejora.get("color_tema", Color(0.75, 0.95, 1.0, 1.0)),
+			"color_borde": datos_mejora.get("color_borde", Color(0.45, 0.85, 1.0, 0.9)),
+			"color_fondo": datos_mejora.get("color_fondo", Color(0.06, 0.10, 0.16, 0.95)),
+			"es_estadistica": es_stat,
+			"porcentaje_acumulado": mag_pct if es_stat else 0.0,
+			"cantidad": 1
+		}
+	if interfaz_supervivencia != null and interfaz_supervivencia.has_method("actualizar_tarjetas_pausa"):
+		var lista: Array[Dictionary] = []
+		for k_id in _orden_tarjetas_elegidas:
+			lista.append(_resumen_tarjetas_elegidas[k_id])
+		interfaz_supervivencia.actualizar_tarjetas_pausa(lista)
+
 func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 	get_tree().paused = false
 	var id_m: String = datos_mejora.get("id", "")
 	var tipo: String = datos_mejora.get("tipo", "")
 	var magnitud: float = float(datos_mejora.get("magnitud", 0.0))
+	_registrar_tarjeta_pausa(datos_mejora)
 	for heroe in heroes_supervivencia:
 		if heroe == null or not is_instance_valid(heroe):
 			continue
@@ -864,7 +1055,29 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 		var vivos := _obtener_heroes_vivos()
 		var centro_t: Vector2 = vivos[0].global_position if not vivos.is_empty() else CENTRO_MAPA
 		_poderes.call("desplegar_triangulo_torres", centro_t)
+	elif tipo == "enlace_escudo_compartido":
+		_perks_activos_supervivencia["enlace_escudo_compartido"] = true
+		if heroes_supervivencia.size() > 1 and is_instance_valid(heroes_supervivencia[1]):
+			var phagos := heroes_supervivencia[1]
+			if bool(phagos.get("escudo_activo")) and phagos.has_method("_proyectar_enlace_escudo_a_aliados"):
+				phagos.call("_proyectar_enlace_escudo_a_aliados")
+	elif tipo == "sobrecarga_respuesta_inmune":
+		_perks_activos_supervivencia["sobrecarga_respuesta_inmune"] = true
+	elif tipo == "resonancia_pulso_curativo":
+		_perks_activos_supervivencia["resonancia_pulso_curativo"] = true
+	elif tipo == "sobrecarga_final":
+		_perks_activos_supervivencia["sobrecarga_final"] = true
+		if heroes_supervivencia.size() > 0 and is_instance_valid(heroes_supervivencia[0]):
+			var lyra_h := heroes_supervivencia[0]
+			if bool(lyra_h.get("desatada_activa")):
+				var t_rest: float = float(lyra_h.get("temporizador_desatada"))
+				for h in _obtener_heroes_vivos():
+					if h.has_method("activar_sobrecarga_final"):
+						h.activar_sobrecarga_final(maxf(1.0, t_rest), 0.35, 0.30)
+	elif tipo == "bastion_acero_sinaptico":
+		_perks_activos_supervivencia["bastion_acero_sinaptico"] = true
 	elif tipo == "dron_aura" and get_node_or_null("DronAura") == null:
+		_perks_activos_supervivencia["dron_aura"] = true
 		var escena_dron = load("res://escenas/Heroes/Aura/DronAura.tscn")
 		if escena_dron != null:
 			var dron = escena_dron.instantiate()
@@ -930,6 +1143,7 @@ func _generar_oleada() -> void:
 		enemigo.position = pos_spawn
 		enemigo.tree_exited.connect(func():
 			if is_inside_tree():
+				_verificar_baja_lyra_supervivencia(enemigo)
 				enemigos_eliminados += 1
 				_soltar_celula_verde(enemigo.position)
 		)
@@ -976,7 +1190,53 @@ func _actualizar_hud() -> void:
 	lbl_explorado.text = "🗺 %d%%" % int(pct)
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
 	lbl_puntos.text = "★ %d pts" % puntos
+	lbl_revivir.text = "✚ %d/4" % _revivir_restantes
 	barra_celulas.value = celulas_verdes
+	_actualizar_ui_conjunta()
+
+func _obtener_participantes_conjunta() -> Array[int]:
+	var participantes: Array[int] = []
+	for i in range(3):
+		if i < heroes_supervivencia.size() and is_instance_valid(heroes_supervivencia[i]) and _cargas_conjuntas[i] >= 100.0:
+			var h := heroes_supervivencia[i]
+			if not ("vida_actual" in h and float(h.get("vida_actual")) <= 0.0):
+				participantes.append(i)
+	return participantes
+
+func _actualizar_ui_conjunta() -> void:
+	if interfaz_supervivencia != null and interfaz_supervivencia.has_method("actualizar_barras_conjuntas"):
+		interfaz_supervivencia.actualizar_barras_conjuntas(_cargas_conjuntas)
+	if barra_conjunta_0 != null:
+		barra_conjunta_0.value = _cargas_conjuntas[0]
+	if barra_conjunta_1 != null:
+		barra_conjunta_1.value = _cargas_conjuntas[1]
+	if barra_conjunta_2 != null:
+		barra_conjunta_2.value = _cargas_conjuntas[2]
+	var participantes := _obtener_participantes_conjunta()
+	var lista: bool = (not participantes.is_empty()) and _cooldown_conjunta <= 0.0 and not _conjunta_en_curso
+	if _cooldown_conjunta > 0.0:
+		btn_conjunta.text = "R (%ds)" % int(ceilf(_cooldown_conjunta))
+	else:
+		btn_conjunta.text = "R"
+	btn_conjunta.disabled = not lista
+	btn_conjunta.modulate = Color(1.2, 1.35, 1.5, 1.0) if lista else Color(0.65, 0.7, 0.8, 0.75)
+
+func _activar_habilidad_conjunta() -> void:
+	if _conjunta_en_curso or _cooldown_conjunta > 0.0:
+		return
+	var participantes := _obtener_participantes_conjunta()
+	if participantes.is_empty():
+		return
+	if _poderes == null or not _poderes.has_method("ejecutar_habilidad_conjunta"):
+		return
+	_conjunta_en_curso = true
+	for idx_p in participantes:
+		_cargas_conjuntas[idx_p] = 0.0
+	_cooldown_conjunta = 50.0
+	_actualizar_ui_conjunta()
+	_poderes.call("ejecutar_habilidad_conjunta", participantes, camara.position, func():
+		_conjunta_en_curso = false
+	)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -989,6 +1249,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_seleccionar_heroe_indice(2)
 		elif ke.keycode == KEY_4:
 			_seleccionar_todos()
+		elif ke.keycode == KEY_R:
+			_activar_habilidad_conjunta()
 		elif ke.keycode == KEY_Q:
 			_activar_habilidad_heroe(0, false)
 		elif ke.keycode == KEY_A:

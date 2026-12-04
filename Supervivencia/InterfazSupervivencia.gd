@@ -144,6 +144,9 @@ var etiqueta_cooldown_3: Label:
 var _indicador_notificacion_pausa: Panel = null
 var _tween_pulso_pausa: Tween = null
 var _etiqueta_aviso_inventario_pausa: Label = null
+var _grid_tarjetas_pausa: GridContainer = null
+var _lbl_sin_tarjetas_pausa: Label = null
+var _ultimo_resumen_tarjetas: Array = []
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
@@ -195,6 +198,7 @@ var lista_botones_hab_2: Array[Button] = []
 var lista_sombreados_hab_2: Array[Panel] = []
 var lista_barras_hab_2: Array[ProgressBar] = []
 var lista_etiquetas_hab_2: Array[Label] = []
+var lista_barras_conjuntas: Array[ProgressBar] = []
 
 # Referencias para compatibilidad histórica:
 var lista_botones_habilidad: Array[Button] = []
@@ -273,6 +277,7 @@ func _ready() -> void:
 			boton_hab.pivot_offset = boton_hab.custom_minimum_size / 2.0
 
 	_agregar_etiquetas_teclas_pc()
+	_crear_barras_conjuntas_avatares()
 
 	# Conectamos las señales 'pressed' y 'mouse_entered' vinculadas a cada ranura fija:
 	for ranura in range(lista_botones_heroes.size()):
@@ -338,6 +343,7 @@ func _ready() -> void:
 	_actualizar_contador_monedas_hud()
 
 	_configurar_notificacion_inventario_pausa()
+	_reorganizar_pausa_dos_columnas()
 
 
 # ==============================================================================
@@ -356,6 +362,41 @@ func _ready() -> void:
 # 3. Lo almacena en 'diccionario_heroes_por_id' usando claves estables (id_heroe, nombre en minúsculas).
 # 4. Si el héroe muere, la ranura pasa a contener una referencia inválida/null, desactivando ese botón
 #    sin alterar en lo absoluto los índices ni las referencias de los demás héroes.
+func _crear_barras_conjuntas_avatares() -> void:
+	var columnas := [columna_avatar_1, columna_avatar_2, columna_avatar_3]
+	var colores := [
+		Color(0.85, 0.28, 1.0, 0.95), # Lyra morado neón
+		Color(0.22, 0.78, 1.0, 0.95), # Phagos azul neón
+		Color(0.22, 0.98, 0.58, 0.95) # Aura verde neón
+	]
+	lista_barras_conjuntas.clear()
+	for i in range(3):
+		var col: VBoxContainer = columnas[i]
+		if col == null:
+			lista_barras_conjuntas.append(null)
+			continue
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(76, 5)
+		bar.max_value = 100.0
+		bar.value = 0.0
+		bar.show_percentage = false
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb_bg := StyleBoxFlat.new()
+		sb_bg.bg_color = Color(0.08, 0.08, 0.14, 0.85)
+		sb_bg.set_corner_radius_all(2)
+		var sb_fill := StyleBoxFlat.new()
+		sb_fill.bg_color = colores[i]
+		sb_fill.set_corner_radius_all(2)
+		bar.add_theme_stylebox_override("background", sb_bg)
+		bar.add_theme_stylebox_override("fill", sb_fill)
+		col.add_child(bar)
+		lista_barras_conjuntas.append(bar)
+
+func actualizar_barras_conjuntas(cargas: Array[float]) -> void:
+	for i in range(min(3, cargas.size(), lista_barras_conjuntas.size())):
+		if lista_barras_conjuntas[i] != null:
+			lista_barras_conjuntas[i].value = clampf(cargas[i], 0.0, 100.0)
+
 func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 	ranuras_heroes = [null, null, null]
 	diccionario_heroes_por_id.clear()
@@ -1144,6 +1185,165 @@ func actualizar_panel_habilidad(_heroe_instancia: CharacterBody2D) -> void:
 # tiene process_mode en Node.PROCESS_MODE_ALWAYS / WHEN_PAUSED, sigue recibiendo eventos y procesando clics.
 func _al_pulsar_pausa() -> void:
 	pausar_juego()
+
+
+func _reorganizar_pausa_dos_columnas() -> void:
+	var panel_central := get_node_or_null("MenuPausa/PanelCentral") as PanelContainer
+	var margen := get_node_or_null("MenuPausa/PanelCentral/MargenPanel") as MarginContainer
+	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/ContenedorVertical") as VBoxContainer
+	if panel_central == null or margen == null or cont_vert == null:
+		return
+	if margen.get_node_or_null("HBoxPausa") != null:
+		return
+
+	panel_central.custom_minimum_size = Vector2(740, 440)
+	panel_central.offset_left = -370.0
+	panel_central.offset_top = -220.0
+	panel_central.offset_right = 370.0
+	panel_central.offset_bottom = 220.0
+
+	var hbox_pausa := HBoxContainer.new()
+	hbox_pausa.name = "HBoxPausa"
+	hbox_pausa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox_pausa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hbox_pausa.add_theme_constant_override("separation", 20)
+
+	margen.remove_child(cont_vert)
+	margen.add_child(hbox_pausa)
+
+	cont_vert.custom_minimum_size = Vector2(265, 0)
+	cont_vert.size_flags_horizontal = Control.SIZE_FILL
+	cont_vert.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hbox_pausa.add_child(cont_vert)
+
+	var sep_vert := VSeparator.new()
+	hbox_pausa.add_child(sep_vert)
+
+	var col_der := VBoxContainer.new()
+	col_der.name = "ColumnaTarjetasPausa"
+	col_der.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_der.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col_der.add_theme_constant_override("separation", 10)
+	hbox_pausa.add_child(col_der)
+
+	var lbl_titulo_tarjetas := Label.new()
+	lbl_titulo_tarjetas.text = "TARJETAS ELEGIDAS"
+	lbl_titulo_tarjetas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo_tarjetas.add_theme_font_size_override("font_size", 18)
+	lbl_titulo_tarjetas.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0, 1.0))
+	col_der.add_child(lbl_titulo_tarjetas)
+
+	var panel_lista := PanelContainer.new()
+	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var st_lista := StyleBoxFlat.new()
+	st_lista.bg_color = Color(0.04, 0.07, 0.12, 0.85)
+	st_lista.border_color = Color(0.25, 0.68, 0.92, 0.55)
+	st_lista.set_border_width_all(1)
+	st_lista.set_corner_radius_all(8)
+	st_lista.set_content_margin_all(12)
+	panel_lista.add_theme_stylebox_override("panel", st_lista)
+	col_der.add_child(panel_lista)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel_lista.add_child(scroll)
+
+	var vbox_scroll := VBoxContainer.new()
+	vbox_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox_scroll.add_theme_constant_override("separation", 8)
+	scroll.add_child(vbox_scroll)
+
+	_lbl_sin_tarjetas_pausa = Label.new()
+	_lbl_sin_tarjetas_pausa.text = "Aún no has elegido tarjetas en esta incursión."
+	_lbl_sin_tarjetas_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_sin_tarjetas_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_sin_tarjetas_pausa.add_theme_font_size_override("font_size", 13)
+	_lbl_sin_tarjetas_pausa.add_theme_color_override("font_color", Color(0.65, 0.72, 0.82, 0.9))
+	vbox_scroll.add_child(_lbl_sin_tarjetas_pausa)
+
+	_grid_tarjetas_pausa = GridContainer.new()
+	_grid_tarjetas_pausa.name = "GridTarjetasPausa"
+	_grid_tarjetas_pausa.columns = 4
+	_grid_tarjetas_pausa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid_tarjetas_pausa.add_theme_constant_override("h_separation", 10)
+	_grid_tarjetas_pausa.add_theme_constant_override("v_separation", 10)
+	vbox_scroll.add_child(_grid_tarjetas_pausa)
+
+	actualizar_tarjetas_pausa(_ultimo_resumen_tarjetas)
+
+
+func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
+	_ultimo_resumen_tarjetas = tarjetas_resumen.duplicate(true)
+	if _grid_tarjetas_pausa == null:
+		return
+	for hijo in _grid_tarjetas_pausa.get_children():
+		hijo.queue_free()
+
+	var hay_tarjetas: bool = not _ultimo_resumen_tarjetas.is_empty()
+	if _lbl_sin_tarjetas_pausa != null:
+		_lbl_sin_tarjetas_pausa.visible = not hay_tarjetas
+	_grid_tarjetas_pausa.visible = hay_tarjetas
+	if not hay_tarjetas:
+		return
+
+	for raw_item in _ultimo_resumen_tarjetas:
+		if not (raw_item is Dictionary):
+			continue
+		var item: Dictionary = raw_item
+		var slot := PanelContainer.new()
+		var es_stat: bool = bool(item.get("es_estadistica", false))
+		slot.custom_minimum_size = Vector2(78, 86 if es_stat else 68)
+		slot.tooltip_text = "%s\n%s" % [str(item.get("titulo", "")), str(item.get("descripcion", ""))]
+
+		var st := StyleBoxFlat.new()
+		var col_fondo: Color = item.get("color_fondo", Color(0.06, 0.10, 0.16, 0.95))
+		var col_borde: Color = item.get("color_borde", Color(0.45, 0.85, 1.0, 0.9))
+		st.bg_color = col_fondo
+		st.border_color = col_borde
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.set_content_margin_all(6)
+		slot.add_theme_stylebox_override("panel", st)
+
+		var vbox := VBoxContainer.new()
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_theme_constant_override("separation", 3)
+		slot.add_child(vbox)
+
+		var ruta_tex: String = str(item.get("icono_textura", ""))
+		if ruta_tex != "" and ResourceLoader.exists(ruta_tex):
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(46, 46)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.texture = load(ruta_tex)
+			vbox.add_child(tr)
+		else:
+			var lbl_ico := Label.new()
+			lbl_ico.text = str(item.get("icono", "★"))
+			lbl_ico.custom_minimum_size = Vector2(46, 42)
+			lbl_ico.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_ico.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl_ico.add_theme_font_size_override("font_size", 28)
+			vbox.add_child(lbl_ico)
+
+		if es_stat:
+			var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
+			var lbl_pct := Label.new()
+			lbl_pct.text = "+%d%%" % pct
+			lbl_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_pct.add_theme_font_size_override("font_size", 13)
+			var col_tema: Color = item.get("color_tema", Color(0.75, 0.95, 1.0, 1.0))
+			lbl_pct.add_theme_color_override("font_color", col_tema)
+			lbl_pct.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+			lbl_pct.add_theme_constant_override("outline_size", 2)
+			vbox.add_child(lbl_pct)
+
+		_grid_tarjetas_pausa.add_child(slot)
 
 
 func _agregar_controles_volumen_pausa(padre: Node) -> void:

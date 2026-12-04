@@ -371,32 +371,9 @@ func _iniciar_reubicacion_fase1() -> void:
 
 
 func _elegir_nueva_posicion_fase1() -> Vector2:
-	var nivel = get_tree().current_scene
-	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
-	var candidatos: Array[Vector2] = []
-	if es_suelo_bajo:
-		candidatos = [
-			Vector2(520.0, 860.0),
-			Vector2(820.0, 840.0),
-			Vector2(1140.0, 850.0),
-			Vector2(1420.0, 860.0)
-		]
-	else:
-		candidatos = [
-			Vector2(260.0, 420.0),
-			Vector2(576.0, 390.0),
-			Vector2(880.0, 420.0),
-			Vector2(410.0, 500.0),
-			Vector2(740.0, 500.0)
-		]
-	candidatos.shuffle()
-
-	var elegido: Vector2 = global_position
-	for c in candidatos:
-		if global_position.distance_to(c) >= 180.0:
-			elegido = c
-			break
-
+	var ang := randf() * TAU
+	var dist := randf_range(220.0, 360.0)
+	var elegido := (global_position + Vector2(cos(ang), sin(ang)) * dist).clamp(Vector2(160.0, 160.0), Vector2(5600.0, 3080.0))
 	var mundo := get_world_2d()
 	if mundo != null:
 		var nav_map: RID = mundo.get_navigation_map()
@@ -551,11 +528,10 @@ func _procesar_fase_2(delta: float) -> void:
 			_procesar_rayo_persecutor(delta)
 		return
 
-	# Flotación suave sin acumular deriva hacia abajo
+	# Flotación suave dentro del mapa 5x5 sin límites fijos del Modo Historia
 	position.y += sin(Time.get_ticks_msec() * 0.003) * 0.5
-	if posicion_inicial_jefe.y <= 700.0:
-		global_position.y = clampf(global_position.y, 300.0, 510.0)
-		global_position.x = clampf(global_position.x, 250.0, 850.0)
+	global_position.x = clampf(global_position.x, 160.0, 5600.0)
+	global_position.y = clampf(global_position.y, 160.0, 3080.0)
 
 	tiempo_patron_fase2 -= delta
 	if tiempo_patron_fase2 <= 0.0:
@@ -573,17 +549,26 @@ func _ejecutar_siguiente_movimiento_fase2() -> void:
 
 	patron_fase2_actual = (patron_fase2_actual + 1) % 3
 
-# MOVIMIENTO 1: Se va abajo donde apareció, crece y llama una oleada
+func _obtener_heroe_mas_cercano() -> Node2D:
+	var best: Node2D = null
+	var best_d := 999999.0
+	for h in get_tree().get_nodes_in_group("heroes"):
+		if is_instance_valid(h) and not h.is_queued_for_deletion() and h is Node2D:
+			var d := global_position.distance_to((h as Node2D).global_position)
+			if d < best_d:
+				best_d = d
+				best = h as Node2D
+	return best
+
+# MOVIMIENTO 1: Retrocede a distancia moderada y llama una oleada
 func _movimiento_1_llamada_fondo() -> void:
 	var tw = create_tween()
-	var pos_retorno = posicion_inicial_jefe
-	var nivel = get_tree().current_scene
-	var es_nivel_14: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
-	if es_nivel_14:
-		# En el nivel 14 mantenerse en el lecho visible
-		pos_retorno = Vector2(clampf(posicion_inicial_jefe.x, 600.0, 1400.0), clampf(posicion_inicial_jefe.y, 850.0, 920.0))
-	else:
-		pos_retorno = Vector2(clampf(posicion_inicial_jefe.x, 350.0, 750.0), clampf(posicion_inicial_jefe.y, 380.0, 480.0))
+	var ref_pos := global_position
+	var heroe_cercano := _obtener_heroe_mas_cercano()
+	if heroe_cercano != null:
+		ref_pos = heroe_cercano.global_position
+	var ang := randf() * TAU
+	var pos_retorno := (ref_pos + Vector2(cos(ang), sin(ang)) * randf_range(220.0, 320.0)).clamp(Vector2(180.0, 180.0), Vector2(5580.0, 3060.0))
 	tw.tween_property(self, "global_position", pos_retorno, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ejecutar_llamada_u_orden()
@@ -594,19 +579,15 @@ func _movimiento_1_llamada_fondo() -> void:
 		tiempo_patron_fase2 = randf_range(3.5, 5.0)
 	)
 
-# MOVIMIENTO 2: Caída precipitada en parábola, quebrando el suelo y onda expansiva circular
+# MOVIMIENTO 2: Caída precipitada cerca de los héroes en parábola
 func _movimiento_2_caida_precipitada() -> void:
 	var pos_inicio = global_position
-	# Adaptar límites del suelo si estamos en un nivel de suelo extendido (Nivel 14, Y > 700)
-	var nivel = get_tree().current_scene
-	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
-
-	var pos_destino: Vector2
-	if es_suelo_bajo:
-		# Límites estrictos del lecho arterial principal en la vista cercana
-		pos_destino = Vector2(randf_range(500, 1500), randf_range(860, 930))
-	else:
-		pos_destino = Vector2(randf_range(350, 750), randf_range(380, 480))
+	var ref_pos := global_position
+	var heroe_cercano := _obtener_heroe_mas_cercano()
+	if heroe_cercano != null:
+		ref_pos = heroe_cercano.global_position
+	var ang := randf() * TAU
+	var pos_destino := (ref_pos + Vector2(cos(ang), sin(ang)) * randf_range(120.0, 260.0)).clamp(Vector2(180.0, 180.0), Vector2(5580.0, 3060.0))
 
 	var pos_cumbre = (pos_inicio + pos_destino) * 0.5 + Vector2(0, -180)
 

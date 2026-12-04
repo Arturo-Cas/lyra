@@ -8,12 +8,12 @@ content_margin_left = 16.0
 content_margin_top = 6.0
 content_margin_right = 16.0
 content_margin_bottom = 6.0
-bg_color = Color(0.05, 0.06, 0.11, 0.84)
+bg_color = Color(0.05, 0.06, 0.11, 0.86)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.22, 0.78, 0.88, 0.75)
+border_color = Color(0.22, 0.78, 0.88, 0.78)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
@@ -38,6 +38,75 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_todos"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.07, 0.09, 0.16, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.25, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_conjunta"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.05, 0.16, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.85, 1, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_conj_0"]
+bg_color = Color(0.85, 0.28, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_conj_1"]
+bg_color = Color(0.22, 0.78, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_barra_conj_2"]
+bg_color = Color(0.28, 0.98, 0.52, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_indicador_jefe"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.45, 0.04, 0.08, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.32, 0.28, 0.98)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_fin"]
 content_margin_left = 24.0
 content_margin_top = 24.0
@@ -54,96 +123,199 @@ corner_radius_top_right = 14
 corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
-[node name="NivelSupervivencia" type="Node2D" unique_id=597946018]
+[node name="NivelSupervivencia" type="Node2D" unique_id=244514540]
 script = ExtResource("1_script")
 
-[node name="Suelo5x5" type="ColorRect" parent="." unique_id=734797920]
+[node name="Suelo5x5" type="ColorRect" parent="." unique_id=1213799177]
 z_index = -10
 offset_right = 5760.0
 offset_bottom = 3240.0
 mouse_filter = 2
 
-[node name="EntidadesYSort" type="Node2D" parent="." unique_id=1162390582]
+[node name="EntidadesYSort" type="Node2D" parent="." unique_id=422989453]
 y_sort_enabled = true
 
-[node name="NubeRojaMundo" type="ColorRect" parent="." unique_id=857219514]
+[node name="NubeRojaMundo" type="ColorRect" parent="." unique_id=548130856]
 z_index = 40
 offset_right = 5760.0
 offset_bottom = 3240.0
 mouse_filter = 2
 color = Color(0.55, 0.04, 0.07, 0.16)
 
-[node name="CapaNiebla" type="Sprite2D" parent="." unique_id=961189856]
+[node name="CapaNiebla" type="Sprite2D" parent="." unique_id=525516309]
 
-[node name="CamaraLibre" type="Camera2D" parent="." unique_id=376744523]
+[node name="CamaraLibre" type="Camera2D" parent="." unique_id=1570135867]
 position = Vector2(2880, 1620)
 limit_left = 0
 limit_top = 0
 limit_right = 5760
 limit_bottom = 3240
 
-[node name="InterfazSupervivencia" parent="." unique_id=666502220 instance=ExtResource("2_interfaz")]
+[node name="InterfazSupervivencia" parent="." unique_id=216723512 instance=ExtResource("2_interfaz")]
 
-[node name="HUDSupervivencia" type="CanvasLayer" parent="." unique_id=1703036812]
+[node name="HUDSupervivencia" type="CanvasLayer" parent="." unique_id=952972857]
 layer = 3
 
-[node name="PanelSuperior" type="PanelContainer" parent="HUDSupervivencia" unique_id=803267535]
+[node name="PanelSuperior" type="PanelContainer" parent="HUDSupervivencia" unique_id=1508261038]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -280.0
+offset_left = -335.0
 offset_top = 10.0
-offset_right = 280.0
+offset_right = 335.0
 offset_bottom = 52.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel_hud")
 
-[node name="BarraSuperior" type="HBoxContainer" parent="HUDSupervivencia/PanelSuperior" unique_id=588062848]
+[node name="BarraSuperior" type="HBoxContainer" parent="HUDSupervivencia/PanelSuperior" unique_id=1249087948]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 16
 alignment = 1
 
-[node name="LblTiempo" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=484254283]
+[node name="LblTiempo" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=444213111]
 layout_mode = 2
+mouse_filter = 0
 theme_override_colors/font_color = Color(0.75, 0.95, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 3
 text = "⏱ 00:00"
 
-[node name="LblExplorado" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=2108866083]
+[node name="LblExplorado" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=2056996646]
 layout_mode = 2
+mouse_filter = 0
 theme_override_colors/font_color = Color(0.65, 1, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 3
 text = "🗺 0%"
 
-[node name="LblPuntos" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=1204904874]
+[node name="LblPuntos" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=837645507]
 layout_mode = 2
+mouse_filter = 0
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
 theme_override_constants/outline_size = 3
 text = "★ 0 pts"
 
-[node name="BarraCelulas" type="ProgressBar" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=447173361]
-custom_minimum_size = Vector2(150, 22)
+[node name="LblRevivir" type="Label" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=1659917552]
+layout_mode = 2
+mouse_filter = 0
+theme_override_colors/font_color = Color(0.45, 0.92, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
+text = "✚ 4/4"
+
+[node name="BarraCelulas" type="ProgressBar" parent="HUDSupervivencia/PanelSuperior/BarraSuperior" unique_id=836967230]
+custom_minimum_size = Vector2(140, 22)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/background = SubResource("StyleBoxFlat_barra_celulas_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_barra_celulas_fill")
 max_value = 10.0
 
-[node name="BtnTodos" type="Button" parent="HUDSupervivencia" unique_id=1725496931]
+[node name="PanelTooltipHUD" type="PanelContainer" parent="HUDSupervivencia" unique_id=2065900994]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 58.0
+offset_right = 210.0
+offset_bottom = 110.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_hud")
+
+[node name="LblTooltipHUD" type="Label" parent="HUDSupervivencia/PanelTooltipHUD" unique_id=2144165085]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Descripción"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnTodos" type="Button" parent="HUDSupervivencia" unique_id=1247877587]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -132.0
+offset_left = -124.0
 offset_top = 340.0
 offset_right = -14.0
-offset_bottom = 376.0
+offset_bottom = 392.0
 grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_todos")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_todos")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_todos")
 text = "4. Todos"
+expand_icon = true
 
-[node name="PanelFinSupervivencia" type="PanelContainer" parent="HUDSupervivencia" unique_id=693695189]
+[node name="ContenedorConjunta" type="VBoxContainer" parent="HUDSupervivencia" unique_id=404293194]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -124.0
+offset_top = 402.0
+offset_right = -14.0
+offset_bottom = 472.0
+grow_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="BtnConjunta" type="Button" parent="HUDSupervivencia/ContenedorConjunta" unique_id=172542466]
+custom_minimum_size = Vector2(110, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.95, 1, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_conjunta")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_conjunta")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_conjunta")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_btn_conjunta")
+disabled = true
+text = "R"
+expand_icon = true
+
+[node name="BarraConjuntaTriColor" type="HBoxContainer" parent="HUDSupervivencia/ContenedorConjunta" unique_id=2004281961]
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BarraConjunta0" type="ProgressBar" parent="HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor" unique_id=2004281962]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_celulas_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_conj_0")
+show_percentage = false
+
+[node name="BarraConjunta1" type="ProgressBar" parent="HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor" unique_id=2004281963]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_celulas_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_conj_1")
+show_percentage = false
+
+[node name="BarraConjunta2" type="ProgressBar" parent="HUDSupervivencia/ContenedorConjunta/BarraConjuntaTriColor" unique_id=2004281964]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_styles/background = SubResource("StyleBoxFlat_barra_celulas_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_barra_conj_2")
+show_percentage = false
+
+[node name="IndicadorJefeFuera" type="PanelContainer" parent="HUDSupervivencia" unique_id=899129221]
+visible = false
+offset_right = 110.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_indicador_jefe")
+
+[node name="LblIndicadorJefe" type="Label" parent="HUDSupervivencia/IndicadorJefeFuera" unique_id=1906305918]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "⚠ JEFE"
+horizontal_alignment = 1
+
+[node name="PanelFinSupervivencia" type="PanelContainer" parent="HUDSupervivencia" unique_id=1444703267]
 process_mode = 3
 visible = false
 anchors_preset = 8
@@ -159,24 +331,24 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel_fin")
 
-[node name="VBoxFin" type="VBoxContainer" parent="HUDSupervivencia/PanelFinSupervivencia" unique_id=49837042]
+[node name="VBoxFin" type="VBoxContainer" parent="HUDSupervivencia/PanelFinSupervivencia" unique_id=914355615]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="LblTituloFin" type="Label" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=470316080]
+[node name="LblTituloFin" type="Label" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=962734809]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.4, 0.45, 1)
 theme_override_font_sizes/font_size = 24
 text = "INCURSIÓN FINALIZADA"
 horizontal_alignment = 1
 
-[node name="LblResumenFin" type="Label" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=1617249741]
+[node name="LblResumenFin" type="Label" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=1796822391]
 layout_mode = 2
 text = "Resumen"
 horizontal_alignment = 1
 
-[node name="BtnReintentar" type="Button" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=1181917744]
+[node name="BtnReintentar" type="Button" parent="HUDSupervivencia/PanelFinSupervivencia/VBoxFin" unique_id=925384004]
 custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 size_flags_horizontal = 4

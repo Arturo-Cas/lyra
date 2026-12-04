@@ -7,7 +7,11 @@ class_name PoderesSupervivencia
 const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
 const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
 const TEX_TORRE_SHEET: Texture2D = preload("res://Supervivencia/Torre_biomecanica_sheet.png")
-const TEX_LAVA_SHEET: Texture2D = preload("res://Supervivencia/lava_sheet.png")
+const TEX_LAVA_SHEET: Texture2D = preload("res://Supervivencia/bola_pus_sheet.png")
+const TEX_CHARCO_LAVA: Texture2D = preload("res://Supervivencia/charco_pus_sheet.png")
+const TEX_COMIC_LYRA: Texture2D = preload("res://sprites/remake/lyra/evolution_idle/idle_0000.png")
+const TEX_COMIC_PHAGOS: Texture2D = preload("res://sprites/remake/tank/idle/tank_idle_run_0.png")
+const TEX_COMIC_AURA: Texture2D = preload("res://sprites/remake/support/attack/attack_0000.png")
 const SFX_EXPLOSION: AudioStream = preload("res://Supervivencia/explosion_carta4.wav")
 
 var contenedor_entidades: Node2D = null
@@ -258,6 +262,17 @@ func _procesar_ralentizaciones_y_stuns(delta: float) -> void:
 					e.set("velocidad_movimiento", float(e.get_meta("vel_orig_sup")))
 				if "modulate" in e:
 					e.modulate = Color.WHITE
+	for h in _obtener_vivos():
+		if h.has_meta("timer_slow_sup"):
+			var th: float = float(h.get_meta("timer_slow_sup")) - delta
+			if th > 0.0:
+				h.set_meta("timer_slow_sup", th)
+			else:
+				h.remove_meta("timer_slow_sup")
+				if h.has_meta("vel_orig_sup"):
+					h.set("velocidad_movimiento", float(h.get_meta("vel_orig_sup")))
+				if "modulate" in h:
+					h.modulate = Color.WHITE
 
 # ==============================================================================
 # CARTA 4: QUINTO ATAQUE EXPLOSIVO EN ÁREA
@@ -270,17 +285,31 @@ func al_atacar_heroe(heroe: CharacterBody2D, dano: float) -> void:
 		heroe.set_meta("contador_ataques_sup", contador)
 		return
 	heroe.set_meta("contador_ataques_sup", 0)
-	var raw_objetivo = heroe.get("objetivo_actual")
+	var raw_objetivo = heroe.get("enemigo_objetivo")
+	if not (is_instance_valid(raw_objetivo) and raw_objetivo is Node2D):
+		raw_objetivo = heroe.get("objetivo_actual")
 	var objetivo: Node2D = raw_objetivo if (is_instance_valid(raw_objetivo) and raw_objetivo is Node2D) else null
-	if not is_instance_valid(objetivo):
-		var best_d := 450.0
+	if objetivo == null:
+		var best_d := 520.0
 		for e in _obtener_enemigos_vivos():
 			var d := heroe.global_position.distance_to(e.global_position)
 			if d < best_d:
 				best_d = d
 				objetivo = e
-	var centro_exp := objetivo.global_position if is_instance_valid(objetivo) else heroe.global_position
-	_crear_explosion_area(centro_exp, maxf(32.0, dano * 1.15))
+	if objetivo == null:
+		return
+	var dano_exp: float = maxf(35.0, dano * 1.2)
+	var dist_obj: float = heroe.global_position.distance_to(objetivo.global_position)
+	if dist_obj > 95.0:
+		# Si es ataque a distancia, sincronizar brevemente con la llegada del proyectil al enemigo
+		var tw_ret := create_tween()
+		tw_ret.tween_interval(clampf(dist_obj / 1400.0, 0.08, 0.25))
+		tw_ret.tween_callback(func():
+			if is_instance_valid(objetivo):
+				_crear_explosion_area(objetivo.global_position, dano_exp)
+		)
+	else:
+		_crear_explosion_area(objetivo.global_position, dano_exp)
 
 func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
 	for e in _obtener_enemigos_vivos():
@@ -409,7 +438,7 @@ func _procesar_ondas_fuego_particulas(delta: float) -> void:
 		if r >= 360.0:
 			onda.queue_free()
 
-func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
+func _aplicar_quemadura_a_enemigo(enemigo: Node2D, es_pus: bool = false) -> void:
 	if not is_instance_valid(enemigo):
 		return
 	var existente: Node = enemigo.get_node_or_null("EfectoQuemaduraEnemigo")
@@ -420,6 +449,7 @@ func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
 	q.name = "EfectoQuemaduraEnemigo"
 	q.set_meta("tiempo_restante", 5.0)
 	q.set_meta("dano_seg", 16.0)
+	q.set_meta("es_pus", es_pus)
 	q.set_script(SCRIPT_QUEMADURA_ENEMIGO)
 	enemigo.add_child(q)
 
@@ -600,7 +630,7 @@ func lanzar_lava_desde_pilar(pos_pilar: Vector2) -> void:
 	bola.set_meta("origen", origen)
 	bola.set_meta("destino", destino)
 	bola.set_meta("t", 0.0)
-	bola.set_meta("duracion", 1.15)
+	bola.set_meta("duracion", 1.55)
 
 	var anim := AnimatedSprite2D.new()
 	var sf := SpriteFrames.new()
@@ -614,9 +644,11 @@ func lanzar_lava_desde_pilar(pos_pilar: Vector2) -> void:
 		atlas.region = Rect2(f * fw, 0, fw, fh)
 		sf.add_frame("default", atlas)
 	anim.sprite_frames = sf
-	anim.play("default")
-	anim.scale = Vector2(0.26, 0.26)
+	anim.pause()
+	anim.frame = 0
+	anim.scale = Vector2(0.58, 0.58)
 	bola.add_child(anim)
+	bola.set_meta("anim_bola", anim)
 	contenedor_entidades.add_child(bola)
 
 func _crear_charco_lava(pos: Vector2) -> void:
@@ -627,20 +659,21 @@ func _crear_charco_lava(pos: Vector2) -> void:
 	charco.set_meta("vida_charco", 6.5)
 	charco.set_meta("tick_dano", 0.0)
 
-	var base := Polygon2D.new()
-	var pts := PackedVector2Array()
-	for i in range(18):
-		var a := i * TAU / 18.0
-		pts.append(Vector2(cos(a) * 52.0, sin(a) * 34.0))
-	base.polygon = pts
-	base.color = Color(1.3, 0.35, 0.04, 0.78)
-	charco.add_child(base)
-
-	var nucleo := Polygon2D.new()
-	nucleo.polygon = pts
-	nucleo.scale = Vector2(0.62, 0.62)
-	nucleo.color = Color(1.5, 0.85, 0.15, 0.9)
-	charco.add_child(nucleo)
+	var anim := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.set_animation_loop("default", true)
+	sf.set_animation_speed("default", 10.0)
+	var fw: int = int(TEX_CHARCO_LAVA.get_width() / 15.0)
+	var fh: int = TEX_CHARCO_LAVA.get_height()
+	for f in range(15):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = TEX_CHARCO_LAVA
+		atlas.region = Rect2(f * fw, 0, fw, fh)
+		sf.add_frame("default", atlas)
+	anim.sprite_frames = sf
+	anim.play("default")
+	anim.scale = Vector2(0.42, 0.32)
+	charco.add_child(anim)
 	contenedor_entidades.add_child(charco)
 
 func _procesar_lavas_y_charcos(delta: float) -> void:
@@ -652,22 +685,29 @@ func _procesar_lavas_y_charcos(delta: float) -> void:
 		if not is_instance_valid(n):
 			continue
 		if n.is_in_group("lavas_volando"):
-			var t: float = float(n.get_meta("t", 0.0)) + delta / float(n.get_meta("duracion", 1.15))
+			var t: float = float(n.get_meta("t", 0.0)) + delta / float(n.get_meta("duracion", 1.55))
 			n.set_meta("t", t)
 			var orig: Vector2 = n.get_meta("origen", Vector2.ZERO)
 			var dest: Vector2 = n.get_meta("destino", Vector2.ZERO)
 			var tc := clampf(t, 0.0, 1.0)
 			var arco := 4.0 * tc * (1.0 - tc) * 145.0
 			(n as Node2D).position = orig.lerp(dest, tc) - Vector2(0.0, arco)
+			var raw_anim_b = n.get_meta("anim_bola", null)
+			if is_instance_valid(raw_anim_b) and raw_anim_b is AnimatedSprite2D:
+				(raw_anim_b as AnimatedSprite2D).frame = clampi(int(pow(tc, 1.65) * 14.0), 0, 14)
 			if tc >= 1.0:
 				for e in enemigos:
-					if e.global_position.distance_to(dest) <= 55.0:
+					if e.global_position.distance_to(dest) <= 85.0:
 						if e.has_method("recibir_dano"):
 							e.recibir_dano(22.0, null)
-						_aplicar_quemadura_a_enemigo(e)
+						_aplicar_quemadura_a_enemigo(e, true)
+						_aplicar_ralentizacion(e, 2.0, 0.58)
 				for h in vivos:
-					if h.global_position.distance_to(dest) <= 55.0 and h.has_method("recibir_dano"):
-						h.recibir_dano(18.0, null)
+					if h.global_position.distance_to(dest) <= 85.0:
+						if h.has_method("recibir_dano"):
+							h.recibir_dano(18.0, null)
+						_aplicar_quemadura_a_enemigo(h, true)
+						_aplicar_ralentizacion(h, 2.0, 0.58)
 				_crear_charco_lava(dest)
 				n.queue_free()
 		elif n.is_in_group("charcos_lava"):
@@ -678,16 +718,286 @@ func _procesar_lavas_y_charcos(delta: float) -> void:
 				n.set_meta("tick_dano", 0.5)
 				var pos_c: Vector2 = (n as Node2D).global_position
 				for e in enemigos:
-					if e.global_position.distance_to(pos_c) <= 52.0:
+					if e.global_position.distance_to(pos_c) <= 85.0:
 						if e.has_method("recibir_dano"):
 							e.recibir_dano(10.0, null)
-						_aplicar_quemadura_a_enemigo(e)
+						_aplicar_quemadura_a_enemigo(e, true)
+						_aplicar_ralentizacion(e, 1.5, 0.58)
 				for h in vivos:
-					if h.global_position.distance_to(pos_c) <= 52.0 and h.has_method("recibir_dano"):
-						h.recibir_dano(8.0, null)
+					if h.global_position.distance_to(pos_c) <= 85.0:
+						if h.has_method("recibir_dano"):
+							h.recibir_dano(8.0, null)
+						_aplicar_quemadura_a_enemigo(h, true)
+						_aplicar_ralentizacion(h, 1.5, 0.58)
 			else:
 				n.set_meta("tick_dano", tick)
 			if v_c <= 0.8:
 				(n as Node2D).modulate.a = clampf(v_c / 0.8, 0.0, 1.0)
 			if v_c <= 0.0:
 				n.queue_free()
+
+# ==============================================================================
+# HABILIDAD CONJUNTA DE LOS 3 HÉROES: PRESENTACIÓN CÓMIC + CORTES NEÓN SELECTIVOS
+# ==============================================================================
+const SHADER_PANEL_COMIC_STR: String = """
+shader_type canvas_item;
+
+uniform sampler2D hero_tex;
+uniform float hero_aspect = 1.0;
+uniform float screen_aspect = 1.7777;
+uniform float left_top = 0.0;
+uniform float left_bot = 0.0;
+uniform float right_top = 1.0;
+uniform float right_bot = 1.0;
+uniform float center_x = 0.5;
+uniform float slide_offset = 0.0;
+uniform float fade_alpha = 0.0;
+uniform vec4 panel_color : source_color = vec4(0.7, 0.2, 1.0, 1.0);
+
+void fragment() {
+	float x_l = mix(left_top, left_bot, UV.y);
+	float x_r = mix(right_top, right_bot, UV.y);
+	if (UV.x < x_l || UV.x > x_r || fade_alpha <= 0.001) {
+		COLOR = vec4(0.0);
+	} else {
+		// Fondo cómic translúcido con trama de puntos Ben-Day y líneas cinéticas
+		vec2 p = FRAGCOORD.xy;
+		float ang = 0.42;
+		vec2 rot = vec2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang));
+		vec2 cell = fract(rot / 16.0) - 0.5;
+		float halftone = step(length(cell), 0.28);
+		float raya = smoothstep(0.75, 0.98, sin((UV.y * 55.0 + UV.x * 14.0) * 3.14159));
+
+		vec3 bg_col = panel_color.rgb * mix(0.28, 0.55, halftone) + panel_color.rgb * raya * 0.16;
+		float bg_a = (0.34 + 0.10 * halftone) * fade_alpha;
+
+		// Sprite del héroe grande y translúcido centrado en su viñeta
+		float sprite_h = 0.80;
+		float sprite_w = sprite_h * hero_aspect / max(0.2, screen_aspect);
+		vec2 s_uv = vec2((UV.x - (center_x + slide_offset)) / sprite_w + 0.5, (UV.y - 0.52) / sprite_h + 0.5);
+		vec4 out_col = vec4(bg_col, bg_a);
+		if (s_uv.x >= 0.0 && s_uv.x <= 1.0 && s_uv.y >= 0.0 && s_uv.y <= 1.0) {
+			vec4 tex_col = texture(hero_tex, s_uv);
+			if (tex_col.a > 0.05) {
+				// Tinte y contraste estilo cómic manteniendo translucidez
+				vec3 ink_col = mix(tex_col.rgb, tex_col.rgb * 1.15 + panel_color.rgb * 0.22, 0.32);
+				float lum = dot(ink_col, vec3(0.299, 0.587, 0.114));
+				if (lum < 0.18) {
+					ink_col *= 0.65;
+				}
+				float h_a = tex_col.a * 0.78 * fade_alpha;
+				out_col.rgb = mix(out_col.rgb, ink_col, clamp(h_a * 1.15, 0.0, 0.92));
+				out_col.a = max(out_col.a, h_a);
+			}
+		}
+
+		// Marco interno blanco/negro estilo viñeta de cómic en bordes diagonales
+		float dist_l = UV.x - x_l;
+		float dist_r = x_r - UV.x;
+		float dist_borde = min(dist_l, dist_r);
+		if (dist_borde < 0.008 && x_l > 0.001 && x_r < 0.999) {
+			out_col.rgb = mix(vec3(0.05, 0.05, 0.08), vec3(1.0), smoothstep(0.003, 0.006, dist_borde));
+			out_col.a = max(out_col.a, 0.85 * fade_alpha);
+		}
+		COLOR = out_col;
+	}
+}
+"""
+
+var _shader_comic_cache: Shader = null
+
+func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2, al_terminar: Callable) -> void:
+	if participantes.is_empty():
+		if al_terminar.is_valid():
+			al_terminar.call()
+		return
+
+	# Orden visual de las viñetas de cómic: si están los 3 vivos y cargados, Lyra (0) va en medio: [1, 0, 2]
+	var orden_comic: Array[int] = []
+	for candidato in [1, 0, 2]:
+		if candidato in participantes:
+			orden_comic.append(candidato)
+
+	get_tree().paused = true
+	var capa := CanvasLayer.new()
+	capa.layer = 105
+	capa.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(capa)
+
+	var tam_vp: Vector2 = get_viewport().get_visible_rect().size
+	if tam_vp.x <= 1.0 or tam_vp.y <= 1.0:
+		tam_vp = Vector2(1152.0, 648.0)
+
+	if _shader_comic_cache == null:
+		_shader_comic_cache = Shader.new()
+		_shader_comic_cache.code = SHADER_PANEL_COMIC_STR
+
+	# Paneles cómic translúcidos con corte diagonal según cantidad de participantes (1, 2 o 3)
+	var texturas_heroe := {
+		0: TEX_COMIC_LYRA,
+		1: TEX_COMIC_PHAGOS,
+		2: TEX_COMIC_AURA
+	}
+	var colores_heroe := {
+		0: Color(0.85, 0.25, 1.0, 1.0), # Lyra morado
+		1: Color(0.18, 0.72, 1.0, 1.0), # Phagos azul
+		2: Color(0.20, 0.95, 0.52, 1.0) # Aura verde
+	}
+
+	var bandas: Array = []
+	var n_panels := orden_comic.size()
+	if n_panels == 1:
+		bandas = [[0.0, 0.0, 1.0, 1.0]]
+	elif n_panels == 2:
+		bandas = [
+			[0.0, 0.0, 0.55, 0.45],
+			[0.55, 0.45, 1.0, 1.0]
+		]
+	else:
+		bandas = [
+			[0.0, 0.0, 0.37, 0.29],
+			[0.37, 0.29, 0.71, 0.63],
+			[0.71, 0.63, 1.0, 1.0]
+		]
+
+	var materiales_comic: Array[ShaderMaterial] = []
+	var divisores_comic: Array = []
+	for k in range(n_panels):
+		var id_h: int = orden_comic[k]
+		var b: Array = bandas[k]
+		var rect_p := ColorRect.new()
+		rect_p.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rect_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rect_p.color = Color.WHITE
+		var mat := ShaderMaterial.new()
+		mat.shader = _shader_comic_cache
+		var tex: Texture2D = texturas_heroe[id_h]
+		var asp: float = 1.0
+		if tex != null and tex.get_height() > 0:
+			asp = float(tex.get_width()) / float(tex.get_height())
+		mat.set_shader_parameter("hero_tex", tex)
+		mat.set_shader_parameter("hero_aspect", asp)
+		mat.set_shader_parameter("screen_aspect", tam_vp.x / maxf(1.0, tam_vp.y))
+		mat.set_shader_parameter("left_top", float(b[0]))
+		mat.set_shader_parameter("left_bot", float(b[1]))
+		mat.set_shader_parameter("right_top", float(b[2]))
+		mat.set_shader_parameter("right_bot", float(b[3]))
+		mat.set_shader_parameter("center_x", (float(b[0]) + float(b[1]) + float(b[2]) + float(b[3])) * 0.25)
+		mat.set_shader_parameter("panel_color", colores_heroe[id_h])
+		mat.set_shader_parameter("fade_alpha", 0.0)
+		mat.set_shader_parameter("slide_offset", 0.0)
+		rect_p.material = mat
+		capa.add_child(rect_p)
+		materiales_comic.append(mat)
+		if k > 0:
+			divisores_comic.append({"top": float(b[0]), "bot": float(b[1])})
+
+	var lienzo := Control.new()
+	lienzo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lienzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.add_child(lienzo)
+
+	var specs_cortes := {
+		0: {"ini": Vector2(tam_vp.x * 0.10, tam_vp.y * 0.18), "fin": Vector2(tam_vp.x * 0.90, tam_vp.y * 0.80), "col": Color(0.95, 0.25, 1.45)}, # Morado (Lyra)
+		1: {"ini": Vector2(tam_vp.x * 0.88, tam_vp.y * 0.16), "fin": Vector2(tam_vp.x * 0.14, tam_vp.y * 0.82), "col": Color(0.18, 0.85, 1.65)}, # Azul (Phagos)
+		2: {"ini": Vector2(tam_vp.x * 0.06, tam_vp.y * 0.56), "fin": Vector2(tam_vp.x * 0.94, tam_vp.y * 0.42), "col": Color(0.22, 1.55, 0.65)}  # Verde (Aura)
+	}
+	var cortes_activos: Array[Dictionary] = []
+	for idx_c in range(orden_comic.size()):
+		var id_heroe: int = orden_comic[idx_c]
+		var sp: Dictionary = specs_cortes[id_heroe].duplicate()
+		sp["t0"] = 0.50 + float(idx_c) * 0.11
+		cortes_activos.append(sp)
+
+	var duracion: float = 1.75
+	var estado := {"t": 0.0}
+	lienzo.draw.connect(func():
+		var tam := lienzo.get_viewport_rect().size
+		var p: float = clampf(estado["t"] / duracion, 0.0, 1.0)
+
+		# Fondo tenue que permite ver el combate y resalta tanto el cómic como los cortes
+		var alfa_fondo: float = 0.42
+		if p < 0.10:
+			alfa_fondo *= (p / 0.10)
+		elif p > 0.82:
+			alfa_fondo *= (1.0 - (p - 0.82) / 0.18)
+		elif p >= 0.48:
+			alfa_fondo = 0.64
+		lienzo.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.02, 0.01, 0.05, alfa_fondo))
+
+		# Líneas diagonales de viñeta de cómic (Fase 1: p < 0.50)
+		if p < 0.50:
+			var a_com: float = 1.0
+			if p < 0.10:
+				a_com = p / 0.10
+			elif p > 0.40:
+				a_com = 1.0 - (p - 0.40) / 0.10
+			for div in divisores_comic:
+				var p1 := Vector2(tam.x * float(div["top"]), 0.0)
+				var p2 := Vector2(tam.x * float(div["bot"]), tam.y)
+				lienzo.draw_line(p1, p2, Color(1.0, 1.0, 1.0, 0.92 * a_com), 11.0, true)
+				lienzo.draw_line(p1, p2, Color(0.05, 0.05, 0.08, 0.96 * a_com), 5.0, true)
+			# Marco superior e inferior estilo cómic
+			lienzo.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.05, 0.05, 0.08, 0.85 * a_com), false, 8.0)
+
+		# Cortes neón solo de los héroes participantes (Fase 2: p >= 0.50)
+		for c in cortes_activos:
+			var t0: float = float(c["t0"])
+			if p >= t0:
+				var prog: float = clampf((p - t0) / 0.14, 0.0, 1.0)
+				var fade: float = clampf(1.0 - maxf(0.0, (p - (t0 + 0.18)) / 0.24), 0.0, 1.0)
+				var p_ini: Vector2 = c["ini"]
+				var p_fin: Vector2 = p_ini.lerp(c["fin"], prog)
+				var mid: Vector2 = p_ini.lerp(p_fin, 0.5)
+				var perp: Vector2 = (p_fin - p_ini).orthogonal().normalized()
+				var grosor_centro: float = 42.0 * fade
+				if grosor_centro > 1.0:
+					var col_neon: Color = c["col"]
+					col_neon.a = 0.85 * fade
+					var poly_ext := PackedVector2Array([
+						p_ini,
+						mid + perp * grosor_centro,
+						p_fin,
+						mid - perp * grosor_centro
+					])
+					lienzo.draw_colored_polygon(poly_ext, col_neon)
+					var poly_nuc := PackedVector2Array([
+						p_ini,
+						mid + perp * (grosor_centro * 0.42),
+						p_fin,
+						mid - perp * (grosor_centro * 0.42)
+					])
+					lienzo.draw_colored_polygon(poly_nuc, Color(1.0, 1.0, 1.0, 0.96 * fade))
+	)
+
+	var tw := capa.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_method(func(val: float):
+		estado["t"] = val
+		var p: float = clampf(val / duracion, 0.0, 1.0)
+		var a_com: float = 0.0
+		if p < 0.50:
+			a_com = 1.0
+			if p < 0.10:
+				a_com = p / 0.10
+			elif p > 0.40:
+				a_com = 1.0 - (p - 0.40) / 0.10
+		for idx_m in range(materiales_comic.size()):
+			var mat := materiales_comic[idx_m]
+			mat.set_shader_parameter("fade_alpha", a_com)
+			var dir_slide: float = -1.0 if idx_m % 2 == 0 else 1.0
+			var desl: float = lerpf(0.05 * dir_slide, -0.015 * dir_slide, clampf(p / 0.48, 0.0, 1.0))
+			mat.set_shader_parameter("slide_offset", desl)
+		if is_instance_valid(lienzo):
+			lienzo.queue_redraw()
+	, 0.0, duracion, duracion)
+	tw.tween_callback(func():
+		var dano_total: float = 135.0 * float(participantes.size())
+		for e in _obtener_enemigos_vivos():
+			if e.global_position.distance_to(camara_pos) <= 820.0 and e.has_method("recibir_dano"):
+				e.recibir_dano(dano_total, null)
+		get_tree().paused = false
+		capa.queue_free()
+		if al_terminar.is_valid():
+			al_terminar.call()
+	)

@@ -55,14 +55,23 @@ func _crear_animacion_llamas() -> void:
 	particulas_llamas.scale_amount_min = 0.55
 	particulas_llamas.scale_amount_max = 1.15
 
+	var es_pus: bool = bool(get_meta("es_pus", false))
 	var gradiente_fuego := Gradient.new()
 	gradiente_fuego.offsets = PackedFloat32Array([0.0, 0.25, 0.65, 1.0])
-	gradiente_fuego.colors = PackedColorArray([
-		Color(1.0, 0.95, 0.55, 0.95),
-		Color(1.0, 0.5, 0.08, 0.9),
-		Color(0.85, 0.15, 0.03, 0.6),
-		Color(0.25, 0.05, 0.02, 0.0)
-	])
+	if es_pus:
+		gradiente_fuego.colors = PackedColorArray([
+			Color(0.98, 0.95, 0.72, 0.95),
+			Color(0.81, 0.77, 0.48, 0.9),
+			Color(0.58, 0.54, 0.28, 0.6),
+			Color(0.25, 0.23, 0.1, 0.0)
+		])
+	else:
+		gradiente_fuego.colors = PackedColorArray([
+			Color(1.0, 0.95, 0.55, 0.95),
+			Color(1.0, 0.5, 0.08, 0.9),
+			Color(0.85, 0.15, 0.03, 0.6),
+			Color(0.25, 0.05, 0.02, 0.0)
+		])
 	particulas_llamas.color_ramp = gradiente_fuego
 	contenedor_llamas.add_child(particulas_llamas)
 
@@ -78,14 +87,14 @@ func _crear_animacion_llamas() -> void:
 		flama_exterior.polygon = PackedVector2Array([
 			Vector2(-6.5, 0.0), Vector2(-8.0, -h * 0.42), Vector2(0.0, -h), Vector2(8.0, -h * 0.42), Vector2(6.5, 0.0)
 		])
-		flama_exterior.color = Color(1.0, 0.38, 0.05, 0.82)
+		flama_exterior.color = Color(0.81, 0.77, 0.48, 0.86) if es_pus else Color(1.0, 0.38, 0.05, 0.82)
 		pivote.add_child(flama_exterior)
 
 		var flama_nucleo := Polygon2D.new()
 		flama_nucleo.polygon = PackedVector2Array([
 			Vector2(-3.5, 0.0), Vector2(-4.2, -h * 0.35), Vector2(0.0, -h * 0.68), Vector2(4.2, -h * 0.35), Vector2(3.5, 0.0)
 		])
-		flama_nucleo.color = Color(1.0, 0.92, 0.42, 0.92)
+		flama_nucleo.color = Color(0.98, 0.95, 0.72, 0.94) if es_pus else Color(1.0, 0.92, 0.42, 0.92)
 		pivote.add_child(flama_nucleo)
 
 		lenguas_fuego.append({
