@@ -147,6 +147,11 @@ var _etiqueta_aviso_inventario_pausa: Label = null
 var _grid_tarjetas_pausa: GridContainer = null
 var _lbl_sin_tarjetas_pausa: Label = null
 var _ultimo_resumen_tarjetas: Array = []
+var _panel_desc_tarjeta_pausa: PanelContainer = null
+var _lbl_desc_titulo_pausa: Label = null
+var _lbl_desc_texto_pausa: Label = null
+var _estilo_desc_pausa: StyleBoxFlat = null
+var _tarjeta_pausa_fijada: Control = null
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
@@ -1273,7 +1278,96 @@ func _reorganizar_pausa_dos_columnas() -> void:
 	_grid_tarjetas_pausa.add_theme_constant_override("v_separation", 10)
 	vbox_scroll.add_child(_grid_tarjetas_pausa)
 
+	_crear_popup_desc_tarjeta_pausa()
 	actualizar_tarjetas_pausa(_ultimo_resumen_tarjetas)
+
+
+func _crear_popup_desc_tarjeta_pausa() -> void:
+	if menu_pausa == null or _panel_desc_tarjeta_pausa != null:
+		return
+	_panel_desc_tarjeta_pausa = PanelContainer.new()
+	_panel_desc_tarjeta_pausa.name = "PopupDescTarjetaPausa"
+	_panel_desc_tarjeta_pausa.visible = false
+	_panel_desc_tarjeta_pausa.z_index = 25
+	_panel_desc_tarjeta_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel_desc_tarjeta_pausa.custom_minimum_size = Vector2(270, 0)
+
+	_estilo_desc_pausa = StyleBoxFlat.new()
+	_estilo_desc_pausa.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+	_estilo_desc_pausa.border_color = Color(0.35, 0.82, 1.0, 0.95)
+	_estilo_desc_pausa.set_border_width_all(2)
+	_estilo_desc_pausa.set_corner_radius_all(8)
+	_estilo_desc_pausa.set_content_margin_all(12)
+	_estilo_desc_pausa.shadow_color = Color(0.0, 0.0, 0.0, 0.7)
+	_estilo_desc_pausa.shadow_size = 10
+	_panel_desc_tarjeta_pausa.add_theme_stylebox_override("panel", _estilo_desc_pausa)
+
+	var vbox_pop := VBoxContainer.new()
+	vbox_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox_pop.add_theme_constant_override("separation", 6)
+	_panel_desc_tarjeta_pausa.add_child(vbox_pop)
+
+	_lbl_desc_titulo_pausa = Label.new()
+	_lbl_desc_titulo_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_desc_titulo_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_desc_titulo_pausa.add_theme_font_size_override("font_size", 14)
+	_lbl_desc_titulo_pausa.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
+	vbox_pop.add_child(_lbl_desc_titulo_pausa)
+
+	_lbl_desc_texto_pausa = Label.new()
+	_lbl_desc_texto_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_desc_texto_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_desc_texto_pausa.custom_minimum_size = Vector2(246, 0)
+	_lbl_desc_texto_pausa.add_theme_font_size_override("font_size", 12)
+	_lbl_desc_texto_pausa.add_theme_color_override("font_color", Color(0.88, 0.93, 0.98, 1.0))
+	vbox_pop.add_child(_lbl_desc_texto_pausa)
+
+	menu_pausa.add_child(_panel_desc_tarjeta_pausa)
+	menu_pausa.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			_tarjeta_pausa_fijada = null
+			_ocultar_popup_tarjeta_pausa()
+	)
+
+
+func _mostrar_popup_tarjeta_pausa(slot: Control, item: Dictionary) -> void:
+	if _panel_desc_tarjeta_pausa == null or not is_instance_valid(slot):
+		return
+	var titulo: String = str(item.get("titulo", "Tarjeta"))
+	var desc: String = str(item.get("descripcion", ""))
+	if bool(item.get("es_estadistica", false)):
+		var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
+		titulo = "%s (+%d%%)" % [titulo, pct]
+	_lbl_desc_titulo_pausa.text = titulo
+	var col_tema: Color = item.get("color_tema", Color(0.55, 0.92, 1.0, 1.0))
+	_lbl_desc_titulo_pausa.add_theme_color_override("font_color", col_tema)
+	if _estilo_desc_pausa != null:
+		var col_borde: Color = item.get("color_borde", Color(0.35, 0.82, 1.0, 0.95))
+		_estilo_desc_pausa.border_color = col_borde
+	_lbl_desc_texto_pausa.text = desc
+	_panel_desc_tarjeta_pausa.visible = true
+	_panel_desc_tarjeta_pausa.reset_size()
+	call_deferred("_posicionar_popup_tarjeta_pausa", slot)
+
+
+func _posicionar_popup_tarjeta_pausa(slot: Control) -> void:
+	if _panel_desc_tarjeta_pausa == null or not _panel_desc_tarjeta_pausa.visible or not is_instance_valid(slot):
+		return
+	_panel_desc_tarjeta_pausa.reset_size()
+	var tam_vp: Vector2 = get_viewport().get_visible_rect().size
+	var r_slot := slot.get_global_rect()
+	var tam_pop := _panel_desc_tarjeta_pausa.size
+	var px: float = clampf(r_slot.position.x + r_slot.size.x * 0.5 - tam_pop.x * 0.5, 14.0, maxf(14.0, tam_vp.x - tam_pop.x - 14.0))
+	var py: float = r_slot.position.y - tam_pop.y - 8.0
+	if py < 12.0:
+		py = r_slot.position.y + r_slot.size.y + 8.0
+	py = clampf(py, 12.0, maxf(12.0, tam_vp.y - tam_pop.y - 12.0))
+	_panel_desc_tarjeta_pausa.global_position = Vector2(px, py)
+
+
+func _ocultar_popup_tarjeta_pausa() -> void:
+	if _panel_desc_tarjeta_pausa != null:
+		_panel_desc_tarjeta_pausa.visible = false
 
 
 func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
@@ -1297,7 +1391,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 		var slot := PanelContainer.new()
 		var es_stat: bool = bool(item.get("es_estadistica", false))
 		slot.custom_minimum_size = Vector2(78, 86 if es_stat else 68)
-		slot.tooltip_text = "%s\n%s" % [str(item.get("titulo", "")), str(item.get("descripcion", ""))]
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 
 		var st := StyleBoxFlat.new()
 		var col_fondo: Color = item.get("color_fondo", Color(0.06, 0.10, 0.16, 0.95))
@@ -1310,6 +1404,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 		slot.add_theme_stylebox_override("panel", st)
 
 		var vbox := VBoxContainer.new()
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		vbox.add_theme_constant_override("separation", 3)
 		slot.add_child(vbox)
@@ -1317,6 +1412,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 		var ruta_tex: String = str(item.get("icono_textura", ""))
 		if ruta_tex != "" and ResourceLoader.exists(ruta_tex):
 			var tr := TextureRect.new()
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tr.custom_minimum_size = Vector2(46, 46)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1324,6 +1420,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 			vbox.add_child(tr)
 		else:
 			var lbl_ico := Label.new()
+			lbl_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lbl_ico.text = str(item.get("icono", "★"))
 			lbl_ico.custom_minimum_size = Vector2(46, 42)
 			lbl_ico.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1334,6 +1431,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 		if es_stat:
 			var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
 			var lbl_pct := Label.new()
+			lbl_pct.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lbl_pct.text = "+%d%%" % pct
 			lbl_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl_pct.add_theme_font_size_override("font_size", 13)
@@ -1342,6 +1440,25 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 			lbl_pct.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 			lbl_pct.add_theme_constant_override("outline_size", 2)
 			vbox.add_child(lbl_pct)
+
+		slot.mouse_entered.connect(func():
+			if _tarjeta_pausa_fijada == null:
+				_mostrar_popup_tarjeta_pausa(slot, item)
+		)
+		slot.mouse_exited.connect(func():
+			if _tarjeta_pausa_fijada == null:
+				_ocultar_popup_tarjeta_pausa()
+		)
+		slot.gui_input.connect(func(ev: InputEvent):
+			if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+				if _panel_desc_tarjeta_pausa != null and _panel_desc_tarjeta_pausa.visible and _tarjeta_pausa_fijada == slot:
+					_tarjeta_pausa_fijada = null
+					_ocultar_popup_tarjeta_pausa()
+				else:
+					_tarjeta_pausa_fijada = slot
+					_mostrar_popup_tarjeta_pausa(slot, item)
+				slot.accept_event()
+		)
 
 		_grid_tarjetas_pausa.add_child(slot)
 
@@ -1663,6 +1780,8 @@ func _actualizar_notificacion_inventario_pausa() -> void:
 
 
 func reanudar_juego() -> void:
+	_tarjeta_pausa_fijada = null
+	_ocultar_popup_tarjeta_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = false
 	var gestor = get_node_or_null("/root/GestorGlobal")

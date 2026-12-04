@@ -31,6 +31,7 @@ var _timer_onda_morada: float = 5.5
 var _torres_triangulo: Array[Node2D] = []
 var _estado_triangulo: String = "inactivo" # inactivo, activo, recarga
 var _timer_triangulo: float = 0.0
+var _tiempo_carga_triangulo: float = 2.0
 var _lineas_triangulo: Array[Line2D] = []
 
 func inicializar(p_contenedor: Node2D, p_heroes: Array[CharacterBody2D]) -> void:
@@ -454,17 +455,71 @@ func _aplicar_quemadura_a_enemigo(enemigo: Node2D, es_pus: bool = false) -> void
 	enemigo.add_child(q)
 
 # ==============================================================================
-# CARTA 6: TRIÁNGULO DE TORRES BIOMECÁNICAS (GRANDES, SEPARADAS Y TELETRANSPORTABLES)
+# PIRÁMIDES BIOMECÁNICAS EN MAPA (FUERA DEL CENTRO, FRECUENTES EN ZONA PELIGROSA)
 # ==============================================================================
-func desplegar_triangulo_torres(centro: Vector2) -> void:
+const MAPA_SUP_ANCHO: float = 5760.0
+const MAPA_SUP_ALTO: float = 3240.0
+
+func _distancia_normalizada_zona(pos: Vector2) -> float:
+	var uv := Vector2(pos.x / MAPA_SUP_ANCHO, pos.y / MAPA_SUP_ALTO)
+	var d := (uv - Vector2(0.5, 0.5)).abs() * 2.0
+	return (d * Vector2(1.0, 0.85)).length()
+
+func _esta_cerca_de_pilar(pos: Vector2, min_dist: float = 210.0) -> bool:
+	if not is_inside_tree():
+		return false
+	for p in get_tree().get_nodes_in_group("pilares_lava"):
+		if is_instance_valid(p) and p is Node2D:
+			if (p as Node2D).global_position.distance_to(pos) < min_dist:
+				return true
+	return false
+
+func _buscar_posiciones_triangulo_mapa() -> Array[Vector2]:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var radio_tri: float = 490.0
+	for intento in range(70):
+		var exigir_peligro: bool = (intento < 52) # Mayor probabilidad en áreas de peligro
+		var centro := Vector2(rng.randf_range(420.0, MAPA_SUP_ANCHO - 420.0), rng.randf_range(380.0, MAPA_SUP_ALTO - 380.0))
+		var dist_c := _distancia_normalizada_zona(centro)
+		if exigir_peligro and dist_c < 0.62:
+			continue
+		if not exigir_peligro and dist_c < 0.44:
+			continue
+		var ang_base := rng.randf_range(0.0, TAU)
+		var angulos := [ang_base, ang_base + TAU / 3.0, ang_base + 2.0 * TAU / 3.0]
+		var verts: Array[Vector2] = []
+		var valido := true
+		for i in range(3):
+			var v := (centro + Vector2(cos(angulos[i]), sin(angulos[i])) * radio_tri).clamp(Vector2(210.0, 230.0), Vector2(MAPA_SUP_ANCHO - 210.0, MAPA_SUP_ALTO - 230.0))
+			if _distancia_normalizada_zona(v) < 0.36 or _esta_cerca_de_pilar(v, 210.0):
+				valido = false
+				break
+			verts.append(v)
+		if valido:
+			return verts
+
+	# Respaldo seguro fuera del suelo central y separado de pilares
+	var respaldo: Array[Vector2] = []
+	for i in range(3):
+		var base_ang := -PI * 0.5 + float(i) * (TAU / 3.0)
+		var candidato: Vector2 = (Vector2(MAPA_SUP_ANCHO * 0.5, MAPA_SUP_ALTO * 0.5) + Vector2(cos(base_ang), sin(base_ang)) * 1250.0).clamp(Vector2(210.0, 230.0), Vector2(MAPA_SUP_ANCHO - 210.0, MAPA_SUP_ALTO - 230.0))
+		for paso in range(12):
+			if not _esta_cerca_de_pilar(candidato, 210.0):
+				break
+			candidato = (candidato + Vector2(cos(paso * 0.6), sin(paso * 0.6)) * 220.0).clamp(Vector2(210.0, 230.0), Vector2(MAPA_SUP_ANCHO - 210.0, MAPA_SUP_ALTO - 230.0))
+		respaldo.append(candidato)
+	return respaldo
+
+func desplegar_triangulo_torres_mapa() -> void:
 	if not _torres_triangulo.is_empty() or contenedor_entidades == null:
 		return
-	var angulos := [-PI * 0.5, PI / 6.0, 5.0 * PI / 6.0]
-	var centro_clamped := centro.clamp(Vector2(650, 650), Vector2(5110, 2590))
+	var posiciones := _buscar_posiciones_triangulo_mapa()
 	for i in range(3):
-		var pos := centro_clamped + Vector2(cos(angulos[i]), sin(angulos[i])) * 490.0
+		var pos := posiciones[i]
 		var torre := Node2D.new()
 		torre.position = pos
+		torre.add_to_group("torres_triangulo")
 		torre.set_meta("activada", false)
 		torre.set_meta("progreso", 0.0)
 
@@ -489,7 +544,7 @@ func desplegar_triangulo_torres(centro: Vector2) -> void:
 
 		var bc := Node2D.new()
 		bc.set_script(SCRIPT_BARRA_CIRCULAR)
-		bc.set("max_value", 2.0)
+		bc.set("max_value", _tiempo_carga_triangulo)
 		bc.set("value", 0.0)
 		bc.set("radio", 72.0)
 		bc.set("grosor", 10.0)
@@ -525,15 +580,15 @@ func _actualizar_rayos_electricos_triangulo() -> void:
 		l.width = randf_range(7.5, 12.5)
 
 func _reubicar_triangulo_aleatorio() -> void:
-	var nuevo_centro := Vector2(randf_range(650.0, 5110.0), randf_range(650.0, 2590.0))
-	var angulos := [-PI * 0.5, PI / 6.0, 5.0 * PI / 6.0]
+	var posiciones := _buscar_posiciones_triangulo_mapa()
 	for i in range(3):
 		var t: Node2D = _torres_triangulo[i]
-		t.position = nuevo_centro + Vector2(cos(angulos[i]), sin(angulos[i])) * 490.0
+		t.position = posiciones[i]
 		t.set_meta("activada", false)
 		t.set_meta("progreso", 0.0)
 		var raw_bc = t.get_meta("barra")
 		if is_instance_valid(raw_bc) and raw_bc is Node2D:
+			raw_bc.set("max_value", _tiempo_carga_triangulo)
 			raw_bc.set("value", 0.0)
 		var raw_anim = t.get_meta("anim")
 		if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
@@ -554,14 +609,16 @@ func _procesar_triangulo_torres(delta: float) -> void:
 			if bool(t.get_meta("activada", false)):
 				activadas += 1
 				continue
+			var heroe_en_torre := false
 			for h in vivos:
 				if h.global_position.distance_to(t.global_position) <= 105.0:
+					heroe_en_torre = true
 					var p: float = float(t.get_meta("progreso", 0.0)) + delta
 					t.set_meta("progreso", p)
 					var raw_bc = t.get_meta("barra")
 					if is_instance_valid(raw_bc) and raw_bc is Node2D:
 						raw_bc.set("value", p)
-					if p >= 2.0:
+					if p >= _tiempo_carga_triangulo:
 						t.set_meta("activada", true)
 						var raw_anim = t.get_meta("anim")
 						if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
@@ -569,6 +626,14 @@ func _procesar_triangulo_torres(delta: float) -> void:
 							anim.modulate = Color(1.1, 1.3, 1.2, 1.0)
 							anim.play("default")
 					break
+			if not heroe_en_torre:
+				var p_act: float = float(t.get_meta("progreso", 0.0))
+				if p_act > 0.0:
+					var p_dec: float = maxf(0.0, p_act - delta * 0.45)
+					t.set_meta("progreso", p_dec)
+					var raw_bc = t.get_meta("barra")
+					if is_instance_valid(raw_bc) and raw_bc is Node2D:
+						raw_bc.set("value", p_dec)
 		if activadas >= 3:
 			_estado_triangulo = "activo"
 			_timer_triangulo = 18.0 # Mayor duración activa
@@ -596,7 +661,8 @@ func _procesar_triangulo_torres(delta: float) -> void:
 						e.recibir_dano(22.0 * delta, null)
 		if _timer_triangulo <= 0.0:
 			_estado_triangulo = "recarga"
-			_timer_triangulo = 18.0
+			_timer_triangulo = 60.0
+			_tiempo_carga_triangulo = minf(12.5, _tiempo_carga_triangulo + 1.5)
 			for l in _lineas_triangulo:
 				l.visible = false
 			_reubicar_triangulo_aleatorio()
@@ -897,17 +963,29 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 	lienzo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(lienzo)
 
+	# Dos cortes diagonales neón por cada héroe participante (solo visual, mismo daño)
 	var specs_cortes := {
-		0: {"ini": Vector2(tam_vp.x * 0.10, tam_vp.y * 0.18), "fin": Vector2(tam_vp.x * 0.90, tam_vp.y * 0.80), "col": Color(0.95, 0.25, 1.45)}, # Morado (Lyra)
-		1: {"ini": Vector2(tam_vp.x * 0.88, tam_vp.y * 0.16), "fin": Vector2(tam_vp.x * 0.14, tam_vp.y * 0.82), "col": Color(0.18, 0.85, 1.65)}, # Azul (Phagos)
-		2: {"ini": Vector2(tam_vp.x * 0.06, tam_vp.y * 0.56), "fin": Vector2(tam_vp.x * 0.94, tam_vp.y * 0.42), "col": Color(0.22, 1.55, 0.65)}  # Verde (Aura)
+		0: [
+			{"ini": Vector2(tam_vp.x * 0.10, tam_vp.y * 0.16), "fin": Vector2(tam_vp.x * 0.90, tam_vp.y * 0.78), "col": Color(0.95, 0.25, 1.45)},
+			{"ini": Vector2(tam_vp.x * 0.16, tam_vp.y * 0.84), "fin": Vector2(tam_vp.x * 0.86, tam_vp.y * 0.20), "col": Color(0.95, 0.25, 1.45)}
+		],
+		1: [
+			{"ini": Vector2(tam_vp.x * 0.88, tam_vp.y * 0.14), "fin": Vector2(tam_vp.x * 0.12, tam_vp.y * 0.78), "col": Color(0.18, 0.85, 1.65)},
+			{"ini": Vector2(tam_vp.x * 0.08, tam_vp.y * 0.30), "fin": Vector2(tam_vp.x * 0.92, tam_vp.y * 0.56), "col": Color(0.18, 0.85, 1.65)}
+		],
+		2: [
+			{"ini": Vector2(tam_vp.x * 0.06, tam_vp.y * 0.56), "fin": Vector2(tam_vp.x * 0.94, tam_vp.y * 0.38), "col": Color(0.22, 1.55, 0.65)},
+			{"ini": Vector2(tam_vp.x * 0.82, tam_vp.y * 0.86), "fin": Vector2(tam_vp.x * 0.20, tam_vp.y * 0.12), "col": Color(0.22, 1.55, 0.65)}
+		]
 	}
 	var cortes_activos: Array[Dictionary] = []
 	for idx_c in range(orden_comic.size()):
 		var id_heroe: int = orden_comic[idx_c]
-		var sp: Dictionary = specs_cortes[id_heroe].duplicate()
-		sp["t0"] = 0.50 + float(idx_c) * 0.11
-		cortes_activos.append(sp)
+		var par_cortes: Array = specs_cortes[id_heroe]
+		for sub_i in range(par_cortes.size()):
+			var sp: Dictionary = (par_cortes[sub_i] as Dictionary).duplicate()
+			sp["t0"] = 0.50 + float(idx_c) * 0.08 + float(sub_i) * 0.05
+			cortes_activos.append(sp)
 
 	var duracion: float = 1.75
 	var estado := {"t": 0.0}

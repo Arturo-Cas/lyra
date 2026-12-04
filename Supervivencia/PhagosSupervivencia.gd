@@ -1,4 +1,4 @@
-class_name HeroePhagos
+class_name HeroePhagosSupervivencia
 extends "res://scripts/Heroe.gd"
 
 @onready var animated_sprite_2d: AnimatedSprite2D = $Visual/AnimatedSprite2D

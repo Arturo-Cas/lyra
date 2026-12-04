@@ -56,11 +56,21 @@ func _activar_emboscada() -> void:
 		anim_sprite.play("default")
 	
 	if escena_enemigo != null and contenedor_entidades != null:
+		var pilares := get_tree().get_nodes_in_group("pilares_lava")
 		for j in range(3):
-			var offset := Vector2(randf_range(-95.0, 95.0), randf_range(-65.0, 85.0))
-			var enemigo: Node2D = escena_enemigo.instantiate()
 			var origen := global_position + Vector2(0, -16)
-			var destino := global_position + offset
+			var destino := global_position + Vector2(randf_range(-95.0, 95.0), randf_range(-65.0, 85.0))
+			for _intento in range(10):
+				var cand: Vector2 = global_position + Vector2(randf_range(-115.0, 115.0), randf_range(-85.0, 105.0))
+				var libre := true
+				for p in pilares:
+					if is_instance_valid(p) and p is Node2D and (p as Node2D).global_position.distance_to(cand) < 150.0:
+						libre = false
+						break
+				if libre:
+					destino = cand
+					break
+			var enemigo: Node2D = escena_enemigo.instantiate()
 			enemigo.position = origen
 			enemigo.scale = Vector2(0.25, 0.25)
 			contenedor_entidades.add_child(enemigo)

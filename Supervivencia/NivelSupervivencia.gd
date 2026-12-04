@@ -147,6 +147,8 @@ func _ready() -> void:
 	add_child(_poderes)
 	if _poderes.has_method("inicializar"):
 		_poderes.call("inicializar", contenedor_entidades, heroes_supervivencia)
+	if _poderes.has_method("desplegar_triangulo_torres_mapa"):
+		_poderes.call("desplegar_triangulo_torres_mapa")
 	contenedor_entidades.child_entered_tree.connect(_al_entrar_entidad_supervivencia)
 
 func _al_entrar_entidad_supervivencia(nodo: Node) -> void:
@@ -211,7 +213,7 @@ func _conectar_hud() -> void:
 	btn_todos.pressed.connect(_seleccionar_todos)
 	btn_conjunta.icon = TEX_ICONO_CONJUNTA
 	btn_conjunta.text = "R"
-	btn_conjunta.tooltip_text = "Convergencia Inmune (R): Requiere recarga de 50s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
+	btn_conjunta.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
 	btn_conjunta.pressed.connect(_activar_habilidad_conjunta)
 	btn_reintentar.pressed.connect(func():
 		get_tree().paused = false
@@ -351,6 +353,26 @@ func _es_posicion_libre(pos: Vector2, min_dist: float = 180.0) -> bool:
 			return false
 	return true
 
+func _posicion_lejos_de_pilares(pos: Vector2, min_dist: float = 155.0) -> bool:
+	for p in get_tree().get_nodes_in_group("pilares_lava"):
+		if is_instance_valid(p) and p is Node2D:
+			if (p as Node2D).global_position.distance_to(pos) < min_dist:
+				return false
+	return true
+
+func _obtener_posicion_segura_sin_pilar(pos_deseada: Vector2, min_dist: float = 155.0) -> Vector2:
+	var pos_clamped := pos_deseada.clamp(Vector2(110.0, 110.0), Vector2(MAPA_ANCHO - 110.0, MAPA_ALTO - 110.0))
+	if _posicion_lejos_de_pilares(pos_clamped, min_dist):
+		return pos_clamped
+	var radios_prueba: Array[float] = [min_dist + 25.0, min_dist + 80.0, min_dist + 150.0]
+	for radio: float in radios_prueba:
+		for paso in range(12):
+			var ang: float = float(paso) * (TAU / 12.0)
+			var cand: Vector2 = (pos_clamped + Vector2(cos(ang), sin(ang)) * radio).clamp(Vector2(110.0, 110.0), Vector2(MAPA_ANCHO - 110.0, MAPA_ALTO - 110.0))
+			if _posicion_lejos_de_pilares(cand, min_dist):
+				return cand
+	return pos_clamped
+
 func _generar_pilares_iniciales() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -399,15 +421,19 @@ func _crear_pilar_translucido(pos: Vector2) -> void:
 func _generar_puntos_de_interes() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	# Garantizar 3 Zonas de Contención cerca del anillo intermedio para encontrarlas pronto
+	# Garantizar 3 Zonas de Contención cerca del anillo intermedio sin pegarse a pilares
 	for k in range(3):
 		var ang := k * (TAU / 3.0) + 0.4
 		var pos_cerca := CENTRO_MAPA + Vector2(cos(ang), sin(ang)) * rng.randf_range(540.0, 760.0)
+		for _t in range(8):
+			if _es_posicion_libre(pos_cerca, 220.0) and _posicion_lejos_de_pilares(pos_cerca, 235.0):
+				break
+			pos_cerca = CENTRO_MAPA + Vector2(cos(ang + rng.randf_range(-0.35, 0.35)), sin(ang + rng.randf_range(-0.35, 0.35))) * rng.randf_range(540.0, 820.0)
 		_posiciones_ocupadas.append(pos_cerca)
 		_crear_zona_contencion(pos_cerca)
 	for i in range(36):
 		var pos := Vector2(rng.randf_range(350.0, MAPA_ANCHO - 350.0), rng.randf_range(300.0, MAPA_ALTO - 300.0))
-		if pos.distance_to(CENTRO_MAPA) < 480.0 or not _es_posicion_libre(pos, 190.0):
+		if pos.distance_to(CENTRO_MAPA) < 480.0 or not _es_posicion_libre(pos, 220.0) or not _posicion_lejos_de_pilares(pos, 235.0):
 			continue
 		_posiciones_ocupadas.append(pos)
 		_instanciar_poi_por_indice(i, pos)
@@ -779,7 +805,7 @@ func _actualizar_jefe(delta: float) -> void:
 		
 		_cambiar_musica(musicas_jefes[ciclo])
 		var jefe: Node2D = escenas_jefes[ciclo].instantiate()
-		jefe.position = (ref.position + Vector2(360, 0)).clamp(Vector2(150, 150), Vector2(MAPA_ANCHO - 150, MAPA_ALTO - 150))
+		jefe.position = _obtener_posicion_segura_sin_pilar((ref.position + Vector2(360, 0)).clamp(Vector2(150, 150), Vector2(MAPA_ANCHO - 150, MAPA_ALTO - 150)), 185.0)
 		_jefe_activo = jefe
 		var musica_siguiente: String = musicas_post[ciclo]
 		var nivel_tarjeta: int = niveles_tarjeta[ciclo]
@@ -828,6 +854,14 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 							nodo.set_meta("timer_onda", 0.05)
 						else:
 							nodo.queue_free()
+				else:
+					var prog_act: float = float(nodo.get_meta("progreso_contencion", 0.0))
+					if prog_act > 0.0:
+						var prog_dec: float = maxf(0.0, prog_act - delta * 0.45)
+						nodo.set_meta("progreso_contencion", prog_dec)
+						var bc = nodo.get_meta("barra_circular", null)
+						if bc != null and is_instance_valid(bc):
+							bc.set("value", prog_dec)
 			else:
 				var timer_o: float = float(nodo.get_meta("timer_onda", 0.0)) - delta
 				var restantes: int = int(nodo.get_meta("ondas_restantes", 0))
@@ -939,10 +973,51 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 		_tarjetas_comunes_elegidas += 1
 		if _tarjetas_comunes_elegidas % 4 == 0:
 			num_nivel_pantalla = 99 # Cada 4ta tarjeta común: exclusiva de Supervivencia
-	pantalla.set("ids_excluidos", _ids_exclusivas_elegidas)
+	var excluidas_pantalla: Array[String] = _ids_exclusivas_elegidas.duplicate()
+	if not _hay_heroe_muerto() and not excluidas_pantalla.has("revivir_aliado"):
+		excluidas_pantalla.append("revivir_aliado")
+	pantalla.set("ids_excluidos", excluidas_pantalla)
 	pantalla.set("numero_nivel", num_nivel_pantalla)
 	pantalla.connect("mejora_seleccionada", _al_seleccionar_mejora_supervivencia)
 	add_child(pantalla)
+
+func _hay_heroe_muerto() -> bool:
+	for i in range(heroes_supervivencia.size()):
+		var h := heroes_supervivencia[i]
+		if not is_instance_valid(h) or ("vida_actual" in h and float(h.get("vida_actual")) <= 0.0):
+			return true
+	return false
+
+func _revivir_aliado_por_carta() -> void:
+	for i in range(heroes_supervivencia.size()):
+		var h := heroes_supervivencia[i]
+		var esta_caido: bool = (not is_instance_valid(h)) or ("vida_actual" in h and float(h.get("vida_actual")) <= 0.0)
+		if esta_caido:
+			var pos_rev: Vector2 = CENTRO_MAPA
+			for n in contenedor_entidades.get_children():
+				if is_instance_valid(n) and n.is_in_group("tumbas_heroes") and int(n.get_meta("idx_heroe", -1)) == i:
+					pos_rev = (n as Node2D).position
+					n.queue_free()
+					break
+			if pos_rev == CENTRO_MAPA:
+				var vivos := _obtener_heroes_vivos()
+				if not vivos.is_empty():
+					pos_rev = vivos[0].global_position + Vector2(68.0, 0.0)
+			pos_rev = _obtener_posicion_segura_sin_pilar(pos_rev, 145.0)
+			if is_instance_valid(h) and "vida_actual" in h:
+				h.set("vida_actual", float(h.get("vida_maxima")) * 0.75)
+				if h.has_method("actualizar_interfaz_visual"):
+					h.actualizar_interfaz_visual()
+			else:
+				var revivido := _crear_heroe_en_ranura(i, pos_rev)
+				if "vida_maxima" in revivido:
+					revivido.set("vida_actual", float(revivido.get("vida_maxima")) * 0.75)
+					if revivido.has_method("actualizar_interfaz_visual"):
+						revivido.actualizar_interfaz_visual()
+				heroes_supervivencia[i] = revivido
+			if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
+				interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
+			return
 
 func tiene_perk_supervivencia(id_perk: String) -> bool:
 	return _perks_activos_supervivencia.has(id_perk)
@@ -976,7 +1051,8 @@ func _registrar_tarjeta_pausa(datos_mejora: Dictionary) -> void:
 		id_m = tipo
 	var tipos_stat := ["dano", "cadencia", "vida_maxima", "robo_vida", "vel_mov_18"]
 	var es_stat: bool = tipo in tipos_stat
-	var mag_pct: float = float(datos_mejora.get("magnitud", 0.0)) * 100.0
+	var mag_raw: float = float(datos_mejora.get("magnitud", 0.0))
+	var mag_pct: float = mag_raw if tipo == "robo_vida" else mag_raw * 100.0
 	if _resumen_tarjetas_elegidas.has(id_m):
 		var entrada: Dictionary = _resumen_tarjetas_elegidas[id_m]
 		entrada["cantidad"] = int(entrada.get("cantidad", 1)) + 1
@@ -1049,12 +1125,9 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 		_poderes.set("tiene_contencion_ignea", true)
 		_ids_exclusivas_elegidas.append(id_m)
 		_convertir_zonas_contencion_a_rojas()
-	elif tipo == "triangulo_torres" and _poderes != null:
-		_poderes.set("tiene_triangulo_torres", true)
+	elif tipo == "revivir_aliado":
 		_ids_exclusivas_elegidas.append(id_m)
-		var vivos := _obtener_heroes_vivos()
-		var centro_t: Vector2 = vivos[0].global_position if not vivos.is_empty() else CENTRO_MAPA
-		_poderes.call("desplegar_triangulo_torres", centro_t)
+		_revivir_aliado_por_carta()
 	elif tipo == "enlace_escudo_compartido":
 		_perks_activos_supervivencia["enlace_escudo_compartido"] = true
 		if heroes_supervivencia.size() > 1 and is_instance_valid(heroes_supervivencia[1]):
@@ -1088,10 +1161,12 @@ func _actualizar_pois_dinamicos(delta: float) -> void:
 	_timer_poi -= delta
 	if _timer_poi <= 0.0:
 		_timer_poi = 20.0
-		var pos := Vector2(randf_range(350.0, MAPA_ANCHO - 350.0), randf_range(300.0, MAPA_ALTO - 300.0))
-		if _es_posicion_libre(pos, 190.0):
-			_posiciones_ocupadas.append(pos)
-			_instanciar_poi_por_indice(randi() % 3, pos)
+		for _intento in range(6):
+			var pos := Vector2(randf_range(350.0, MAPA_ANCHO - 350.0), randf_range(300.0, MAPA_ALTO - 300.0))
+			if _es_posicion_libre(pos, 220.0) and _posicion_lejos_de_pilares(pos, 235.0):
+				_posiciones_ocupadas.append(pos)
+				_instanciar_poi_por_indice(randi() % 3, pos)
+				break
 
 func _actualizar_audio_enemigos_por_camara() -> void:
 	var pos_cam: Vector2 = camara.position
@@ -1125,10 +1200,16 @@ func _generar_oleada() -> void:
 	var cantidad := 1 + int(tiempo_sobrevivido / 105.0) + int(obtener_porcentaje_explorado() / 35.0)
 	cantidad = mini(cantidad, 5)
 	for i in range(cantidad):
-		var angulo := randf() * TAU
-		var pos_spawn := objetivo.position + Vector2(cos(angulo), sin(angulo)) * 410.0
-		pos_spawn.x = clampf(pos_spawn.x, 80.0, MAPA_ANCHO - 80.0)
-		pos_spawn.y = clampf(pos_spawn.y, 80.0, MAPA_ALTO - 80.0)
+		var pos_spawn := Vector2.ZERO
+		for _intento in range(10):
+			var angulo: float = randf() * TAU
+			var cand: Vector2 = (objetivo.position + Vector2(cos(angulo), sin(angulo)) * 410.0).clamp(Vector2(110.0, 110.0), Vector2(MAPA_ANCHO - 110.0, MAPA_ALTO - 110.0))
+			if _posicion_lejos_de_pilares(cand, 155.0):
+				pos_spawn = cand
+				break
+		if pos_spawn == Vector2.ZERO:
+			var angulo_res := randf() * TAU
+			pos_spawn = _obtener_posicion_segura_sin_pilar(objetivo.position + Vector2(cos(angulo_res), sin(angulo_res)) * 410.0, 155.0)
 		var escena_enemigo := ESCENA_ENEMIGO_BASE
 		var roll := randf()
 		if tiempo_sobrevivido > 180.0 and roll < 0.10 and _contar_nexos_activos() < 1:
@@ -1232,7 +1313,7 @@ func _activar_habilidad_conjunta() -> void:
 	_conjunta_en_curso = true
 	for idx_p in participantes:
 		_cargas_conjuntas[idx_p] = 0.0
-	_cooldown_conjunta = 50.0
+	_cooldown_conjunta = 40.0
 	_actualizar_ui_conjunta()
 	_poderes.call("ejecutar_habilidad_conjunta", participantes, camara.position, func():
 		_conjunta_en_curso = false

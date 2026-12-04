@@ -2,7 +2,7 @@
 # SCRIPT DE LA HEROÍNA LYRA: Lyra.gd (SISTEMA HÍBRIDO CON ANIMATEDSPRITE2D)
 # ==============================================================================
 extends "res://scripts/Heroe.gd"
-class_name HeroinaLyra
+class_name HeroinaLyraSupervivencia
 @onready var animated_sprite_2d: AnimatedSprite2D = $Visual/AnimatedSprite2D
 # --- RECURSOS PRECARGADOS ---
 const ESCENA_PROYECTIL = preload("res://escenas/ProyectilOrganico.tscn")

@@ -77,15 +77,15 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"magnitud": 1.0
 	},
 	{
-		"id": "triangulo_torres",
-		"titulo": "TRIÁNGULO BIOMECÁNICO",
-		"valor": "3 Torres de Rayos y Cura",
-		"descripcion": "Despliega 3 torres en triángulo; al activarlas unen rayos que aturden enemigos y curan dentro.",
-		"icono": "🔺",
+		"id": "revivir_aliado",
+		"titulo": "RESURRECCIÓN CELULAR",
+		"valor": "Revive 1 Aliado (Sin Costo)",
+		"descripcion": "Revive al instante a un aliado caído con el 75% de vida sin gastar del límite de 4 resurrecciones. Única por partida.",
+		"icono": "⚕️",
 		"color_tema": Color(0.3, 1.4, 0.85, 1.0),
 		"color_borde": Color(0.45, 1.6, 1.0, 1.0),
 		"color_fondo": Color(0.03, 0.14, 0.11, 0.95),
-		"tipo": "triangulo_torres",
+		"tipo": "revivir_aliado",
 		"magnitud": 1.0
 	}
 ]
@@ -336,11 +336,16 @@ func _generar_tres_opciones() -> void:
 		for m in MEJORAS_SUPERVIVENCIA:
 			if not ids_excluidos.has(m.get("id", "")):
 				disponibles.append(m)
-		if disponibles.is_empty():
-			disponibles = MEJORAS_SUPERVIVENCIA.duplicate()
 		disponibles.shuffle()
 		for i in range(min(3, disponibles.size())):
 			seleccionadas.append(disponibles[i])
+		if seleccionadas.size() < 3:
+			var relleno: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+			relleno.shuffle()
+			for r in relleno:
+				if seleccionadas.size() >= 3:
+					break
+				seleccionadas.append(r)
 	elif numero_nivel == 6:
 		seleccionadas = MEJORAS_MUNDO_2.duplicate()
 	elif numero_nivel == 11:
