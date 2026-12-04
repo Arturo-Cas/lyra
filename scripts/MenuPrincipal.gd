@@ -8,6 +8,7 @@ const RUTA_EQUIPAMIENTO: String = "res://escenas/Equipamiento.tscn"
 const RUTA_OPCIONES: String = "res://escenas/VentanaOpciones.tscn"
 const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
 const RUTA_SUPERVIVENCIA: String = "res://Supervivencia/NivelSupervivencia.tscn"
+const RUTA_ENCICLOPEDIA_SUPERVIVENCIA: String = "res://Supervivencia/EnciclopediaSupervivencia.tscn"
 
 # --- REFERENCIAS A NODOS DE INTERFAZ ---
 @onready var boton_iniciar_mision: Button = $ContenedorBotones/BotonIniciarMision
@@ -194,13 +195,15 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.\n\nCada 2 minutos aparecerán jefes poderosos: al derrotarlos mejorarás habilidades de héroe y los enemigos se volverán más fuertes. Tu progreso del modo historia no se verá afectado.",
 			"VOLVER",
 			"INICIAR",
-			_confirmar_supervivencia
+			_confirmar_supervivencia,
+			"ENCICLOPEDIA",
+			_al_pulsar_enciclopedia_supervivencia
 		)
 
 	_actualizar_visibilidad_continuar(false)
 
 
-func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String, texto_volver: String, texto_accion: String, al_confirmar: Callable) -> ColorRect:
+func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String, texto_volver: String, texto_accion: String, al_confirmar: Callable, texto_extra: String = "", al_extra: Callable = Callable()) -> ColorRect:
 	var overlay := ColorRect.new()
 	overlay.name = nombre_nodo
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -214,7 +217,7 @@ func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String,
 	overlay.add_child(centro)
 
 	var panel_conf := PanelContainer.new()
-	panel_conf.custom_minimum_size = Vector2(460, 0)
+	panel_conf.custom_minimum_size = Vector2(580 if texto_extra != "" else 460, 0)
 	var st_conf := StyleBoxFlat.new()
 	st_conf.bg_color = Color(0.07, 0.10, 0.18, 0.98)
 	st_conf.border_color = Color(0.95, 0.65, 0.25, 0.95)
@@ -248,12 +251,17 @@ func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String,
 
 	var hbox_btns := HBoxContainer.new()
 	hbox_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox_btns.add_theme_constant_override("separation", 16)
+	hbox_btns.add_theme_constant_override("separation", 14)
 	vbox_c.add_child(hbox_btns)
 
 	var btn_cancelar := _crear_boton_modal(texto_volver, Color(0.38, 0.72, 0.90, 1.0))
 	btn_cancelar.pressed.connect(func(): overlay.visible = false)
 	hbox_btns.add_child(btn_cancelar)
+
+	if texto_extra != "" and al_extra.is_valid():
+		var btn_extra := _crear_boton_modal(texto_extra, Color(0.32, 0.85, 0.72, 1.0))
+		btn_extra.pressed.connect(al_extra)
+		hbox_btns.add_child(btn_extra)
 
 	var btn_confirmar := _crear_boton_modal(texto_accion, Color(0.95, 0.48, 0.28, 1.0))
 	btn_confirmar.pressed.connect(al_confirmar)
@@ -390,6 +398,12 @@ func _confirmar_supervivencia() -> void:
 			GestorGlobal.detener_musica_menus(true)
 	print("[MenuPrincipal] Iniciando Modo Supervivencia...")
 	_cambiar_escena(RUTA_SUPERVIVENCIA)
+
+
+func _al_pulsar_enciclopedia_supervivencia() -> void:
+	if _overlay_supervivencia != null:
+		_overlay_supervivencia.visible = false
+	_cambiar_escena(RUTA_ENCICLOPEDIA_SUPERVIVENCIA)
 
 
 func _confirmar_nueva_partida() -> void:
