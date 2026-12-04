@@ -184,6 +184,10 @@ var estado_vida_escuadron: Dictionary = {}
 # Guarda la mejora de estadística/perk seleccionada por nivel para que no se vuelva a pedir al reiniciar nivel
 var mejoras_seleccionadas_por_nivel: Dictionary = {}
 
+# Estado persistente de Frenesí celular entre niveles del Modo Historia
+var frenesi_cargas_campana: Array[float] = [100.0, 100.0, 100.0]
+var frenesi_cooldown_campana: float = 0.0
+
 ## Referencia al enemigo u objetivo marcado manualmente por el jugador con clic
 var objetivo_enemigo_marcado: Node2D = null:
 	set(valor):
@@ -1928,6 +1932,8 @@ func reiniciar_estado_partida() -> void:
 	mejoras_seleccionadas_por_nivel.clear()
 	contador_bajas_lyra = 0
 	sobrecarga_inmune_acumulada_cargas = 0
+	frenesi_cargas_campana = [100.0, 100.0, 100.0]
+	frenesi_cooldown_campana = 0.0
 	reiniciar_notificacion_inventario_nivel()
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
 
@@ -1944,6 +1950,9 @@ func reiniciar_mundo_actual(nivel_actual: int) -> int:
 			claves_borrar.append(lvl)
 	for k in claves_borrar:
 		mejoras_seleccionadas_por_nivel.erase(k)
+	if nivel_inicio == 1:
+		frenesi_cargas_campana = [100.0, 100.0, 100.0]
+		frenesi_cooldown_campana = 0.0
 	return nivel_inicio
 
 
@@ -2029,7 +2038,9 @@ func guardar_campana_actual(ruta_escena: String, numero_nivel: int) -> void:
 		"estado_vida_escuadron": estado_vida_escuadron.duplicate(true),
 		"mejoras_seleccionadas_por_nivel": mejoras_seleccionadas_por_nivel.duplicate(true),
 		"contador_bajas_lyra": contador_bajas_lyra,
-		"sobrecarga_inmune_acumulada_cargas": sobrecarga_inmune_acumulada_cargas
+		"sobrecarga_inmune_acumulada_cargas": sobrecarga_inmune_acumulada_cargas,
+		"frenesi_cargas_campana": frenesi_cargas_campana.duplicate(),
+		"frenesi_cooldown_campana": frenesi_cooldown_campana
 	}
 	guardar_progreso_en_disco()
 
@@ -2055,6 +2066,14 @@ func restaurar_campana_guardada() -> String:
 			mejoras_seleccionadas_por_nivel[int(k)] = mejoras[k].duplicate(true) if mejoras[k] is Dictionary else mejoras[k]
 	contador_bajas_lyra = int(campana_guardada.get("contador_bajas_lyra", 0))
 	sobrecarga_inmune_acumulada_cargas = int(campana_guardada.get("sobrecarga_inmune_acumulada_cargas", 0))
+	var cargas_guardadas = campana_guardada.get("frenesi_cargas_campana", [100.0, 100.0, 100.0])
+	if cargas_guardadas is Array and cargas_guardadas.size() >= 3:
+		frenesi_cargas_campana = [
+			float(cargas_guardadas[0]),
+			float(cargas_guardadas[1]),
+			float(cargas_guardadas[2])
+		]
+	frenesi_cooldown_campana = float(campana_guardada.get("frenesi_cooldown_campana", 0.0))
 	return str(campana_guardada.get("ruta_escena", ""))
 
 ## Limpia la campaña guardada (por ejemplo al iniciar Nueva Partida o completar la historia).

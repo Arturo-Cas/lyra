@@ -17,6 +17,7 @@ const ESCENA_ENEMIGO: PackedScene = preload("res://escenas/Enemigo.tscn")
 const ESCENA_SISTEMA_DIALOGO: PackedScene = preload("res://escenas/UI/SistemaDialogo.tscn")
 const ESCENA_TUTORIAL_NIVEL_1: PackedScene = preload("res://escenas/UI/TutorialNivel1.tscn")
 const ESCENA_EFECTO_COMIC_LYRA: PackedScene = preload("res://escenas/UI/EfectoComicLyra.tscn")
+const SCRIPT_FRENESI_CELULAR: GDScript = preload("res://scripts/FrenesiCelular.gd")
 
 # --- POSICIONES DE DESPLIEGUE TÁCTICO INICIAL ---
 # Qué hace: Define las coordenadas fijas (Vector2) donde aparecerán los 3 héroes del escuadrón.
@@ -198,6 +199,11 @@ var limite_derecho: StaticBody2D = null
 # Contenedor dedicado con Y-Sort para alojar a los enemigos generados por las oleadas:
 var contenedor_enemigos: Node2D = null
 
+var _frenesi_celular: Node = null
+var _cargas_frenesi: Array[float] = [100.0, 100.0, 100.0]
+var _cooldown_frenesi: float = 0.0
+var _frenesi_en_curso: bool = false
+
 ## Referencia al Muro defensivo (en niveles 9 y 10)
 var muro_defensa: Node2D = null
 var barra_ui_muro: Control = null
@@ -243,6 +249,9 @@ func _ready() -> void:
 	
 	# Configuramos y conectamos la interfaz táctil de batalla.
 	_configurar_interfaz()
+
+	# Inicializamos el módulo aislado de Frenesí celular y detectores de proyectiles de Ráfaga.
+	_inicializar_frenesi_celular()
 	
 	# Si en la escena existe JefeFinalNihil (Nivel 14 / Pruebas), conectamos sus eventos para gestionar oleadas y victoria:
 	var nodo_jefe_final = get_node_or_null("JefeFinalNihil")
@@ -1588,6 +1597,7 @@ func _instanciar_escuadron() -> void:
 		# Conectamos la señal de muerte del héroe:
 		if nuevo_heroe.has_signal("heroe_muerto"):
 			nuevo_heroe.heroe_muerto.connect(_al_morir_heroe)
+		_conectar_ataque_frenesi_heroe(nuevo_heroe, indice)
 
 		heroes_en_batalla.append(nuevo_heroe)
 		if indice < ranuras_escuadron.size():
@@ -1622,6 +1632,8 @@ func _configurar_interfaz() -> void:
 	# Conectamos la solicitud de activación de habilidad del héroe activo (compatibilidad):
 	if interfaz_batalla.has_signal("activar_habilidad_solicitada"):
 		interfaz_batalla.activar_habilidad_solicitada.connect(_al_solicitar_habilidad_ui)
+	if interfaz_batalla.has_signal("frenesi_celular_solicitado"):
+		interfaz_batalla.frenesi_celular_solicitado.connect(_activar_frenesi_celular)
 
 	# Informamos a la interfaz en qué nivel nos encontramos para el menú de pausa:
 	if interfaz_batalla.has_method("establecer_texto_nivel"):
@@ -2067,6 +2079,9 @@ func _transicionar_a_siguiente_nivel() -> void:
 		print("[NivelBatalla] Vidas persistentes guardadas para siguiente nivel: ", GestorGlobal.estado_vida_escuadron)
 
 	if ResourceLoader.exists(ruta_siguiente_nivel):
+		if GestorGlobal != null and "frenesi_cargas_campana" in GestorGlobal and "frenesi_cooldown_campana" in GestorGlobal:
+			GestorGlobal.frenesi_cargas_campana = _cargas_frenesi.duplicate()
+			GestorGlobal.frenesi_cooldown_campana = _cooldown_frenesi
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)
 	else:
 		push_warning("[NivelBatalla] La escena '%s' no fue encontrada. Regresando al Menú Principal." % ruta_siguiente_nivel)
@@ -2203,6 +2218,10 @@ func _preparar_historia_nivel_2() -> void:
 
 
 func _process(delta: float) -> void:
+	if not victoria_activada and not derrota_activada and not _frenesi_en_curso and _cooldown_frenesi > 0.0:
+		_cooldown_frenesi = maxf(0.0, _cooldown_frenesi - delta)
+	_actualizar_ui_frenesi()
+
 	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
 		_nivel1_tutorial_objetivo_mostrado = true
 		var primer_enemigo = enemigos_en_batalla[0]
@@ -2333,6 +2352,7 @@ func _activar_aparicion_lyra_nivel2() -> void:
 
 		if is_instance_valid(_lyra_guardada_nivel2):
 			ranuras_escuadron[0] = _lyra_guardada_nivel2
+			_conectar_ataque_frenesi_heroe(_lyra_guardada_nivel2, 0)
 			if not heroes_en_batalla.has(_lyra_guardada_nivel2):
 				heroes_en_batalla.append(_lyra_guardada_nivel2)
 			var pos_aparicion: Vector2 = Vector2(300.0, 420.0)
@@ -2766,3 +2786,134 @@ func _iniciar_dialogo_final_nivel_14() -> void:
 		activar_secuencia_victoria()
 	)
 	dialogo.iniciar_dialogo(lineas)
+
+
+# ==============================================================================
+# INTEGRACIÓN DE FRENESÍ CELULAR EN MODO HISTORIA
+# ==============================================================================
+# Qué hace:
+# Crea el nodo gestor FrenesiCelular y enlaza las señales de ataque y proyectiles
+# de Ráfaga de los héroes sin modificar sus scripts base ni las escenas de nivel.
+#
+# Para qué sirve en el contexto del juego:
+# Cumplir con la Regla de Oro de DISENO.md aislando la habilidad conjunta para
+# que niveles 1..14, tutoriales, diálogos y jefes funcionen sin regresiones.
+#
+# Cómo funciona:
+# 1. Instancia FrenesiCelular como hijo llamado "FrenesiCelular".
+# 2. Suscribe contenedores de proyectiles a child_entered_tree para contar las
+#    flechas de Ráfaga de Lyra como ataques básicos.
+# 3. Actualiza las barras independientes (morado/azul/verde), la recarga de 40s
+#    y ejecuta la cinemática solo cuando el árbol no está pausado ni en cinemática.
+func _inicializar_frenesi_celular() -> void:
+	if _frenesi_celular != null or SCRIPT_FRENESI_CELULAR == null:
+		return
+	var nodo_frenesi := Node.new()
+	nodo_frenesi.name = "FrenesiCelular"
+	nodo_frenesi.set_script(SCRIPT_FRENESI_CELULAR)
+	add_child(nodo_frenesi)
+	_frenesi_celular = nodo_frenesi
+
+	# Restauramos las barras y recarga pendientes del nivel previo (inicia al 100% en Nivel 1 / nueva partida)
+	if GestorGlobal != null and "frenesi_cargas_campana" in GestorGlobal and "frenesi_cooldown_campana" in GestorGlobal:
+		var cargas_prev: Array[float] = GestorGlobal.frenesi_cargas_campana
+		if cargas_prev.size() >= 3:
+			_cargas_frenesi = [float(cargas_prev[0]), float(cargas_prev[1]), float(cargas_prev[2])]
+		_cooldown_frenesi = maxf(0.0, float(GestorGlobal.frenesi_cooldown_campana))
+
+	var contenedores_proy: Array[Node] = []
+	var nodos_candidatos: Array[Node] = [self, entidades, contenedor_escuadron, get_node_or_null("ContenedorProyectiles")]
+	for cand_nodo: Node in nodos_candidatos:
+		if cand_nodo != null and not contenedores_proy.has(cand_nodo):
+			contenedores_proy.append(cand_nodo)
+			cand_nodo.child_entered_tree.connect(_al_entrar_nodo_proyectil_frenesi)
+
+	_actualizar_ui_frenesi()
+
+
+func _conectar_ataque_frenesi_heroe(heroe: CharacterBody2D, idx: int) -> void:
+	if not is_instance_valid(heroe) or idx < 0 or idx >= 3:
+		return
+	if heroe.has_signal("ataque_ejecutado") and not heroe.has_meta("frenesi_conectado"):
+		heroe.set_meta("frenesi_conectado", true)
+		heroe.ataque_ejecutado.connect(_al_atacar_heroe_frenesi.bind(idx))
+
+
+func _es_ranura_frenesi_activa(idx: int) -> bool:
+	if idx < 0 or idx >= ranuras_escuadron.size():
+		return false
+	var h: CharacterBody2D = ranuras_escuadron[idx]
+	if h == null or not is_instance_valid(h) or h.is_queued_for_deletion():
+		return false
+	if not h.visible or h.process_mode == Node.PROCESS_MODE_DISABLED:
+		return false
+	if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
+		return false
+	if "esta_muerto" in h and bool(h.get("esta_muerto")):
+		return false
+	return true
+
+
+func _al_atacar_heroe_frenesi(dano: float, _pos_origen: Vector2, idx: int) -> void:
+	if victoria_activada or derrota_activada or not _es_ranura_frenesi_activa(idx):
+		return
+	var inc_carga: float = clampf(dano / 14.0, 2.2, 5.2)
+	_cargas_frenesi[idx] = minf(100.0, _cargas_frenesi[idx] + inc_carga)
+
+
+func _al_entrar_nodo_proyectil_frenesi(nodo: Node) -> void:
+	if victoria_activada or derrota_activada:
+		return
+	if nodo is Area2D and ("Proyectil" in nodo.name or (nodo.get_script() != null and "Proyectil" in str(nodo.get_script().resource_path))):
+		call_deferred("_verificar_flecha_rafaga_frenesi", nodo)
+
+
+func _verificar_flecha_rafaga_frenesi(proyectil: Node) -> void:
+	if not is_instance_valid(proyectil) or not _es_ranura_frenesi_activa(0):
+		return
+	var lyra: CharacterBody2D = ranuras_escuadron[0]
+	if bool(lyra.get("ejecutando_rafaga")):
+		var dano_rafaga: float = float(lyra.get("poder_ataque")) * 0.85
+		var inc_carga: float = clampf(dano_rafaga / 14.0, 2.2, 5.2)
+		_cargas_frenesi[0] = minf(100.0, _cargas_frenesi[0] + inc_carga)
+
+
+func _obtener_participantes_frenesi() -> Array[int]:
+	var participantes: Array[int] = []
+	for i in range(3):
+		if _es_ranura_frenesi_activa(i) and _cargas_frenesi[i] >= 100.0:
+			participantes.append(i)
+	return participantes
+
+
+func _actualizar_ui_frenesi() -> void:
+	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_frenesi_celular"):
+		var activos: Array[bool] = [
+			_es_ranura_frenesi_activa(0),
+			_es_ranura_frenesi_activa(1),
+			_es_ranura_frenesi_activa(2)
+		]
+		interfaz_batalla.actualizar_frenesi_celular(_cargas_frenesi, activos, _cooldown_frenesi, _frenesi_en_curso)
+
+
+func _activar_frenesi_celular() -> void:
+	if victoria_activada or derrota_activada or _frenesi_en_curso or _cooldown_frenesi > 0.0:
+		return
+	if get_tree().paused:
+		return
+	var participantes: Array[int] = _obtener_participantes_frenesi()
+	if participantes.is_empty() or _frenesi_celular == null:
+		return
+
+	_frenesi_en_curso = true
+	for idx_p: int in participantes:
+		_cargas_frenesi[idx_p] = 0.0
+	_cooldown_frenesi = 40.0
+	_actualizar_ui_frenesi()
+
+	var cam := get_viewport().get_camera_2d()
+	var centro_cam: Vector2 = cam.get_screen_center_position() if cam != null else Vector2(576.0, 324.0)
+	_frenesi_celular.call("ejecutar_frenesi", participantes, centro_cam, func():
+		_frenesi_en_curso = false
+		_actualizar_ui_frenesi()
+	)

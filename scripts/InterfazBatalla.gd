@@ -14,6 +14,7 @@ signal heroe_seleccionado_por_interfaz(indice_ranura: int)
 signal habilidad_heroe_solicitada(indice_ranura: int)
 signal segunda_habilidad_heroe_solicitada(indice_ranura: int)
 signal activar_habilidad_solicitada()
+signal frenesi_celular_solicitado()
 
 # --- REFERENCIAS A NODOS HIJOS MEDIANTE @onready ---
 # Qué hace: Obtiene accesos directos a los componentes de cada héroe en la esquina superior derecha.
@@ -220,6 +221,12 @@ const TEXTURA_HAB_PROVOCAR = preload("res://sprites/UI/Habilidades/icono_provoca
 const TEXTURA_HAB_CURACION = preload("res://sprites/UI/Habilidades/icono_curacion.png")
 const TEXTURA_HAB_EXPANSION = preload("res://sprites/UI/Habilidades/icono_expansion.png")
 const TEXTURA_HAB_RESONANCIA = preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
+const RUTA_ICONO_FRENESI: String = "res://sprites/UI/Habilidades/icono_frenesi_celular.png"
+
+var _barras_frenesi_avatares: Array[ProgressBar] = []
+var _contenedor_frenesi: VBoxContainer = null
+var _boton_frenesi: Button = null
+var _barras_frenesi_totales: Array[ProgressBar] = []
 
 # --- VINCULACIÓN FIJA E INMUTABLE POR RANURA / IDENTIDAD ---
 # Qué hace: Mantiene referencias directas por ranura fija (tamaño fijo de 3 elementos) y por ID de héroe.
@@ -344,6 +351,7 @@ func _ready() -> void:
 	_actualizar_contador_monedas_hud()
 
 	_configurar_notificacion_inventario_pausa()
+	_crear_ui_frenesi_celular()
 
 
 # ==============================================================================
@@ -829,6 +837,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				activar_habilidad_ranura_fija(ranura_seleccionada)
 			else:
 				activar_habilidad_ranura_fija(0)
+			get_viewport().set_input_as_handled()
+
+		# Tecla R (Frenesí celular):
+		elif event.keycode == KEY_R:
+			frenesi_celular_solicitado.emit()
 			get_viewport().set_input_as_handled()
 
 
@@ -1526,6 +1539,8 @@ func mostrar_victoria_y_fundido(
 
 	if boton_pausa != null:
 		boton_pausa.visible = false
+	if _contenedor_frenesi != null:
+		_contenedor_frenesi.visible = false
 	if menu_pausa != null:
 		menu_pausa.visible = false
 
@@ -1605,6 +1620,8 @@ func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
 
 	if boton_pausa != null:
 		boton_pausa.visible = false
+	if _contenedor_frenesi != null:
+		_contenedor_frenesi.visible = false
 	if menu_pausa != null:
 		menu_pausa.visible = false
 
@@ -1782,3 +1799,156 @@ func _crear_etiqueta_tecla(boton: Control, texto: String, tam_fuente: int) -> vo
 	lbl.add_theme_constant_override("outline_size", 4)
 	lbl.position = Vector2(3, 1)
 	boton.add_child(lbl)
+
+
+# ==============================================================================
+# UI DE FRENESÍ CELULAR: _crear_ui_frenesi_celular() y actualizar_frenesi_celular()
+# ==============================================================================
+# Qué hace:
+# Construye las 3 barras individuales debajo de cada retrato y el botón activable
+# de Frenesí celular con su barra tricolor debajo del bloque de tarjetas.
+#
+# Para qué sirve en el contexto del juego:
+# Mostrar de forma clara cuánta energía tiene acumulada cada héroe (morado Lyra,
+# azul Phagos, verde Aura) y cuándo está listo el poder (recarga + >=1 héroe al 100%).
+#
+# Cómo funciona:
+# 1. Añade una ProgressBar delgada en cada ColumnaAvatar (1, 2 y 3).
+# 2. Expande el margen derecho y añade ContenedorFrenesiCelular al final de
+#    ContenedorVerticalTarjetas con BotonFrenesiCelular y BarraFrenesiTricolor.
+func _crear_ui_frenesi_celular() -> void:
+	var colores_heroes: Array[Color] = [
+		Color(0.85, 0.28, 1.0, 0.95), # Lyra morado neón
+		Color(0.22, 0.78, 1.0, 0.95), # Phagos azul neón
+		Color(0.28, 0.98, 0.52, 0.95) # Aura verde neón
+	]
+	var columnas_avatar: Array[VBoxContainer] = [columna_avatar_1, columna_avatar_2, columna_avatar_3]
+	_barras_frenesi_avatares.clear()
+
+	for i in range(columnas_avatar.size()):
+		var col: VBoxContainer = columnas_avatar[i]
+		if col == null:
+			_barras_frenesi_avatares.append(null)
+			continue
+		var barra := ProgressBar.new()
+		barra.name = "BarraFrenesiAvatar%d" % (i + 1)
+		barra.custom_minimum_size = Vector2(76, 5)
+		barra.max_value = 100.0
+		barra.value = 100.0
+		barra.show_percentage = false
+		barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var estilo_bg := StyleBoxFlat.new()
+		estilo_bg.bg_color = Color(0.05, 0.06, 0.10, 0.85)
+		estilo_bg.set_corner_radius_all(2)
+		barra.add_theme_stylebox_override("background", estilo_bg)
+
+		var estilo_fill := StyleBoxFlat.new()
+		estilo_fill.bg_color = colores_heroes[i]
+		estilo_fill.set_corner_radius_all(2)
+		barra.add_theme_stylebox_override("fill", estilo_fill)
+
+		col.add_child(barra)
+		_barras_frenesi_avatares.append(barra)
+
+	var margen_der := get_node_or_null("ControlRaiz/MargenSuperiorDerecho") as MarginContainer
+	if margen_der != null:
+		margen_der.offset_bottom = 470.0
+
+	var cont_tarjetas := get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas") as VBoxContainer
+	if cont_tarjetas == null:
+		return
+
+	_contenedor_frenesi = VBoxContainer.new()
+	_contenedor_frenesi.name = "ContenedorFrenesiCelular"
+	_contenedor_frenesi.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_contenedor_frenesi.mouse_filter = Control.MOUSE_FILTER_PASS
+	_contenedor_frenesi.add_theme_constant_override("separation", 4)
+	cont_tarjetas.add_child(_contenedor_frenesi)
+
+	_boton_frenesi = Button.new()
+	_boton_frenesi.name = "BotonFrenesiCelular"
+	_boton_frenesi.custom_minimum_size = Vector2(118, 48)
+	_boton_frenesi.focus_mode = Control.FOCUS_NONE
+	if ResourceLoader.exists(RUTA_ICONO_FRENESI):
+		_boton_frenesi.icon = load(RUTA_ICONO_FRENESI) as Texture2D
+	_boton_frenesi.expand_icon = true
+	_boton_frenesi.text = "R"
+	_boton_frenesi.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos y activos al 100%."
+	_boton_frenesi.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0, 1.0))
+
+	var st_btn := StyleBoxFlat.new()
+	st_btn.bg_color = Color(0.08, 0.05, 0.16, 0.94)
+	st_btn.border_color = Color(0.45, 0.85, 1.0, 0.95)
+	st_btn.set_border_width_all(2)
+	st_btn.set_corner_radius_all(10)
+	st_btn.content_margin_left = 8.0
+	st_btn.content_margin_right = 8.0
+	st_btn.content_margin_top = 4.0
+	st_btn.content_margin_bottom = 4.0
+	_boton_frenesi.add_theme_stylebox_override("normal", st_btn)
+	_boton_frenesi.add_theme_stylebox_override("pressed", st_btn)
+	_boton_frenesi.add_theme_stylebox_override("hover", st_btn)
+	_boton_frenesi.add_theme_stylebox_override("disabled", st_btn)
+
+	_boton_frenesi.pressed.connect(func():
+		var gestor = get_node_or_null("/root/GestorGlobal")
+		if gestor != null and gestor.has_method("reproducir_sfx_click"):
+			gestor.reproducir_sfx_click()
+		frenesi_celular_solicitado.emit()
+	)
+	_boton_frenesi.mouse_entered.connect(_al_hover_boton)
+	_contenedor_frenesi.add_child(_boton_frenesi)
+
+	var hbox_tricolor := HBoxContainer.new()
+	hbox_tricolor.name = "BarraFrenesiTricolor"
+	hbox_tricolor.custom_minimum_size = Vector2(118, 10)
+	hbox_tricolor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox_tricolor.add_theme_constant_override("separation", 2)
+	_contenedor_frenesi.add_child(hbox_tricolor)
+
+	_barras_frenesi_totales.clear()
+	for i in range(3):
+		var sub_barra := ProgressBar.new()
+		sub_barra.name = "BarraFrenesiTotal%d" % i
+		sub_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_barra.size_flags_vertical = Control.SIZE_FILL
+		sub_barra.max_value = 100.0
+		sub_barra.value = 100.0
+		sub_barra.show_percentage = false
+		sub_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var st_sub_bg := StyleBoxFlat.new()
+		st_sub_bg.bg_color = Color(0.05, 0.06, 0.10, 0.88)
+		st_sub_bg.set_corner_radius_all(3)
+		sub_barra.add_theme_stylebox_override("background", st_sub_bg)
+
+		var st_sub_fill := StyleBoxFlat.new()
+		st_sub_fill.bg_color = colores_heroes[i]
+		st_sub_fill.set_corner_radius_all(3)
+		sub_barra.add_theme_stylebox_override("fill", st_sub_fill)
+
+		hbox_tricolor.add_child(sub_barra)
+		_barras_frenesi_totales.append(sub_barra)
+
+
+# Qué hace: Actualiza las barras de carga por héroe, la barra tricolor y el botón de Frenesí celular.
+# Para qué sirve: Sincronizar la lógica del nivel con el estado visual del HUD.
+# Cómo funciona: Asigna los porcentajes (0 si el héroe está caído/inactivo), muestra la recarga de 40s y habilita el botón si procede.
+func actualizar_frenesi_celular(cargas: Array[float], activos: Array[bool], cooldown_restante: float, en_curso: bool) -> void:
+	var hay_participante := false
+	for i in range(3):
+		var activo: bool = i < activos.size() and activos[i]
+		var valor: float = cargas[i] if (activo and i < cargas.size()) else 0.0
+		if activo and valor >= 100.0:
+			hay_participante = true
+		if i < _barras_frenesi_avatares.size() and _barras_frenesi_avatares[i] != null:
+			_barras_frenesi_avatares[i].value = valor
+		if i < _barras_frenesi_totales.size() and _barras_frenesi_totales[i] != null:
+			_barras_frenesi_totales[i].value = valor
+
+	if _boton_frenesi != null:
+		var listo: bool = hay_participante and cooldown_restante <= 0.0 and not en_curso and not victoria_activa and not derrota_activa
+		_boton_frenesi.disabled = not listo
+		_boton_frenesi.text = "R (%ds)" % int(ceilf(cooldown_restante)) if cooldown_restante > 0.0 else "R"
+		_boton_frenesi.modulate = Color(1.2, 1.35, 1.5, 1.0) if listo else Color(0.65, 0.70, 0.80, 0.78)
