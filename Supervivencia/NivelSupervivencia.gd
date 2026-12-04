@@ -22,7 +22,7 @@ const ESCENA_ENEMIGO_FUERTE: PackedScene = preload("res://escenas/Enemigos/Coraz
 const ESCENA_ENEMIGO_NEXO: PackedScene = preload("res://escenas/Enemigos/NexoIgneo.tscn")
 const ESCENA_JEFE_1: PackedScene = preload("res://Supervivencia/JefeMundo1Supervivencia.tscn")
 const ESCENA_JEFE_2: PackedScene = preload("res://Supervivencia/XenoCystSupervivencia.tscn")
-const ESCENA_JEFE_3: PackedScene = preload("res://escenas/Enemigos/JefeFinalNihil.tscn")
+const ESCENA_JEFE_3: PackedScene = preload("res://Supervivencia/JefeFinalNihilSupervivencia.tscn")
 const SCRIPT_PANTALLA_MEJORAS: GDScript = preload("res://Supervivencia/PantallaMejorasSupervivencia.gd")
 const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
 const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
@@ -103,6 +103,7 @@ var _reproductor_musica: AudioStreamPlayer = null
 var _poderes: Node2D = null
 var _tarjetas_comunes_elegidas: int = 0
 var _ids_exclusivas_elegidas: Array[String] = []
+var _pilares_activos_lava: bool = false
 
 const MUSICA_MUNDO_1: String = "res://audio/Batalla mundo 1.wav"
 const MUSICA_JEFE_1: String = "res://audio/Jefe mundo1.wav"
@@ -303,6 +304,8 @@ func _crear_sprite_animado(sheet: Texture2D, num_frames: int = 15, fps: float = 
 func _crear_pilar_translucido(pos: Vector2) -> void:
 	var pilar := StaticBody2D.new()
 	pilar.position = pos
+	pilar.add_to_group("pilares_lava")
+	pilar.set_meta("timer_lava", randf_range(5.0, 11.0))
 	
 	var sprite := _crear_sprite_animado(TEX_PILAR_SHEET, 15, 10.0)
 	sprite.scale = Vector2(0.85, 1.45) # Pilares más anchos y muy altos
@@ -603,10 +606,34 @@ func _process(delta: float) -> void:
 			_despejar_niebla_en(h.position)
 	_actualizar_oleadas(delta)
 	_actualizar_jefe(delta)
+	_actualizar_pilares_lava(delta)
 	_actualizar_pois_dinamicos(delta)
 	_actualizar_interacciones_pois(delta)
 	_actualizar_audio_enemigos_por_camara()
 	_actualizar_hud()
+
+func _actualizar_pilares_lava(delta: float) -> void:
+	if not _pilares_activos_lava or _poderes == null:
+		return
+	var vivos := _obtener_heroes_vivos()
+	if vivos.is_empty():
+		return
+	for p in contenedor_entidades.get_children():
+		if not is_instance_valid(p) or not p.is_in_group("pilares_lava"):
+			continue
+		var t_lava: float = float(p.get_meta("timer_lava", 8.0)) - delta
+		if t_lava <= 0.0:
+			p.set_meta("timer_lava", randf_range(7.0, 12.5))
+			var pos_p := (p as Node2D).global_position
+			var cerca := false
+			for h in vivos:
+				if h.global_position.distance_to(pos_p) <= 950.0:
+					cerca = true
+					break
+			if cerca and _poderes.has_method("lanzar_lava_desde_pilar"):
+				_poderes.call("lanzar_lava_desde_pilar", pos_p)
+		else:
+			p.set_meta("timer_lava", t_lava)
 
 func _actualizar_jefe(delta: float) -> void:
 	if is_instance_valid(_jefe_activo):
@@ -619,6 +646,8 @@ func _actualizar_jefe(delta: float) -> void:
 		var ref := vivos[0]
 		var ciclo := _indice_jefe % 3
 		_indice_jefe += 1
+		if ciclo == 0:
+			_pilares_activos_lava = true # Activa ataques de lava de los pilares desde el Jefe 1 en adelante
 		var escenas_jefes := [ESCENA_JEFE_1, ESCENA_JEFE_2, ESCENA_JEFE_3]
 		var musicas_jefes := [MUSICA_JEFE_1, MUSICA_JEFE_2, MUSICA_JEFE_3]
 		var musicas_post := [MUSICA_MUNDO_2, MUSICA_MUNDO_3, MUSICA_MUNDO_1]

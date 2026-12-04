@@ -7,6 +7,8 @@ class_name PoderesSupervivencia
 const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
 const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
 const TEX_TORRE_SHEET: Texture2D = preload("res://Supervivencia/Torre_biomecanica_sheet.png")
+const TEX_LAVA_SHEET: Texture2D = preload("res://Supervivencia/lava_sheet.png")
+const SFX_EXPLOSION: AudioStream = preload("res://Supervivencia/explosion_carta4.wav")
 
 var contenedor_entidades: Node2D = null
 var heroes_ref: Array[CharacterBody2D] = []
@@ -55,6 +57,7 @@ func _process(delta: float) -> void:
 	_procesar_ondas_fuego_particulas(delta)
 	_procesar_ralentizaciones_y_stuns(delta)
 	_procesar_triangulo_torres(delta)
+	_procesar_lavas_y_charcos(delta)
 
 	if tiene_arcos_electricos:
 		_timer_electrico -= delta
@@ -283,23 +286,67 @@ func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
 	for e in _obtener_enemigos_vivos():
 		if e.global_position.distance_to(centro) <= 135.0 and e.has_method("recibir_dano"):
 			e.recibir_dano(dano_area, null)
+
+	# Audio de explosión (silenciado si está muy lejos de la cámara)
+	var cam := get_viewport().get_camera_2d()
+	if cam == null or centro.distance_to(cam.global_position) <= 820.0:
+		var sfx := AudioStreamPlayer.new()
+		sfx.stream = SFX_EXPLOSION
+		sfx.volume_db = -5.0
+		add_child(sfx)
+		sfx.finished.connect(sfx.queue_free)
+		sfx.play()
+
 	var exp_node := Node2D.new()
 	exp_node.position = centro
 	exp_node.z_index = 15
+
+	# Anillo marcado del radio de daño en área (135 px)
+	var anillo_area := Node2D.new()
+	anillo_area.set_script(SCRIPT_BARRA_CIRCULAR)
+	anillo_area.set("max_value", 1.0)
+	anillo_area.set("value", 1.0)
+	anillo_area.set("radio", 20.0)
+	anillo_area.set("grosor", 8.0)
+	anillo_area.set("color_fondo", Color(0, 0, 0, 0))
+	anillo_area.set("color_relleno", Color(1.5, 0.35, 0.08, 0.95))
+	exp_node.add_child(anillo_area)
+
+	# Núcleo de fuego brillante
 	var circ := Polygon2D.new()
 	var pts := PackedVector2Array()
 	for i in range(20):
 		var a := i * TAU / 20.0
-		pts.append(Vector2(cos(a) * 120.0, sin(a) * 120.0))
+		pts.append(Vector2(cos(a) * 135.0, sin(a) * 135.0))
 	circ.polygon = pts
-	circ.scale = Vector2(0.15, 0.15)
-	circ.color = Color(1.5, 0.55, 0.12, 0.85)
+	circ.scale = Vector2(0.12, 0.12)
+	circ.color = Color(1.6, 0.55, 0.1, 0.88)
 	exp_node.add_child(circ)
+
+	# Partículas de fuego y chispas
+	var chispas := CPUParticles2D.new()
+	chispas.emitting = true
+	chispas.one_shot = true
+	chispas.explosiveness = 0.95
+	chispas.amount = 28
+	chispas.lifetime = 0.45
+	chispas.spread = 180.0
+	chispas.gravity = Vector2(0, 80.0)
+	chispas.initial_velocity_min = 90.0
+	chispas.initial_velocity_max = 260.0
+	chispas.scale_amount_min = 3.5
+	chispas.scale_amount_max = 7.0
+	chispas.color = Color(1.4, 0.55, 0.1, 0.95)
+	exp_node.add_child(chispas)
+
 	contenedor_entidades.add_child(exp_node)
 	var tw := exp_node.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(circ, "scale", Vector2(1.05, 1.05), 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(circ, "modulate:a", 0.0, 0.25)
+	tw.tween_property(circ, "scale", Vector2(1.0, 1.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(circ, "modulate:a", 0.0, 0.38)
+	tw.tween_property(anillo_area, "radio", 135.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(anillo_area, "modulate:a", 0.0, 0.38)
+	tw.chain().tween_interval(0.3)
 	tw.chain().tween_callback(exp_node.queue_free)
 
 # ==============================================================================
@@ -377,14 +424,15 @@ func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
 	enemigo.add_child(q)
 
 # ==============================================================================
-# CARTA 6: TRIÁNGULO DE TORRES BIOMECÁNICAS
+# CARTA 6: TRIÁNGULO DE TORRES BIOMECÁNICAS (GRANDES, SEPARADAS Y TELETRANSPORTABLES)
 # ==============================================================================
 func desplegar_triangulo_torres(centro: Vector2) -> void:
 	if not _torres_triangulo.is_empty() or contenedor_entidades == null:
 		return
 	var angulos := [-PI * 0.5, PI / 6.0, 5.0 * PI / 6.0]
+	var centro_clamped := centro.clamp(Vector2(650, 650), Vector2(5110, 2590))
 	for i in range(3):
-		var pos := (centro + Vector2(cos(angulos[i]), sin(angulos[i])) * 310.0).clamp(Vector2(140, 140), Vector2(5620, 3100))
+		var pos := centro_clamped + Vector2(cos(angulos[i]), sin(angulos[i])) * 490.0
 		var torre := Node2D.new()
 		torre.position = pos
 		torre.set_meta("activada", false)
@@ -402,9 +450,10 @@ func desplegar_triangulo_torres(centro: Vector2) -> void:
 			atlas.region = Rect2(f * fw, 0, fw, fh)
 			sf.add_frame("default", atlas)
 		anim.sprite_frames = sf
-		anim.play("default")
-		anim.scale = Vector2(0.35, 0.35)
-		anim.modulate = Color(0.6, 0.65, 0.7, 0.85)
+		anim.pause() # Desactivadas pero listas: sin animación, color normal
+		anim.frame = 0
+		anim.scale = Vector2(0.76, 0.76)
+		anim.modulate = Color.WHITE
 		torre.add_child(anim)
 		torre.set_meta("anim", anim)
 
@@ -412,8 +461,8 @@ func desplegar_triangulo_torres(centro: Vector2) -> void:
 		bc.set_script(SCRIPT_BARRA_CIRCULAR)
 		bc.set("max_value", 2.0)
 		bc.set("value", 0.0)
-		bc.set("radio", 48.0)
-		bc.set("grosor", 8.0)
+		bc.set("radio", 72.0)
+		bc.set("grosor", 10.0)
 		bc.set("color_relleno", Color(0.25, 1.0, 0.75, 0.95))
 		torre.add_child(bc)
 		torre.set_meta("barra", bc)
@@ -423,12 +472,45 @@ func desplegar_triangulo_torres(centro: Vector2) -> void:
 
 	for i in range(3):
 		var linea := Line2D.new()
-		linea.width = 9.0
-		linea.default_color = Color(0.3, 1.35, 0.9, 0.88)
+		linea.width = 10.0
+		linea.default_color = Color(0.35, 1.4, 1.05, 0.92)
 		linea.visible = false
 		linea.z_index = 4
 		contenedor_entidades.add_child(linea)
 		_lineas_triangulo.append(linea)
+
+func _actualizar_rayos_electricos_triangulo() -> void:
+	for i in range(3):
+		var l: Line2D = _lineas_triangulo[i]
+		var p_a: Vector2 = _torres_triangulo[i].global_position
+		var p_b: Vector2 = _torres_triangulo[(i + 1) % 3].global_position
+		var perp := (p_b - p_a).orthogonal().normalized()
+		l.clear_points()
+		l.add_point(p_a)
+		for s in range(1, 8):
+			var t := float(s) / 8.0
+			var jitter := perp * randf_range(-16.0, 16.0)
+			l.add_point(p_a.lerp(p_b, t) + jitter)
+		l.add_point(p_b)
+		l.width = randf_range(7.5, 12.5)
+
+func _reubicar_triangulo_aleatorio() -> void:
+	var nuevo_centro := Vector2(randf_range(650.0, 5110.0), randf_range(650.0, 2590.0))
+	var angulos := [-PI * 0.5, PI / 6.0, 5.0 * PI / 6.0]
+	for i in range(3):
+		var t: Node2D = _torres_triangulo[i]
+		t.position = nuevo_centro + Vector2(cos(angulos[i]), sin(angulos[i])) * 490.0
+		t.set_meta("activada", false)
+		t.set_meta("progreso", 0.0)
+		var raw_bc = t.get_meta("barra")
+		if is_instance_valid(raw_bc) and raw_bc is Node2D:
+			raw_bc.set("value", 0.0)
+		var raw_anim = t.get_meta("anim")
+		if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
+			var a := raw_anim as AnimatedSprite2D
+			a.pause()
+			a.frame = 0
+			a.modulate = Color(0.5, 0.55, 0.65, 0.45) # Opacas y sin animación en recarga
 
 func _procesar_triangulo_torres(delta: float) -> void:
 	if _torres_triangulo.size() < 3:
@@ -443,7 +525,7 @@ func _procesar_triangulo_torres(delta: float) -> void:
 				activadas += 1
 				continue
 			for h in vivos:
-				if h.global_position.distance_to(t.global_position) <= 85.0:
+				if h.global_position.distance_to(t.global_position) <= 105.0:
 					var p: float = float(t.get_meta("progreso", 0.0)) + delta
 					t.set_meta("progreso", p)
 					var raw_bc = t.get_meta("barra")
@@ -453,50 +535,41 @@ func _procesar_triangulo_torres(delta: float) -> void:
 						t.set_meta("activada", true)
 						var raw_anim = t.get_meta("anim")
 						if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
-							(raw_anim as AnimatedSprite2D).modulate = Color(1.1, 1.35, 1.2, 1.0)
+							var anim := raw_anim as AnimatedSprite2D
+							anim.modulate = Color(1.1, 1.3, 1.2, 1.0)
+							anim.play("default")
 					break
 		if activadas >= 3:
 			_estado_triangulo = "activo"
-			_timer_triangulo = 10.0
+			_timer_triangulo = 18.0 # Mayor duración activa
 			for i in range(3):
-				_lineas_triangulo[i].clear_points()
-				_lineas_triangulo[i].add_point(_torres_triangulo[i].global_position)
-				_lineas_triangulo[i].add_point(_torres_triangulo[(i + 1) % 3].global_position)
 				_lineas_triangulo[i].visible = true
+			_actualizar_rayos_electricos_triangulo()
 	elif _estado_triangulo == "activo":
 		_timer_triangulo -= delta
-		# Regeneración continua a héroes dentro del triángulo
+		_actualizar_rayos_electricos_triangulo()
 		var a := _torres_triangulo[0].global_position
 		var b := _torres_triangulo[1].global_position
 		var c := _torres_triangulo[2].global_position
 		for h in vivos:
 			if Geometry2D.point_is_inside_triangle(h.global_position, a, b, c) and h.has_method("curar_vida"):
-				h.curar_vida(14.0 * delta)
-		# Rayos detienen y aturden enemigos que tocan los lados
+				h.curar_vida(16.0 * delta)
 		var pts := [a, b, c]
 		for e in _obtener_enemigos_vivos():
 			for i in range(3):
 				var seg_a: Vector2 = pts[i]
 				var seg_b: Vector2 = pts[(i + 1) % 3]
 				var cercano := Geometry2D.get_closest_point_to_segment(e.global_position, seg_a, seg_b)
-				if e.global_position.distance_to(cercano) <= 28.0:
+				if e.global_position.distance_to(cercano) <= 30.0:
 					_aplicar_stun(e, 1.6)
 					if e.has_method("recibir_dano"):
 						e.recibir_dano(22.0 * delta, null)
 		if _timer_triangulo <= 0.0:
 			_estado_triangulo = "recarga"
-			_timer_triangulo = 16.0
+			_timer_triangulo = 18.0
 			for l in _lineas_triangulo:
 				l.visible = false
-			for t in _torres_triangulo:
-				t.set_meta("activada", false)
-				t.set_meta("progreso", 0.0)
-				var raw_bc2 = t.get_meta("barra")
-				if is_instance_valid(raw_bc2) and raw_bc2 is Node2D:
-					raw_bc2.set("value", 0.0)
-				var raw_anim2 = t.get_meta("anim")
-				if is_instance_valid(raw_anim2) and raw_anim2 is AnimatedSprite2D:
-					(raw_anim2 as AnimatedSprite2D).modulate = Color(0.45, 0.45, 0.55, 0.7)
+			_reubicar_triangulo_aleatorio()
 	elif _estado_triangulo == "recarga":
 		_timer_triangulo -= delta
 		if _timer_triangulo <= 0.0:
@@ -504,4 +577,117 @@ func _procesar_triangulo_torres(delta: float) -> void:
 			for t in _torres_triangulo:
 				var raw_anim3 = t.get_meta("anim")
 				if is_instance_valid(raw_anim3) and raw_anim3 is AnimatedSprite2D:
-					(raw_anim3 as AnimatedSprite2D).modulate = Color(0.6, 0.65, 0.7, 0.85)
+					var a3 := raw_anim3 as AnimatedSprite2D
+					a3.modulate = Color.WHITE # No opacas al quedar listas
+					a3.pause()
+					a3.frame = 0
+
+# ==============================================================================
+# PILARES: LAVA PARABÓLICA Y CHARCOS DE LAVA
+# ==============================================================================
+func lanzar_lava_desde_pilar(pos_pilar: Vector2) -> void:
+	if contenedor_entidades == null:
+		return
+	var origen := pos_pilar + Vector2(0.0, -255.0)
+	var ang := randf() * TAU
+	var dist := randf_range(160.0, 340.0)
+	var destino := (pos_pilar + Vector2(cos(ang), sin(ang)) * dist).clamp(Vector2(100, 100), Vector2(5660, 3140))
+
+	var bola := Node2D.new()
+	bola.position = origen
+	bola.z_index = 14
+	bola.add_to_group("lavas_volando")
+	bola.set_meta("origen", origen)
+	bola.set_meta("destino", destino)
+	bola.set_meta("t", 0.0)
+	bola.set_meta("duracion", 1.15)
+
+	var anim := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.set_animation_loop("default", false)
+	sf.set_animation_speed("default", 13.0)
+	var fw: int = int(TEX_LAVA_SHEET.get_width() / 15.0)
+	var fh: int = TEX_LAVA_SHEET.get_height()
+	for f in range(15):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = TEX_LAVA_SHEET
+		atlas.region = Rect2(f * fw, 0, fw, fh)
+		sf.add_frame("default", atlas)
+	anim.sprite_frames = sf
+	anim.play("default")
+	anim.scale = Vector2(0.26, 0.26)
+	bola.add_child(anim)
+	contenedor_entidades.add_child(bola)
+
+func _crear_charco_lava(pos: Vector2) -> void:
+	var charco := Node2D.new()
+	charco.position = pos
+	charco.z_index = -1
+	charco.add_to_group("charcos_lava")
+	charco.set_meta("vida_charco", 6.5)
+	charco.set_meta("tick_dano", 0.0)
+
+	var base := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(18):
+		var a := i * TAU / 18.0
+		pts.append(Vector2(cos(a) * 52.0, sin(a) * 34.0))
+	base.polygon = pts
+	base.color = Color(1.3, 0.35, 0.04, 0.78)
+	charco.add_child(base)
+
+	var nucleo := Polygon2D.new()
+	nucleo.polygon = pts
+	nucleo.scale = Vector2(0.62, 0.62)
+	nucleo.color = Color(1.5, 0.85, 0.15, 0.9)
+	charco.add_child(nucleo)
+	contenedor_entidades.add_child(charco)
+
+func _procesar_lavas_y_charcos(delta: float) -> void:
+	if contenedor_entidades == null:
+		return
+	var vivos := _obtener_vivos()
+	var enemigos := _obtener_enemigos_vivos()
+	for n in contenedor_entidades.get_children():
+		if not is_instance_valid(n):
+			continue
+		if n.is_in_group("lavas_volando"):
+			var t: float = float(n.get_meta("t", 0.0)) + delta / float(n.get_meta("duracion", 1.15))
+			n.set_meta("t", t)
+			var orig: Vector2 = n.get_meta("origen", Vector2.ZERO)
+			var dest: Vector2 = n.get_meta("destino", Vector2.ZERO)
+			var tc := clampf(t, 0.0, 1.0)
+			var arco := 4.0 * tc * (1.0 - tc) * 145.0
+			(n as Node2D).position = orig.lerp(dest, tc) - Vector2(0.0, arco)
+			if tc >= 1.0:
+				for e in enemigos:
+					if e.global_position.distance_to(dest) <= 55.0:
+						if e.has_method("recibir_dano"):
+							e.recibir_dano(22.0, null)
+						_aplicar_quemadura_a_enemigo(e)
+				for h in vivos:
+					if h.global_position.distance_to(dest) <= 55.0 and h.has_method("recibir_dano"):
+						h.recibir_dano(18.0, null)
+				_crear_charco_lava(dest)
+				n.queue_free()
+		elif n.is_in_group("charcos_lava"):
+			var v_c: float = float(n.get_meta("vida_charco", 0.0)) - delta
+			n.set_meta("vida_charco", v_c)
+			var tick: float = float(n.get_meta("tick_dano", 0.0)) - delta
+			if tick <= 0.0:
+				n.set_meta("tick_dano", 0.5)
+				var pos_c: Vector2 = (n as Node2D).global_position
+				for e in enemigos:
+					if e.global_position.distance_to(pos_c) <= 52.0:
+						if e.has_method("recibir_dano"):
+							e.recibir_dano(10.0, null)
+						_aplicar_quemadura_a_enemigo(e)
+				for h in vivos:
+					if h.global_position.distance_to(pos_c) <= 52.0 and h.has_method("recibir_dano"):
+						h.recibir_dano(8.0, null)
+			else:
+				n.set_meta("tick_dano", tick)
+			if v_c <= 0.8:
+				(n as Node2D).modulate.a = clampf(v_c / 0.8, 0.0, 1.0)
+			if v_c <= 0.0:
+				n.queue_free()

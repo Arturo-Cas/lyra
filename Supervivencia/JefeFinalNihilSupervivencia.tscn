@@ -1,0 +1,270 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Supervivencia/JefeFinalNihilSupervivencia.gd" id="1_script_jefe"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/vortice_sheet.png" id="2_vortice_sheet"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/tentaculo_reposo_sheet.png" id="3_tentaculo_sheet"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/garra_garras_loop_sheet.png" id="4_garra_sheet"]
+[ext_resource type="Shader" path="res://shaders/rayo_cataclismico.gdshader" id="5_shader_rayo"]
+[ext_resource type="Script" path="res://scripts/ExtremidadJefe.gd" id="6_script_extremidad"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/ojo_solo_pupila_posicionada.png" id="7_ojo_aislado"]
+[ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeFinal/ojo_vortice_anim_sobrepuesto_exacto.png" id="8_ojo_anim_superpuesto"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rayo"]
+shader = ExtResource("5_shader_rayo")
+shader_parameter/color_nucleo = Color(1, 0.98, 0.95, 1)
+shader_parameter/color_plasma = Color(1, 0.12, 0.42, 1)
+shader_parameter/color_aura_exterior = Color(0.65, 0.05, 0.85, 0.8)
+shader_parameter/velocidad_rayo = 15.0
+shader_parameter/turbulencia = 0.85
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vortice"]
+radius = 180.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_garra"]
+size = Vector2(360, 260)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tentaculo"]
+size = Vector2(360, 260)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rayo"]
+radius = 64.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg_barra"]
+bg_color = Color(0.06, 0.03, 0.04, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.22, 0.28, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.9, 0.1, 0.2, 0.35)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill_total"]
+bg_color = Color(0.92, 0.16, 0.22, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.5, 0.55, 0.8)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill_garra"]
+bg_color = Color(0.96, 0.52, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.78, 0.5, 0.8)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill_tentaculo"]
+bg_color = Color(0.82, 0.22, 0.76, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.6, 0.95, 0.8)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="JefeFinalNihil" type="Node2D"]
+z_index = 4
+script = ExtResource("1_script_jefe")
+
+[node name="Tentaculo" type="CharacterBody2D" parent="."]
+z_index = 8
+position = Vector2(768, 640)
+collision_layer = 4
+collision_mask = 0
+input_pickable = true
+script = ExtResource("6_script_extremidad")
+nombre_extremidad = "Tentaculo"
+vida_maxima = 1000.0
+
+[node name="SpriteTentaculo" type="Sprite2D" parent="Tentaculo"]
+texture = ExtResource("3_tentaculo_sheet")
+hframes = 9
+
+[node name="AreaDanoTentaculo" type="Area2D" parent="Tentaculo"]
+collision_layer = 4
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="ColisionDanoTentaculo" type="CollisionShape2D" parent="Tentaculo/AreaDanoTentaculo"]
+position = Vector2(-120, 20)
+shape = SubResource("RectangleShape2D_tentaculo")
+
+[node name="ColisionFisicaTentaculo" type="CollisionShape2D" parent="Tentaculo"]
+position = Vector2(-120, 20)
+shape = SubResource("RectangleShape2D_tentaculo")
+
+[node name="VorticeOcular" type="CharacterBody2D" parent="."]
+position = Vector2(1024, 600)
+collision_layer = 4
+collision_mask = 0
+input_pickable = true
+script = ExtResource("6_script_extremidad")
+nombre_extremidad = "Ojo"
+vida_maxima = 2000.0
+
+[node name="SpriteVortice" type="Sprite2D" parent="VorticeOcular"]
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("2_vortice_sheet")
+hframes = 9
+
+[node name="SpriteOjoAnimado" type="Sprite2D" parent="VorticeOcular"]
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("8_ojo_anim_superpuesto")
+hframes = 16
+
+[node name="SpriteOjoAislado" type="Sprite2D" parent="VorticeOcular"]
+visible = false
+scale = Vector2(2.5, 2.5)
+texture = ExtResource("7_ojo_aislado")
+
+[node name="ColisionVortice" type="CollisionShape2D" parent="VorticeOcular"]
+shape = SubResource("CircleShape2D_vortice")
+
+[node name="LineaRayo" type="Line2D" parent="VorticeOcular"]
+visible = false
+z_index = 8
+material = SubResource("ShaderMaterial_rayo")
+points = PackedVector2Array(0, 0, 0, 300)
+width = 120.0
+default_color = Color(1.8, 0.25, 0.45, 1)
+texture_mode = 2
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="AreaDanoRayo" type="Area2D" parent="VorticeOcular/LineaRayo"]
+collision_layer = 4
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="ColisionRayo" type="CollisionShape2D" parent="VorticeOcular/LineaRayo/AreaDanoRayo"]
+shape = SubResource("CircleShape2D_rayo")
+
+[node name="Garra" type="CharacterBody2D" parent="."]
+z_index = 8
+position = Vector2(1280, 640)
+collision_layer = 4
+collision_mask = 0
+input_pickable = true
+script = ExtResource("6_script_extremidad")
+nombre_extremidad = "Garra"
+vida_maxima = 1000.0
+
+[node name="SpriteGarra" type="Sprite2D" parent="Garra"]
+texture = ExtResource("4_garra_sheet")
+hframes = 6
+
+[node name="AreaDanoGarra" type="Area2D" parent="Garra"]
+collision_layer = 4
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="ColisionDanoGarra" type="CollisionShape2D" parent="Garra/AreaDanoGarra"]
+position = Vector2(120, 20)
+shape = SubResource("RectangleShape2D_garra")
+
+[node name="ColisionFisicaGarra" type="CollisionShape2D" parent="Garra"]
+position = Vector2(120, 20)
+shape = SubResource("RectangleShape2D_garra")
+
+[node name="UI_Jefe" type="CanvasLayer" parent="."]
+layer = 15
+
+[node name="VBox" type="VBoxContainer" parent="UI_Jefe"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 14.0
+offset_right = 320.0
+offset_bottom = 85.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="LabelTitulo" type="Label" parent="UI_Jefe/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.2, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+text = "NIHIL-GENOME"
+horizontal_alignment = 1
+
+[node name="BarraVidaTotal" type="ProgressBar" parent="UI_Jefe/VBox"]
+custom_minimum_size = Vector2(640, 14)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg_barra")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill_total")
+value = 100.0
+show_percentage = false
+
+[node name="HBox" type="HBoxContainer" parent="UI_Jefe/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="LabelTentaculo" type="Label" parent="UI_Jefe/VBox/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "TENAZA:"
+
+[node name="BarraTentaculo" type="ProgressBar" parent="UI_Jefe/VBox/HBox"]
+custom_minimum_size = Vector2(160, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg_barra")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill_tentaculo")
+value = 100.0
+show_percentage = false
+
+[node name="Separador" type="Control" parent="UI_Jefe/VBox/HBox"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+
+[node name="LabelGarra" type="Label" parent="UI_Jefe/VBox/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "GARRA:"
+
+[node name="BarraGarra" type="ProgressBar" parent="UI_Jefe/VBox/HBox"]
+custom_minimum_size = Vector2(160, 10)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bg_barra")
+theme_override_styles/fill = SubResource("StyleBoxFlat_fill_garra")
+value = 100.0
+show_percentage = false
+
+[node name="LabelEstado" type="Label" parent="UI_Jefe/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "FASE 0: ACECHANDO EN LA NIEBLA (Presiona 'O' para iniciar combate)"
+horizontal_alignment = 1
+
+[connection signal="body_entered" from="VorticeOcular/LineaRayo/AreaDanoRayo" to="." method="_on_area_dano_body_entered"]
+[connection signal="body_entered" from="Tentaculo/AreaDanoTentaculo" to="." method="_on_area_dano_body_entered"]
+[connection signal="body_entered" from="Garra/AreaDanoGarra" to="." method="_on_area_dano_body_entered"]
