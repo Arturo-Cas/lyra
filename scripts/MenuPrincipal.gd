@@ -7,9 +7,11 @@ const RUTA_SELECCION_HEROES: String = "res://escenas/VentanaHeroes.tscn"
 const RUTA_EQUIPAMIENTO: String = "res://escenas/Equipamiento.tscn"
 const RUTA_OPCIONES: String = "res://escenas/VentanaOpciones.tscn"
 const RUTA_NIVEL_BATALLA: String = "res://escenas/NivelBatalla.tscn"
+const RUTA_SUPERVIVENCIA: String = "res://Supervivencia/NivelSupervivencia.tscn"
 
 # --- REFERENCIAS A NODOS DE INTERFAZ ---
 @onready var boton_iniciar_mision: Button = $ContenedorBotones/BotonIniciarMision
+@onready var boton_supervivencia: Button = $ContenedorBotones/BotonSupervivencia
 @onready var boton_seleccion_heroes: Button = $ContenedorBotones/BotonSeleccionHeroes
 @onready var boton_opciones: Button = $ContenedorBotones/BotonOpciones
 @onready var boton_salir: Button = $ContenedorBotones/BotonSalir
@@ -37,18 +39,21 @@ var _boton_continuar_submenu: Button = null
 var _boton_nueva_partida_submenu: Button = null
 var _boton_volver_submenu: Button = null
 var _overlay_confirmar_nueva: ColorRect = null
+var _overlay_supervivencia: ColorRect = null
 
 
 # --- CICLO DE VIDA ---
 func _ready() -> void:
 	# Conectar botones y sonido de click táctil
-	var botones: Array[Button] = [boton_iniciar_mision, boton_seleccion_heroes, boton_opciones, boton_salir]
+	var botones: Array[Button] = [boton_iniciar_mision, boton_supervivencia, boton_seleccion_heroes, boton_opciones, boton_salir]
 	for btn in botones:
 		if is_instance_valid(btn):
 			btn.button_down.connect(_al_presionar_boton_menu)
 			btn.mouse_entered.connect(_al_hover_boton_menu)
 
 	boton_iniciar_mision.pressed.connect(_al_pulsar_iniciar_mision)
+	if boton_supervivencia != null:
+		boton_supervivencia.pressed.connect(_al_pulsar_supervivencia)
 	boton_seleccion_heroes.pressed.connect(_al_pulsar_seleccion_heroes)
 	boton_opciones.pressed.connect(_al_pulsar_opciones)
 	boton_salir.pressed.connect(_al_pulsar_salir)
@@ -173,65 +178,88 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 		contenedor.add_child(_boton_volver_submenu)
 
 	if _overlay_confirmar_nueva == null:
-		_overlay_confirmar_nueva = ColorRect.new()
-		_overlay_confirmar_nueva.name = "OverlayConfirmarNuevaPartida"
-		_overlay_confirmar_nueva.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_overlay_confirmar_nueva.color = Color(0.02, 0.03, 0.07, 0.78)
-		_overlay_confirmar_nueva.visible = false
-		_overlay_confirmar_nueva.z_index = 40
-		add_child(_overlay_confirmar_nueva)
+		_overlay_confirmar_nueva = _crear_modal_menu(
+			"OverlayConfirmarNuevaPartida",
+			"Iniciar Nueva Partida",
+			"Se perderá el progreso actual del modo historia (nivel alcanzado, vidas de héroes y tarjetas elegidas).\n\nTu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades de tus héroes se conservará.",
+			"CANCELAR",
+			"CONFIRMAR",
+			_confirmar_nueva_partida
+		)
 
-		var centro := CenterContainer.new()
-		centro.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_overlay_confirmar_nueva.add_child(centro)
-
-		var panel_conf := PanelContainer.new()
-		panel_conf.custom_minimum_size = Vector2(460, 0)
-		var st_conf := StyleBoxFlat.new()
-		st_conf.bg_color = Color(0.07, 0.10, 0.18, 0.98)
-		st_conf.border_color = Color(0.95, 0.65, 0.25, 0.95)
-		st_conf.set_border_width_all(2)
-		st_conf.set_corner_radius_all(12)
-		st_conf.content_margin_left = 22.0
-		st_conf.content_margin_right = 22.0
-		st_conf.content_margin_top = 20.0
-		st_conf.content_margin_bottom = 20.0
-		panel_conf.add_theme_stylebox_override("panel", st_conf)
-		centro.add_child(panel_conf)
-
-		var vbox_c := VBoxContainer.new()
-		vbox_c.add_theme_constant_override("separation", 14)
-		panel_conf.add_child(vbox_c)
-
-		var lbl_titulo := Label.new()
-		lbl_titulo.text = "Iniciar Nueva Partida"
-		lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl_titulo.add_theme_font_size_override("font_size", 20)
-		lbl_titulo.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
-		vbox_c.add_child(lbl_titulo)
-
-		var lbl_desc := Label.new()
-		lbl_desc.text = "Se perderá el progreso actual del modo historia (nivel alcanzado, vidas de héroes y tarjetas elegidas).\n\nTu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades de tus héroes se conservará."
-		lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl_desc.add_theme_font_size_override("font_size", 14)
-		lbl_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 1.0, 1.0))
-		vbox_c.add_child(lbl_desc)
-
-		var hbox_btns := HBoxContainer.new()
-		hbox_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-		hbox_btns.add_theme_constant_override("separation", 16)
-		vbox_c.add_child(hbox_btns)
-
-		var btn_cancelar := _crear_boton_modal("CANCELAR", Color(0.38, 0.72, 0.90, 1.0))
-		btn_cancelar.pressed.connect(func(): _overlay_confirmar_nueva.visible = false)
-		hbox_btns.add_child(btn_cancelar)
-
-		var btn_confirmar := _crear_boton_modal("CONFIRMAR", Color(0.95, 0.48, 0.28, 1.0))
-		btn_confirmar.pressed.connect(_confirmar_nueva_partida)
-		hbox_btns.add_child(btn_confirmar)
+	if _overlay_supervivencia == null:
+		_overlay_supervivencia = _crear_modal_menu(
+			"OverlaySupervivencia",
+			"Modo Supervivencia",
+			"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.\n\nCada 2 minutos aparecerán jefes poderosos: al derrotarlos mejorarás habilidades de héroe y los enemigos se volverán más fuertes. Tu progreso del modo historia no se verá afectado.",
+			"VOLVER",
+			"INICIAR",
+			_confirmar_supervivencia
+		)
 
 	_actualizar_visibilidad_continuar(false)
+
+
+func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String, texto_volver: String, texto_accion: String, al_confirmar: Callable) -> ColorRect:
+	var overlay := ColorRect.new()
+	overlay.name = nombre_nodo
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.02, 0.03, 0.07, 0.78)
+	overlay.visible = false
+	overlay.z_index = 40
+	add_child(overlay)
+
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(centro)
+
+	var panel_conf := PanelContainer.new()
+	panel_conf.custom_minimum_size = Vector2(460, 0)
+	var st_conf := StyleBoxFlat.new()
+	st_conf.bg_color = Color(0.07, 0.10, 0.18, 0.98)
+	st_conf.border_color = Color(0.95, 0.65, 0.25, 0.95)
+	st_conf.set_border_width_all(2)
+	st_conf.set_corner_radius_all(12)
+	st_conf.content_margin_left = 22.0
+	st_conf.content_margin_right = 22.0
+	st_conf.content_margin_top = 20.0
+	st_conf.content_margin_bottom = 20.0
+	panel_conf.add_theme_stylebox_override("panel", st_conf)
+	centro.add_child(panel_conf)
+
+	var vbox_c := VBoxContainer.new()
+	vbox_c.add_theme_constant_override("separation", 14)
+	panel_conf.add_child(vbox_c)
+
+	var lbl_titulo := Label.new()
+	lbl_titulo.text = titulo
+	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo.add_theme_font_size_override("font_size", 20)
+	lbl_titulo.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
+	vbox_c.add_child(lbl_titulo)
+
+	var lbl_desc := Label.new()
+	lbl_desc.text = descripcion
+	lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_desc.add_theme_font_size_override("font_size", 14)
+	lbl_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 1.0, 1.0))
+	vbox_c.add_child(lbl_desc)
+
+	var hbox_btns := HBoxContainer.new()
+	hbox_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox_btns.add_theme_constant_override("separation", 16)
+	vbox_c.add_child(hbox_btns)
+
+	var btn_cancelar := _crear_boton_modal(texto_volver, Color(0.38, 0.72, 0.90, 1.0))
+	btn_cancelar.pressed.connect(func(): overlay.visible = false)
+	hbox_btns.add_child(btn_cancelar)
+
+	var btn_confirmar := _crear_boton_modal(texto_accion, Color(0.95, 0.48, 0.28, 1.0))
+	btn_confirmar.pressed.connect(al_confirmar)
+	hbox_btns.add_child(btn_confirmar)
+
+	return overlay
 
 
 func _crear_boton_modal(texto: String, color_acento: Color) -> Button:
@@ -277,7 +305,7 @@ func _alternar_menu_principal_a_submenu(ir_a_submenu: bool) -> void:
 	if _tween_menu_transicion != null and _tween_menu_transicion.is_valid():
 		_tween_menu_transicion.kill()
 
-	var botones_principales: Array[Button] = [boton_iniciar_mision, boton_seleccion_heroes, boton_opciones, boton_salir]
+	var botones_principales: Array[Button] = [boton_iniciar_mision, boton_supervivencia, boton_seleccion_heroes, boton_opciones, boton_salir]
 	var botones_sub: Array[Button] = []
 	if ir_a_submenu:
 		_actualizar_visibilidad_continuar(false)
@@ -347,6 +375,21 @@ func _al_pulsar_continuar_campana() -> void:
 func _al_pulsar_nueva_partida() -> void:
 	if _overlay_confirmar_nueva != null:
 		_overlay_confirmar_nueva.visible = true
+
+
+func _al_pulsar_supervivencia() -> void:
+	if _overlay_supervivencia != null:
+		_overlay_supervivencia.visible = true
+
+
+func _confirmar_supervivencia() -> void:
+	if _overlay_supervivencia != null:
+		_overlay_supervivencia.visible = false
+	if GestorGlobal != null:
+		if GestorGlobal.has_method("detener_musica_menus"):
+			GestorGlobal.detener_musica_menus(true)
+	print("[MenuPrincipal] Iniciando Modo Supervivencia...")
+	_cambiar_escena(RUTA_SUPERVIVENCIA)
 
 
 func _confirmar_nueva_partida() -> void:

@@ -24,6 +24,11 @@ var tiene_quinto_explosivo: bool = false
 var tiene_contencion_ignea: bool = false
 var tiene_triangulo_torres: bool = false
 
+var nivel_arcos_electricos: int = 0
+var nivel_onda_morada: int = 0
+var nivel_quinto_explosivo: int = 0
+var nivel_contencion_ignea: int = 0
+
 var _timer_electrico: float = 4.5
 var _timer_onda_morada: float = 5.5
 
@@ -65,19 +70,22 @@ func _process(delta: float) -> void:
 	_procesar_lavas_y_charcos(delta)
 
 	if tiene_arcos_electricos:
+		var nv_arc: int = maxi(1, nivel_arcos_electricos)
 		_timer_electrico -= delta
 		if _timer_electrico <= 0.0:
 			_timer_electrico = 4.5
+			var num_orbes: int = 1 + nv_arc
 			for h in _obtener_vivos():
-				for k in range(2):
-					_crear_orbe_electrico(h.global_position, randf() * TAU)
+				for k in range(num_orbes):
+					_crear_orbe_electrico(h.global_position, randf() * TAU, nv_arc)
 
 	if tiene_onda_morada:
+		var nv_ond: int = maxi(1, nivel_onda_morada)
 		_timer_onda_morada -= delta
 		if _timer_onda_morada <= 0.0:
-			_timer_onda_morada = 5.5
+			_timer_onda_morada = maxf(2.6, 5.5 - 0.5 * float(nv_ond - 1))
 			for h in _obtener_vivos():
-				_crear_onda_morada(h.global_position)
+				_crear_onda_morada(h.global_position, nv_ond)
 
 func _proteger_escala_enemigos() -> void:
 	# Evita que AnimacionCuracionEnemigo infle la escala indefinidamente cuando varios Nexo Ígneo curan
@@ -97,14 +105,16 @@ func _proteger_escala_enemigos() -> void:
 # ==============================================================================
 # CARTA 2: ORBES ELÉCTRICOS CON 3 REBOTES
 # ==============================================================================
-func _crear_orbe_electrico(origen: Vector2, angulo: float) -> void:
+func _crear_orbe_electrico(origen: Vector2, angulo: float, nivel: int = 1) -> void:
+	var nv: int = maxi(1, nivel)
 	var orbe := Node2D.new()
 	orbe.position = origen
 	orbe.z_index = 12
 	orbe.add_to_group("orbes_electricos")
 	orbe.set_meta("dir", Vector2(cos(angulo), sin(angulo)))
 	orbe.set_meta("dist_recorrida", 0.0)
-	orbe.set_meta("rebotes", 3)
+	orbe.set_meta("rebotes", 2 + nv)
+	orbe.set_meta("dano", 34.0 * (1.0 + 0.35 * float(nv - 1)))
 	orbe.set_meta("golpeados", [])
 	orbe.set_meta("objetivo_rebote", null)
 
@@ -151,7 +161,7 @@ func _procesar_orbes_electricos(delta: float) -> void:
 			golpeados.append(impacto)
 			orbe.set_meta("golpeados", golpeados)
 			if impacto.has_method("recibir_dano"):
-				impacto.recibir_dano(34.0, null)
+				impacto.recibir_dano(float(orbe.get_meta("dano", 34.0)), null)
 			var reb: int = int(orbe.get_meta("rebotes", 0))
 			if reb > 0:
 				orbe.set_meta("rebotes", reb - 1)
@@ -176,12 +186,16 @@ func _procesar_orbes_electricos(delta: float) -> void:
 # ==============================================================================
 # CARTA 3: ONDA MORADA NEÓN RALENTIZADORA
 # ==============================================================================
-func _crear_onda_morada(origen: Vector2) -> void:
+func _crear_onda_morada(origen: Vector2, nivel: int = 1) -> void:
+	var nv: int = maxi(1, nivel)
 	var onda := Node2D.new()
 	onda.position = origen
 	onda.z_index = 3
 	onda.add_to_group("ondas_moradas")
 	onda.set_meta("radio", 22.0)
+	onda.set_meta("radio_max", 225.0 + 35.0 * float(nv - 1))
+	onda.set_meta("dano", 28.0 * (1.0 + 0.40 * float(nv - 1)))
+	onda.set_meta("slow_factor", maxf(0.30, 0.55 - 0.05 * float(nv - 1)))
 	onda.set_meta("golpeados", [])
 	var anillo := Node2D.new()
 	anillo.set_script(SCRIPT_BARRA_CIRCULAR)
@@ -208,14 +222,17 @@ func _procesar_ondas_moradas(delta: float) -> void:
 		if is_instance_valid(raw_anillo) and raw_anillo is Node2D:
 			(raw_anillo as Node2D).set("radio", r)
 		var golpeados: Array = onda.get_meta("golpeados", [])
+		var dano_o: float = float(onda.get_meta("dano", 28.0))
+		var factor_slow: float = float(onda.get_meta("slow_factor", 0.55))
+		var radio_max_o: float = float(onda.get_meta("radio_max", 225.0))
 		for e in enemigos:
 			if not golpeados.has(e) and (onda as Node2D).global_position.distance_to(e.global_position) <= r:
 				golpeados.append(e)
 				if e.has_method("recibir_dano"):
-					e.recibir_dano(28.0, null)
-				_aplicar_ralentizacion(e, 3.0, 0.55)
+					e.recibir_dano(dano_o, null)
+				_aplicar_ralentizacion(e, 3.0, factor_slow)
 		onda.set_meta("golpeados", golpeados)
-		if r >= 225.0:
+		if r >= radio_max_o:
 			onda.queue_free()
 
 func _aplicar_ralentizacion(enemigo: Node2D, duracion: float, factor: float) -> void:
@@ -281,8 +298,10 @@ func _procesar_ralentizaciones_y_stuns(delta: float) -> void:
 func al_atacar_heroe(heroe: CharacterBody2D, dano: float) -> void:
 	if not tiene_quinto_explosivo or not is_instance_valid(heroe):
 		return
+	var nv: int = maxi(1, nivel_quinto_explosivo)
+	var cada_n: int = maxi(3, 5 - maxi(0, nv - 2))
 	var contador: int = int(heroe.get_meta("contador_ataques_sup", 0)) + 1
-	if contador < 5:
+	if contador < cada_n:
 		heroe.set_meta("contador_ataques_sup", contador)
 		return
 	heroe.set_meta("contador_ataques_sup", 0)
@@ -299,7 +318,8 @@ func al_atacar_heroe(heroe: CharacterBody2D, dano: float) -> void:
 				objetivo = e
 	if objetivo == null:
 		return
-	var dano_exp: float = maxf(35.0, dano * 1.2)
+	var dano_exp: float = maxf(35.0, dano * 1.2) * (1.0 + 0.45 * float(nv - 1))
+	var radio_exp: float = 135.0 + 25.0 * float(nv - 1)
 	var dist_obj: float = heroe.global_position.distance_to(objetivo.global_position)
 	if dist_obj > 95.0:
 		# Si es ataque a distancia, sincronizar brevemente con la llegada del proyectil al enemigo
@@ -307,14 +327,14 @@ func al_atacar_heroe(heroe: CharacterBody2D, dano: float) -> void:
 		tw_ret.tween_interval(clampf(dist_obj / 1400.0, 0.08, 0.25))
 		tw_ret.tween_callback(func():
 			if is_instance_valid(objetivo):
-				_crear_explosion_area(objetivo.global_position, dano_exp)
+				_crear_explosion_area(objetivo.global_position, dano_exp, radio_exp)
 		)
 	else:
-		_crear_explosion_area(objetivo.global_position, dano_exp)
+		_crear_explosion_area(objetivo.global_position, dano_exp, radio_exp)
 
-func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
+func _crear_explosion_area(centro: Vector2, dano_area: float, radio_area: float = 135.0) -> void:
 	for e in _obtener_enemigos_vivos():
-		if e.global_position.distance_to(centro) <= 135.0 and e.has_method("recibir_dano"):
+		if e.global_position.distance_to(centro) <= radio_area and e.has_method("recibir_dano"):
 			e.recibir_dano(dano_area, null)
 
 	# Audio de explosión (silenciado si está muy lejos de la cámara)
@@ -347,7 +367,7 @@ func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
 	var pts := PackedVector2Array()
 	for i in range(20):
 		var a := i * TAU / 20.0
-		pts.append(Vector2(cos(a) * 135.0, sin(a) * 135.0))
+		pts.append(Vector2(cos(a) * radio_area, sin(a) * radio_area))
 	circ.polygon = pts
 	circ.scale = Vector2(0.12, 0.12)
 	circ.color = Color(1.6, 0.55, 0.1, 0.88)
@@ -374,7 +394,7 @@ func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
 	tw.set_parallel(true)
 	tw.tween_property(circ, "scale", Vector2(1.0, 1.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(circ, "modulate:a", 0.0, 0.38)
-	tw.tween_property(anillo_area, "radio", 135.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(anillo_area, "radio", radio_area, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(anillo_area, "modulate:a", 0.0, 0.38)
 	tw.chain().tween_interval(0.3)
 	tw.chain().tween_callback(exp_node.queue_free)
@@ -385,11 +405,15 @@ func _crear_explosion_area(centro: Vector2, dano_area: float) -> void:
 func lanzar_onda_fuego_particulas(pos: Vector2) -> void:
 	if contenedor_entidades == null:
 		return
+	var nv: int = maxi(1, nivel_contencion_ignea)
 	var onda := Node2D.new()
 	onda.position = pos
 	onda.z_index = 6
 	onda.add_to_group("ondas_fuego_particulas")
 	onda.set_meta("radio_actual", 32.0)
+	onda.set_meta("radio_max", 360.0 + 45.0 * float(nv - 1))
+	onda.set_meta("dano", 85.0 * (1.0 + 0.35 * float(nv - 1)))
+	onda.set_meta("burn_dps", 16.0 * (1.0 + 0.30 * float(nv - 1)))
 	onda.set_meta("golpeados", [])
 	# 32 llamas individuales dispuestas en círculo que se expanden juntas formando la onda
 	var llamas: Array[Node2D] = []
@@ -429,27 +453,32 @@ func _procesar_ondas_fuego_particulas(delta: float) -> void:
 				var pulso := 0.85 + 0.25 * sin(r * 0.08 + float(i))
 				l.scale = Vector2(pulso, pulso)
 		var golpeados: Array = onda.get_meta("golpeados", [])
+		var dano_f: float = float(onda.get_meta("dano", 85.0))
+		var burn_dps_f: float = float(onda.get_meta("burn_dps", 16.0))
+		var radio_max_f: float = float(onda.get_meta("radio_max", 360.0))
 		for e in enemigos:
 			if not golpeados.has(e) and (onda as Node2D).global_position.distance_to(e.global_position) <= r:
 				golpeados.append(e)
 				if e.has_method("recibir_dano"):
-					e.recibir_dano(85.0, null)
-				_aplicar_quemadura_a_enemigo(e)
+					e.recibir_dano(dano_f, null)
+				_aplicar_quemadura_a_enemigo(e, false, burn_dps_f)
 		onda.set_meta("golpeados", golpeados)
-		if r >= 360.0:
+		if r >= radio_max_f:
 			onda.queue_free()
 
-func _aplicar_quemadura_a_enemigo(enemigo: Node2D, es_pus: bool = false) -> void:
+func _aplicar_quemadura_a_enemigo(enemigo: Node2D, es_pus: bool = false, dps_custom: float = 16.0) -> void:
 	if not is_instance_valid(enemigo):
 		return
 	var existente: Node = enemigo.get_node_or_null("EfectoQuemaduraEnemigo")
 	if existente != null:
 		existente.set_meta("tiempo_restante", 5.0)
+		if dps_custom > float(existente.get_meta("dano_seg", 16.0)):
+			existente.set_meta("dano_seg", dps_custom)
 		return
 	var q := Node.new()
 	q.name = "EfectoQuemaduraEnemigo"
 	q.set_meta("tiempo_restante", 5.0)
-	q.set_meta("dano_seg", 16.0)
+	q.set_meta("dano_seg", dps_custom)
 	q.set_meta("es_pus", es_pus)
 	q.set_script(SCRIPT_QUEMADURA_ENEMIGO)
 	enemigo.add_child(q)

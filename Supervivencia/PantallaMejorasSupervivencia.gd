@@ -14,6 +14,7 @@ signal mejora_seleccionada(datos_mejora: Dictionary)
 ## Nivel actual en el que se despliega la pantalla (99 = Tarjetas exclusivas de Supervivencia)
 var numero_nivel: int = 1
 var ids_excluidos: Array[String] = []
+var conteo_cartas_elegidas: Dictionary = {}
 
 const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 	{
@@ -329,6 +330,58 @@ func _construir_interfaz_visual() -> void:
 	contenedor_principal.add_child(contenedor_cartas)
 
 
+func _obtener_datos_para_copia(datos: Dictionary, copia_num: int) -> Dictionary:
+	var copia: Dictionary = datos.duplicate()
+	if copia_num < 2:
+		return copia
+	var id_m: String = str(copia.get("id", ""))
+	match id_m:
+		"dron_aura":
+			copia["valor"] = "2º Dron Bio-Médico (2 Drones Activos)"
+			copia["descripcion"] = "Despliega un SEGUNDO dron autónomo junto al primero. Ambos curan a los aliados heridos y disparan rayos láser verdes simultáneamente."
+		"enlace_escudo_compartido":
+			copia["valor"] = "Mitigación Grupal +60% & +2s Duración"
+			copia["descripcion"] = "Potencia el Enlace de Escudo de Phagos: otorga un 60% de mitigación de daño a Lyra y Aura y extiende su duración +2.0s adicionales."
+		"sobrecarga_respuesta_inmune":
+			copia["valor"] = "+3.0 Daño & +0.10 Vel. Ataque (Cada 2 Bajas)"
+			copia["descripcion"] = "Mejora la Sobrecarga Inmune de Lyra: ahora cada 2 bajas otorga +3.0 puntos de daño y +0.10 de velocidad de ataque permanente a todo el escuadrón."
+		"resonancia_pulso_curativo":
+			copia["valor"] = "Cura 45% + Anti-Inmovilización 10s"
+			copia["descripcion"] = "Mejora la Resonancia en Cadena de Aura: restaura 45% de vida máxima al grupo, sube la velocidad de escudo a +35% y da inmunidad anti-inmovilización por 10s."
+		"sobrecarga_final":
+			copia["valor"] = "+65% Crítico & +50% Velocidad"
+			copia["descripcion"] = "Potencia la Sobrecarga Final de Lyra: todo el escuadrón recibe +65% de probabilidad crítica y +50% de velocidad de movimiento durante Desatada."
+		"bastion_acero_sinaptico":
+			copia["valor"] = "8 Pulsos de Choque Potenciados"
+			copia["descripcion"] = "Mejora el Bastión Sináptico de Phagos: libera 8 ondas bioeléctricas (en lugar de 5) con mayor daño y aturdimiento prolongado."
+		"arcos_electricos":
+			var num_orbes: int = 1 + copia_num
+			var num_rebotes: int = 2 + copia_num
+			var pct_dano: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
+			copia["valor"] = "%d Orbes (%d Rebotes, %d%% Daño)" % [num_orbes, num_rebotes, pct_dano]
+			copia["descripcion"] = "Cada héroe lanza %d esferas eléctricas que rebotan hasta %d veces entre enemigos con %d%% del daño eléctrico base." % [num_orbes, num_rebotes, pct_dano]
+		"onda_morada":
+			var cd: float = maxf(2.6, 5.5 - 0.5 * float(copia_num - 1))
+			var radio_px: int = int(round(225.0 + 35.0 * float(copia_num - 1)))
+			var pct_onda: int = int(round((1.0 + 0.40 * float(copia_num - 1)) * 100.0))
+			var ralent_pct: int = int(round((1.0 - maxf(0.30, 0.55 - 0.05 * float(copia_num - 1))) * 100.0))
+			copia["valor"] = "Onda %dpx (-%d%% Vel, %d%% Daño)" % [radio_px, ralent_pct, pct_onda]
+			copia["descripcion"] = "Emite pulsos morados cada %.1fs de %dpx que infligen %d%% de daño y ralentizan un %d%%." % [cd, radio_px, pct_onda, ralent_pct]
+		"quinto_explosivo":
+			var cada_n: int = maxi(3, 5 - maxi(0, copia_num - 2))
+			var pct_exp: int = int(round((1.0 + 0.45 * float(copia_num - 1)) * 100.0))
+			var radio_exp: int = int(round(135.0 + 25.0 * float(copia_num - 1)))
+			copia["valor"] = "%dº Ataque Explosivo (%d%% Daño)" % [cada_n, pct_exp]
+			copia["descripcion"] = "Cada %dº ataque detona en un área de %dpx causando %d%% del daño explosivo base." % [cada_n, radio_exp, pct_exp]
+		"contencion_ignea":
+			var ondas: int = 3 + copia_num
+			var radio_fuego: int = int(round(360.0 + 45.0 * float(copia_num - 1)))
+			var pct_fuego: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
+			copia["valor"] = "%d Ondas Ígneas (%d%% Daño)" % [ondas, pct_fuego]
+			copia["descripcion"] = "Al activar una Zona de Contención libera %d ondas de fuego de hasta %dpx con %d%% del daño ígneo base." % [ondas, radio_fuego, pct_fuego]
+	return copia
+
+
 func _generar_tres_opciones() -> void:
 	var seleccionadas: Array[Dictionary] = []
 	if numero_nivel == 99:
@@ -346,10 +399,35 @@ func _generar_tres_opciones() -> void:
 				if seleccionadas.size() >= 3:
 					break
 				seleccionadas.append(r)
-	elif numero_nivel == 6:
-		seleccionadas = MEJORAS_MUNDO_2.duplicate()
-	elif numero_nivel == 11:
-		seleccionadas = MEJORAS_MUNDO_3.duplicate()
+	elif numero_nivel == 6 or numero_nivel == 11:
+		var pool_primario: Array[Dictionary] = MEJORAS_MUNDO_2 if numero_nivel == 6 else MEJORAS_MUNDO_3
+		var pool_secundario: Array[Dictionary] = MEJORAS_MUNDO_3 if numero_nivel == 6 else MEJORAS_MUNDO_2
+		var ids_usados: Array[String] = []
+		for m in pool_primario:
+			var id_m: String = str(m.get("id", ""))
+			if int(conteo_cartas_elegidas.get(id_m, 0)) < 2:
+				seleccionadas.append(m)
+				ids_usados.append(id_m)
+		if seleccionadas.size() < 3:
+			var sec_barajado: Array[Dictionary] = pool_secundario.duplicate()
+			sec_barajado.shuffle()
+			for m in sec_barajado:
+				if seleccionadas.size() >= 3:
+					break
+				var id_s: String = str(m.get("id", ""))
+				if int(conteo_cartas_elegidas.get(id_s, 0)) < 2 and not ids_usados.has(id_s):
+					seleccionadas.append(m)
+					ids_usados.append(id_s)
+		if seleccionadas.size() < 3:
+			var relleno_h: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+			relleno_h.shuffle()
+			for r in relleno_h:
+				if seleccionadas.size() >= 3:
+					break
+				var id_r: String = str(r.get("id", ""))
+				if not ids_usados.has(id_r):
+					seleccionadas.append(r)
+					ids_usados.append(id_r)
 	else:
 		var opciones_barajadas: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
 		opciones_barajadas.shuffle()
@@ -357,12 +435,16 @@ func _generar_tres_opciones() -> void:
 			seleccionadas.append(opciones_barajadas[i])
 
 	for i in range(seleccionadas.size()):
-		var carta: Control = _crear_carta_vertical(seleccionadas[i], i)
+		var datos_base: Dictionary = seleccionadas[i]
+		var id_sel: String = str(datos_base.get("id", ""))
+		var copia_num: int = int(conteo_cartas_elegidas.get(id_sel, 0)) + 1
+		var datos_carta: Dictionary = _obtener_datos_para_copia(datos_base, copia_num)
+		var carta: Control = _crear_carta_vertical(datos_carta, i, copia_num)
 		contenedor_cartas.add_child(carta)
 		cartas_instanciadas.append(carta)
 
 
-func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
+func _crear_carta_vertical(datos: Dictionary, indice: int, copia_num: int = 1) -> Control:
 	var tarjeta = PanelContainer.new()
 	tarjeta.name = "CartaMejora_%d" % indice
 	tarjeta.custom_minimum_size = Vector2(264, 420)
@@ -506,6 +588,42 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 	# Conexiones para efecto hover en la tarjeta entera
 	tarjeta.mouse_entered.connect(_al_entrar_raton_carta.bind(tarjeta, style_normal, color_borde))
 	tarjeta.mouse_exited.connect(_al_salir_raton_carta.bind(tarjeta, style_normal, color_borde.darkened(0.15)))
+
+	# Insignia llamativa de número de copia (Copia 2, 3, ...) en todas las cartas repetidas
+	if copia_num >= 2:
+		var capa_badge = Control.new()
+		capa_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		capa_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		capa_badge.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		tarjeta.add_child(capa_badge)
+
+		var badge_copia = PanelContainer.new()
+		badge_copia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_copia.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge_copia.offset_left = -54
+		badge_copia.offset_top = 6
+		badge_copia.offset_right = -6
+		badge_copia.offset_bottom = 42
+		var st_copia = StyleBoxFlat.new()
+		st_copia.bg_color = Color(0.20, 0.12, 0.02, 0.96)
+		st_copia.set_border_width_all(2)
+		st_copia.border_color = Color(1.0, 0.85, 0.22, 1.0)
+		st_copia.set_corner_radius_all(10)
+		st_copia.shadow_color = Color(1.0, 0.78, 0.15, 0.55)
+		st_copia.shadow_size = 8
+		badge_copia.add_theme_stylebox_override("panel", st_copia)
+		capa_badge.add_child(badge_copia)
+
+		var lbl_copia = Label.new()
+		lbl_copia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl_copia.text = "×%d" % copia_num
+		lbl_copia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_copia.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl_copia.add_theme_font_size_override("font_size", 20)
+		lbl_copia.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
+		lbl_copia.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.0, 1.0))
+		lbl_copia.add_theme_constant_override("outline_size", 4)
+		badge_copia.add_child(lbl_copia)
 
 	# Animación de entrada escalonada
 	tarjeta.scale = Vector2(0.85, 0.85)

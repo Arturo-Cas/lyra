@@ -331,18 +331,28 @@ func ejecutar_habilidad_desatada() -> void:
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("reproducir_sfx_lyra_desatada"):
 		gestor.reproducir_sfx_lyra_desatada()
-	if _tiene_perk_sup_o_global("sobrecarga_final"):
+	var nv_sf: int = _obtener_nivel_perk_sup_o_global("sobrecarga_final")
+	if nv_sf > 0:
+		var crit_bono: float = 0.65 if nv_sf >= 2 else 0.35
+		var vel_bono: float = 0.50 if nv_sf >= 2 else 0.30
 		var heroes = get_tree().get_nodes_in_group("heroes")
 		for h in heroes:
 			if h != null and is_instance_valid(h) and h.has_method("activar_sobrecarga_final"):
-				h.activar_sobrecarga_final(duracion_desatada, 0.35, 0.30)
+				h.activar_sobrecarga_final(duracion_desatada, crit_bono, vel_bono)
 
 func _tiene_perk_sup_o_global(id_perk: String) -> bool:
+	return _obtener_nivel_perk_sup_o_global(id_perk) > 0
+
+func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
 	var sc = get_tree().current_scene
-	if sc != null and sc.has_method("tiene_perk_supervivencia"):
-		return bool(sc.call("tiene_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("obtener_nivel_perk_supervivencia"):
+		return int(sc.call("obtener_nivel_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("tiene_perk_supervivencia") and bool(sc.call("tiene_perk_supervivencia", id_perk)):
+		return 1
 	var g = get_node_or_null("/root/GestorGlobal")
-	return g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk)
+	if g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk):
+		return 1
+	return 0
 func desactivar_desatada() -> void:
 	super.desactivar_desatada()
 	ejecutando_rafaga = false

@@ -274,30 +274,42 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 				reproducir_idle()
 		)
 	var gestor = get_node_or_null("/root/GestorGlobal")
-	var tiene_resonancia_cadena: bool = _tiene_perk_sup_o_global("resonancia_pulso_curativo")
+	var nv_res: int = _obtener_nivel_perk_sup_o_global("resonancia_pulso_curativo")
+	var tiene_resonancia_cadena: bool = nv_res > 0
 	if tiene_resonancia_cadena:
 		if gestor != null and gestor.has_method("reproducir_sfx_aura_resonancia_cadena"):
 			gestor.reproducir_sfx_aura_resonancia_cadena()
 	else:
 		if gestor != null and gestor.has_method("reproducir_sfx_aura_escudo"):
 			gestor.reproducir_sfx_aura_escudo()
+	var dur_vit: float = 7.5 if nv_res >= 2 else 5.0
+	var vel_escudo: float = 0.35 if nv_res >= 2 else 0.20
+	var cura_pct: float = 0.45 if nv_res >= 2 else 0.25
+	var dur_inm: float = 10.0 if nv_res >= 2 else 6.0
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if aliado.has_method("aplicar_resonancia_vital"):
-				aliado.aplicar_resonancia_vital(5.0, 0.20, tiene_resonancia_cadena)
+				aliado.aplicar_resonancia_vital(dur_vit, vel_escudo, tiene_resonancia_cadena)
 			if tiene_resonancia_cadena:
 				if aliado.has_method("curar_vida") and "vida_maxima" in aliado:
-					aliado.curar_vida(aliado.vida_maxima * 0.25)
+					aliado.curar_vida(aliado.vida_maxima * cura_pct)
 				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
-					aliado.otorgar_inmunidad_inmovilizacion(6.0)
+					aliado.otorgar_inmunidad_inmovilizacion(dur_inm)
 
 func _tiene_perk_sup_o_global(id_perk: String) -> bool:
+	return _obtener_nivel_perk_sup_o_global(id_perk) > 0
+
+func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
 	var sc = get_tree().current_scene
-	if sc != null and sc.has_method("tiene_perk_supervivencia"):
-		return bool(sc.call("tiene_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("obtener_nivel_perk_supervivencia"):
+		return int(sc.call("obtener_nivel_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("tiene_perk_supervivencia") and bool(sc.call("tiene_perk_supervivencia", id_perk)):
+		return 1
 	var g = get_node_or_null("/root/GestorGlobal")
-	return g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk)
+	if g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk):
+		return 1
+	return 0
 
 
 func _obtener_radio_curacion_efectivo() -> float:

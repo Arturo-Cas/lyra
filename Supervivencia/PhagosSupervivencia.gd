@@ -264,11 +264,19 @@ func ejecutar_habilidad_phagos() -> void:
 		_proyectar_enlace_escudo_a_aliados()
 
 func _tiene_perk_sup_o_global(id_perk: String) -> bool:
+	return _obtener_nivel_perk_sup_o_global(id_perk) > 0
+
+
+func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
 	var sc = get_tree().current_scene
-	if sc != null and sc.has_method("tiene_perk_supervivencia"):
-		return bool(sc.call("tiene_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("obtener_nivel_perk_supervivencia"):
+		return int(sc.call("obtener_nivel_perk_supervivencia", id_perk))
+	if sc != null and sc.has_method("tiene_perk_supervivencia") and bool(sc.call("tiene_perk_supervivencia", id_perk)):
+		return 1
 	var g = get_node_or_null("/root/GestorGlobal")
-	return g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk)
+	if g != null and g.has_method("tiene_mejora_perk") and g.tiene_mejora_perk(id_perk):
+		return 1
+	return 0
 
 
 func ejecutar_provocacion_masiva() -> void:
@@ -277,10 +285,11 @@ func ejecutar_provocacion_masiva() -> void:
 	var gestor_perk = get_node_or_null("/root/GestorGlobal")
 	if gestor_perk != null and gestor_perk.has_method("reproducir_sfx_phagos_provocacion"):
 		gestor_perk.reproducir_sfx_phagos_provocacion()
-	if _tiene_perk_sup_o_global("bastion_acero_sinaptico"):
-		pulsos_bastion_restantes = 5
+	var nv_bas: int = _obtener_nivel_perk_sup_o_global("bastion_acero_sinaptico")
+	if nv_bas > 0:
+		pulsos_bastion_restantes = 8 if nv_bas >= 2 else 5
 		temporizador_pulso_bastion = 0.0
-		print("[Phagos] ¡Bastión de Acero Sináptico activado! (5 pulsos de choque preparados)")
+		print("[Phagos] ¡Bastión de Acero Sináptico activado! (%d pulsos de choque preparados)" % pulsos_bastion_restantes)
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
 	for enemigo in enemigos:
@@ -301,6 +310,9 @@ func ejecutar_provocacion_masiva() -> void:
 
 func _proyectar_enlace_escudo_a_aliados() -> void:
 	_limpiar_arcos_enlace()
+	var nv_escudo: int = _obtener_nivel_perk_sup_o_global("enlace_escudo_compartido")
+	var dur_enlace: float = duracion_escudo_phagos + (2.0 if nv_escudo >= 2 else 0.0)
+	var mit_enlace: float = 0.60 if nv_escudo >= 2 else 0.35
 	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	var enlazados: int = 0
 	for h in heroes:
@@ -308,7 +320,7 @@ func _proyectar_enlace_escudo_a_aliados() -> void:
 			if "vida_actual" in h and h.vida_actual <= 0.0:
 				continue
 			if h.has_method("aplicar_enlace_escudo"):
-				h.aplicar_enlace_escudo(duracion_escudo_phagos, 0.35)
+				h.aplicar_enlace_escudo(dur_enlace, mit_enlace)
 				_crear_arco_electrico_enlace(h)
 				enlazados += 1
 	if enlazados > 0:
@@ -423,14 +435,17 @@ func _emitir_pulso_bastion_sinaptico() -> void:
 	tw.tween_property(onda, "scale", Vector2(10.0, 10.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(onda, "modulate:a", 0.0, 0.45)
 	tw.finished.connect(onda.queue_free)
+	var nv_bas: int = _obtener_nivel_perk_sup_o_global("bastion_acero_sinaptico")
+	var stun_dur: float = 1.8 if nv_bas >= 2 else 1.2
+	var pulso_dano: float = 36.0 if nv_bas >= 2 else 20.0
 	var enemigos = get_tree().get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if global_position.distance_to(e.global_position) <= 200.0:
 				if e.has_method("aplicar_aturdimiento"):
-					e.aplicar_aturdimiento(1.2)
+					e.aplicar_aturdimiento(stun_dur)
 				if e.has_method("recibir_dano"):
-					e.recibir_dano(20.0, self)
+					e.recibir_dano(pulso_dano, self)
 				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 				if script_num != null and script_num.has_method("crear_texto"):
 					script_num.crear_texto(escena_raiz, e.global_position + Vector2(0.0, -26.0), "¡ATURDIDO!", Color(1.4, 1.2, 0.2), 11)

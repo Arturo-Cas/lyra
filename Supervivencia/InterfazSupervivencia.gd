@@ -1334,10 +1334,13 @@ func _mostrar_popup_tarjeta_pausa(slot: Control, item: Dictionary) -> void:
 	if _panel_desc_tarjeta_pausa == null or not is_instance_valid(slot):
 		return
 	var titulo: String = str(item.get("titulo", "Tarjeta"))
+	var cant: int = int(item.get("cantidad", 1))
 	var desc: String = str(item.get("descripcion", ""))
 	if bool(item.get("es_estadistica", false)):
 		var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
 		titulo = "%s (+%d%%)" % [titulo, pct]
+	if cant >= 2:
+		titulo = "%s (×%d)" % [titulo, cant]
 	_lbl_desc_titulo_pausa.text = titulo
 	var col_tema: Color = item.get("color_tema", Color(0.55, 0.92, 1.0, 1.0))
 	_lbl_desc_titulo_pausa.add_theme_color_override("font_color", col_tema)
@@ -1440,6 +1443,40 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 			lbl_pct.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 			lbl_pct.add_theme_constant_override("outline_size", 2)
 			vbox.add_child(lbl_pct)
+
+		var cant: int = int(item.get("cantidad", 1))
+		if cant >= 2:
+			var capa_badge := Control.new()
+			capa_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			capa_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			capa_badge.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			slot.add_child(capa_badge)
+
+			var badge_cant := PanelContainer.new()
+			badge_cant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge_cant.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			badge_cant.offset_left = -28
+			badge_cant.offset_top = -3
+			badge_cant.offset_right = 4
+			badge_cant.offset_bottom = 17
+			var st_cant := StyleBoxFlat.new()
+			st_cant.bg_color = Color(0.18, 0.10, 0.01, 0.96)
+			st_cant.set_border_width_all(1)
+			st_cant.border_color = Color(1.0, 0.85, 0.22, 1.0)
+			st_cant.set_corner_radius_all(6)
+			badge_cant.add_theme_stylebox_override("panel", st_cant)
+			capa_badge.add_child(badge_cant)
+
+			var lbl_cant := Label.new()
+			lbl_cant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbl_cant.text = "×%d" % cant
+			lbl_cant.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_cant.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl_cant.add_theme_font_size_override("font_size", 12)
+			lbl_cant.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
+			lbl_cant.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+			lbl_cant.add_theme_constant_override("outline_size", 3)
+			badge_cant.add_child(lbl_cant)
 
 		slot.mouse_entered.connect(func():
 			if _tarjeta_pausa_fijada == null:

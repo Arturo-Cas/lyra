@@ -46,6 +46,7 @@ var duracion_rayo_restante: float = 0.0
 var heroe_objetivo_rayo: Node = null
 var punto_impacto_suelo_rayo: Vector2 = Vector2.ZERO
 var velocidad_persecucion_rayo: float = 145.0 # Ligeramente menor a la velocidad de héroes como Aura (200.0)
+var escala_dano_sup: float = 1.0
 var tiempo_entre_tics_rayo: float = 0.0
 var tiempo_busqueda_objetivo_rayo: float = 0.0
 
@@ -699,7 +700,7 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 				if dist_elip <= 1.0:
 					entidades_danadas.append(h)
 					if h.has_method("recibir_dano"):
-						h.recibir_dano(28.0)
+						h.recibir_dano(28.0 * escala_dano_sup)
 
 		var nivel = get_tree().current_scene
 		if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
@@ -808,10 +809,22 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 			if is_instance_valid(h) and ("vida_actual" in h and h.vida_actual > 0.0):
 				if punto_impacto_suelo_rayo.distance_to(h.global_position) <= 32.0:
 					if h.has_method("recibir_dano"):
-						h.recibir_dano(26.0)
+						h.recibir_dano(26.0 * escala_dano_sup)
 
 	if duracion_rayo_restante <= 0.0:
 		_finalizar_rayo_persecutor()
+
+func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float) -> void:
+	vida_maxima = snapped(vida_maxima * mult_vida, 1.0)
+	vida_actual = vida_maxima
+	poder_ataque = snapped(poder_ataque * mult_dano, 0.5)
+	escala_dano_sup = mult_dano
+	defensa = snapped(defensa + bono_defensa, 0.5)
+	velocidad_persecucion_rayo = snapped(velocidad_persecucion_rayo * minf(1.5, mult_vel), 1.0)
+	if barra_vida != null:
+		barra_vida.max_value = vida_maxima
+		barra_vida.value = vida_actual
+
 
 func _dejar_marca_suelo_destruido(pos_mundo: Vector2) -> void:
 	var contenedor = get_parent()

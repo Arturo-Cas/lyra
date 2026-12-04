@@ -58,6 +58,7 @@ var temporizador_cadencia_bombardeo: float = 0.0
 var embestidas_restantes: int = 0
 var vector_direccion_embestida: Vector2 = Vector2.ZERO
 var velocidad_embestida_actual: float = 780.0
+var escala_dano_sup: float = 1.0
 var temporizador_vibracion_embestida: float = 0.0
 var heroes_golpeados_embestida: Array[Node] = []
 var tiempo_embestida_transcurrido: float = 0.0
@@ -359,13 +360,26 @@ func _activar_fase_embestidas() -> void:
 	ejecutando_ataque = false
 	es_ataque_distancia_activo = false
 	embestidas_restantes = 3
-	poder_ataque = 42.0
+	poder_ataque = 42.0 * escala_dano_sup
 	# Modulación rojiza de furia extrema
 	if sprite_jefe != null:
 		var tw = create_tween()
 		tw.tween_property(sprite_jefe, "modulate", Color(1.4, 0.45, 0.45, 1.0), 0.4)
 	
 	_preparar_siguiente_embestida()
+
+func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float) -> void:
+	vida_maxima = snapped(vida_maxima * mult_vida, 1.0)
+	vida_actual = vida_maxima
+	poder_ataque = snapped(poder_ataque * mult_dano, 0.5)
+	escala_dano_sup = mult_dano
+	defensa = snapped(defensa + bono_defensa, 0.5)
+	velocidad_movimiento = snapped(velocidad_movimiento * mult_vel, 1.0)
+	velocidad_embestida_actual = snapped(velocidad_embestida_actual * minf(1.45, mult_vel), 1.0)
+	if barra_vida != null:
+		barra_vida.max_value = vida_maxima
+		barra_vida.value = vida_actual
+
 
 func _preparar_siguiente_embestida() -> void:
 	if embestidas_restantes <= 0:
