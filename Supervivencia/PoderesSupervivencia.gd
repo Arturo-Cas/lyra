@@ -238,6 +238,9 @@ func _procesar_ondas_moradas(delta: float) -> void:
 func _aplicar_ralentizacion(enemigo: Node2D, duracion: float, factor: float) -> void:
 	if not is_instance_valid(enemigo) or not ("velocidad_movimiento" in enemigo):
 		return
+	if enemigo.is_in_group("heroes") and enemigo.has_method("aplicar_ralentizacion"):
+		enemigo.call("aplicar_ralentizacion", factor, duracion)
+		return
 	if not enemigo.has_meta("vel_orig_sup"):
 		enemigo.set_meta("vel_orig_sup", float(enemigo.get("velocidad_movimiento")))
 	var base_v: float = float(enemigo.get_meta("vel_orig_sup"))
@@ -280,17 +283,6 @@ func _procesar_ralentizaciones_y_stuns(delta: float) -> void:
 					e.set("velocidad_movimiento", float(e.get_meta("vel_orig_sup")))
 				if "modulate" in e:
 					e.modulate = Color.WHITE
-	for h in _obtener_vivos():
-		if h.has_meta("timer_slow_sup"):
-			var th: float = float(h.get_meta("timer_slow_sup")) - delta
-			if th > 0.0:
-				h.set_meta("timer_slow_sup", th)
-			else:
-				h.remove_meta("timer_slow_sup")
-				if h.has_meta("vel_orig_sup"):
-					h.set("velocidad_movimiento", float(h.get_meta("vel_orig_sup")))
-				if "modulate" in h:
-					h.modulate = Color.WHITE
 
 # ==============================================================================
 # CARTA 4: QUINTO ATAQUE EXPLOSIVO EN ÁREA

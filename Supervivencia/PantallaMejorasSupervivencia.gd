@@ -21,7 +21,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "vel_mov_18",
 		"titulo": "IMPULSO SINÁPTICO",
 		"valor": "+18% Vel. Movimiento",
-		"descripcion": "Acelera de forma permanente el desplazamiento de todos los héroes un 18%.",
+		"descripcion": "Aumenta de forma permanente un 18% la velocidad de desplazamiento de todo el escuadrón para esquivar peligros y recorrer el mapa más rápido.",
 		"icono": "💨",
 		"color_tema": Color(0.35, 0.95, 1.3, 1.0),
 		"color_borde": Color(0.45, 1.15, 1.5, 1.0),
@@ -33,7 +33,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "arcos_electricos",
 		"titulo": "ARCOS BIOELÉCTRICOS",
 		"valor": "2 Orbes Eléctricos (3 Rebotes)",
-		"descripcion": "Cada héroe lanza periódicamente 2 esferas eléctricas lentas que rebotan hasta 3 veces entre enemigos.",
+		"descripcion": "Cada héroe libera automáticamente 2 esferas de energía eléctrica que persiguen patógenos cercanos y saltan hasta 3 veces entre objetivos.",
 		"icono": "⚡",
 		"color_tema": Color(0.3, 1.1, 1.5, 1.0),
 		"color_borde": Color(0.45, 1.3, 1.7, 1.0),
@@ -45,7 +45,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "onda_morada",
 		"titulo": "PULSO NEÓN CORROSIVO",
 		"valor": "Onda Ralentizadora",
-		"descripcion": "Cada héroe emite ondas morado neón de alcance medio que dañan y ralentizan a los enemigos cercanos.",
+		"descripcion": "Cada héroe emite periódicamente anillos de energía neón a su alrededor que infligen daño en área y ralentizan el avance enemigo.",
 		"icono": "🟣",
 		"color_tema": Color(1.1, 0.35, 1.5, 1.0),
 		"color_borde": Color(1.3, 0.45, 1.7, 1.0),
@@ -57,7 +57,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "quinto_explosivo",
 		"titulo": "CARGA DETONANTE",
 		"valor": "5º Ataque Explosivo",
-		"descripcion": "Cada quinto ataque de cada héroe detona al impactar, causando daño aumentado y explosión en área.",
+		"descripcion": "Cada quinto ataque de tus héroes provoca una violenta detonación al impactar, castigando al blanco y a los enemigos agrupados cerca.",
 		"icono": "💥",
 		"color_tema": Color(1.4, 0.65, 0.2, 1.0),
 		"color_borde": Color(1.6, 0.8, 0.3, 1.0),
@@ -69,7 +69,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "contencion_ignea",
 		"titulo": "CONTENCIÓN ÍGNEA",
 		"valor": "Zonas de Fuego Masivo",
-		"descripcion": "Vuelve rojizas las Zonas de Contención; al activarlas liberan ondas de fuego que queman masivamente.",
+		"descripcion": "Transforma las Zonas de Contención en núcleos ígneos; al completarlas estallan en múltiples oleadas de llamas que incendian la zona.",
 		"icono": "🔥",
 		"color_tema": Color(1.5, 0.35, 0.15, 1.0),
 		"color_borde": Color(1.7, 0.48, 0.2, 1.0),
@@ -81,7 +81,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "revivir_aliado",
 		"titulo": "RESURRECCIÓN CELULAR",
 		"valor": "Revive 1 Aliado (Sin Costo)",
-		"descripcion": "Revive al instante a un aliado caído con el 75% de vida sin gastar del límite de 4 resurrecciones. Única por partida.",
+		"descripcion": "Reanima de inmediato a un compañero caído con el 75% de su salud máxima sin consumir cargas del límite de 4 resurrecciones. Única por partida.",
 		"icono": "⚕️",
 		"color_tema": Color(0.3, 1.4, 0.85, 1.0),
 		"color_borde": Color(0.45, 1.6, 1.0, 1.0),
@@ -359,26 +359,26 @@ func _obtener_datos_para_copia(datos: Dictionary, copia_num: int) -> Dictionary:
 			var num_rebotes: int = 2 + copia_num
 			var pct_dano: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
 			copia["valor"] = "%d Orbes (%d Rebotes, %d%% Daño)" % [num_orbes, num_rebotes, pct_dano]
-			copia["descripcion"] = "Cada héroe lanza %d esferas eléctricas que rebotan hasta %d veces entre enemigos con %d%% del daño eléctrico base." % [num_orbes, num_rebotes, pct_dano]
+			copia["descripcion"] = "Potencia la descarga: cada héroe lanza %d esferas bioeléctricas que rebotan hasta %d veces infligiendo un %d%% del daño eléctrico base." % [num_orbes, num_rebotes, pct_dano]
 		"onda_morada":
 			var cd: float = maxf(2.6, 5.5 - 0.5 * float(copia_num - 1))
 			var radio_px: int = int(round(225.0 + 35.0 * float(copia_num - 1)))
 			var pct_onda: int = int(round((1.0 + 0.40 * float(copia_num - 1)) * 100.0))
 			var ralent_pct: int = int(round((1.0 - maxf(0.30, 0.55 - 0.05 * float(copia_num - 1))) * 100.0))
 			copia["valor"] = "Onda %dpx (-%d%% Vel, %d%% Daño)" % [radio_px, ralent_pct, pct_onda]
-			copia["descripcion"] = "Emite pulsos morados cada %.1fs de %dpx que infligen %d%% de daño y ralentizan un %d%%." % [cd, radio_px, pct_onda, ralent_pct]
+			copia["descripcion"] = "Aumenta la frecuencia a %.1fs y expande los anillos neón hasta %d px, aplicando %d%% de daño y un %d%% de ralentización." % [cd, radio_px, pct_onda, ralent_pct]
 		"quinto_explosivo":
 			var cada_n: int = maxi(3, 5 - maxi(0, copia_num - 2))
 			var pct_exp: int = int(round((1.0 + 0.45 * float(copia_num - 1)) * 100.0))
 			var radio_exp: int = int(round(135.0 + 25.0 * float(copia_num - 1)))
 			copia["valor"] = "%dº Ataque Explosivo (%d%% Daño)" % [cada_n, pct_exp]
-			copia["descripcion"] = "Cada %dº ataque detona en un área de %dpx causando %d%% del daño explosivo base." % [cada_n, radio_exp, pct_exp]
+			copia["descripcion"] = "Reduce el conteo a cada %d ataques y amplía la detonación a %d px de radio con un %d%% de poder explosivo." % [cada_n, radio_exp, pct_exp]
 		"contencion_ignea":
 			var ondas: int = 3 + copia_num
 			var radio_fuego: int = int(round(360.0 + 45.0 * float(copia_num - 1)))
 			var pct_fuego: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
 			copia["valor"] = "%d Ondas Ígneas (%d%% Daño)" % [ondas, pct_fuego]
-			copia["descripcion"] = "Al activar una Zona de Contención libera %d ondas de fuego de hasta %dpx con %d%% del daño ígneo base." % [ondas, radio_fuego, pct_fuego]
+			copia["descripcion"] = "Intensifica las Zonas de Contención: liberan %d oleadas de llamas de %d px de alcance con %d%% de daño ígneo y quemadura." % [ondas, radio_fuego, pct_fuego]
 	return copia
 
 

@@ -152,6 +152,7 @@ var _lbl_desc_titulo_pausa: Label = null
 var _lbl_desc_texto_pausa: Label = null
 var _estilo_desc_pausa: StyleBoxFlat = null
 var _tarjeta_pausa_fijada: Control = null
+var _ultimo_toque_popup_ms: int = 0
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
@@ -1324,7 +1325,12 @@ func _crear_popup_desc_tarjeta_pausa() -> void:
 
 	menu_pausa.add_child(_panel_desc_tarjeta_pausa)
 	menu_pausa.gui_input.connect(func(ev: InputEvent):
-		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+		var es_toque: bool = (ev is InputEventScreenTouch and ev.pressed)
+		var es_clic: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
+		if es_toque or es_clic:
+			var ahora: int = Time.get_ticks_msec()
+			if ahora - _ultimo_toque_popup_ms < 220:
+				return
 			_tarjeta_pausa_fijada = null
 			_ocultar_popup_tarjeta_pausa()
 	)
@@ -1487,7 +1493,14 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 				_ocultar_popup_tarjeta_pausa()
 		)
 		slot.gui_input.connect(func(ev: InputEvent):
-			if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			var es_toque: bool = (ev is InputEventScreenTouch and ev.pressed)
+			var es_clic: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
+			if es_toque or es_clic:
+				var ahora: int = Time.get_ticks_msec()
+				if ahora - _ultimo_toque_popup_ms < 220:
+					slot.accept_event()
+					return
+				_ultimo_toque_popup_ms = ahora
 				if _panel_desc_tarjeta_pausa != null and _panel_desc_tarjeta_pausa.visible and _tarjeta_pausa_fijada == slot:
 					_tarjeta_pausa_fijada = null
 					_ocultar_popup_tarjeta_pausa()

@@ -1245,12 +1245,16 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 			"dano":
 				if "poder_ataque" in heroe:
 					heroe.poder_ataque = snapped(heroe.poder_ataque * (1.0 + magnitud), 0.1)
+				if "poder_ataque_base" in heroe:
+					heroe.poder_ataque_base = snapped(heroe.poder_ataque_base * (1.0 + magnitud), 0.1)
 			"curacion":
 				if heroe.has_method("curar_vida") and "vida_maxima" in heroe:
 					heroe.curar_vida(heroe.vida_maxima * magnitud)
 			"cadencia":
 				if "tiempo_entre_ataques" in heroe:
 					heroe.tiempo_entre_ataques = max(0.2, heroe.tiempo_entre_ataques / (1.0 + magnitud))
+				if "tiempo_ataques_base" in heroe:
+					heroe.tiempo_ataques_base = max(0.2, heroe.tiempo_ataques_base / (1.0 + magnitud))
 			"vida_maxima":
 				if "vida_maxima" in heroe and "vida_actual" in heroe:
 					var inc: float = heroe.vida_maxima * magnitud
@@ -1264,6 +1268,8 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 			"vel_mov_18":
 				if "velocidad_movimiento" in heroe:
 					heroe.velocidad_movimiento = snapped(heroe.velocidad_movimiento * (1.0 + magnitud), 1.0)
+				if "velocidad_movimiento_base" in heroe:
+					heroe.velocidad_movimiento_base = snapped(heroe.velocidad_movimiento_base * (1.0 + magnitud), 1.0)
 	if tipo == "arcos_electricos" and _poderes != null:
 		_poderes.set("tiene_arcos_electricos", true)
 		_poderes.set("nivel_arcos_electricos", conteo_nuevo)

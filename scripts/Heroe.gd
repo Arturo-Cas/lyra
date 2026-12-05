@@ -246,6 +246,8 @@ var sobrecarga_final_activa: bool = false
 var bono_probabilidad_critico: float = 0.0
 var multiplicador_critico: float = 1.75
 var _bono_vel_sobrecarga_final: float = 0.0
+var _bono_vel_sobrecarga_pct: float = 0.0
+var _bono_crit_sobrecarga: float = 0.0
 var _sprite_contorno_sobrecarga: CanvasItem = null
 var _material_previo_sobrecarga: Material = null
 var _material_contorno_sobrecarga: ShaderMaterial = null
@@ -708,19 +710,19 @@ func procesar_movimiento_fisico() -> void:
 			var siguiente_punto_camino: Vector2 = agente_navegacion.get_next_path_position()
 			var dist_al_waypoint: float = global_position.distance_to(siguiente_punto_camino)
 
-			if dist_al_waypoint <= agente_navegacion.path_desired_distance:
-				# Si ya estamos prácticamente sobre el waypoint actual pero la ruta terminó:
-				if agente_navegacion.is_navigation_finished():
-					velocity = Vector2.ZERO
-					esta_moviendose = false
-					_tiempo_sin_avance = 0.0
-					return
+			if dist_al_waypoint <= agente_navegacion.path_desired_distance and agente_navegacion.is_navigation_finished():
+				velocity = Vector2.ZERO
+				esta_moviendose = false
+				_tiempo_sin_avance = 0.0
+				return
 
-			# Obtenemos el vector director normalizado hacia el siguiente punto intermedio:
-			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
+			# Si el servidor de navegación aún no sincronizó o el waypoint coincide con la posición actual,
+			# respaldamos con dirección directa hacia el destino para evitar parones en cero:
+			var destino_paso: Vector2 = siguiente_punto_camino if dist_al_waypoint >= 2.0 else posicion_objetivo
+			var direccion: Vector2 = global_position.direction_to(destino_paso)
 
 			# Multiplicamos la dirección unitaria por la velocidad configurada (píxeles por segundo):
-			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia) * (factor_ralentizacion if esta_ralentizado else 1.0)
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia + _bono_vel_sobrecarga_pct) * (factor_ralentizacion if esta_ralentizado else 1.0)
 			velocity = direccion * vel_final
 
 			# Orientación visual del sprite según la marcha horizontal:
@@ -735,7 +737,7 @@ func procesar_movimiento_fisico() -> void:
 			_tiempo_sin_avance = 0.0
 		else:
 			var direccion_directa: Vector2 = global_position.direction_to(posicion_objetivo)
-			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia) * (factor_ralentizacion if esta_ralentizado else 1.0)
+			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia + _bono_vel_sobrecarga_pct) * (factor_ralentizacion if esta_ralentizado else 1.0)
 			velocity = direccion_directa * vel_final
 			if direccion_directa.x != 0.0:
 				orientar_personaje(direccion_directa.x < 0.0)
@@ -743,17 +745,31 @@ func procesar_movimiento_fisico() -> void:
 	# Aplica el movimiento cinemático resolviendo colisiones con paredes o coágulos:
 	move_and_slide()
 
+	# Si un obstáculo circular (ej. pilar) frena de frente al héroe, rodear por la tangente hacia su destino
+	if esta_moviendose and is_on_wall() and get_slide_collision_count() > 0:
+		var col_wall := get_slide_collision(0)
+		if col_wall != null:
+			var normal_w: Vector2 = col_wall.get_normal()
+			var hacia_dest: Vector2 = global_position.direction_to(posicion_objetivo)
+			if absf(hacia_dest.dot(normal_w)) > 0.72:
+				var tang_a: Vector2 = normal_w.orthogonal()
+				var tang_b: Vector2 = -tang_a
+				var elegido: Vector2 = tang_a if tang_a.dot(hacia_dest) >= tang_b.dot(hacia_dest) else tang_b
+				var vel_rodeo: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia + _bono_vel_sobrecarga_pct) * (factor_ralentizacion if esta_ralentizado else 1.0)
+				velocity = (elegido * 0.85 + normal_w * 0.15).normalized() * vel_rodeo
+				move_and_slide()
+
 	# --- DETECCIÓN INTELIGENTE DE ATASCO / PARED INFRANQUEABLE ---
-	# Si el personaje colisiona o deja de avanzar hacia una zona intransitable:
+	# Solo se detiene si el avance real cae por debajo del 12% esperado (evita falsos parones por slow o FPS altos):
 	if esta_moviendose:
+		var delta_fis: float = maxf(get_physics_process_delta_time(), 0.001)
 		var delta_avance: float = global_position.distance_to(_ultima_posicion_avance)
 		_ultima_posicion_avance = global_position
+		var umbral_min: float = maxf(0.05, velocity.length() * delta_fis * 0.12)
 
-		# Si avanza menos de 0.6 px por frame (chocó contra una pared divisoria o límite):
-		if delta_avance < 0.6:
-			_tiempo_sin_avance += get_physics_process_delta_time()
-			# Si permanece atascado por más de 0.50 segundos sin poder avanzar:
-			if _tiempo_sin_avance >= 0.50:
+		if delta_avance < umbral_min:
+			_tiempo_sin_avance += delta_fis
+			if _tiempo_sin_avance >= 0.85:
 				print("[Heroe] ", name, " destino inalcanzable o bloqueado por colisión. Deteniendo marcha en borde libre.")
 				velocity = Vector2.ZERO
 				esta_moviendose = false
@@ -1227,6 +1243,11 @@ func inmovilizar(duracion: float) -> void:
 	temporizador_inmovilizacion = max(temporizador_inmovilizacion, duracion)
 	velocity = Vector2.ZERO
 	esta_moviendose = false
+	var escena_raiz = get_tree().current_scene if get_tree() != null else null
+	if escena_raiz != null:
+		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+		if script_num != null and script_num.has_method("crear_texto"):
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "¡ATRAPADO!", Color(1.0, 0.45, 0.25, 1.0), 11)
 	print("[Heroe] ¡%s ha sido ATRAPADO e INMOVILIZADO por %.1fs!" % [name, duracion])
 
 
@@ -2757,9 +2778,15 @@ func _mostrar_destello_enlace_escudo() -> void:
 ##                 recalculando tiempo_entre_ataques con piso mínimo seguro de 0.28s.
 func aplicar_sobrecarga_inmune(bono_dano_fijo: float = 1.5, bono_vel_ataque: float = 0.05, mostrar_feedback: bool = true) -> void:
 	poder_ataque += bono_dano_fijo
+	if desatada_activa:
+		poder_ataque_base += bono_dano_fijo / maxf(0.1, multiplicador_dano_desatada)
+	else:
+		poder_ataque_base = poder_ataque
 	var vel_actual: float = 1.0 / maxf(0.28, tiempo_entre_ataques)
 	var nueva_vel: float = vel_actual + bono_vel_ataque
 	tiempo_entre_ataques = maxf(0.28, 1.0 / maxf(0.1, nueva_vel))
+	if not desatada_activa:
+		tiempo_ataques_base = tiempo_entre_ataques
 	if not mostrar_feedback:
 		return
 	_mostrar_destello_sobrecarga_inmune()
@@ -2835,9 +2862,10 @@ func _mostrar_destello_sobrecarga_inmune() -> void:
 func activar_sobrecarga_final(duracion: float = 10.0, prob_crit: float = 0.35, bono_vel: float = 0.30) -> void:
 	if not sobrecarga_final_activa:
 		sobrecarga_final_activa = true
-		bono_probabilidad_critico += prob_crit
-		_bono_vel_sobrecarga_final = velocidad_movimiento * bono_vel
-		velocidad_movimiento += _bono_vel_sobrecarga_final
+		_bono_crit_sobrecarga = prob_crit
+		bono_probabilidad_critico += _bono_crit_sobrecarga
+		_bono_vel_sobrecarga_pct = bono_vel
+		_bono_vel_sobrecarga_final = 0.0
 		_mostrar_destello_sobrecarga_final()
 		_aplicar_contorno_sobrecarga_final()
 
@@ -2845,8 +2873,9 @@ func activar_sobrecarga_final(duracion: float = 10.0, prob_crit: float = 0.35, b
 func desactivar_sobrecarga_final() -> void:
 	if sobrecarga_final_activa:
 		sobrecarga_final_activa = false
-		bono_probabilidad_critico = maxf(0.0, bono_probabilidad_critico - 0.35)
-		velocidad_movimiento = maxf(50.0, velocidad_movimiento - _bono_vel_sobrecarga_final)
+		bono_probabilidad_critico = maxf(0.0, bono_probabilidad_critico - _bono_crit_sobrecarga)
+		_bono_crit_sobrecarga = 0.0
+		_bono_vel_sobrecarga_pct = 0.0
 		_bono_vel_sobrecarga_final = 0.0
 	_quitar_contorno_sobrecarga_final()
 

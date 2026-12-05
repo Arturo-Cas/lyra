@@ -39,6 +39,7 @@ const RADIO_CURACION: float = 95.0
 var estado_actual_anim: String = ""
 var atacando: bool = false
 var ejecutando_cast_curar: bool = false
+var _timer_cast_curar_seguridad: float = 0.0
 var destino_movimiento_pendiente: Vector2 = Vector2.ZERO
 var tiene_movimiento_pendiente: bool = false
 var _rayo_activo: bool = false
@@ -81,8 +82,15 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if ejecutando_cast_curar:
-		velocity = Vector2.ZERO
-		esta_moviendose = false
+		_timer_cast_curar_seguridad -= delta
+		if _timer_cast_curar_seguridad <= 0.0 or (animated_sprite_2d != null and animated_sprite_2d.animation != "curar"):
+			ejecutando_cast_curar = false
+			if tiene_movimiento_pendiente:
+				tiene_movimiento_pendiente = false
+				super.ordenar_movimiento_a(destino_movimiento_pendiente)
+		else:
+			velocity = Vector2.ZERO
+			esta_moviendose = false
 
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
@@ -254,6 +262,7 @@ func ejecutar_habilidad_aura() -> void:
 	else:
 		tiene_movimiento_pendiente = false
 	ejecutando_cast_curar = true
+	_timer_cast_curar_seguridad = 1.4
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	_cambiar_estado_sprite("curar")
 	_tiempo_curacion_restante = duracion_area_curacion
