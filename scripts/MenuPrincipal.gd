@@ -12,7 +12,7 @@ const RUTA_ENCICLOPEDIA_SUPERVIVENCIA: String = "res://Supervivencia/Enciclopedi
 
 # --- REFERENCIAS A NODOS DE INTERFAZ ---
 @onready var boton_iniciar_mision: Button = $ContenedorBotones/BotonIniciarMision
-@onready var boton_supervivencia: Button = $ContenedorBotones/BotonSupervivencia
+@onready var boton_enciclopedia: Button = $ContenedorBotones/BotonEnciclopedia
 @onready var boton_seleccion_heroes: Button = $ContenedorBotones/BotonSeleccionHeroes
 @onready var boton_opciones: Button = $ContenedorBotones/BotonOpciones
 @onready var boton_salir: Button = $ContenedorBotones/BotonSalir
@@ -38,6 +38,7 @@ var _tween_menu_transicion: Tween = null
 var _en_submenu_mision: bool = false
 var _boton_continuar_submenu: Button = null
 var _boton_nueva_partida_submenu: Button = null
+var _boton_supervivencia_submenu: Button = null
 var _boton_volver_submenu: Button = null
 var _overlay_confirmar_nueva: ColorRect = null
 var _overlay_supervivencia: ColorRect = null
@@ -46,15 +47,15 @@ var _overlay_supervivencia: ColorRect = null
 # --- CICLO DE VIDA ---
 func _ready() -> void:
 	# Conectar botones y sonido de click táctil
-	var botones: Array[Button] = [boton_iniciar_mision, boton_supervivencia, boton_seleccion_heroes, boton_opciones, boton_salir]
+	var botones: Array[Button] = [boton_iniciar_mision, boton_enciclopedia, boton_seleccion_heroes, boton_opciones, boton_salir]
 	for btn in botones:
 		if is_instance_valid(btn):
 			btn.button_down.connect(_al_presionar_boton_menu)
 			btn.mouse_entered.connect(_al_hover_boton_menu)
 
 	boton_iniciar_mision.pressed.connect(_al_pulsar_iniciar_mision)
-	if boton_supervivencia != null:
-		boton_supervivencia.pressed.connect(_al_pulsar_supervivencia)
+	if boton_enciclopedia != null:
+		boton_enciclopedia.pressed.connect(_al_pulsar_enciclopedia_supervivencia)
 	boton_seleccion_heroes.pressed.connect(_al_pulsar_seleccion_heroes)
 	boton_opciones.pressed.connect(_al_pulsar_opciones)
 	boton_salir.pressed.connect(_al_pulsar_salir)
@@ -169,6 +170,15 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 		_boton_nueva_partida_submenu.pressed.connect(_al_pulsar_nueva_partida)
 		contenedor.add_child(_boton_nueva_partida_submenu)
 
+		var icono_supervivencia: Texture2D = load("res://Supervivencia/icono_supervivencia.png") as Texture2D
+		if icono_supervivencia == null:
+			icono_supervivencia = boton_iniciar_mision.icon
+		_boton_supervivencia_submenu = _duplicar_boton_principal("SUPERVIVENCIA", icono_supervivencia)
+		_boton_supervivencia_submenu.name = "BotonSupervivenciaSubmenu"
+		_boton_supervivencia_submenu.visible = false
+		_boton_supervivencia_submenu.pressed.connect(_al_pulsar_supervivencia)
+		contenedor.add_child(_boton_supervivencia_submenu)
+
 		var icono_volver: Texture2D = load("res://sprites/UI/BotonesMenu/icono_volver.png") as Texture2D
 		if icono_volver == null and boton_salir != null:
 			icono_volver = boton_salir.icon
@@ -195,9 +205,7 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.\n\nCada 2 minutos aparecerán jefes poderosos: al derrotarlos mejorarás habilidades de héroe y los enemigos se volverán más fuertes. Tu progreso del modo historia no se verá afectado.",
 			"VOLVER",
 			"INICIAR",
-			_confirmar_supervivencia,
-			"ENCICLOPEDIA",
-			_al_pulsar_enciclopedia_supervivencia
+			_confirmar_supervivencia
 		)
 
 	_actualizar_visibilidad_continuar(false)
@@ -313,7 +321,7 @@ func _alternar_menu_principal_a_submenu(ir_a_submenu: bool) -> void:
 	if _tween_menu_transicion != null and _tween_menu_transicion.is_valid():
 		_tween_menu_transicion.kill()
 
-	var botones_principales: Array[Button] = [boton_iniciar_mision, boton_supervivencia, boton_seleccion_heroes, boton_opciones, boton_salir]
+	var botones_principales: Array[Button] = [boton_iniciar_mision, boton_enciclopedia, boton_seleccion_heroes, boton_opciones, boton_salir]
 	var botones_sub: Array[Button] = []
 	if ir_a_submenu:
 		_actualizar_visibilidad_continuar(false)
@@ -322,10 +330,12 @@ func _alternar_menu_principal_a_submenu(ir_a_submenu: bool) -> void:
 			botones_sub.append(_boton_continuar_submenu)
 		if _boton_nueva_partida_submenu != null:
 			botones_sub.append(_boton_nueva_partida_submenu)
+		if _boton_supervivencia_submenu != null:
+			botones_sub.append(_boton_supervivencia_submenu)
 		if _boton_volver_submenu != null:
 			botones_sub.append(_boton_volver_submenu)
 	else:
-		for b in [_boton_continuar_submenu, _boton_nueva_partida_submenu, _boton_volver_submenu]:
+		for b in [_boton_continuar_submenu, _boton_nueva_partida_submenu, _boton_supervivencia_submenu, _boton_volver_submenu]:
 			if b != null and b.visible:
 				botones_sub.append(b)
 

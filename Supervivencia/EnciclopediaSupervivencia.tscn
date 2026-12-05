@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://4vw2xvj31rfl"]
 
-[ext_resource type="Script" path="res://Supervivencia/EnciclopediaSupervivencia.gd" id="1_script_enciclopedia"]
+[ext_resource type="Script" uid="uid://peir3o4p5q2x" path="res://Supervivencia/EnciclopediaSupervivencia.gd" id="1_script_enciclopedia"]
 [ext_resource type="PackedScene" path="res://escenas/UI/FondoIncubadora.tscn" id="2_fondo_incubadora"]
 
-[node name="EnciclopediaSupervivencia" type="Control"]
+[node name="EnciclopediaSupervivencia" type="Control" unique_id=206635085]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,5 +12,5 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_enciclopedia")
 
-[node name="FondoIncubadora" parent="." instance=ExtResource("2_fondo_incubadora")]
+[node name="FondoIncubadora" parent="." unique_id=329225521 instance=ExtResource("2_fondo_incubadora")]
 layout_mode = 1
