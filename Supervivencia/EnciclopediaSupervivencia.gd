@@ -3,6 +3,8 @@
 # Muestra una cuadrícula con sus sprites y abre una ventana de detalle al hacer clic o tocar.
 extends Control
 
+const ScrollTactil = preload("res://scripts/ScrollTactil.gd")
+
 const RUTA_MENU_PRINCIPAL: String = "res://escenas/MenuPrincipal.tscn"
 
 const COLOR_ENEMIGO: Color = Color(0.95, 0.45, 0.35, 1.0)
@@ -229,6 +231,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 ]
 
 var _filtro_actual: String = "todos"
+var _scroll_enciclopedia: ScrollContainer = null
 var _grid_tarjetas: GridContainer = null
 var _botones_filtro: Dictionary = {}
 var _overlay_detalle: ColorRect = null
@@ -335,6 +338,10 @@ func _construir_interfaz() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel_principal.add_child(scroll)
+	_scroll_enciclopedia = scroll
+	ScrollTactil.adjuntar(scroll, func() -> bool:
+		return _overlay_detalle != null and _overlay_detalle.visible
+	)
 
 	_grid_tarjetas = GridContainer.new()
 	_grid_tarjetas.name = "GridEnciclopedia"
@@ -615,6 +622,8 @@ func _construir_modal_detalle() -> void:
 
 
 func _mostrar_detalle(entrada: Dictionary) -> void:
+	if ScrollTactil.es_arrastre_o_reciente(_scroll_enciclopedia):
+		return
 	_al_click_sfx()
 	if _overlay_detalle == null:
 		return

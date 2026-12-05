@@ -286,11 +286,12 @@ func _configurar_camara() -> void:
 	camara.make_current()
 
 func _conectar_hud() -> void:
+	var es_movil_hud: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	btn_todos.icon = TEX_ICONO_ESCUADRON
-	btn_todos.text = "4"
+	btn_todos.text = "" if es_movil_hud else "4"
 	btn_todos.pressed.connect(_seleccionar_todos)
 	btn_conjunta.icon = TEX_ICONO_CONJUNTA
-	btn_conjunta.text = "R"
+	btn_conjunta.text = "" if es_movil_hud else "R"
 	btn_conjunta.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
 	btn_conjunta.pressed.connect(_activar_habilidad_conjunta)
 	btn_reintentar.pressed.connect(func():
@@ -914,8 +915,9 @@ func _actualizar_jefe(delta: float) -> void:
 		var nivel_tarjeta: int = niveles_tarjeta[ciclo]
 		jefe.tree_exited.connect(func():
 			if is_inside_tree():
-				_verificar_baja_lyra_supervivencia(jefe)
-				_jefes_activos.erase(jefe)
+				if is_instance_valid(jefe):
+					_verificar_baja_lyra_supervivencia(jefe)
+					_jefes_activos.erase(jefe)
 				var limpios: Array[Node2D] = []
 				for j_v in _jefes_activos:
 					if is_instance_valid(j_v) and not j_v.is_queued_for_deletion():
@@ -936,6 +938,8 @@ func _actualizar_jefe(delta: float) -> void:
 					_cola_tarjetas_heroe.append(nivel_tarjeta)
 		)
 		contenedor_entidades.add_child(jefe)
+		if interfaz_supervivencia != null and interfaz_supervivencia.has_method("registrar_barra_jefe"):
+			interfaz_supervivencia.registrar_barra_jefe(jefe)
 
 func _actualizar_interacciones_pois(delta: float) -> void:
 	for nodo in contenedor_entidades.get_children():
@@ -956,6 +960,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					var bc = nodo.get_meta("barra_circular", null)
 					if bc != null and is_instance_valid(bc):
 						bc.set("value", prog)
+					if prog < 6.0 and _poderes != null and _poderes.has_method("reproducir_sfx_barra_carga"):
+						_poderes.call("reproducir_sfx_barra_carga", pos_n, prog / 6.0)
 					if prog >= 6.0:
 						pois_completados += 1
 						for j in range(4):
@@ -1044,6 +1050,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 				var bc_r = nodo.get_meta("barra_circular", null)
 				if bc_r != null and is_instance_valid(bc_r):
 					bc_r.set("value", prog_r)
+				if prog_r < 3.5 and _poderes != null and _poderes.has_method("reproducir_sfx_barra_carga"):
+					_poderes.call("reproducir_sfx_barra_carga", pos_n, prog_r / 3.5)
 				if prog_r >= 3.5:
 					nodo.set_meta("revivida", true)
 					var idx_rev: int = int(nodo.get_meta("idx_heroe", 0))
@@ -1468,10 +1476,11 @@ func _actualizar_ui_conjunta() -> void:
 		barra_conjunta_2.value = _cargas_conjuntas[2]
 	var participantes := _obtener_participantes_conjunta()
 	var lista: bool = (not participantes.is_empty()) and _cooldown_conjunta <= 0.0 and not _conjunta_en_curso
+	var es_movil_hud: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	if _cooldown_conjunta > 0.0:
-		btn_conjunta.text = "R (%ds)" % int(ceilf(_cooldown_conjunta))
+		btn_conjunta.text = ("%ds" % int(ceilf(_cooldown_conjunta))) if es_movil_hud else ("R (%ds)" % int(ceilf(_cooldown_conjunta)))
 	else:
-		btn_conjunta.text = "R"
+		btn_conjunta.text = "" if es_movil_hud else "R"
 	btn_conjunta.disabled = not lista
 	btn_conjunta.modulate = Color(1.2, 1.35, 1.5, 1.0) if lista else Color(0.65, 0.7, 0.8, 0.75)
 

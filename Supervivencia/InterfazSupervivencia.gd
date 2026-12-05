@@ -6,6 +6,8 @@
 # ==============================================================================
 extends CanvasLayer
 
+const ScrollTactil = preload("res://scripts/ScrollTactil.gd")
+
 # --- DEFINICIÓN DE SEÑALES ---
 # Qué hace: Comunica eventos de selección de personaje y órdenes directas de habilidades.
 # Para qué sirve: Desacoplar la interfaz gráfica de la lógica interna de combate y nivel.
@@ -153,6 +155,8 @@ var _lbl_desc_texto_pausa: Label = null
 var _estilo_desc_pausa: StyleBoxFlat = null
 var _tarjeta_pausa_fijada: Control = null
 var _ultimo_toque_popup_ms: int = 0
+var _scroll_tarjetas_pausa: ScrollContainer = null
+var _barras_jefe: Array[Dictionary] = []
 
 # --- SECUENCIA DE VICTORIA ---
 @onready var contenedor_victoria: Control = $CapaVictoria/ContenedorVictoria
@@ -318,7 +322,7 @@ func _ready() -> void:
 		var btn_pausa: Button = get_node_or_null("ControlRaiz/MargenSuperiorIzquierdo/BotonPausa") as Button
 		if btn_pausa == null:
 			btn_pausa = find_child("BotonPausa", true, false) as Button
-		if btn_pausa != null:
+		if btn_pausa != null and not (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
 			var lbl_esc := Label.new()
 			lbl_esc.text = "ESC"
 			lbl_esc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -474,6 +478,7 @@ func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 func _process(_delta: float) -> void:
 	for ranura in range(lista_filas.size()):
 		actualizar_cooldown_ranura(ranura)
+	_actualizar_barras_jefe()
 
 
 # ==============================================================================
@@ -1256,6 +1261,10 @@ func _reorganizar_pausa_dos_columnas() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel_lista.add_child(scroll)
+	_scroll_tarjetas_pausa = scroll
+	ScrollTactil.adjuntar(scroll, func() -> bool:
+		return menu_pausa == null or not menu_pausa.visible
+	)
 
 	var vbox_scroll := VBoxContainer.new()
 	vbox_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1325,7 +1334,9 @@ func _crear_popup_desc_tarjeta_pausa() -> void:
 
 	menu_pausa.add_child(_panel_desc_tarjeta_pausa)
 	menu_pausa.gui_input.connect(func(ev: InputEvent):
-		var es_toque: bool = (ev is InputEventScreenTouch and ev.pressed)
+		if ScrollTactil.es_arrastre_o_reciente(_scroll_tarjetas_pausa):
+			return
+		var es_toque: bool = (ev is InputEventScreenTouch and not ev.pressed)
 		var es_clic: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
 		if es_toque or es_clic:
 			var ahora: int = Time.get_ticks_msec()
@@ -1493,9 +1504,13 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 				_ocultar_popup_tarjeta_pausa()
 		)
 		slot.gui_input.connect(func(ev: InputEvent):
-			var es_toque: bool = (ev is InputEventScreenTouch and ev.pressed)
-			var es_clic: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
-			if es_toque or es_clic:
+			if ScrollTactil.es_arrastre_o_reciente(_scroll_tarjetas_pausa):
+				return
+			var es_soltar_toque: bool = (ev is InputEventScreenTouch and not ev.pressed)
+			var es_soltar_clic: bool = (ev is InputEventMouseButton and not ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
+			if es_soltar_toque or es_soltar_clic:
+				if not Rect2(Vector2.ZERO, slot.size).has_point(ev.position):
+					return
 				var ahora: int = Time.get_ticks_msec()
 				if ahora - _ultimo_toque_popup_ms < 220:
 					slot.accept_event()
@@ -2145,3 +2160,160 @@ func _crear_etiqueta_tecla(boton: Control, texto: String, tam_fuente: int) -> vo
 	lbl.add_theme_constant_override("outline_size", 4)
 	lbl.position = Vector2(3, 1)
 	boton.add_child(lbl)
+
+
+# ==============================================================================
+# BARRA DE VIDA DE JEFE INFERIOR (COPIA DEL MODO HISTORIA PARA SUPERVIVENCIA)
+# ==============================================================================
+func registrar_barra_jefe(jefe_instancia: Node2D) -> void:
+	if jefe_instancia == null or not is_instance_valid(jefe_instancia):
+		return
+	for entry in _barras_jefe:
+		if entry.get("jefe") == jefe_instancia:
+			return
+
+	var panel_jefe := PanelContainer.new()
+	panel_jefe.name = "PanelBarraJefe_%d" % jefe_instancia.get_instance_id()
+	panel_jefe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_jefe.z_index = 25
+	panel_jefe.custom_minimum_size = Vector2(520.0, 26.0)
+	panel_jefe.anchor_left = 0.5
+	panel_jefe.anchor_right = 0.5
+	panel_jefe.anchor_top = 1.0
+	panel_jefe.anchor_bottom = 1.0
+
+	var estilo_fondo := StyleBoxFlat.new()
+	estilo_fondo.bg_color = Color(0.08, 0.04, 0.05, 0.85)
+	estilo_fondo.set_border_width_all(1)
+	estilo_fondo.border_color = Color(0.75, 0.18, 0.22, 0.9)
+	estilo_fondo.set_corner_radius_all(4)
+	panel_jefe.add_theme_stylebox_override("panel", estilo_fondo)
+
+	var vbox := VBoxContainer.new()
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 1)
+	panel_jefe.add_child(vbox)
+
+	var label_nombre := Label.new()
+	label_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label_nombre.text = _obtener_titulo_jefe_barra(jefe_instancia)
+	label_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label_nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label_nombre.add_theme_font_size_override("font_size", 11)
+	label_nombre.add_theme_color_override("font_color", Color(1.0, 0.85, 0.88))
+	label_nombre.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label_nombre.add_theme_constant_override("shadow_offset_x", 1)
+	label_nombre.add_theme_constant_override("shadow_offset_y", 1)
+	vbox.add_child(label_nombre)
+
+	var progress := ProgressBar.new()
+	progress.name = "ProgresoJefe"
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.custom_minimum_size = Vector2(504.0, 7.0)
+	progress.show_percentage = false
+
+	var hp_datos := _leer_hp_jefe_barra(jefe_instancia)
+	progress.max_value = hp_datos.y
+	progress.value = hp_datos.x
+
+	var estilo_fill := StyleBoxFlat.new()
+	estilo_fill.bg_color = Color(0.85, 0.15, 0.2, 1.0)
+	estilo_fill.set_corner_radius_all(2)
+	progress.add_theme_stylebox_override("fill", estilo_fill)
+
+	var estilo_bar_bg := StyleBoxFlat.new()
+	estilo_bar_bg.bg_color = Color(0.18, 0.08, 0.1, 0.9)
+	estilo_bar_bg.set_corner_radius_all(2)
+	progress.add_theme_stylebox_override("background", estilo_bar_bg)
+	vbox.add_child(progress)
+
+	var padre: Node = get_node_or_null("ControlRaiz")
+	if padre == null:
+		padre = self
+	padre.add_child(panel_jefe)
+
+	_barras_jefe.append({
+		"jefe": jefe_instancia,
+		"panel": panel_jefe,
+		"progress": progress,
+		"muriendo": false,
+	})
+	_reorganizar_barras_jefe()
+
+
+func _obtener_titulo_jefe_barra(jefe_instancia: Node) -> String:
+	if "nombre_enemigo" in jefe_instancia:
+		var nom := str(jefe_instancia.get("nombre_enemigo")).strip_edges()
+		if nom != "":
+			return nom.to_upper()
+	if "vida_vortice" in jefe_instancia:
+		return "NIHIL-GENOME"
+	return "JEFE"
+
+
+func _leer_hp_jefe_barra(jefe_instancia: Node) -> Vector2:
+	if "vida_vortice" in jefe_instancia and "vida_max_vortice" in jefe_instancia:
+		var v_max_n := maxf(1.0, float(jefe_instancia.get("vida_max_vortice")))
+		var v_act_n := maxf(0.0, float(jefe_instancia.get("vida_vortice")))
+		return Vector2(v_act_n, v_max_n)
+	var v_max := maxf(1.0, float(jefe_instancia.get("vida_maxima"))) if "vida_maxima" in jefe_instancia else 1000.0
+	var v_act := maxf(0.0, float(jefe_instancia.get("vida_actual"))) if "vida_actual" in jefe_instancia else v_max
+	return Vector2(v_act, v_max)
+
+
+func _actualizar_barras_jefe() -> void:
+	if _barras_jefe.is_empty():
+		return
+	var restantes: Array[Dictionary] = []
+	var cambio_conteo := false
+	for entry in _barras_jefe:
+		var raw_panel = entry.get("panel")
+		if raw_panel == null or not is_instance_valid(raw_panel):
+			cambio_conteo = true
+			continue
+		var panel: PanelContainer = raw_panel as PanelContainer
+		if bool(entry.get("muriendo", false)):
+			restantes.append(entry)
+			continue
+		var jefe = entry.get("jefe")
+		var raw_progress = entry.get("progress")
+		var progress: ProgressBar = (raw_progress as ProgressBar) if is_instance_valid(raw_progress) else null
+		if jefe == null or not is_instance_valid(jefe) or jefe.is_queued_for_deletion():
+			entry["muriendo"] = true
+			if progress != null:
+				progress.value = 0.0
+			var tw := panel.create_tween()
+			tw.tween_property(panel, "modulate:a", 0.0, 0.8)
+			tw.tween_callback(panel.queue_free)
+			restantes.append(entry)
+			continue
+		var hp_datos := _leer_hp_jefe_barra(jefe)
+		if progress != null:
+			if not is_equal_approx(progress.max_value, hp_datos.y):
+				progress.max_value = hp_datos.y
+			progress.value = hp_datos.x
+		if hp_datos.x <= 0.0:
+			entry["muriendo"] = true
+			var tw_d := panel.create_tween()
+			tw_d.tween_property(panel, "modulate:a", 0.0, 0.8)
+			tw_d.tween_callback(panel.queue_free)
+		restantes.append(entry)
+	_barras_jefe = restantes
+	if cambio_conteo:
+		_reorganizar_barras_jefe()
+
+
+func _reorganizar_barras_jefe() -> void:
+	var idx: int = 0
+	for entry in _barras_jefe:
+		var raw_panel = entry.get("panel")
+		if raw_panel == null or not is_instance_valid(raw_panel):
+			continue
+		var panel: PanelContainer = raw_panel as PanelContainer
+		var y_shift: float = float(idx) * 30.0
+		panel.offset_left = -260.0
+		panel.offset_right = 260.0
+		panel.offset_top = -36.0 - y_shift
+		panel.offset_bottom = -10.0 - y_shift
+		idx += 1

@@ -5,6 +5,8 @@
 # y la opción de configurar o resetear puntos para pruebas.
 extends Control
 
+const ScrollTactil = preload("res://scripts/ScrollTactil.gd")
+
 const RUTA_MENU_PRINCIPAL: String = "res://escenas/MenuPrincipal.tscn"
 
 # Referencias a los datos de animación de busto de cada héroe
@@ -123,6 +125,8 @@ var heroe_seleccionado_id: String = "lyra"
 
 var seccion_actual: String = "habilidades" # "habilidades" o "objetos"
 var item_seleccionado_obj: Item = null
+var _scroll_habilidades: ScrollContainer = null
+var _scroll_cuadricula: ScrollContainer = null
 var items_seleccionados_venta: Array[Item] = []
 var modo_seleccion_multiple_obj: bool = false
 var boton_sel_multiple_obj: Button = null
@@ -140,6 +144,12 @@ var _tiempo_flechas: float = 0.0
 
 
 func _ready() -> void:
+	_scroll_habilidades = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades") as ScrollContainer
+	_scroll_cuadricula = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/DesplazamientoCuadricula") as ScrollContainer
+	if _scroll_habilidades != null:
+		ScrollTactil.adjuntar(_scroll_habilidades)
+	if _scroll_cuadricula != null:
+		ScrollTactil.adjuntar(_scroll_cuadricula)
 	boton_volver.pressed.connect(_al_pulsar_volver)
 	boton_volver.mouse_entered.connect(_al_hover_sfx)
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
@@ -814,6 +824,8 @@ func _refrescar_cuadricula_items() -> void:
 				get_viewport().set_input_as_handled()
 		)
 		btn_item.pressed.connect(func():
+			if ScrollTactil.es_arrastre_o_reciente(_scroll_cuadricula):
+				return
 			_al_seleccionar_objeto_sfx()
 			item_seleccionado_obj = curr_item
 			if modo_seleccion_multiple_obj or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_SHIFT):

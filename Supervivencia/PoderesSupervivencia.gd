@@ -13,6 +13,12 @@ const TEX_COMIC_LYRA: Texture2D = preload("res://sprites/remake/lyra/evolution_i
 const TEX_COMIC_PHAGOS: Texture2D = preload("res://sprites/remake/tank/idle/tank_idle_run_0.png")
 const TEX_COMIC_AURA: Texture2D = preload("res://sprites/remake/support/attack/attack_0000.png")
 const SFX_EXPLOSION: AudioStream = preload("res://Supervivencia/explosion_carta4.wav")
+const SFX_ZONA_LLAMAS: AudioStream = preload("res://Supervivencia/audios_opciones/zona_llamas_op1.wav")
+const SFX_PIRAMIDES_ELEC: AudioStream = preload("res://Supervivencia/audios_opciones/piramides_elec_op3.wav")
+const SFX_PIRAMIDE_ACTIVADA: AudioStream = preload("res://sounds/turrok_passive.wav")
+const SFX_PILAR_PUS: AudioStream = preload("res://Supervivencia/audios_opciones/pilar_pus_op1.wav")
+const SFX_BARRA_CARGA: AudioStream = preload("res://Supervivencia/audios_opciones/barra_carga_op2.wav")
+const SFX_PUS_SUELO: AudioStream = preload("res://Supervivencia/audios_opciones/pus_suelo_op3.wav")
 
 var contenedor_entidades: Node2D = null
 var heroes_ref: Array[CharacterBody2D] = []
@@ -38,6 +44,103 @@ var _estado_triangulo: String = "inactivo" # inactivo, activo, recarga
 var _timer_triangulo: float = 0.0
 var _tiempo_carga_triangulo: float = 2.0
 var _lineas_triangulo: Array[Line2D] = []
+var _player_piramides_loop: AudioStreamPlayer = null
+var _player_barra_carga: AudioStreamPlayer = null
+var _cooldown_sfx_barra_carga: float = 0.0
+
+func _reproducir_sfx_mundo(stream: AudioStream, pos_mundo: Vector2, radio_max: float = 880.0, pitch: float = 1.0, extra_db: float = 0.0) -> void:
+	if stream == null or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_2d()
+	var factor_dist: float = 1.0
+	if cam != null:
+		var dist := pos_mundo.distance_to(cam.global_position)
+		if dist > radio_max:
+			return
+		factor_dist = clampf(1.0 - (dist / radio_max) * 0.45, 0.35, 1.0)
+	var vol_global: float = 1.0
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "volumen_sfx" in gestor:
+		vol_global = float(gestor.get("volumen_sfx"))
+	var vol_final: float = vol_global * factor_dist
+	if vol_final <= 0.01:
+		return
+	var sfx := AudioStreamPlayer.new()
+	sfx.stream = stream
+	sfx.pitch_scale = pitch
+	sfx.volume_db = linear_to_db(vol_final) + extra_db
+	add_child(sfx)
+	sfx.finished.connect(sfx.queue_free)
+	sfx.play()
+
+func reproducir_sfx_barra_carga(pos_mundo: Vector2, progreso_norm: float) -> void:
+	if SFX_BARRA_CARGA == null or not is_inside_tree() or _cooldown_sfx_barra_carga > 0.0:
+		return
+	var cam := get_viewport().get_camera_2d()
+	var factor_dist: float = 1.0
+	if cam != null:
+		var dist := pos_mundo.distance_to(cam.global_position)
+		if dist > 900.0:
+			return
+		factor_dist = clampf(1.0 - (dist / 900.0) * 0.45, 0.35, 1.0)
+	var vol_global: float = 1.0
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "volumen_sfx" in gestor:
+		vol_global = float(gestor.get("volumen_sfx"))
+	var vol_final: float = vol_global * factor_dist
+	if vol_final <= 0.01:
+		return
+	if _player_barra_carga == null or not is_instance_valid(_player_barra_carga):
+		_player_barra_carga = AudioStreamPlayer.new()
+		_player_barra_carga.stream = SFX_BARRA_CARGA
+		add_child(_player_barra_carga)
+	if _player_barra_carga.playing:
+		return
+	_player_barra_carga.pitch_scale = lerpf(0.92, 1.24, clampf(progreso_norm, 0.0, 1.0))
+	_player_barra_carga.volume_db = linear_to_db(vol_final) - 10.0
+	_player_barra_carga.play()
+	_cooldown_sfx_barra_carga = 0.50
+
+func _actualizar_sfx_piramides_bucle(activo: bool, centro_triangulo: Vector2) -> void:
+	if not activo:
+		if _player_piramides_loop != null and is_instance_valid(_player_piramides_loop) and _player_piramides_loop.playing:
+			_player_piramides_loop.stop()
+		return
+	if SFX_PIRAMIDES_ELEC == null or not is_inside_tree():
+		return
+	if _player_piramides_loop == null or not is_instance_valid(_player_piramides_loop):
+		_player_piramides_loop = AudioStreamPlayer.new()
+		var stream_loop: AudioStream = SFX_PIRAMIDES_ELEC
+		var raw_wav: AudioStream = SFX_PIRAMIDES_ELEC
+		if raw_wav is AudioStreamWAV:
+			var wav_dup := (raw_wav as AudioStreamWAV).duplicate() as AudioStreamWAV
+			wav_dup.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav_dup.loop_begin = 0
+			wav_dup.loop_end = int(round(wav_dup.get_length() * float(wav_dup.mix_rate)))
+			stream_loop = wav_dup
+		_player_piramides_loop.stream = stream_loop
+		_player_piramides_loop.finished.connect(func():
+			if _estado_triangulo == "activo" and is_instance_valid(_player_piramides_loop):
+				_player_piramides_loop.play()
+		)
+		add_child(_player_piramides_loop)
+	var cam := get_viewport().get_camera_2d()
+	var factor_dist: float = 1.0
+	if cam != null:
+		var dist := centro_triangulo.distance_to(cam.global_position)
+		factor_dist = clampf(1.0 - maxf(0.0, dist - 220.0) / 1450.0, 0.0, 1.0)
+	var vol_global: float = 1.0
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "volumen_sfx" in gestor:
+		vol_global = float(gestor.get("volumen_sfx"))
+	var vol_final: float = vol_global * factor_dist
+	_player_piramides_loop.volume_db = -80.0 if vol_final <= 0.01 else linear_to_db(vol_final) + 4.0
+	if not _player_piramides_loop.playing:
+		_player_piramides_loop.play()
+
+func _exit_tree() -> void:
+	if _player_piramides_loop != null and is_instance_valid(_player_piramides_loop):
+		_player_piramides_loop.stop()
 
 func inicializar(p_contenedor: Node2D, p_heroes: Array[CharacterBody2D]) -> void:
 	contenedor_entidades = p_contenedor
@@ -61,6 +164,7 @@ func _obtener_enemigos_vivos() -> Array[Node2D]:
 	return res
 
 func _process(delta: float) -> void:
+	_cooldown_sfx_barra_carga = maxf(0.0, _cooldown_sfx_barra_carga - delta)
 	_proteger_escala_enemigos()
 	_procesar_orbes_electricos(delta)
 	_procesar_ondas_moradas(delta)
@@ -397,6 +501,16 @@ func _crear_explosion_area(centro: Vector2, dano_area: float, radio_area: float 
 func lanzar_onda_fuego_particulas(pos: Vector2) -> void:
 	if contenedor_entidades == null:
 		return
+	_reproducir_sfx_mundo(SFX_ZONA_LLAMAS, pos, 980.0, randf_range(0.92, 1.02), 4.5)
+	for idx_f in range(3):
+		var delay_f: float = 0.06 + float(idx_f) * 0.07
+		var pitch_f: float = randf_range(0.86, 1.22)
+		var tw_f := create_tween()
+		tw_f.tween_interval(delay_f)
+		tw_f.tween_callback(func():
+			if is_inside_tree():
+				_reproducir_sfx_mundo(SFX_ZONA_LLAMAS, pos, 980.0, pitch_f, 2.5)
+		)
 	var nv: int = maxi(1, nivel_contencion_ignea)
 	var onda := Node2D.new()
 	onda.position = pos
@@ -639,8 +753,11 @@ func _procesar_triangulo_torres(delta: float) -> void:
 					var raw_bc = t.get_meta("barra")
 					if is_instance_valid(raw_bc) and raw_bc is Node2D:
 						raw_bc.set("value", p)
+					if p < _tiempo_carga_triangulo:
+						reproducir_sfx_barra_carga(t.global_position, p / maxf(0.1, _tiempo_carga_triangulo))
 					if p >= _tiempo_carga_triangulo:
 						t.set_meta("activada", true)
+						_reproducir_sfx_mundo(SFX_PIRAMIDE_ACTIVADA, t.global_position, 1200.0, 1.0, 0.0)
 						var raw_anim = t.get_meta("anim")
 						if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
 							var anim := raw_anim as AnimatedSprite2D
@@ -661,12 +778,15 @@ func _procesar_triangulo_torres(delta: float) -> void:
 			for i in range(3):
 				_lineas_triangulo[i].visible = true
 			_actualizar_rayos_electricos_triangulo()
+			var centro_ini: Vector2 = (_torres_triangulo[0].global_position + _torres_triangulo[1].global_position + _torres_triangulo[2].global_position) / 3.0
+			_actualizar_sfx_piramides_bucle(true, centro_ini)
 	elif _estado_triangulo == "activo":
 		_timer_triangulo -= delta
 		_actualizar_rayos_electricos_triangulo()
 		var a := _torres_triangulo[0].global_position
 		var b := _torres_triangulo[1].global_position
 		var c := _torres_triangulo[2].global_position
+		_actualizar_sfx_piramides_bucle(true, (a + b + c) / 3.0)
 		for h in vivos:
 			if Geometry2D.point_is_inside_triangle(h.global_position, a, b, c) and h.has_method("curar_vida"):
 				h.curar_vida(16.0 * delta)
@@ -684,6 +804,7 @@ func _procesar_triangulo_torres(delta: float) -> void:
 			_estado_triangulo = "recarga"
 			_timer_triangulo = 60.0
 			_tiempo_carga_triangulo = minf(12.5, _tiempo_carga_triangulo + 1.5)
+			_actualizar_sfx_piramides_bucle(false, Vector2.ZERO)
 			for l in _lineas_triangulo:
 				l.visible = false
 			_reubicar_triangulo_aleatorio()
@@ -705,6 +826,7 @@ func _procesar_triangulo_torres(delta: float) -> void:
 func lanzar_lava_desde_pilar(pos_pilar: Vector2) -> void:
 	if contenedor_entidades == null:
 		return
+	_reproducir_sfx_mundo(SFX_PILAR_PUS, pos_pilar, 920.0, randf_range(0.94, 1.06), 4.5)
 	var origen := pos_pilar + Vector2(0.0, -255.0)
 	var ang := randf() * TAU
 	var dist := randf_range(160.0, 340.0)
@@ -745,6 +867,7 @@ func _crear_charco_lava(pos: Vector2) -> void:
 	charco.add_to_group("charcos_lava")
 	charco.set_meta("vida_charco", 6.5)
 	charco.set_meta("tick_dano", 0.0)
+	_reproducir_sfx_mundo(SFX_PUS_SUELO, pos, 920.0, randf_range(0.95, 1.05), 4.0)
 
 	var anim := AnimatedSprite2D.new()
 	var sf := SpriteFrames.new()

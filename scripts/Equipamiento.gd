@@ -51,6 +51,8 @@ var filtro_rol_activo: int = -1    # -1 = Todos los roles, 0+ = Rol Celular espe
 # Qué hace: Conecta señales, inicializa los héroes disponibles en el selector, pobla los filtros y renderiza datos.
 # Para qué sirve: Montar la interfaz interactiva vinculada a GlobalInventory y GestorGlobal.
 func _ready() -> void:
+	ScrollTactil.adjuntar(desplazamiento_izquierda)
+	ScrollTactil.adjuntar(desplazamiento_derecha)
 	# 1. Conexión de botones de navegación:
 	boton_volver.pressed.connect(_al_pulsar_volver)
 	selector_heroe.item_selected.connect(_al_cambiar_heroe_seleccionado)

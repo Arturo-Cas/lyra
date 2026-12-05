@@ -314,7 +314,7 @@ func _ready() -> void:
 		var btn_pausa: Button = get_node_or_null("ControlRaiz/MargenSuperiorIzquierdo/BotonPausa") as Button
 		if btn_pausa == null:
 			btn_pausa = find_child("BotonPausa", true, false) as Button
-		if btn_pausa != null:
+		if btn_pausa != null and not (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
 			var lbl_esc := Label.new()
 			lbl_esc.text = "ESC"
 			lbl_esc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1873,7 +1873,7 @@ func _crear_ui_frenesi_celular() -> void:
 	if ResourceLoader.exists(RUTA_ICONO_FRENESI):
 		_boton_frenesi.icon = load(RUTA_ICONO_FRENESI) as Texture2D
 	_boton_frenesi.expand_icon = true
-	_boton_frenesi.text = "R"
+	_boton_frenesi.text = "" if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) else "R"
 	_boton_frenesi.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos y activos al 100%."
 	_boton_frenesi.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0, 1.0))
 
@@ -1950,5 +1950,9 @@ func actualizar_frenesi_celular(cargas: Array[float], activos: Array[bool], cool
 	if _boton_frenesi != null:
 		var listo: bool = hay_participante and cooldown_restante <= 0.0 and not en_curso and not victoria_activa and not derrota_activa
 		_boton_frenesi.disabled = not listo
-		_boton_frenesi.text = "R (%ds)" % int(ceilf(cooldown_restante)) if cooldown_restante > 0.0 else "R"
+		var es_movil_fren: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+		if cooldown_restante > 0.0:
+			_boton_frenesi.text = ("%ds" % int(ceilf(cooldown_restante))) if es_movil_fren else ("R (%ds)" % int(ceilf(cooldown_restante)))
+		else:
+			_boton_frenesi.text = "" if es_movil_fren else "R"
 		_boton_frenesi.modulate = Color(1.2, 1.35, 1.5, 1.0) if listo else Color(0.65, 0.70, 0.80, 0.78)
