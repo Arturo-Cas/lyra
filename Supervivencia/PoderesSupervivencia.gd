@@ -14,11 +14,13 @@ const TEX_COMIC_PHAGOS: Texture2D = preload("res://sprites/remake/tank/idle/tank
 const TEX_COMIC_AURA: Texture2D = preload("res://sprites/remake/support/attack/attack_0000.png")
 const SFX_EXPLOSION: AudioStream = preload("res://Supervivencia/explosion_carta4.wav")
 const SFX_ZONA_LLAMAS: AudioStream = preload("res://Supervivencia/audios_opciones/zona_llamas_op1.wav")
-const SFX_PIRAMIDES_ELEC: AudioStream = preload("res://Supervivencia/audios_opciones/piramides_elec_op3.wav")
+const SFX_PIRAMIDES_ELEC: AudioStream = preload("res://audio/Piramide rayos.wav")
 const SFX_PIRAMIDE_ACTIVADA: AudioStream = preload("res://sounds/turrok_passive.wav")
 const SFX_PILAR_PUS: AudioStream = preload("res://Supervivencia/audios_opciones/pilar_pus_op1.wav")
 const SFX_BARRA_CARGA: AudioStream = preload("res://Supervivencia/audios_opciones/barra_carga_op2.wav")
 const SFX_PUS_SUELO: AudioStream = preload("res://Supervivencia/audios_opciones/pus_suelo_op3.wav")
+const SFX_TARJETA_ELECTRICA: AudioStream = preload("res://audio/Tarjeta electrica.wav")
+const SFX_ONDA_MORADA: AudioStream = preload("res://audio/Onda expansiva tarjeta.wav")
 
 var contenedor_entidades: Node2D = null
 var heroes_ref: Array[CharacterBody2D] = []
@@ -134,7 +136,7 @@ func _actualizar_sfx_piramides_bucle(activo: bool, centro_triangulo: Vector2) ->
 	if gestor != null and "volumen_sfx" in gestor:
 		vol_global = float(gestor.get("volumen_sfx"))
 	var vol_final: float = vol_global * factor_dist
-	_player_piramides_loop.volume_db = -80.0 if vol_final <= 0.01 else linear_to_db(vol_final) + 4.0
+	_player_piramides_loop.volume_db = -80.0 if vol_final <= 0.01 else linear_to_db(vol_final) - 3.5
 	if not _player_piramides_loop.playing:
 		_player_piramides_loop.play()
 
@@ -180,6 +182,7 @@ func _process(delta: float) -> void:
 			_timer_electrico = 4.5
 			var num_orbes: int = 1 + nv_arc
 			for h in _obtener_vivos():
+				_reproducir_sfx_mundo(SFX_TARJETA_ELECTRICA, h.global_position, 950.0, randf_range(0.95, 1.06), -2.5)
 				for k in range(num_orbes):
 					_crear_orbe_electrico(h.global_position, randf() * TAU, nv_arc)
 
@@ -262,6 +265,7 @@ func _procesar_orbes_electricos(delta: float) -> void:
 				impacto = e
 				break
 		if impacto != null:
+			_reproducir_sfx_mundo(SFX_TARJETA_ELECTRICA, impacto.global_position, 950.0, randf_range(1.02, 1.18), -3.0)
 			golpeados.append(impacto)
 			orbe.set_meta("golpeados", golpeados)
 			if impacto.has_method("recibir_dano"):
@@ -291,6 +295,7 @@ func _procesar_orbes_electricos(delta: float) -> void:
 # CARTA 3: ONDA MORADA NEÓN RALENTIZADORA
 # ==============================================================================
 func _crear_onda_morada(origen: Vector2, nivel: int = 1) -> void:
+	_reproducir_sfx_mundo(SFX_ONDA_MORADA, origen, 950.0, randf_range(0.95, 1.05), -3.0)
 	var nv: int = maxi(1, nivel)
 	var onda := Node2D.new()
 	onda.position = origen

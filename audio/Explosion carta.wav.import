@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b6gvxv08g4j5y"
+path="res://.godot/imported/Explosion carta.wav-4ce84870a426ff5ec9240997cc141055.sample"
+
+[deps]
+
+source_file="res://audio/Explosion carta.wav"
+dest_files=["res://.godot/imported/Explosion carta.wav-4ce84870a426ff5ec9240997cc141055.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

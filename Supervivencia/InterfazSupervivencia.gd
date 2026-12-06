@@ -354,6 +354,30 @@ func _ready() -> void:
 
 	_configurar_notificacion_inventario_pausa()
 	_reorganizar_pausa_dos_columnas()
+	_aplicar_escala_hud_movil()
+
+
+func _aplicar_escala_hud_movil() -> void:
+	if not (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
+		return
+	var cont_tarjetas := get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas") as VBoxContainer
+	if cont_tarjetas != null:
+		cont_tarjetas.add_theme_constant_override("separation", 4)
+	if boton_pausa != null:
+		boton_pausa.custom_minimum_size *= 1.28
+		boton_pausa.pivot_offset = boton_pausa.custom_minimum_size * 0.5
+	for btn_h in lista_botones_heroes:
+		if btn_h != null:
+			btn_h.custom_minimum_size *= 1.20
+			btn_h.pivot_offset = btn_h.custom_minimum_size * 0.5
+	for btn_h1 in lista_botones_hab_1:
+		if btn_h1 != null:
+			btn_h1.custom_minimum_size *= 1.22
+			btn_h1.pivot_offset = btn_h1.custom_minimum_size * 0.5
+	for btn_h2 in lista_botones_hab_2:
+		if btn_h2 != null:
+			btn_h2.custom_minimum_size *= 1.22
+			btn_h2.pivot_offset = btn_h2.custom_minimum_size * 0.5
 
 
 # ==============================================================================

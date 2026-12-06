@@ -351,6 +351,30 @@ func _ready() -> void:
 	_actualizar_contador_monedas_hud()
 
 	_configurar_notificacion_inventario_pausa()
+	_aplicar_escala_hud_movil()
+
+
+func _aplicar_escala_hud_movil() -> void:
+	if not (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
+		return
+	var cont_tarjetas := get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas") as VBoxContainer
+	if cont_tarjetas != null:
+		cont_tarjetas.add_theme_constant_override("separation", 4)
+	if boton_pausa != null:
+		boton_pausa.custom_minimum_size *= 1.28
+		boton_pausa.pivot_offset = boton_pausa.custom_minimum_size * 0.5
+	for btn_h in lista_botones_heroes:
+		if btn_h != null:
+			btn_h.custom_minimum_size *= 1.20
+			btn_h.pivot_offset = btn_h.custom_minimum_size * 0.5
+	for btn_h1 in lista_botones_hab_1:
+		if btn_h1 != null:
+			btn_h1.custom_minimum_size *= 1.22
+			btn_h1.pivot_offset = btn_h1.custom_minimum_size * 0.5
+	for btn_h2 in lista_botones_hab_2:
+		if btn_h2 != null:
+			btn_h2.custom_minimum_size *= 1.22
+			btn_h2.pivot_offset = btn_h2.custom_minimum_size * 0.5
 	_crear_ui_frenesi_celular()
 
 
@@ -1868,7 +1892,8 @@ func _crear_ui_frenesi_celular() -> void:
 
 	_boton_frenesi = Button.new()
 	_boton_frenesi.name = "BotonFrenesiCelular"
-	_boton_frenesi.custom_minimum_size = Vector2(118, 48)
+	var es_movil_fren_ini: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	_boton_frenesi.custom_minimum_size = Vector2(150, 62) if es_movil_fren_ini else Vector2(118, 48)
 	_boton_frenesi.focus_mode = Control.FOCUS_NONE
 	if ResourceLoader.exists(RUTA_ICONO_FRENESI):
 		_boton_frenesi.icon = load(RUTA_ICONO_FRENESI) as Texture2D

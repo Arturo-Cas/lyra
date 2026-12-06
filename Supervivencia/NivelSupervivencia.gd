@@ -11,6 +11,7 @@ const MAPA_FILAS: int = 5
 const MAPA_ANCHO: float = PANTALLA_ANCHO * MAPA_COLUMNAS # 5760
 const MAPA_ALTO: float = PANTALLA_ALTO * MAPA_FILAS     # 3240
 const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
+const MARGEN_JUGABLE: float = 115.0
 
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
@@ -40,6 +41,7 @@ const TEX_HAB_AURA_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_cu
 const TEX_HAB_AURA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
 const SCRIPT_QUISTE: GDScript = preload("res://Supervivencia/QuisteEmboscada.gd")
 const SFX_REVIVIR: AudioStream = preload("res://sounds/revive_sound.ogg")
+const SFX_VESICULA: AudioStream = preload("res://Supervivencia/audios_opciones/vesicula_op3.wav")
 const TEX_PISO_CALMADO: Texture2D = preload("res://Supervivencia/Piso calmado.webp")
 const TEX_PISO_INTERMEDIO: Texture2D = preload("res://Supervivencia/Suelo Zona intermedia.webp")
 const TEX_PISO_PELIGROSO: Texture2D = preload("res://Supervivencia/Suelo zona peligrosa.webp")
@@ -267,15 +269,37 @@ func _configurar_navegacion_5x5() -> void:
 	var nav_region := NavigationRegion2D.new()
 	var nav_poly := NavigationPolygon.new()
 	var contorno := PackedVector2Array([
-		Vector2(0, 0),
-		Vector2(MAPA_ANCHO, 0),
-		Vector2(MAPA_ANCHO, MAPA_ALTO),
-		Vector2(0, MAPA_ALTO)
+		Vector2(MARGEN_JUGABLE, MARGEN_JUGABLE),
+		Vector2(MAPA_ANCHO - MARGEN_JUGABLE, MARGEN_JUGABLE),
+		Vector2(MAPA_ANCHO - MARGEN_JUGABLE, MAPA_ALTO - MARGEN_JUGABLE),
+		Vector2(MARGEN_JUGABLE, MAPA_ALTO - MARGEN_JUGABLE)
 	])
 	nav_poly.add_outline(contorno)
 	nav_poly.make_polygons_from_outlines()
 	nav_region.navigation_polygon = nav_poly
 	add_child(nav_region)
+	_crear_limites_fisicos_margen()
+
+func _crear_limites_fisicos_margen() -> void:
+	var cuerpo := StaticBody2D.new()
+	cuerpo.name = "LimitesMargenJugable"
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
+	var grosor: float = 80.0
+	var configs := [
+		[Vector2(MAPA_ANCHO * 0.5, MARGEN_JUGABLE - grosor * 0.5), Vector2(MAPA_ANCHO, grosor)],
+		[Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO - MARGEN_JUGABLE + grosor * 0.5), Vector2(MAPA_ANCHO, grosor)],
+		[Vector2(MARGEN_JUGABLE - grosor * 0.5, MAPA_ALTO * 0.5), Vector2(grosor, MAPA_ALTO)],
+		[Vector2(MAPA_ANCHO - MARGEN_JUGABLE + grosor * 0.5, MAPA_ALTO * 0.5), Vector2(grosor, MAPA_ALTO)],
+	]
+	for cfg in configs:
+		var col := CollisionShape2D.new()
+		var shp := RectangleShape2D.new()
+		shp.size = cfg[1]
+		col.shape = shp
+		col.position = cfg[0]
+		cuerpo.add_child(col)
+	add_child(cuerpo)
 
 func _configurar_camara() -> void:
 	camara.position = CENTRO_MAPA
@@ -289,9 +313,27 @@ func _conectar_hud() -> void:
 	var es_movil_hud: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	btn_todos.icon = TEX_ICONO_ESCUADRON
 	btn_todos.text = "" if es_movil_hud else "4"
+	if es_movil_hud:
+		btn_todos.custom_minimum_size *= 1.24
+		btn_todos.anchor_top = 1.0
+		btn_todos.anchor_bottom = 1.0
+		btn_todos.offset_left = -146.0
+		btn_todos.offset_right = -12.0
+		btn_todos.offset_top = -170.0
+		btn_todos.offset_bottom = -106.0
+		var cont_conj := btn_conjunta.get_parent() as Control
+		if cont_conj != null:
+			cont_conj.anchor_top = 1.0
+			cont_conj.anchor_bottom = 1.0
+			cont_conj.offset_left = -146.0
+			cont_conj.offset_right = -12.0
+			cont_conj.offset_top = -96.0
+			cont_conj.offset_bottom = -12.0
 	btn_todos.pressed.connect(_seleccionar_todos)
 	btn_conjunta.icon = TEX_ICONO_CONJUNTA
 	btn_conjunta.text = "" if es_movil_hud else "R"
+	if es_movil_hud:
+		btn_conjunta.custom_minimum_size *= 1.24
 	btn_conjunta.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
 	btn_conjunta.pressed.connect(_activar_habilidad_conjunta)
 	btn_reintentar.pressed.connect(func():
@@ -1032,6 +1074,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 			for h in heroes_supervivencia:
 				if is_instance_valid(h) and h.global_position.distance_to(pos_n) <= 95.0:
 					pois_completados += 1
+					if _poderes != null and _poderes.has_method("_reproducir_sfx_mundo"):
+						_poderes.call("_reproducir_sfx_mundo", SFX_VESICULA, pos_n, 1000.0, randf_range(0.96, 1.06), -5.5)
 					for j in range(3):
 						_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
 					nodo.queue_free()
