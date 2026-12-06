@@ -138,9 +138,16 @@ func _iniciar_salida_desde_hoyo() -> void:
 func _physics_process(delta: float) -> void:
 	if vida_actual <= 0.0 or is_queued_for_deletion():
 		return
-		
+
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	var dt_jefe: float = delta * factor_t
+	if reproductor_animacion != null:
+		reproductor_animacion.speed_scale = factor_t
+	if _tween_hoyo != null and _tween_hoyo.is_valid():
+		_tween_hoyo.set_speed_scale(factor_t)
+
 	# Procesamiento de Flotación continua del sprite
-	_procesar_efecto_flotacion(delta)
+	_procesar_efecto_flotacion(dt_jefe)
 	
 	match estado_actual:
 		EstadoJefe.ENTRANDO_HOYO:
@@ -149,16 +156,16 @@ func _physics_process(delta: float) -> void:
 			return
 			
 		EstadoJefe.COMBATE_NORMAL:
-			_procesar_combate_normal(delta)
+			_procesar_combate_normal(dt_jefe, delta)
 			
 		EstadoJefe.BOMBARDEO_HOYO:
-			_procesar_bombardeo_hoyo(delta)
+			_procesar_bombardeo_hoyo(dt_jefe)
 			
 		EstadoJefe.PREPARANDO_EMBESTIDA:
-			_procesar_preparacion_embestida(delta)
+			_procesar_preparacion_embestida(dt_jefe)
 			
 		EstadoJefe.EMBESTIENDO:
-			_procesar_ejecucion_embestida(delta)
+			_procesar_ejecucion_embestida(dt_jefe)
 
 ## Efecto de flotación armónica y sombra que reacciona
 func _procesar_efecto_flotacion(delta: float) -> void:
@@ -171,7 +178,9 @@ func _procesar_efecto_flotacion(delta: float) -> void:
 		var factor_sombra: float = 1.0 - (desfase_flotacion_y / 50.0)
 		sombra_suelo.scale = Vector2(1.6, 1.3) * clampf(factor_sombra, 0.8, 1.2)
 
-func _procesar_combate_normal(delta: float) -> void:
+func _procesar_combate_normal(delta: float, delta_base: float = -1.0) -> void:
+	if delta_base < 0.0:
+		delta_base = delta
 	if ejecutando_ataque:
 		velocity = Vector2.ZERO
 		return
@@ -189,7 +198,7 @@ func _procesar_combate_normal(delta: float) -> void:
 		_iniciar_ataque_distancia()
 		return
 		
-	super._physics_process(delta)
+	super._physics_process(delta_base)
 
 ## Ataque Mele
 func ejecutar_ataque() -> bool:

@@ -55,6 +55,11 @@ func _physics_process(delta: float) -> void:
 	if esta_muriendo:
 		return
 
+	var factor_t: float = GestorGlobal.obtener_factor_tiempo_enemigo() if (GestorGlobal != null and GestorGlobal.has_method("obtener_factor_tiempo_enemigo")) else 1.0
+	delta *= factor_t
+	if animation_player != null:
+		animation_player.speed_scale = factor_t
+
 	# Palpitación orgánica mientras no esté eclosionando un vástago
 	if not eclosionando and sprite != null:
 		var tiempo: float = Time.get_ticks_msec() * 0.001
@@ -72,6 +77,14 @@ func _physics_process(delta: float) -> void:
 		temporizador_eclosion = intervalo_eclosion
 		eclosionar_vastago()
 
+func _esperar_tiempo_huevo(duracion: float) -> bool:
+	var rest: float = duracion
+	while rest > 0.0 and is_instance_valid(self) and is_inside_tree() and not esta_muriendo:
+		await get_tree().physics_frame
+		var factor_t: float = GestorGlobal.obtener_factor_tiempo_enemigo() if (GestorGlobal != null and GestorGlobal.has_method("obtener_factor_tiempo_enemigo")) else 1.0
+		rest -= get_physics_process_delta_time() * factor_t
+	return is_instance_valid(self) and not esta_muriendo
+
 ## Reproduce la animación de eclosión e engendra al Trombo Vástago
 func eclosionar_vastago() -> void:
 	eclosionando = true
@@ -79,19 +92,17 @@ func eclosionar_vastago() -> void:
 		animation_player.play("eclosion")
 
 	# Sincronizado exactamente con el fotograma de apertura máxima (frame 4, a ~0.88s)
-	get_tree().create_timer(0.88).timeout.connect(func():
-		if esta_muriendo or not is_inside_tree():
-			eclosionando = false
-			return
+	if await _esperar_tiempo_huevo(0.88):
 		_engendrar_trombo()
-	)
-
-	# Al terminar la animación completa (1.32s), regresar al estado idle palpitante
-	get_tree().create_timer(1.32).timeout.connect(func():
+	else:
 		eclosionando = false
-		if not esta_muriendo and animation_player != null and animation_player.has_animation("idle"):
-			animation_player.play("idle")
-	)
+		return
+
+	# Al terminar la animación completa (1.32s - 0.88s = 0.44s), regresar al estado idle palpitante
+	await _esperar_tiempo_huevo(0.44)
+	eclosionando = false
+	if is_instance_valid(self) and not esta_muriendo and animation_player != null and animation_player.has_animation("idle"):
+		animation_player.play("idle")
 
 func _engendrar_trombo() -> void:
 	# Seleccionar qué enemigo engendrar: puede ser el Trombo Vástago o el Enemigo Básico verde (50% de probabilidad o alternado)

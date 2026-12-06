@@ -395,6 +395,163 @@ func _refrescar_datos_heroe() -> void:
 
 	# Configurar textos y botones según el héroe seleccionado
 	_actualizar_paneles_habilidades(datos_progreso, pts_disp)
+	_actualizar_panel_evolucion_hab1()
+
+
+var _contenedor_evo_hab1: VBoxContainer = null
+var _btn_toggle_evo_hab1: Button = null
+var _evo_desplegada: bool = false
+var _panel_evolucion_hab1: PanelContainer = null
+var _lbl_evo_titulo: Label = null
+var _lbl_evo_desc: Label = null
+var _popup_evo_bloqueada: PanelContainer = null
+
+func _actualizar_panel_evolucion_hab1() -> void:
+	if _scroll_habilidades == null or _scroll_habilidades.get_child_count() == 0:
+		return
+	var cont_hab := _scroll_habilidades.get_child(0) as VBoxContainer
+	if cont_hab == null:
+		return
+	if _contenedor_evo_hab1 == null:
+		_contenedor_evo_hab1 = VBoxContainer.new()
+		_contenedor_evo_hab1.name = "ContenedorEvolucionHab1"
+		_contenedor_evo_hab1.add_theme_constant_override("separation", 6)
+		cont_hab.add_child(_contenedor_evo_hab1)
+		cont_hab.move_child(_contenedor_evo_hab1, mini(1, cont_hab.get_child_count() - 1))
+
+		_btn_toggle_evo_hab1 = Button.new()
+		_btn_toggle_evo_hab1.name = "BtnToggleEvolucionHab1"
+		_btn_toggle_evo_hab1.custom_minimum_size = Vector2(92, 26)
+		_btn_toggle_evo_hab1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_btn_toggle_evo_hab1.focus_mode = Control.FOCUS_NONE
+		_btn_toggle_evo_hab1.text = "Evolución"
+		var st_btn := StyleBoxFlat.new()
+		st_btn.bg_color = Color(0.14, 0.10, 0.28, 0.96)
+		st_btn.set_corner_radius_all(6)
+		var st_btn_h := st_btn.duplicate() as StyleBoxFlat
+		st_btn_h.bg_color = Color(0.24, 0.16, 0.45, 1.0)
+		_btn_toggle_evo_hab1.add_theme_stylebox_override("normal", st_btn)
+		_btn_toggle_evo_hab1.add_theme_stylebox_override("hover", st_btn_h)
+		_btn_toggle_evo_hab1.add_theme_stylebox_override("pressed", st_btn_h)
+		_btn_toggle_evo_hab1.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+		_btn_toggle_evo_hab1.add_theme_font_size_override("font_size", 11)
+		_btn_toggle_evo_hab1.pressed.connect(func():
+			_evo_desplegada = not _evo_desplegada
+			_panel_evolucion_hab1.visible = _evo_desplegada
+		)
+		var col_pas1 := boton_comprar_pasiva1.get_parent() if boton_comprar_pasiva1 != null else _contenedor_evo_hab1
+		col_pas1.add_child(_btn_toggle_evo_hab1)
+		if boton_comprar_pasiva1 != null and col_pas1 == boton_comprar_pasiva1.get_parent():
+			col_pas1.move_child(_btn_toggle_evo_hab1, boton_comprar_pasiva1.get_index())
+
+		var script_anillo := load("res://scripts/AnilloEvolucionHUD.gd") as GDScript
+		if script_anillo != null:
+			var an := Control.new()
+			an.set_script(script_anillo)
+			an.set("desbloqueada", true)
+			an.set("carga", 90.0)
+			_btn_toggle_evo_hab1.add_child(an)
+			an.set_process(true)
+			an.visible = true
+
+		_panel_evolucion_hab1 = PanelContainer.new()
+		_panel_evolucion_hab1.name = "PanelEvolucionHab1"
+		_panel_evolucion_hab1.visible = _evo_desplegada
+		_panel_evolucion_hab1.mouse_filter = Control.MOUSE_FILTER_STOP
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.06, 0.09, 0.16, 0.92)
+		st.border_color = Color(0.95, 0.78, 0.25, 0.85)
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.set_content_margin_all(10)
+		_panel_evolucion_hab1.add_theme_stylebox_override("panel", st)
+
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 4)
+		_panel_evolucion_hab1.add_child(vb)
+
+		_lbl_evo_titulo = Label.new()
+		_lbl_evo_titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_evo_titulo.add_theme_font_size_override("font_size", 14)
+		vb.add_child(_lbl_evo_titulo)
+
+		_lbl_evo_desc = Label.new()
+		_lbl_evo_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_evo_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lbl_evo_desc.add_theme_font_size_override("font_size", 12)
+		vb.add_child(_lbl_evo_desc)
+
+		_contenedor_evo_hab1.add_child(_panel_evolucion_hab1)
+
+		if boton_subir_nivel_prueba != null and boton_subir_nivel_prueba.get_parent() != null:
+			var padre_pruebas := boton_subir_nivel_prueba.get_parent()
+			if padre_pruebas.get_node_or_null("BotonPruebaEvolucion") == null:
+				var btn_pr_evo := boton_subir_nivel_prueba.duplicate() as Button
+				btn_pr_evo.name = "BotonPruebaEvolucion"
+				btn_pr_evo.text = "⚡ Desbloq./Bloq. Evolución (Pruebas)"
+				btn_pr_evo.pressed.connect(func():
+					var g_pr := get_node_or_null("/root/GestorGlobal")
+					if g_pr != null and "evoluciones_habilidad_desbloqueadas" in g_pr:
+						var dic: Dictionary = g_pr.get("evoluciones_habilidad_desbloqueadas")
+						dic[heroe_seleccionado_id] = not bool(dic.get(heroe_seleccionado_id, false))
+						if g_pr.has_method("guardar_progreso_en_disco"):
+							g_pr.call("guardar_progreso_en_disco")
+						_actualizar_panel_evolucion_hab1()
+				)
+				padre_pruebas.add_child(btn_pr_evo)
+				padre_pruebas.move_child(btn_pr_evo, boton_subir_nivel_prueba.get_index() + 1)
+
+		_popup_evo_bloqueada = PanelContainer.new()
+		_popup_evo_bloqueada.visible = false
+		_popup_evo_bloqueada.z_index = 40
+		_popup_evo_bloqueada.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st_p := StyleBoxFlat.new()
+		st_p.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+		st_p.border_color = Color(0.35, 0.85, 1.0, 0.95)
+		st_p.set_border_width_all(2)
+		st_p.set_corner_radius_all(8)
+		st_p.set_content_margin_all(8)
+		_popup_evo_bloqueada.add_theme_stylebox_override("panel", st_p)
+		var lbl_p := Label.new()
+		lbl_p.text = "Se desbloquea en el Modo Supervivencia"
+		lbl_p.add_theme_font_size_override("font_size", 12)
+		lbl_p.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+		_popup_evo_bloqueada.add_child(lbl_p)
+		add_child(_popup_evo_bloqueada)
+
+		_panel_evolucion_hab1.mouse_entered.connect(func():
+			var g := get_node_or_null("/root/GestorGlobal")
+			var desb: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
+			if not desb and _popup_evo_bloqueada != null:
+				_popup_evo_bloqueada.visible = true
+				_popup_evo_bloqueada.global_position = _panel_evolucion_hab1.get_global_rect().position + Vector2(12, -38)
+		)
+		_panel_evolucion_hab1.mouse_exited.connect(func():
+			if _popup_evo_bloqueada != null:
+				_popup_evo_bloqueada.visible = false
+		)
+		_panel_evolucion_hab1.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
+				var g := get_node_or_null("/root/GestorGlobal")
+				var desb: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
+				if not desb and _popup_evo_bloqueada != null:
+					_popup_evo_bloqueada.visible = not _popup_evo_bloqueada.visible
+					_popup_evo_bloqueada.global_position = _panel_evolucion_hab1.get_global_rect().position + Vector2(12, -38)
+		)
+
+	var info_evo := {
+		"lyra": ["EVOLUCIÓN 1.ª HAB.: Crono-Desatada", "Extiende la duración de Desatada (+3.5s) y ralentiza el tiempo de todos los enemigos, jefes, sus ataques y proyectiles mientras Lyra y sus aliados se mueven normal, otorgando un aumento brutal de daño a Lyra."],
+		"macrofago": ["EVOLUCIÓN 1.ª HAB.: Titán Inamovible", "Extiende la duración del Escudo (+3.0s). Phagos crece mucho más de tamaño, aumenta su daño (+35%), obtiene inmunidad a ralentizaciones/empuje, ralentiza a los enemigos en un área grande y sus ataques básicos golpean en área aturdiendo brevemente."],
+		"dendritica": ["EVOLUCIÓN 1.ª HAB.: Santuario Inmune", "Extiende la duración de la curación (+2.5s), vuelve a Aura y a todos sus compañeros inmunes al daño mientras dure activa su habilidad de curación y aplica Vulnerabilidad Enzimática (+daño recibido) a todos los enemigos en pantalla."]
+	}
+	var datos_e: Array = info_evo.get(heroe_seleccionado_id, ["EVOLUCIÓN 1.ª HAB.", "Evolución especial de primera habilidad."])
+	var g := get_node_or_null("/root/GestorGlobal")
+	var desbloqueada: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
+	_lbl_evo_titulo.text = str(datos_e[0]) + ("  [DESBLOQUEADA]" if desbloqueada else "  [BLOQUEADA]")
+	_lbl_evo_titulo.add_theme_color_override("font_color", Color(1.0, 0.90, 0.32) if desbloqueada else Color(0.68, 0.72, 0.80))
+	_lbl_evo_desc.text = str(datos_e[1])
+	_panel_evolucion_hab1.modulate = Color.WHITE if desbloqueada else Color(0.70, 0.72, 0.78, 0.55)
 
 
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:

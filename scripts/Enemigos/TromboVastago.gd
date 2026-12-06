@@ -193,26 +193,36 @@ func _configurar_area_impacto_embestida() -> void:
 
 ## Sobrescritura del bucle físico
 func _physics_process(delta: float) -> void:
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	var dt_t: float = delta * factor_t
+	if tween_brillo_ojo and tween_brillo_ojo.is_valid():
+		tween_brillo_ojo.set_speed_scale(factor_t)
+	if tween_preparacion and tween_preparacion.is_valid():
+		tween_preparacion.set_speed_scale(factor_t)
+
 	if inmune_a_division_temporal > 0.0:
-		inmune_a_division_temporal -= delta
+		inmune_a_division_temporal -= dt_t
 
 	# Si está aturdido o sufriendo retroceso, delegar en clase base
 	if esta_aturdido or velocidad_retroceso != Vector2.ZERO:
 		super._physics_process(delta)
 		return
 
+	if animation_player != null:
+		animation_player.speed_scale = (2.5 if estado_actual == EstadoTrombo.EMBISTIENDO else 1.0) * factor_t
+
 	# Procesar estados normales DoT, veneno, etc.
-	procesar_veneno(delta)
+	procesar_veneno(dt_t)
 
 	if temporizador_vulnerabilidad > 0.0:
-		temporizador_vulnerabilidad -= delta
+		temporizador_vulnerabilidad -= dt_t
 		if temporizador_vulnerabilidad <= 0.0:
 			temporizador_vulnerabilidad = 0.0
 			esta_vulnerable_enzimatico = false
 			actualizar_modulacion_estados()
 
 	if temporizador_ralentizacion > 0.0:
-		temporizador_ralentizacion -= delta
+		temporizador_ralentizacion -= dt_t
 		if temporizador_ralentizacion <= 0.0:
 			temporizador_ralentizacion = 0.0
 			esta_ralentizado = false
@@ -220,7 +230,7 @@ func _physics_process(delta: float) -> void:
 
 	# Refrescar héroe más cercano periódicamente si estamos acechando
 	if estado_actual == EstadoTrombo.ACECHO:
-		temporizador_busqueda -= delta
+		temporizador_busqueda -= dt_t
 		if temporizador_busqueda <= 0.0:
 			temporizador_busqueda = INTERVALO_BUSQUEDA_OBJETIVO
 			actualizar_heroe_mas_cercano()
@@ -228,13 +238,13 @@ func _physics_process(delta: float) -> void:
 	# Ejecutar máquina de estados propia del Trombo Vástago
 	match estado_actual:
 		EstadoTrombo.ACECHO:
-			_procesar_estado_acecho(delta)
+			_procesar_estado_acecho(dt_t)
 		EstadoTrombo.PREPARANDO:
-			_procesar_estado_preparando(delta)
+			_procesar_estado_preparando(dt_t)
 		EstadoTrombo.EMBISTIENDO:
-			_procesar_estado_embistiendo(delta)
+			_procesar_estado_embistiendo(dt_t)
 		EstadoTrombo.FATIGA:
-			_procesar_estado_fatiga(delta)
+			_procesar_estado_fatiga(dt_t)
 
 
 # ==============================================================================
@@ -393,7 +403,7 @@ func _procesar_estado_embistiendo(delta: float) -> void:
 	temporizador_estado -= delta
 
 	# Asignar velocidad cinemática extrema de embestida
-	var vel_efectiva = velocidad_embestida * (factor_ralentizacion if esta_ralentizado else 1.0)
+	var vel_efectiva = velocidad_embestida * (factor_ralentizacion if esta_ralentizado else 1.0) * _obtener_factor_tiempo_crono()
 	velocity = direccion_embestida * vel_efectiva
 
 	# move_and_slide resuelve colisiones con paredes / obstáculos (Capa 1)

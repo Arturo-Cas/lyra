@@ -26,6 +26,9 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+		delta *= 0.22
 	global_position += direccion * velocidad * delta
 	tiempo_vida += delta
 	if tiempo_vida >= tiempo_vida_max:

@@ -84,9 +84,20 @@ func iniciar_viaje_vena(curva: Curve2D) -> void:
 		animation_player.play("salto")
 
 func _physics_process(delta: float) -> void:
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	var dt_e: float = delta * factor_t
+
+	# Procesar retroceso y aturdimiento base heredado
+	if esta_aturdido:
+		super._physics_process(delta)
+		return
+
+	if animation_player != null:
+		animation_player.speed_scale = factor_t
+
 	# Si está en la cinemática de la vena
 	if viaja_por_vena and curva_vena != null:
-		progreso_vena += velocidad_vena * delta
+		progreso_vena += velocidad_vena * dt_e
 		var len_curva: float = curva_vena.get_baked_length()
 		var dist: float = progreso_vena * len_curva
 		global_position = curva_vena.sample_baked(dist)
@@ -127,14 +138,9 @@ func _physics_process(delta: float) -> void:
 			print("[Espiculo] ¡Emergió con éxito en el punto verde exacto (", global_position, ") y entra en combate!")
 			return
 
-	# Procesar retroceso y aturdimiento base heredado
-	if esta_aturdido:
-		super._physics_process(delta)
-		return
-
 	# Daño por contacto continuo si algún héroe está tocando sus espinas en el suelo
 	if estado_actual != EstadoEspiculo.EN_SALTO:
-		temporizador_contacto_dano -= delta
+		temporizador_contacto_dano -= dt_e
 		if temporizador_contacto_dano <= 0.0:
 			temporizador_contacto_dano = 0.4
 			_procesar_contacto_espinas()
@@ -149,12 +155,12 @@ func _physics_process(delta: float) -> void:
 
 	match estado_actual:
 		EstadoEspiculo.ESPERANDO:
-			temporizador_espera_salto -= delta
+			temporizador_espera_salto -= dt_e
 			if temporizador_espera_salto <= 0.0:
 				_iniciar_siguiente_salto()
 
 		EstadoEspiculo.EN_SALTO:
-			tiempo_vuelo_actual += delta
+			tiempo_vuelo_actual += dt_e
 			var t: float = clampf(tiempo_vuelo_actual / tiempo_vuelo_total, 0.0, 1.0)
 			
 			# Traslación lineal en plano
@@ -285,6 +291,12 @@ func _engendrar_mina_suelo() -> void:
 	get_parent().add_child(mina)
 	print("[Espiculo] Soltó una mina espinada en el suelo en %s (Total activas: %d)" % [global_position, minas_vivas + 1])
 
+func _esperar_tiempo_enemigo(duracion: float) -> void:
+	var rest: float = duracion
+	while rest > 0.0 and is_instance_valid(self) and is_inside_tree() and vida_actual > 0.0:
+		await get_tree().physics_frame
+		rest -= get_physics_process_delta_time() * _obtener_factor_tiempo_crono()
+
 ## Secuencia de dos ráfagas: 4 espinas en cruz, luego 4 espinas en diagonal
 func _ejecutar_secuencia_ataque_espinas() -> void:
 	estado_actual = EstadoEspiculo.ATACANDO_RAFAGA
@@ -297,7 +309,7 @@ func _ejecutar_secuencia_ataque_espinas() -> void:
 		GestorGlobal.reproducir_sfx_espiculo_espinas()
 	
 	# Breve espera antes del segundo ataque
-	await get_tree().create_timer(0.45).timeout
+	await _esperar_tiempo_enemigo(0.45)
 	if not is_instance_valid(self) or vida_actual <= 0.0:
 		return
 		
@@ -311,7 +323,7 @@ func _ejecutar_secuencia_ataque_espinas() -> void:
 		GestorGlobal.reproducir_sfx_espiculo_espinas()
 	
 	# Espera breve para terminar animación y volver a perseguir
-	await get_tree().create_timer(0.35).timeout
+	await _esperar_tiempo_enemigo(0.35)
 	if not is_instance_valid(self) or vida_actual <= 0.0:
 		return
 	

@@ -125,9 +125,16 @@ func _ready() -> void:
 	ejecutando_ataque = false
 	_actualizar_ui()
 
+var _tween_ataque_crono: Tween = null
+
 func _process(delta: float) -> void:
 	if fase_actual == FaseJefe.FASE_3_DERROTADO:
 		return
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	var factor_t: float = 0.22 if (g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa"))) else 1.0
+	delta *= factor_t
+	if _tween_ataque_crono != null and _tween_ataque_crono.is_valid():
+		_tween_ataque_crono.set_speed_scale(factor_t)
 
 	# 1. Animación continua de spritesheets
 	timer_anim += delta
@@ -335,6 +342,7 @@ func _realizar_ataque_brazo(es_garra: bool) -> void:
 	var ang_golpe_fin: float = 42.0 if es_garra else -64.0
 
 	var tw := create_tween().set_trans(Tween.TRANS_QUAD)
+	_tween_ataque_crono = tw
 	# 1. Alza el brazo telegrafiando el ataque
 	tw.tween_property(arm, "position", pos_base + Vector2(95.0 if es_garra else -95.0, -105.0), 0.52)
 	tw.parallel().tween_property(arm, "rotation_degrees", ang_prep, 0.52)
@@ -422,6 +430,7 @@ func _ataque_rayo_explosivo_suelo() -> void:
 	var duracion_carga: float = 2.45
 	var estado := {"radio": 20.0, "tick": 0.0}
 	var tw := create_tween()
+	_tween_ataque_crono = tw
 	tw.tween_method(func(prog: float):
 		if fase_actual == FaseJefe.FASE_3_DERROTADO or not is_instance_valid(nodo_vortice):
 			return

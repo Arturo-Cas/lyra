@@ -274,6 +274,8 @@ var _vida_anterior_barra: float = -1.0
 var _estilo_fill_vida: StyleBoxFlat = null
 var _tween_pulso_vida_baja: Tween = null
 var _pulso_vida_baja_activo: bool = false
+var _armadura_barra_visual: ColorRect = null
+var _estado_blindado_barra: bool = false
 @onready var etiqueta_texto: Label = get_node_or_null("EtiquetaTexto")
 @onready var circulo_seleccion: Line2D = get_node_or_null("CirculoSeleccion")
 @onready var escudo_visual: Line2D = get_node_or_null("EscudoVisual")
@@ -631,6 +633,10 @@ func _physics_process(delta: float) -> void:
 
 	if sobrecarga_final_activa and vida_actual <= 0.0:
 		desactivar_sobrecarga_final()
+
+	var blindado_actual: bool = inmunidad_santuario_activa and vida_actual > 0.0
+	if blindado_actual != _estado_blindado_barra:
+		_actualizar_barra_blindada()
 
 
 # ==============================================================================
@@ -1086,8 +1092,8 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 #    invoca 'activar_escudo_supervivencia()', dejando su vida en 1.0 e iniciando la ventana de inmunidad.
 # 5. Si no aplica supervivencia, reduce vida_actual y si llega a 0, emite señal heroe_muerto y queue_free().
 func recibir_dano(cantidad: float, fuente_dano = null) -> void:
-	# Si Lyra está bajo la ventana de inmunidad otorgada por su pasiva de supervivencia, ignora el daño:
-	if es_inmune_al_dano or domo_anti_muerte_activo:
+	# Si el héroe está bajo inmunidad protectora (Pasiva, Domo o Santuario Inmune), ignora el daño:
+	if es_inmune_al_dano or domo_anti_muerte_activo or inmunidad_santuario_activa:
 		print("[Heroe] ¡", nombre_heroe, " es INMUNE al daño gracias a su escudo protector/domo!")
 		return
 
@@ -1202,6 +1208,7 @@ func caer_al_vacio() -> void:
 	tiene_escudo_emergencia = false
 	escudo_activo = false
 	domo_anti_muerte_activo = false
+	inmunidad_santuario_activa = false
 	burbuja_salvavidas_activa = false
 	if escudo_visual != null:
 		escudo_visual.visible = false
@@ -1601,6 +1608,12 @@ func _asegurar_barra_fantasma() -> void:
 func _actualizar_pulso_vida_baja() -> void:
 	if _estilo_fill_vida == null:
 		return
+	if _estado_blindado_barra or inmunidad_santuario_activa:
+		if _pulso_vida_baja_activo:
+			_pulso_vida_baja_activo = false
+			if _tween_pulso_vida_baja != null and _tween_pulso_vida_baja.is_valid():
+				_tween_pulso_vida_baja.kill()
+		return
 	var en_critico: bool = vida_actual > 0.0 and vida_maxima > 0.0 and (vida_actual / vida_maxima) <= 0.25
 	if en_critico and not _pulso_vida_baja_activo:
 		_pulso_vida_baja_activo = true
@@ -1617,6 +1630,42 @@ func _actualizar_pulso_vida_baja() -> void:
 		if _tween_pulso_vida_baja != null and _tween_pulso_vida_baja.is_valid():
 			_tween_pulso_vida_baja.kill()
 		_estilo_fill_vida.bg_color = Color(0.22, 0.85, 0.42, 1.0)
+
+
+func _actualizar_barra_blindada() -> void:
+	if barra_vida == null:
+		return
+	_asegurar_barra_fantasma()
+	var blindado: bool = inmunidad_santuario_activa and vida_actual > 0.0
+	_estado_blindado_barra = blindado
+	if blindado and _armadura_barra_visual == null:
+		var overlay := ColorRect.new()
+		overlay.name = "ArmaduraMetalicaVisual"
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh := load("res://shaders/barra_blindada.gdshader")
+		if sh != null:
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			overlay.material = mat
+		barra_vida.add_child(overlay)
+		_armadura_barra_visual = overlay
+
+	if _estilo_fill_vida != null:
+		if blindado:
+			if _tween_pulso_vida_baja != null and _tween_pulso_vida_baja.is_valid():
+				_tween_pulso_vida_baja.kill()
+			_pulso_vida_baja_activo = false
+			_estilo_fill_vida.bg_color = Color(0.56, 0.68, 0.78, 1.0)
+			_estilo_fill_vida.set_border_width_all(1)
+			_estilo_fill_vida.border_color = Color(0.90, 0.97, 1.0, 1.0)
+		else:
+			_estilo_fill_vida.set_border_width_all(0)
+			_estilo_fill_vida.bg_color = Color(0.22, 0.85, 0.42, 1.0)
+			_actualizar_pulso_vida_baja()
+
+	if _armadura_barra_visual != null and is_instance_valid(_armadura_barra_visual):
+		_armadura_barra_visual.visible = blindado
 
 
 ## Ilumina temporalmente la barra de vida en un tono rojizo claro brillante cuando el héroe es golpeado
@@ -2203,6 +2252,7 @@ var bono_prob_invisibilidad_matar: float = 0.0
 # Estado de Domo Anti-Muerte (Bastión Fagocítico Alfa - Tanque)
 var domo_anti_muerte_disponible: bool = true
 var domo_anti_muerte_activo: bool = false
+var inmunidad_santuario_activa: bool = false
 var temporizador_domo_anti_muerte: float = 0.0
 var cooldown_domo_anti_muerte: float = 0.0
 
@@ -2528,6 +2578,7 @@ func activar_domo_anti_muerte(duracion: float) -> void:
 ## Desactiva el Domo de Invulnerabilidad del Bastión Fagocítico
 func desactivar_domo_anti_muerte() -> void:
 	domo_anti_muerte_activo = false
+	inmunidad_santuario_activa = false
 	temporizador_domo_anti_muerte = 0.0
 	if not escudo_activo and not tiene_escudo_emergencia and escudo_visual != null:
 		escudo_visual.visible = false

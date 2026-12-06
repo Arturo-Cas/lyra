@@ -216,6 +216,8 @@ var barra_ui_muro: Control = null
 # Cómo funciona: Inicializa los subsistemas secuencialmente.
 func _ready() -> void:
 	print("[NivelBatalla] Nivel arterial inicializado correctamente.")
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal:
+		GestorGlobal.set("crono_desatada_activa", false)
 	
 	if GestorGlobal != null and GestorGlobal.has_method("actualizar_musica_nivel"):
 		GestorGlobal.actualizar_musica_nivel(numero_nivel_actual)
@@ -287,6 +289,14 @@ func _ready() -> void:
 	else:
 		# En el primer nivel, iniciamos la historia (sin Lyra) y luego el combate:
 		_iniciar_historia_nivel_1()
+
+
+func _exit_tree() -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal:
+		GestorGlobal.set("crono_desatada_activa", false)
+	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
+		if is_instance_valid(n_fx):
+			n_fx.queue_free()
 
 
 # ==============================================================================

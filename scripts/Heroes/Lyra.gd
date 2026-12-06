@@ -337,6 +337,7 @@ func ejecutar_habilidad_desatada() -> void:
 			if h != null and is_instance_valid(h) and h.has_method("activar_sobrecarga_final"):
 				h.activar_sobrecarga_final(duracion_desatada, 0.35, 0.30)
 func desactivar_desatada() -> void:
+	_bono_dano_crono_activo = 0.0
 	super.desactivar_desatada()
 	ejecutando_rafaga = false
 	if animated_sprite_2d != null:
@@ -549,4 +550,43 @@ func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance:
 	tween_sombra.finished.connect(func():
 		if is_instance_valid(sombra):
 			sombra.queue_free()
+	)
+
+
+var _bono_dano_crono_activo: float = 0.0
+
+func activar_evolucion_habilidad_1() -> void:
+	if not is_inside_tree():
+		return
+	var dur_evo: float = duracion_desatada + 3.5
+	if desatada_activa:
+		temporizador_desatada = dur_evo
+	var g := get_node_or_null("/root/GestorGlobal")
+	if g != null and "crono_desatada_activa" in g:
+		g.set("crono_desatada_activa", true)
+	_bono_dano_crono_activo = maxf(20.0, poder_ataque * 1.5)
+	poder_ataque += _bono_dano_crono_activo
+	var capa_fx := CanvasLayer.new()
+	capa_fx.layer = 85
+	capa_fx.add_to_group("fx_crono_desatada")
+	var tint := ColorRect.new()
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.color = Color(0.08, 0.14, 0.34, 0.0)
+	capa_fx.add_child(tint)
+	get_tree().root.add_child(capa_fx)
+	var tw_fx := capa_fx.create_tween()
+	tw_fx.tween_property(tint, "color:a", 0.38, 0.22)
+	var tw := create_tween()
+	tw.tween_interval(dur_evo)
+	tw.tween_callback(func():
+		if g != null and is_instance_valid(g) and "crono_desatada_activa" in g:
+			g.set("crono_desatada_activa", false)
+		if is_instance_valid(self) and _bono_dano_crono_activo > 0.0:
+			poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_crono_activo)
+			_bono_dano_crono_activo = 0.0
+		if is_instance_valid(capa_fx):
+			var tw_out := capa_fx.create_tween()
+			tw_out.tween_property(tint, "color:a", 0.0, 0.3)
+			tw_out.tween_callback(capa_fx.queue_free)
 	)

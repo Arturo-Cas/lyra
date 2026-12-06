@@ -39,6 +39,8 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 	tiempo_actual += delta
 	var t: float = clampf(tiempo_actual / tiempo_total, 0.0, 1.0)
 	

@@ -144,6 +144,9 @@ const MUSICA_MUNDO_3: String = "res://audio/Musica de fondo niveles 11 al 13.wav
 const MUSICA_JEFE_3: String = "res://audio/Musica de fondo jefe final.wav"
 
 func _ready() -> void:
+	var gestor_evo := get_node_or_null("/root/GestorGlobal")
+	if gestor_evo != null and "crono_desatada_activa" in gestor_evo:
+		gestor_evo.set("crono_desatada_activa", false)
 	_configurar_navegacion_5x5()
 	_configurar_musica()
 	_configurar_camara()
@@ -162,6 +165,15 @@ func _ready() -> void:
 		_poderes.call("desplegar_triangulo_torres_mapa")
 	contenedor_entidades.child_entered_tree.connect(_al_entrar_entidad_supervivencia)
 	call_deferred("_verificar_tutorial_primera_vez")
+
+
+func _exit_tree() -> void:
+	var gestor_evo := get_node_or_null("/root/GestorGlobal")
+	if gestor_evo != null and "crono_desatada_activa" in gestor_evo:
+		gestor_evo.set("crono_desatada_activa", false)
+	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
+		if is_instance_valid(n_fx):
+			n_fx.queue_free()
 
 
 func _verificar_tutorial_primera_vez() -> void:
@@ -918,7 +930,7 @@ func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
 	badge_xp.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
 	hb_xp.add_child(badge_xp)
 	var lbl_xp := Label.new()
-	lbl_xp.text = "+%d (Héroes < Nv. 10)" % int(datos_rec.get("xp", 0))
+	lbl_xp.text = "+%d" % int(datos_rec.get("xp", 0))
 	lbl_xp.add_theme_font_size_override("font_size", 14)
 	lbl_xp.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
 	hb_xp.add_child(lbl_xp)
@@ -980,6 +992,13 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
+	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 12000:
+		if tiempo_sobrevivido >= 360.0:
+			gestor.call("desbloquear_evolucion_heroe", "lyra")
+		if _topes_rotos_jefe >= 1:
+			gestor.call("desbloquear_evolucion_heroe", "macrofago")
+		if pois_completados >= 4:
+			gestor.call("desbloquear_evolucion_heroe", "dendritica")
 
 	var rarezas_a_dar: Array[Item.Rareza] = []
 	if puntos < 2500:
@@ -1100,6 +1119,9 @@ func _actualizar_indicador_jefe_fuera_camara() -> void:
 func _actualizar_pilares_lava(delta: float) -> void:
 	if not _pilares_activos_lava or _poderes == null:
 		return
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+		delta *= 0.22
 	var vivos := _obtener_heroes_vivos()
 	if vivos.is_empty():
 		return

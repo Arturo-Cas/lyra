@@ -56,6 +56,8 @@ func configurar(padre_jefe: Node2D, idx: int) -> void:
 	angulo_actual = (TAU / 4.0) * idx + randf_range(-0.3, 0.3)
 
 func _process(delta: float) -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 	tiempo_vida += delta
 	tiempo_wander += delta * 1.5
 

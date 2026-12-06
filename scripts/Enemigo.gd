@@ -327,6 +327,12 @@ func _registrar_enciclopedia_enemigo() -> void:
 # 3. Ejecuta procesar_estado_combate(delta) que congela el ataque si el enemigo está caminando
 #    o ejecuta daño periódico al héroe si está detenido en rango.
 func _physics_process(delta: float) -> void:
+	var g_crono := get_node_or_null("/root/GestorGlobal")
+	var en_crono: bool = g_crono != null and "crono_desatada_activa" in g_crono and bool(g_crono.get("crono_desatada_activa"))
+	if en_crono:
+		delta *= 0.22
+	if animation_player != null:
+		animation_player.speed_scale = 0.22 if en_crono else 1.0
 	# Paso 1: Procesar efecto de intoxicación celular (Veneno persistente en el tiempo):
 	procesar_veneno(delta)
 
@@ -560,6 +566,9 @@ func procesar_movimiento_hacia_objetivo() -> void:
 
 			# Asignamos la velocidad cinemática de persecución (afectada por ralentización si aplica):
 			var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
+			var g_v1 := get_node_or_null("/root/GestorGlobal")
+			if g_v1 != null and "crono_desatada_activa" in g_v1 and bool(g_v1.get("crono_desatada_activa")):
+				vel_efectiva *= 0.22
 			velocity = direccion * vel_efectiva
 			esta_moviendose = true
 
@@ -569,6 +578,9 @@ func procesar_movimiento_hacia_objetivo() -> void:
 	else:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente de navegación):
 		var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
+		var g_v2 := get_node_or_null("/root/GestorGlobal")
+		if g_v2 != null and "crono_desatada_activa" in g_v2 and bool(g_v2.get("crono_desatada_activa")):
+			vel_efectiva *= 0.22
 		var direccion_directa: Vector2 = global_position.direction_to(pos_destino_objetivo)
 		velocity = direccion_directa * vel_efectiva
 		esta_moviendose = true
@@ -1338,3 +1350,10 @@ func _inicializar_particulas_veneno() -> void:
 	particulas_veneno.color_ramp = grad
 
 	add_child(particulas_veneno)
+
+
+func _obtener_factor_tiempo_crono() -> float:
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+		return 0.22
+	return 1.0

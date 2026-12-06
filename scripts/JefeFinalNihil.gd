@@ -168,7 +168,14 @@ func _ready() -> void:
 	linea_rayo.visible = false
 	_actualizar_ui()
 
+var _tween_ataque_crono: Tween = null
+
 func _process(delta: float) -> void:
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	var factor_t: float = 0.22 if (g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa"))) else 1.0
+	delta *= factor_t
+	if _tween_ataque_crono != null and _tween_ataque_crono.is_valid():
+		_tween_ataque_crono.set_speed_scale(factor_t)
 	# 1. Animación continua de spritesheets
 	timer_anim += delta
 	if timer_anim >= 0.14:
@@ -442,6 +449,7 @@ func _ataque_suelo_garra() -> void:
 	print("[JefeFinal] Garra inclinándose y desgarrando el suelo con las garras desde la derecha hacia el centro...")
 	
 	var tw = create_tween().set_trans(Tween.TRANS_QUAD)
+	_tween_ataque_crono = tw
 	# 1. Se alza hacia la derecha preparando la estocada con las garras
 	tw.tween_property(nodo_garra, "position", posicion_base_garra + Vector2(100, -90), 0.6)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 25.0, 0.6)
@@ -486,6 +494,7 @@ func _ataque_isla_garra() -> void:
 	var pos_isla = isla_objetivo.global_position if (isla_objetivo != null and is_instance_valid(isla_objetivo)) else Vector2(1560, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
+	_tween_ataque_crono = tw
 	tw.tween_property(nodo_garra, "position", posicion_base_garra + Vector2(60, -120), 0.8).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(nodo_garra, "rotation_degrees", 32.0, 0.8).set_ease(Tween.EASE_OUT)
 	
@@ -516,6 +525,7 @@ func _ataque_suelo_tentaculo() -> void:
 		sprite_tentaculo.texture = TEXTURA_TENTACULO_COMPLETO
 	
 	var tw = create_tween().set_trans(Tween.TRANS_QUAD)
+	_tween_ataque_crono = tw
 	# 1. Se alza hacia la izquierda preparando el golpe
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo + Vector2(-120, -100), 0.6)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -25.0, 0.6)
@@ -564,6 +574,7 @@ func _ataque_isla_tentaculo() -> void:
 	var pos_isla = isla_objetivo.global_position if (isla_objetivo != null and is_instance_valid(isla_objetivo)) else Vector2(520, 685)
 	
 	var tw = create_tween().set_trans(Tween.TRANS_CUBIC)
+	_tween_ataque_crono = tw
 	tw.tween_property(nodo_tentaculo, "position", posicion_base_tentaculo + Vector2(-140, -120), 0.8).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(nodo_tentaculo, "rotation_degrees", -35.0, 0.8).set_ease(Tween.EASE_OUT)
 	
@@ -632,6 +643,7 @@ func _ataque_barrido_rayo() -> void:
 	linea_rayo.points = PackedVector2Array([origen_local, punto_inicio_suelo])
 	
 	var tw = create_tween()
+	_tween_ataque_crono = tw
 	# 1. Carga masiva: el rayo se expande a 120 px de grosor
 	tw.tween_property(linea_rayo, "width", 120.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	

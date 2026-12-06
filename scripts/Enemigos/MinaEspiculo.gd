@@ -83,6 +83,8 @@ func _inicializar_circulo_objetivo_rojo() -> void:
 	circulo_objetivo_rojo.visible = esta_marcado_como_objetivo
 
 func _process(delta: float) -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 	# Animación orgánica de palpitación (sístole y diástole biológica)
 	if sprite_mina != null and not activada:
 		var tiempo: float = Time.get_ticks_msec() * 0.001

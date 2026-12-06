@@ -895,6 +895,10 @@ func _crear_charco_lava(pos: Vector2) -> void:
 func _procesar_lavas_y_charcos(delta: float) -> void:
 	if contenedor_entidades == null:
 		return
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	var en_crono: bool = g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa"))
+	if en_crono:
+		delta *= 0.22
 	var vivos := _obtener_vivos()
 	var enemigos := _obtener_enemigos_vivos()
 	for n in contenedor_entidades.get_children():
@@ -927,6 +931,9 @@ func _procesar_lavas_y_charcos(delta: float) -> void:
 				_crear_charco_lava(dest)
 				n.queue_free()
 		elif n.is_in_group("charcos_lava"):
+			for ch_c in n.get_children():
+				if ch_c is AnimatedSprite2D:
+					(ch_c as AnimatedSprite2D).speed_scale = 0.22 if en_crono else 1.0
 			var v_c: float = float(n.get_meta("vida_charco", 0.0)) - delta
 			n.set_meta("vida_charco", v_c)
 			var tick: float = float(n.get_meta("tick_dano", 0.0)) - delta

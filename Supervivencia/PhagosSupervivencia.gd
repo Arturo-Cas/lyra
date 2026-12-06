@@ -149,6 +149,9 @@ func _physics_process(delta: float) -> void:
 					orientar_personaje(dir_x < 0.0)
 			reproducir_idle()
 
+	if _titan_inamovible_activo and is_instance_valid(_aro_titan_visual) and scale.x > 0.01:
+		_aro_titan_visual.scale = _escala_orig_titan / scale
+
 	super._physics_process(delta)
 
 
@@ -609,3 +612,111 @@ func _tiene_mejora(clave: String) -> bool:
 		"segunda_activable":
 			return bool(datos.get("segunda_activable_desbloqueada", false))
 	return false
+
+
+var _titan_inamovible_activo: bool = false
+var _aro_titan_visual: Line2D = null
+var _bono_dano_titan_activo: float = 0.0
+var _escala_orig_titan: Vector2 = Vector2.ONE
+var _tween_crecimiento_titan: Tween = null
+
+func aplicar_ralentizacion(factor: float = 0.5, duracion: float = 1.0) -> void:
+	if _titan_inamovible_activo:
+		return
+	super.aplicar_ralentizacion(factor, duracion)
+
+func activar_evolucion_habilidad_1() -> void:
+	if not is_inside_tree() or _titan_inamovible_activo:
+		return
+	_titan_inamovible_activo = true
+	var dur_evo: float = duracion_escudo_phagos + 3.0
+	if escudo_activo:
+		temporizador_escudo = maxf(temporizador_escudo, dur_evo)
+		tiempo_recarga_actual = temporizador_escudo + tiempo_recarga_habilidad
+		for arco in _arcos_enlace_activos:
+			var al = arco.get("aliado")
+			if is_instance_valid(al) and al.has_method("aplicar_enlace_escudo"):
+				al.aplicar_enlace_escudo(dur_evo, 0.35)
+	_bono_dano_titan_activo = maxf(6.0, poder_ataque * 0.35)
+	poder_ataque += _bono_dano_titan_activo
+	_escala_orig_titan = scale
+	esta_ralentizado = false
+	factor_ralentizacion = 1.0
+	var g_sfx := get_node_or_null("/root/GestorGlobal")
+	if g_sfx != null and g_sfx.has_method("reproducir_sfx_phagos_titan_crecer"):
+		g_sfx.call("reproducir_sfx_phagos_titan_crecer")
+	if _tween_crecimiento_titan != null and _tween_crecimiento_titan.is_valid():
+		_tween_crecimiento_titan.kill()
+	_tween_crecimiento_titan = create_tween()
+	_tween_crecimiento_titan.tween_property(self, "scale", _escala_orig_titan * 1.24, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween_crecimiento_titan.tween_property(self, "scale", _escala_orig_titan * 1.08, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_crecimiento_titan.tween_property(self, "scale", _escala_orig_titan * 1.42, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween_crecimiento_titan.tween_property(self, "scale", _escala_orig_titan * 1.26, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_crecimiento_titan.tween_property(self, "scale", _escala_orig_titan * 1.55, 0.23).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_aro_titan_visual = Line2D.new()
+	_aro_titan_visual.width = 4.0
+	_aro_titan_visual.default_color = Color(1.3, 0.88, 0.22, 0.55)
+	var pts := PackedVector2Array()
+	for idx_p in range(33):
+		var ang := float(idx_p) * TAU / 32.0
+		pts.append(Vector2(cos(ang), sin(ang)) * 280.0)
+	_aro_titan_visual.points = pts
+	_aro_titan_visual.z_index = -1
+	add_child(_aro_titan_visual)
+	if not ataque_ejecutado.is_connected(_al_golpear_titan_inamovible):
+		ataque_ejecutado.connect(_al_golpear_titan_inamovible)
+	var tw := create_tween()
+	var pasos: int = int(ceilf(dur_evo / 0.25))
+	for _i in range(pasos):
+		tw.tween_callback(func():
+			if not is_instance_valid(self) or not _titan_inamovible_activo:
+				return
+			for e in get_tree().get_nodes_in_group("enemigos"):
+				if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+					if global_position.distance_to((e as Node2D).global_position) <= 280.0 and e.has_method("aplicar_ralentizacion"):
+						e.aplicar_ralentizacion(0.40, 0.55)
+		)
+		tw.tween_interval(0.25)
+	tw.tween_callback(func():
+		if is_instance_valid(self):
+			_titan_inamovible_activo = false
+			if _tween_crecimiento_titan != null and _tween_crecimiento_titan.is_valid():
+				_tween_crecimiento_titan.kill()
+			var tw_shrink := create_tween()
+			tw_shrink.tween_property(self, "scale", _escala_orig_titan, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			if _bono_dano_titan_activo > 0.0:
+				poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_titan_activo)
+				_bono_dano_titan_activo = 0.0
+			if is_instance_valid(_aro_titan_visual):
+				_aro_titan_visual.queue_free()
+				_aro_titan_visual = null
+			if ataque_ejecutado.is_connected(_al_golpear_titan_inamovible):
+				ataque_ejecutado.disconnect(_al_golpear_titan_inamovible)
+	)
+
+func _al_golpear_titan_inamovible(dano: float, pos_obj: Vector2) -> void:
+	if not _titan_inamovible_activo or not is_inside_tree():
+		return
+	var centro_golpe: Vector2 = global_position if pos_obj.is_zero_approx() else pos_obj
+	var onda := Line2D.new()
+	onda.width = 4.0
+	onda.default_color = Color(1.4, 0.92, 0.20, 0.90)
+	var pts_o := PackedVector2Array()
+	for i in range(25):
+		var a := float(i) * TAU / 24.0
+		pts_o.append(Vector2(cos(a), sin(a)) * 22.0)
+	onda.points = pts_o
+	onda.global_position = centro_golpe
+	onda.z_index = 10
+	get_parent().add_child(onda)
+	var tw_o := onda.create_tween().set_parallel(true)
+	tw_o.tween_property(onda, "scale", Vector2(7.5, 7.5), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_o.tween_property(onda, "modulate:a", 0.0, 0.32)
+	tw_o.chain().tween_callback(onda.queue_free)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if centro_golpe.distance_to((e as Node2D).global_position) <= 165.0:
+				if e.has_method("aplicar_aturdimiento"):
+					e.aplicar_aturdimiento(0.9)
+				if e.has_method("recibir_dano"):
+					e.recibir_dano(dano * 0.65, self)

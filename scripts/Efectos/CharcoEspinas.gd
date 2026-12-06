@@ -45,6 +45,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if desapareciendo:
 		return
+
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 		
 	temporizador_vida_restante -= delta
 	if temporizador_vida_restante <= 0.0:

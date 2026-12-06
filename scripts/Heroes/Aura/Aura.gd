@@ -122,6 +122,7 @@ func _physics_process(delta: float) -> void:
 			_aplicar_ralentizacion_enemigos_en_area()
 		if _tiempo_curacion_restante <= 0.0:
 			_tiempo_curacion_restante = 0.0
+			_limpiar_santuario_inmune()
 			if GestorGlobal != null and GestorGlobal.has_method("detener_sfx_aura_curacion"):
 				GestorGlobal.detener_sfx_aura_curacion(true)
 			if not atacando and not ejecutando_cast_curar:
@@ -377,7 +378,7 @@ func _dibujar_halo_curacion() -> void:
 	circulo_halo_curacion.draw_arc(Vector2.ZERO, 36.0, 0, TAU, 28, Color(0.85, 1.65, 0.95, 0.75), 1.5)
 
 
-func _disparar_efecto_visual_curacion() -> void:
+func _disparar_efecto_visual_curacion(duracion_override: float = -1.0) -> void:
 	if not area_curacion_visual:
 		return
 	if _tween_curacion and _tween_curacion.is_valid():
@@ -387,6 +388,7 @@ func _disparar_efecto_visual_curacion() -> void:
 	area_curacion_visual.modulate = Color(1, 1, 1, 0.0)
 	if particulas_curacion:
 		particulas_curacion.emitting = true
+	var dur_v: float = duracion_override if duracion_override > 0.0 else duracion_area_curacion
 	_tween_curacion = create_tween()
 	_tween_curacion.set_parallel(true)
 	var tiene_pasiva_ampliada: bool = _tiene_mejora("pasiva_1")
@@ -394,7 +396,7 @@ func _disparar_efecto_visual_curacion() -> void:
 	_tween_curacion.tween_property(area_curacion_visual, "scale", escala_final, 0.35)\
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween_curacion.tween_property(area_curacion_visual, "modulate:a", 1.0, 0.25)
-	_tween_curacion.chain().tween_interval(duracion_area_curacion)
+	_tween_curacion.chain().tween_interval(dur_v)
 	_tween_curacion.chain().tween_property(area_curacion_visual, "modulate:a", 0.0, 0.6)
 	_tween_curacion.chain().tween_callback(func():
 		if particulas_curacion:
@@ -560,6 +562,7 @@ func reproducir_caminata() -> void:
 
 func _exit_tree() -> void:
 	_cancelar_escudos_emergencia_en_aliados()
+	_limpiar_santuario_inmune()
 	if area_curacion_visual != null and is_instance_valid(area_curacion_visual):
 		area_curacion_visual.visible = false
 
@@ -635,3 +638,49 @@ func _tiene_mejora(clave: String) -> bool:
 		"segunda_activable":
 			return bool(datos.get("segunda_activable_desbloqueada", false))
 	return false
+
+
+var _santuario_inmune_heroes: Array[CharacterBody2D] = []
+
+func _limpiar_santuario_inmune() -> void:
+	for h in _santuario_inmune_heroes:
+		if is_instance_valid(h):
+			h.set("inmunidad_santuario_activa", false)
+			h.modulate = Color.WHITE
+	_santuario_inmune_heroes.clear()
+
+func _esta_en_pantalla(nodo: Node2D) -> bool:
+	if nodo == null or not is_instance_valid(nodo):
+		return false
+	var vp := get_viewport()
+	if vp == null:
+		return true
+	var vp_rect: Rect2 = vp.get_visible_rect()
+	if vp_rect.size.x <= 1.0 or vp_rect.size.y <= 1.0:
+		return true
+	var inv_xform: Transform2D = vp.get_canvas_transform().affine_inverse()
+	var p_min := inv_xform * vp_rect.position
+	var p_max := inv_xform * vp_rect.end
+	var tl := Vector2(minf(p_min.x, p_max.x), minf(p_min.y, p_max.y))
+	var br := Vector2(maxf(p_min.x, p_max.x), maxf(p_min.y, p_max.y))
+	return Rect2(tl, br - tl).grow(48.0).has_point(nodo.global_position)
+
+func activar_evolucion_habilidad_1() -> void:
+	if not is_inside_tree():
+		return
+	_limpiar_santuario_inmune()
+	var dur_curacion_evo: float = duracion_area_curacion + 2.5
+	_tiempo_curacion_restante = maxf(_tiempo_curacion_restante, dur_curacion_evo)
+	_disparar_efecto_visual_curacion(_tiempo_curacion_restante)
+	for h in get_tree().get_nodes_in_group("heroes"):
+		if h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if "vida_actual" in h and float(h.get("vida_actual")) > 0.0:
+				h.set("inmunidad_santuario_activa", true)
+				h.modulate = Color(1.22, 1.45, 1.22, 1.0)
+				_santuario_inmune_heroes.append(h as CharacterBody2D)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if "vida_actual" in e and float(e.get("vida_actual")) <= 0.0:
+				continue
+			if _esta_en_pantalla(e as Node2D) and e.has_method("aplicar_vulnerabilidad_enzimatica"):
+				e.aplicar_vulnerabilidad_enzimatica(_tiempo_curacion_restante)

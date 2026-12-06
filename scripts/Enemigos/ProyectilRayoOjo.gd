@@ -24,6 +24,9 @@ func disparar(origen: Vector2, dir: Vector2, dano_in: float, hacia_muro: bool = 
 	objetivo_es_muro = hacia_muro
 
 func _physics_process(delta: float) -> void:
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+		delta *= 0.22
 	var paso: Vector2 = direccion * velocidad * delta
 	global_position += paso
 	distancia_recorrida += paso.length()

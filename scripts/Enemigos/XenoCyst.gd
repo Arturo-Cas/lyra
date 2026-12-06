@@ -131,6 +131,9 @@ func _al_destruirse_ojo(ojo) -> void:
 	ojos_activos.erase(ojo)
 	print("[Xeno-Cyst] Ojo flotante destruido. Restantes: ", ojos_activos.size())
 
+var _tween_fase2_actual: Tween = null
+var _tween_onda_actual: Tween = null
+
 func _physics_process(delta: float) -> void:
 	# Qué hace: Anula movimiento físico, retrocesos y colisiones de desplazamiento mientras está enraizado o en transición.
 	# Para qué sirve: Evitar que Xeno-Cyst sea empujado o desplazado levemente por colisiones cuando está enraizado.
@@ -138,9 +141,10 @@ func _physics_process(delta: float) -> void:
 	velocidad_retroceso = Vector2.ZERO
 	if fase_actual == FaseJefe.DERROTADO or vida_actual <= 0.0:
 		return
-	procesar_veneno(delta)
+	var dt_x: float = delta * _obtener_factor_tiempo_crono()
+	procesar_veneno(dt_x)
 	if has_method("procesar_quemadura"):
-		call("procesar_quemadura", delta)
+		call("procesar_quemadura", dt_x)
 
 
 ## Qué hace: Garantiza inmunidad total al empuje/knockback (Regla 5 de DISENO.md).
@@ -149,6 +153,16 @@ func aplicar_retroceso(_impulso: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	delta *= factor_t
+	if _tween_reubicacion != null and _tween_reubicacion.is_valid():
+		_tween_reubicacion.set_speed_scale(factor_t)
+	if _tween_fase2_actual != null and _tween_fase2_actual.is_valid():
+		_tween_fase2_actual.set_speed_scale(factor_t)
+	if _tween_onda_actual != null and _tween_onda_actual.is_valid():
+		_tween_onda_actual.set_speed_scale(factor_t)
+	if anim_bola != null:
+		anim_bola.speed_scale = factor_t
 	_actualizar_rayos_morados_a_ojos()
 
 	match fase_actual:
@@ -579,6 +593,7 @@ func _ejecutar_siguiente_movimiento_fase2() -> void:
 # MOVIMIENTO 1: Se va abajo donde apareció, crece y llama una oleada
 func _movimiento_1_llamada_fondo() -> void:
 	var tw = create_tween()
+	_tween_fase2_actual = tw
 	var pos_retorno = posicion_inicial_jefe
 	var nivel = get_tree().current_scene
 	var es_nivel_14: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
@@ -614,6 +629,7 @@ func _movimiento_2_caida_precipitada() -> void:
 	var pos_cumbre = (pos_inicio + pos_destino) * 0.5 + Vector2(0, -180)
 
 	var tw = create_tween()
+	_tween_fase2_actual = tw
 	# Elevarse y caer en arco parabólico
 	tw.tween_property(self, "global_position", pos_cumbre, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "global_position", pos_destino, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -698,6 +714,7 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 	var entidades_danadas: Array[Node] = []
 
 	var tw_onda = create_tween()
+	_tween_onda_actual = tw_onda
 	tw_onda.tween_method(func(r: float):
 		shape.radius = r
 		var progreso: float = clampf(r / radio_max_x, 0.0, 1.0)

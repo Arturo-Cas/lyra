@@ -32,6 +32,8 @@ func configurar_tiro(origen: Vector2, destino: Vector2) -> void:
 	tiempo_transcurrido = 0.0
 
 func _process(delta: float) -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 	tiempo_transcurrido += delta
 	var t: float = clampf(tiempo_transcurrido / tiempo_total_vuelo, 0.0, 1.0)
 	

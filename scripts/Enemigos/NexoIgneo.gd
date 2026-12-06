@@ -94,6 +94,11 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector2.ZERO
 	velocidad_retroceso = Vector2.ZERO
 
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	var dt_n: float = delta * factor_t
+	if animation_player != null:
+		animation_player.speed_scale = factor_t
+
 	# Procesar aturdimiento y DoT base de Enemigo.gd
 	if esta_aturdido:
 		super._physics_process(delta)
@@ -107,13 +112,13 @@ func _physics_process(delta: float) -> void:
 	velocidad_retroceso = Vector2.ZERO
 	
 	# Siempre actualizar cooldowns
-	if cooldown_cura > 0.0: cooldown_cura -= delta
-	if cooldown_desplazamiento > 0.0: cooldown_desplazamiento -= delta
-	if cooldown_ataque > 0.0: cooldown_ataque -= delta
+	if cooldown_cura > 0.0: cooldown_cura -= dt_n
+	if cooldown_desplazamiento > 0.0: cooldown_desplazamiento -= dt_n
+	if cooldown_ataque > 0.0: cooldown_ataque -= dt_n
 	
 	# Temporizador watchdog: si pasa más de 2.2 segundos en un estado que no sea IDLE, regresar a IDLE
 	if estado_actual != EstadoNexo.IDLE:
-		tiempo_en_estado_accion += delta
+		tiempo_en_estado_accion += dt_n
 		if tiempo_en_estado_accion >= 2.2:
 			print("[NexoIgneo] Watchdog: Recuperando estado IDLE tras posible bloqueo en estado: ", estado_actual)
 			estado_actual = EstadoNexo.IDLE
@@ -212,6 +217,13 @@ func _obtener_aliado_mas_herido() -> CharacterBody2D:
 
 # --- ACCIONES ---
 
+func _esperar_tiempo_nexo(duracion: float) -> bool:
+	var rest: float = duracion
+	while rest > 0.0 and is_instance_valid(self) and is_inside_tree() and vida_actual > 0.0:
+		await get_tree().physics_frame
+		rest -= get_physics_process_delta_time() * _obtener_factor_tiempo_crono()
+	return is_instance_valid(self) and vida_actual > 0.0
+
 func _iniciar_cura(aliado_objetivo: CharacterBody2D) -> void:
 	estado_actual = EstadoNexo.CURANDO
 	cooldown_cura = tiempo_recarga_cura
@@ -220,18 +232,13 @@ func _iniciar_cura(aliado_objetivo: CharacterBody2D) -> void:
 		animation_player.play("cura")
 	
 	# Programar el efecto de cura en el momento álgido de la animación (~0.8s)
-	get_tree().create_timer(0.8).timeout.connect(func():
-		if is_instance_valid(self) and vida_actual > 0.0:
-			if is_instance_valid(aliado_objetivo) and ("vida_actual" in aliado_objetivo and aliado_objetivo.vida_actual > 0.0):
-				if aliado_objetivo.has_method("curar"):
-					aliado_objetivo.curar(cantidad_cura_aliado)
-					_crear_efecto_visual_cura(aliado_objetivo.global_position)
-					# Qué hace: Dispara el efecto sonoro de curación del Nexo Ígneo al sanar a un aliado.
-					# Para qué sirve: Sincronizar el audio con la emisión del haz verde de sanación.
-					# Cómo funciona: Verifica de forma segura que GestorGlobal exista y tenga el método antes de invocarlo.
-					if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nexo_igneo_cura"):
-						GestorGlobal.reproducir_sfx_nexo_igneo_cura()
-	)
+	if await _esperar_tiempo_nexo(0.8):
+		if is_instance_valid(aliado_objetivo) and ("vida_actual" in aliado_objetivo and aliado_objetivo.vida_actual > 0.0):
+			if aliado_objetivo.has_method("curar"):
+				aliado_objetivo.curar(cantidad_cura_aliado)
+				_crear_efecto_visual_cura(aliado_objetivo.global_position)
+				if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_nexo_igneo_cura"):
+					GestorGlobal.reproducir_sfx_nexo_igneo_cura()
 
 func _iniciar_ataque(heroe_objetivo: Node2D) -> void:
 	estado_actual = EstadoNexo.ATACANDO
@@ -245,11 +252,9 @@ func _iniciar_ataque(heroe_objetivo: Node2D) -> void:
 		animation_player.play("ataque")
 	
 	# Lanzar la bola de fuego en el punto de lanzamiento del orificio de la cabeza (~0.6s)
-	get_tree().create_timer(0.6).timeout.connect(func():
-		if is_instance_valid(self) and vida_actual > 0.0:
-			var target_pos = heroe_objetivo.global_position if is_instance_valid(heroe_objetivo) else global_position + Vector2(150, 0)
-			_disparar_bola_fuego(target_pos)
-	)
+	if await _esperar_tiempo_nexo(0.6):
+		var target_pos = heroe_objetivo.global_position if is_instance_valid(heroe_objetivo) else global_position + Vector2(150, 0)
+		_disparar_bola_fuego(target_pos)
 
 func _disparar_bola_fuego(destino: Vector2) -> void:
 	if escena_bola_fuego == null:

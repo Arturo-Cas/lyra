@@ -64,15 +64,20 @@ func _actualizar_tamano_circulo_rojo() -> void:
 		circulo_objetivo_rojo.configurar_altura(-38.0)
 
 func _physics_process(delta: float) -> void:
+	var factor_t: float = _obtener_factor_tiempo_crono()
+	var dt_c: float = delta * factor_t
+
 	# Si está en embestida, no puede cancelarse manualmente: avanza en línea recta fija la distancia exacta
 	if en_embestida:
-		tiempo_en_embestida += delta
+		tiempo_en_embestida += dt_c
 
 		# Mantener orientación fija hacia donde arrancó la embestida (evita que se voltee al chocar de lado)
 		if sprite_enemigo != null and dir_embestida_fija.x != 0.0:
 			sprite_enemigo.flip_h = dir_embestida_fija.x < 0.0
+		if animation_player != null:
+			animation_player.speed_scale = factor_t
 
-		velocity = dir_embestida_fija * velocidad_embestida
+		velocity = dir_embestida_fija * velocidad_embestida * factor_t
 		move_and_slide()
 
 		# Detectar impactos durante la trayectoria recta
@@ -98,7 +103,9 @@ func _physics_process(delta: float) -> void:
 	# Si está poniendo el huevo, queda inmóvil con efecto sutil
 	if poniendo_huevo:
 		velocity = Vector2.ZERO
-		temporizador_estado_puesta -= delta
+		temporizador_estado_puesta -= dt_c
+		if animation_player != null:
+			animation_player.speed_scale = 0.15 * factor_t
 
 		# Efecto visual muy suave y sutil: leve respiración orgánica y tenue brillo rosado
 		if sprite_coraza != null:
@@ -111,7 +118,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Control del temporizador de habilidad de poner huevo (máximo 2 huevos simultáneos)
-	temporizador_huevo -= delta
+	temporizador_huevo -= dt_c
 	if temporizador_huevo <= 0.0 and not en_embestida:
 		var huevos_actuales = get_tree().get_nodes_in_group("huevos_coraza")
 		var huevos_vivos: int = 0

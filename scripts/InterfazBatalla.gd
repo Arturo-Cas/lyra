@@ -184,6 +184,8 @@ var _vida_anterior_avatar: Array[float] = [-1.0, -1.0, -1.0]
 var _estilos_fill_avatar: Array[StyleBoxFlat] = [null, null, null]
 var _tweens_pulso_avatar: Array[Tween] = [null, null, null]
 var _pulso_activo_avatar: Array[bool] = [false, false, false]
+var _armadura_avatar: Array[ColorRect] = [null, null, null]
+var _blindado_avatar: Array[bool] = [false, false, false]
 
 # Listas Habilidad 1 (Principal - Arriba):
 var lista_botones_hab_1: Array[Button] = []
@@ -202,6 +204,7 @@ var lista_botones_habilidad: Array[Button] = []
 var lista_sombreados: Array[Panel] = []
 var lista_barras: Array[ProgressBar] = []
 var lista_etiquetas: Array[Label] = []
+var _anillos_evolucion: Array[Control] = []
 
 # --- TEXTURAS PRECARGADAS DE AVATARES Y HABILIDADES ---
 var TEXTURA_AVATAR_LYRA: Texture2D = _crear_avatar_pecho("res://sprites/remake/lyra/idle/lyra_dl_0.png")
@@ -353,6 +356,26 @@ func _ready() -> void:
 	_configurar_notificacion_inventario_pausa()
 	_aplicar_escala_hud_movil()
 	_crear_ui_frenesi_celular()
+	_crear_anillos_evolucion_hud()
+
+
+func _crear_anillos_evolucion_hud() -> void:
+	var script_anillo := load("res://scripts/AnilloEvolucionHUD.gd") as GDScript
+	if script_anillo == null:
+		return
+	var paneles := [panel_hab1_1, panel_hab2_1, panel_hab3_1]
+	var ids := ["lyra", "macrofago", "dendritica"]
+	_anillos_evolucion.clear()
+	for i in range(3):
+		var p: PanelContainer = paneles[i]
+		if p == null:
+			_anillos_evolucion.append(null)
+			continue
+		var an := Control.new()
+		an.set_script(script_anillo)
+		an.set("id_heroe", ids[i])
+		p.add_child(an)
+		_anillos_evolucion.append(an)
 
 
 func _aplicar_escala_hud_movil() -> void:
@@ -406,6 +429,14 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 				diccionario_heroes_por_id[heroe.id_heroe] = heroe
 			if "nombre_heroe" in heroe:
 				diccionario_heroes_por_id[heroe.nombre_heroe.to_lower()] = heroe
+			if heroe.has_signal("habilidad_activada") and not heroe.has_meta("evo_signal_conectada"):
+				heroe.set_meta("evo_signal_conectada", true)
+				var slot_fijo: int = i
+				heroe.habilidad_activada.connect(func(_n_h: String, _cd: float):
+					if slot_fijo < _anillos_evolucion.size() and _anillos_evolucion[slot_fijo] != null:
+						if bool(_anillos_evolucion[slot_fijo].call("consumir_si_lista")) and heroe.has_method("activar_evolucion_habilidad_1"):
+							heroe.call("activar_evolucion_habilidad_1")
+				)
 
 	print("[InterfazBatalla] Héroes vinculados en ranuras fijas e inmutables: ", ranuras_heroes)
 
@@ -518,7 +549,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 
 		if ranura < lista_barras_vida_avatar.size() and lista_barras_vida_avatar[ranura] != null:
 			var barra_hp_muerta = lista_barras_vida_avatar[ranura]
-			_actualizar_barra_vida_avatar(ranura, barra_hp_muerta, 0.0, barra_hp_muerta.max_value)
+			_actualizar_barra_vida_avatar(ranura, barra_hp_muerta, 0.0, barra_hp_muerta.max_value, false)
 		return
 
 	# HÉROE VIVO EN ESTA RANURA FIJA:
@@ -530,7 +561,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		var barra_hp = lista_barras_vida_avatar[ranura]
 		var v_max: float = heroe.get("vida_maxima") if heroe.get("vida_maxima") != null else 100.0
 		var v_act: float = heroe.get("vida_actual") if heroe.get("vida_actual") != null else 0.0
-		_actualizar_barra_vida_avatar(ranura, barra_hp, v_act, v_max)
+		var es_blindado: bool = ("inmunidad_santuario_activa" in heroe) and bool(heroe.get("inmunidad_santuario_activa"))
+		_actualizar_barra_vida_avatar(ranura, barra_hp, v_act, v_max, es_blindado)
 
 	# --------------------------------------------------------------------------
 	# 1. HABILIDAD PRINCIPAL (ARRIBA)
@@ -1027,7 +1059,7 @@ func actualizar_resalte_botones(ranura_activa: int) -> void:
 				boton.modulate = Color(0.85, 0.85, 0.85, 0.9)
 
 
-func _actualizar_barra_vida_avatar(ranura: int, barra_hp: ProgressBar, v_act: float, v_max: float) -> void:
+func _actualizar_barra_vida_avatar(ranura: int, barra_hp: ProgressBar, v_act: float, v_max: float, blindado: bool = false) -> void:
 	if barra_hp == null or ranura < 0 or ranura >= 3:
 		return
 	if _barras_fantasma_avatar[ranura] == null:
@@ -1098,8 +1130,39 @@ func _actualizar_barra_vida_avatar(ranura: int, barra_hp: ProgressBar, v_act: fl
 			bf.value = v_act
 	_vida_anterior_avatar[ranura] = v_act
 
+	if blindado and _armadura_avatar[ranura] == null:
+		var overlay := ColorRect.new()
+		overlay.name = "ArmaduraMetalicaAvatar_%d" % ranura
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh := load("res://shaders/barra_blindada.gdshader")
+		if sh != null:
+			var mat := ShaderMaterial.new()
+			mat.shader = sh
+			overlay.material = mat
+		barra_hp.add_child(overlay)
+		_armadura_avatar[ranura] = overlay
+
+	if _armadura_avatar[ranura] != null and is_instance_valid(_armadura_avatar[ranura]):
+		_armadura_avatar[ranura].visible = blindado
+
 	var estilo: StyleBoxFlat = _estilos_fill_avatar[ranura]
 	if estilo != null:
+		if blindado:
+			if not _blindado_avatar[ranura]:
+				_blindado_avatar[ranura] = true
+				_pulso_activo_avatar[ranura] = false
+				if _tweens_pulso_avatar[ranura] != null and _tweens_pulso_avatar[ranura].is_valid():
+					_tweens_pulso_avatar[ranura].kill()
+				estilo.bg_color = Color(0.56, 0.68, 0.78, 1.0)
+				estilo.set_border_width_all(2)
+				estilo.border_color = Color(0.90, 0.97, 1.0, 1.0)
+			return
+		elif _blindado_avatar[ranura]:
+			_blindado_avatar[ranura] = false
+			estilo.set_border_width_all(0)
+			estilo.bg_color = Color(0.22, 0.85, 0.42, 1.0)
+
 		var en_critico: bool = v_act > 0.0 and v_max > 0.0 and (v_act / v_max) <= 0.25
 		if en_critico and not _pulso_activo_avatar[ranura]:
 			_pulso_activo_avatar[ranura] = true

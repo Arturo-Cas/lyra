@@ -1035,9 +1035,23 @@ func _cargar_ajustes_audio() -> void:
 func reproducir_sfx_phagos_ataque() -> void:
 	_reproducir_sfx_en_pool(SFX_ATAQUE_MELE_PHAGOS, 0.96, 1.04)
 
+var phagos_titan_sfx_opcion: int = 1
+
 ## Reproduce el despliegue del escudo de Phagos
 func reproducir_sfx_phagos_escudo() -> void:
 	_reproducir_sfx_en_pool(SFX_PHAGOS_ESCUDO, 0.98, 1.02)
+
+## Reproduce el sonido de crecimiento de Titán Inamovible de Phagos (opciones 1, 2 o 3)
+func reproducir_sfx_phagos_titan_crecer() -> void:
+	var idx: int = clampi(phagos_titan_sfx_opcion, 1, 3)
+	var ruta: String = "res://audio/heroes/phagos_titan_crecer_opcion%d.wav" % idx
+	var stream: AudioStream = null
+	if ResourceLoader.exists(ruta):
+		stream = ResourceLoader.load(ruta) as AudioStream
+	if stream == null:
+		stream = AudioStreamWAV.load_from_file(ruta)
+	if stream != null:
+		_reproducir_sfx_en_pool(stream, 0.99, 1.01, 6.0)
 
 # Qué hace: Reproduce el sonido de recolección al recoger monedas ATP, materiales o artefactos caídos.
 # Para qué sirve: Dar retroalimentación auditiva inmediata cuando el jugador recoge recompensas de enemigos derrotados.
@@ -2118,6 +2132,25 @@ func borrar_todo_el_progreso() -> void:
 
 var enciclopedia_descubierta: Dictionary = {}
 var tutorial_supervivencia_visto: bool = false
+var crono_desatada_activa: bool = false
+const FACTOR_CRONO_DESATADA: float = 0.22
+
+func obtener_factor_tiempo_enemigo() -> float:
+	return FACTOR_CRONO_DESATADA if crono_desatada_activa else 1.0
+var evoluciones_habilidad_desbloqueadas: Dictionary = {
+	"lyra": false,
+	"macrofago": false,
+	"dendritica": false
+}
+
+func esta_evolucion_desbloqueada(id_heroe: String) -> bool:
+	return bool(evoluciones_habilidad_desbloqueadas.get(id_heroe, false))
+
+func desbloquear_evolucion_heroe(id_heroe: String) -> void:
+	if id_heroe == "" or bool(evoluciones_habilidad_desbloqueadas.get(id_heroe, false)):
+		return
+	evoluciones_habilidad_desbloqueadas[id_heroe] = true
+	guardar_progreso_en_disco()
 
 func registrar_descubrimiento_enciclopedia(id_entrada: String) -> void:
 	if id_entrada == "" or bool(enciclopedia_descubierta.get(id_entrada, false)):
@@ -2136,7 +2169,8 @@ func guardar_progreso_en_disco() -> void:
 		"escuadron_seleccionado": escuadron_seleccionado,
 		"campana_guardada": campana_guardada,
 		"enciclopedia_descubierta": enciclopedia_descubierta,
-		"tutorial_supervivencia_visto": tutorial_supervivencia_visto
+		"tutorial_supervivencia_visto": tutorial_supervivencia_visto,
+		"evoluciones_habilidad_desbloqueadas": evoluciones_habilidad_desbloqueadas
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
@@ -2180,4 +2214,6 @@ func cargar_progreso_desde_disco() -> void:
 			enciclopedia_descubierta = datos_guardados["enciclopedia_descubierta"].duplicate(true)
 		if datos_guardados.has("tutorial_supervivencia_visto"):
 			tutorial_supervivencia_visto = bool(datos_guardados["tutorial_supervivencia_visto"])
+		if datos_guardados.has("evoluciones_habilidad_desbloqueadas") and datos_guardados["evoluciones_habilidad_desbloqueadas"] is Dictionary:
+			evoluciones_habilidad_desbloqueadas.merge(datos_guardados["evoluciones_habilidad_desbloqueadas"], true)
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")

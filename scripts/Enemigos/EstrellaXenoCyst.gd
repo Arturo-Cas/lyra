@@ -62,6 +62,8 @@ func configurar(padre_jefe: Node2D, esquina_idx: int) -> void:
 			sprite.flip_v = false
 
 func _process(delta: float) -> void:
+	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
+		delta *= 0.22
 	tiempo_vida += delta
 
 	# Luz parpadeante suave en la gema roja
