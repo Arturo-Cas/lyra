@@ -197,8 +197,8 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 	var tope_cad: float = minf(1.45, 1.08 + 0.04 * nivel_tope)
 	var tope_def: float = 1.0 + nivel_tope
 
-	var mult_vida: float = minf(tope_vida, 1.0 + minutos * 0.05)
-	var mult_dano: float = minf(tope_dano, 1.0 + minutos * 0.035)
+	var mult_vida: float = minf(tope_vida, 1.0 + minutos * 0.08)
+	var mult_dano: float = minf(tope_dano, 1.0 + minutos * 0.055)
 	var mult_vel: float = minf(tope_vel, 1.0 + minutos * 0.015)
 	var mult_cad: float = minf(tope_cad, 1.0 + minutos * 0.015)
 	var bono_defensa: float = floorf(minf(tope_def, minutos * 0.25))

@@ -670,7 +670,8 @@ func derrotar_jefe() -> void:
 func _actualizar_ui() -> void:
 	if panel_ui_jefe == null:
 		return
-	panel_ui_jefe.visible = true
+	panel_ui_jefe.visible = false
+	return
 	var barra_total: ProgressBar = panel_ui_jefe.get_node_or_null("VBox/BarraVidaTotal")
 	var barra_garra_ui: ProgressBar = panel_ui_jefe.get_node_or_null("VBox/HBox/BarraGarra")
 	var barra_tentaculo_ui: ProgressBar = panel_ui_jefe.get_node_or_null("VBox/HBox/BarraTentaculo")

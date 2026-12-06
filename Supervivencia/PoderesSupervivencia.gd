@@ -12,7 +12,7 @@ const TEX_CHARCO_LAVA: Texture2D = preload("res://Supervivencia/charco_pus_sheet
 const TEX_COMIC_LYRA: Texture2D = preload("res://sprites/remake/lyra/evolution_idle/idle_0000.png")
 const TEX_COMIC_PHAGOS: Texture2D = preload("res://sprites/remake/tank/idle/tank_idle_run_0.png")
 const TEX_COMIC_AURA: Texture2D = preload("res://sprites/remake/support/attack/attack_0000.png")
-const SFX_EXPLOSION: AudioStream = preload("res://Supervivencia/explosion_carta4.wav")
+const SFX_EXPLOSION: AudioStream = preload("res://audio/Explosion carta.wav")
 const SFX_ZONA_LLAMAS: AudioStream = preload("res://Supervivencia/audios_opciones/zona_llamas_op1.wav")
 const SFX_PIRAMIDES_ELEC: AudioStream = preload("res://audio/Piramide rayos.wav")
 const SFX_PIRAMIDE_ACTIVADA: AudioStream = preload("res://sounds/turrok_passive.wav")
@@ -21,6 +21,7 @@ const SFX_BARRA_CARGA: AudioStream = preload("res://Supervivencia/audios_opcione
 const SFX_PUS_SUELO: AudioStream = preload("res://Supervivencia/audios_opciones/pus_suelo_op3.wav")
 const SFX_TARJETA_ELECTRICA: AudioStream = preload("res://audio/Tarjeta electrica.wav")
 const SFX_ONDA_MORADA: AudioStream = preload("res://audio/Onda expansiva tarjeta.wav")
+const SFX_CORTES_FRENESI: AudioStream = preload("res://audio/Cortes frenesi.wav")
 
 var contenedor_entidades: Node2D = null
 var heroes_ref: Array[CharacterBody2D] = []
@@ -1134,6 +1135,7 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 		for sub_i in range(par_cortes.size()):
 			var sp: Dictionary = (par_cortes[sub_i] as Dictionary).duplicate()
 			sp["t0"] = 0.50 + float(idx_c) * 0.08 + float(sub_i) * 0.05
+			sp["sonado"] = false
 			cortes_activos.append(sp)
 
 	var duracion: float = 1.75
@@ -1171,6 +1173,19 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 		for c in cortes_activos:
 			var t0: float = float(c["t0"])
 			if p >= t0:
+				if not bool(c.get("sonado", false)):
+					c["sonado"] = true
+					if SFX_CORTES_FRENESI != null and is_inside_tree():
+						var asp_c := AudioStreamPlayer.new()
+						asp_c.process_mode = Node.PROCESS_MODE_ALWAYS
+						asp_c.stream = SFX_CORTES_FRENESI
+						var gest_c := get_node_or_null("/root/GestorGlobal")
+						var v_c: float = float(gest_c.get("volumen_sfx")) if (gest_c != null and "volumen_sfx" in gest_c) else 1.0
+						asp_c.volume_db = -80.0 if v_c <= 0.01 else linear_to_db(v_c) - 2.0
+						asp_c.pitch_scale = randf_range(0.96, 1.06)
+						add_child(asp_c)
+						asp_c.finished.connect(asp_c.queue_free)
+						asp_c.play()
 				var prog: float = clampf((p - t0) / 0.14, 0.0, 1.0)
 				var fade: float = clampf(1.0 - maxf(0.0, (p - (t0 + 0.18)) / 0.24), 0.0, 1.0)
 				var p_ini: Vector2 = c["ini"]

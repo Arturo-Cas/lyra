@@ -1,6 +1,8 @@
 extends StaticBody2D
 class_name QuisteEmboscada
 
+const SFX_ECLOSION_QUISTE: AudioStream = preload("res://audio/Eclosion de huevo.wav")
+
 var vida_actual: float = 150.0
 var vida_max: float = 150.0
 var activado: bool = false
@@ -49,6 +51,15 @@ func _process(delta: float) -> void:
 func _activar_emboscada() -> void:
 	activado = true
 	_cooldown_reapertura = 16.0
+	if SFX_ECLOSION_QUISTE != null and is_inside_tree():
+		var asp := AudioStreamPlayer.new()
+		asp.stream = SFX_ECLOSION_QUISTE
+		var gest := get_node_or_null("/root/GestorGlobal")
+		var vol: float = float(gest.get("volumen_sfx")) if (gest != null and "volumen_sfx" in gest) else 1.0
+		asp.volume_db = -80.0 if vol <= 0.01 else linear_to_db(vol) - 2.0
+		add_child(asp)
+		asp.finished.connect(asp.queue_free)
+		asp.play()
 	if tween_pulso != null:
 		tween_pulso.kill()
 	if anim_sprite != null:
