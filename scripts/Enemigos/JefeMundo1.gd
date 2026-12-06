@@ -81,6 +81,17 @@ var temporizador_ataque_distancia: float = 4.0
 @onready var sombra_suelo: Sprite2D = $SombraSuelo
 @onready var area_embestida: Area2D = $AreaDanoEmbestida
 
+var balance_nivel_5_activo: bool = false
+
+
+# Qué hace: Aplica el ajuste de daño reservado al encuentro del Nivel 5 de Historia.
+# Para qué sirve: Facilita el cierre del Mundo 1 sin cambiar las apariciones del jefe en otros modos o niveles.
+# Cómo funciona: NivelBatalla llama este método únicamente cuando numero_nivel_actual es 5.
+func aplicar_balance_nivel_5() -> void:
+	balance_nivel_5_activo = true
+	poder_ataque = 27.0
+
+
 func _ready() -> void:
 	nombre_enemigo = titulo_jefe
 	es_jefe = true
@@ -360,7 +371,8 @@ func _activar_fase_embestidas() -> void:
 	ejecutando_ataque = false
 	es_ataque_distancia_activo = false
 	embestidas_restantes = 3
-	poder_ataque = 42.0
+	# Conserva el daño original en otras apariciones y usa 36.0 solo en el Nivel 5.
+	poder_ataque = 36.0 if balance_nivel_5_activo else 42.0
 	# Modulación rojiza de furia extrema
 	if sprite_jefe != null:
 		var tw = create_tween()

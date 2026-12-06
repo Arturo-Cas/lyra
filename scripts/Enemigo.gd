@@ -232,17 +232,21 @@ func _ready() -> void:
 	if not es_jefe:
 		velocidad_movimiento *= 0.78
 
-	# Reducción de estadísticas solo en Nivel 1 para el tutorial:
+	# Ajustes ofensivos graduales aislados a los primeros niveles de Historia.
 	var escena_nivel = get_tree().current_scene
-	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 1:
+	var numero_nivel_historia: int = -1
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel:
+		numero_nivel_historia = int(escena_nivel.get("numero_nivel_actual"))
+
+	if numero_nivel_historia == 1:
 		var factor_vida: float = 0.15
 		var factor_dano: float = 0.10
 		vida_maxima *= factor_vida
 		velocidad_movimiento *= 0.70
-		if "dano_ataque" in self:
-			self.set("dano_ataque", self.get("dano_ataque") * factor_dano)
-		if "dano" in self:
-			self.set("dano", self.get("dano") * factor_dano)
+		poder_ataque *= factor_dano
+	elif numero_nivel_historia >= 3 and numero_nivel_historia <= 4 and not es_jefe:
+		# Niveles 3 y 4: reduce levemente el daño estándar sin alterar enemigos fuertes ni otros mundos.
+		poder_ataque *= 0.85
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima

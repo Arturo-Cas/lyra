@@ -25,6 +25,7 @@ extends Node
 class_name FrenesiCelular
 
 const SFX_CORTES_FRENESI: AudioStream = preload("res://audio/Cortes frenesi.wav")
+const SFX_ACTIVACION_FRENESI: AudioStream = preload("res://sounds/Frenesi celular 2.wav")
 
 const TEX_COMIC_LYRA: Texture2D = preload("res://sprites/remake/lyra/evolution_idle/idle_0000.png")
 const TEX_COMIC_PHAGOS: Texture2D = preload("res://sprites/remake/tank/idle/tank_idle_run_0.png")
@@ -112,6 +113,8 @@ func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_term
 		if al_terminar.is_valid():
 			al_terminar.call()
 		return
+
+	_reproducir_sfx_activacion()
 
 	var orden_comic: Array[int] = []
 	var orden_visual: Array[int] = [1, 0, 2]
@@ -364,3 +367,21 @@ func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_term
 		if al_terminar.is_valid():
 			al_terminar.call()
 	)
+
+
+# Qué hace: Reproduce el efecto de Frenesí celular al comenzar la habilidad.
+# Para qué sirve: Da confirmación sonora de activación mientras la cinemática pausa el combate.
+# Cómo funciona: Crea un reproductor temporal en el bus SFX y lo mantiene activo durante la pausa.
+func _reproducir_sfx_activacion() -> void:
+	var reproductor := AudioStreamPlayer.new()
+	reproductor.name = "ReproductorFrenesiCelular"
+	reproductor.stream = SFX_ACTIVACION_FRENESI
+	reproductor.bus = "SFX"
+	# Qué hace: Refuerza 8 dB la salida, dejando cerca de 3 dB de margen respecto al pico medido del WAV.
+	# Para qué sirve: Eleva bastante el efecto sin recortar los picos de la grabación.
+	# Cómo funciona: AudioStreamPlayer aplica la ganancia antes del bus SFX, que conserva el volumen global.
+	reproductor.volume_db = 8.0
+	reproductor.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(reproductor)
+	reproductor.finished.connect(reproductor.queue_free)
+	reproductor.play()

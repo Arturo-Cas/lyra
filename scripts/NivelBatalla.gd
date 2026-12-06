@@ -519,6 +519,9 @@ func _instanciar_jefe_nivel() -> void:
 	nuevo_jefe.name = "JefeMundo"
 	contenedor_enemigos.add_child(nuevo_jefe)
 	nuevo_jefe.global_position = posicion_spawn_jefe
+
+	if numero_nivel_actual == 5 and nuevo_jefe.has_method("aplicar_balance_nivel_5"):
+		nuevo_jefe.call("aplicar_balance_nivel_5")
 	
 	# Conectamos su señal de muerte a la rutina del nivel:
 	if nuevo_jefe.has_signal("enemigo_muerto"):
@@ -2207,9 +2210,10 @@ func _preparar_historia_nivel_2() -> void:
 	_nivel2_fase_final_2_enemigos = false
 	_nivel2_dialogo_final_lanzado = false
 	_nivel2_tiempo_transcurrido = 0.0
-	enemigos_por_oleada = 6
+	enemigos_por_oleada = 4
+	intervalo_oleada = 7.0
 	if temporizador_oleadas != null:
-		temporizador_oleadas.wait_time = 2.5
+		temporizador_oleadas.wait_time = intervalo_oleada
 
 	if ranuras_escuadron.size() > 0 and ranuras_escuadron[0] != null:
 		_lyra_guardada_nivel2 = ranuras_escuadron[0]

@@ -307,6 +307,17 @@ Fase 10: Sistema de Equipamiento, Clases y Materiales de Mejora
   * **Verificación de No-Regresión:**
     - Validación con `Godot.exe --headless --check-only` confirmando 0 errores de sintaxis y compatibilidad integral.
 
+## Fase 15: Balance Gradual del Mundo 1 (Niveles 1 al 5)
+- [x] **Ajuste aislado de dificultad para el aprendizaje:**
+  * Nivel 1 conserva sus oleadas y reducción de vida/velocidad, y ahora aplica el factor de daño previsto al atributo real `poder_ataque`.
+  * Nivel 2 genera 4 enemigos por oleada con un intervalo de 7 segundos, configurado antes de crear el temporizador.
+  * Niveles 3 y 4 reducen un 15% el daño de enemigos no jefes mediante una condición explícita de nivel.
+  * El jefe del Nivel 5 reduce su daño normal de 32 a 27 y el de su fase de embestidas de 42 a 36. El ajuste se activa desde `NivelBatalla` solo en el nivel 5; conserva vida, fases y mecánicas.
+- [x] **No-regresión de mundos posteriores:**
+  * Niveles 6 en adelante conservan sus estadísticas y generación de enemigos.
+  * Las apariciones del jefe fuera del Nivel 5, incluido el Nivel 14 y Supervivencia, mantienen el daño original.
+- [x] **Verificación:**
+  * Validación con `Godot.exe --headless --check-only` y `git diff --check`.
 
 
 

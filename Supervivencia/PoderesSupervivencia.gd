@@ -22,6 +22,7 @@ const SFX_PUS_SUELO: AudioStream = preload("res://Supervivencia/audios_opciones/
 const SFX_TARJETA_ELECTRICA: AudioStream = preload("res://audio/Tarjeta electrica.wav")
 const SFX_ONDA_MORADA: AudioStream = preload("res://audio/Onda expansiva tarjeta.wav")
 const SFX_CORTES_FRENESI: AudioStream = preload("res://audio/Cortes frenesi.wav")
+const SFX_ACTIVACION_FRENESI: AudioStream = preload("res://sounds/Frenesi celular 2.wav")
 
 var contenedor_entidades: Node2D = null
 var heroes_ref: Array[CharacterBody2D] = []
@@ -75,6 +76,20 @@ func _reproducir_sfx_mundo(stream: AudioStream, pos_mundo: Vector2, radio_max: f
 	add_child(sfx)
 	sfx.finished.connect(sfx.queue_free)
 	sfx.play()
+
+# Qué hace: Reproduce el efecto de activación de Frenesí celular en Supervivencia.
+# Para qué sirve: Confirma sonoramente el inicio de la habilidad conjunta durante la pausa cinematográfica.
+# Cómo funciona: El reproductor usa el bus SFX y PROCESS_MODE_ALWAYS para seguir sonando mientras el árbol está pausado.
+func _reproducir_sfx_activacion_frenesi() -> void:
+	var reproductor := AudioStreamPlayer.new()
+	reproductor.name = "ReproductorFrenesiCelular"
+	reproductor.stream = SFX_ACTIVACION_FRENESI
+	reproductor.bus = "SFX"
+	reproductor.volume_db = 8.0
+	reproductor.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(reproductor)
+	reproductor.finished.connect(reproductor.queue_free)
+	reproductor.play()
 
 func reproducir_sfx_barra_carga(pos_mundo: Vector2, progreso_norm: float) -> void:
 	if SFX_BARRA_CARGA == null or not is_inside_tree() or _cooldown_sfx_barra_carga > 0.0:
@@ -1034,6 +1049,8 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 		if al_terminar.is_valid():
 			al_terminar.call()
 		return
+
+	_reproducir_sfx_activacion_frenesi()
 
 	# Orden visual de las viñetas de cómic: si están los 3 vivos y cargados, Lyra (0) va en medio: [1, 0, 2]
 	var orden_comic: Array[int] = []
