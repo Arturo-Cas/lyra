@@ -148,8 +148,8 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 			"rareza": Item.Rareza.COMUN,
 			"roles": [Item.RolCelular.ASESINO],
 			"tipo": Item.TipoEfecto.VENENO_AL_GOLPEAR,
-			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 15.0)
-			"inc": 0.0,   # (Modo Pruebas: 0.0 | Original: 2.5)
+			"base": 15.0,
+			"inc": 2.5,
 			"icono": "res://sprites/Items/Iconos/espora_toxica.png"
 		},
 		{
@@ -227,8 +227,8 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 			"rareza": Item.Rareza.RARO,
 			"roles": [Item.RolCelular.TODOS],
 			"tipo": Item.TipoEfecto.PROB_CRITICO,
-			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 10.0)
-			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 2.0)
+			"base": 10.0,
+			"inc": 2.0,
 			"icono": "res://sprites/Items/Iconos/coraza_citoplasmatica.png"
 		},
 
@@ -340,8 +340,8 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 			"rareza": Item.Rareza.LEGENDARIO,
 			"roles": [Item.RolCelular.RANGO],
 			"tipo": Item.TipoEfecto.RAYO_CONDUCTOR_PLASMA,
-			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 25.0)
-			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 4.0)
+			"base": 25.0,
+			"inc": 4.0,
 			"tipo_sec": Item.TipoEfecto.ALCANCE_EXTRA,
 			"base_sec": 20.0,
 			"inc_sec": 4.0,
@@ -368,8 +368,8 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 			"rareza": Item.Rareza.LEGENDARIO,
 			"roles": [Item.RolCelular.ASESINO],
 			"tipo": Item.TipoEfecto.INVISIBILIDAD_AL_MATAR,
-			"base": 100.0, # (Modo Pruebas: 100.0% | Original: 8.0)
-			"inc": 0.0,    # (Modo Pruebas: 0.0 | Original: 1.0)
+			"base": 12.0,
+			"inc": 2.5,
 			"tipo_sec": Item.TipoEfecto.VELOCIDAD_ATAQUE,
 			"base_sec": 2.0,
 			"inc_sec": 0.5,

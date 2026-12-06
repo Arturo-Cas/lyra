@@ -2117,6 +2117,7 @@ func borrar_todo_el_progreso() -> void:
 # ==============================================================================
 
 var enciclopedia_descubierta: Dictionary = {}
+var tutorial_supervivencia_visto: bool = false
 
 func registrar_descubrimiento_enciclopedia(id_entrada: String) -> void:
 	if id_entrada == "" or bool(enciclopedia_descubierta.get(id_entrada, false)):
@@ -2134,7 +2135,8 @@ func guardar_progreso_en_disco() -> void:
 		"progreso_jugador": progreso_jugador,
 		"escuadron_seleccionado": escuadron_seleccionado,
 		"campana_guardada": campana_guardada,
-		"enciclopedia_descubierta": enciclopedia_descubierta
+		"enciclopedia_descubierta": enciclopedia_descubierta,
+		"tutorial_supervivencia_visto": tutorial_supervivencia_visto
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
@@ -2176,4 +2178,6 @@ func cargar_progreso_desde_disco() -> void:
 			campana_guardada = datos_guardados["campana_guardada"].duplicate(true)
 		if datos_guardados.has("enciclopedia_descubierta") and datos_guardados["enciclopedia_descubierta"] is Dictionary:
 			enciclopedia_descubierta = datos_guardados["enciclopedia_descubierta"].duplicate(true)
+		if datos_guardados.has("tutorial_supervivencia_visto"):
+			tutorial_supervivencia_visto = bool(datos_guardados["tutorial_supervivencia_visto"])
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")

@@ -25,6 +25,7 @@ const ESCENA_JEFE_1: PackedScene = preload("res://Supervivencia/JefeMundo1Superv
 const ESCENA_JEFE_2: PackedScene = preload("res://Supervivencia/XenoCystSupervivencia.tscn")
 const ESCENA_JEFE_3: PackedScene = preload("res://Supervivencia/JefeFinalNihilSupervivencia.tscn")
 const SCRIPT_PANTALLA_MEJORAS: GDScript = preload("res://Supervivencia/PantallaMejorasSupervivencia.gd")
+const SCRIPT_TUTORIAL_SUP: GDScript = preload("res://Supervivencia/TutorialSupervivencia.gd")
 const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
 const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
 const SCRIPT_PODERES: GDScript = preload("res://Supervivencia/PoderesSupervivencia.gd")
@@ -132,6 +133,8 @@ var _conteo_cartas_elegidas: Dictionary = {}
 var _bajas_lyra_supervivencia: int = 0
 var _resumen_tarjetas_elegidas: Dictionary = {}
 var _orden_tarjetas_elegidas: Array[String] = []
+var _nihil_derrotados_sup: int = 0
+var _recompensas_otorgadas: bool = false
 
 const MUSICA_MUNDO_1: String = "res://audio/Batalla mundo 1.wav"
 const MUSICA_JEFE_1: String = "res://audio/Jefe mundo1.wav"
@@ -158,6 +161,24 @@ func _ready() -> void:
 	if _poderes.has_method("desplegar_triangulo_torres_mapa"):
 		_poderes.call("desplegar_triangulo_torres_mapa")
 	contenedor_entidades.child_entered_tree.connect(_al_entrar_entidad_supervivencia)
+	call_deferred("_verificar_tutorial_primera_vez")
+
+
+func _verificar_tutorial_primera_vez() -> void:
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor == null:
+		return
+	if "tutorial_supervivencia_visto" in gestor and bool(gestor.get("tutorial_supervivencia_visto")):
+		return
+	var tut := CanvasLayer.new()
+	tut.set_script(SCRIPT_TUTORIAL_SUP)
+	tut.connect("tutorial_cerrado", func():
+		if "tutorial_supervivencia_visto" in gestor:
+			gestor.set("tutorial_supervivencia_visto", true)
+			if gestor.has_method("guardar_progreso_en_disco"):
+				gestor.call("guardar_progreso_en_disco")
+	)
+	add_child(tut)
 
 func _al_entrar_entidad_supervivencia(nodo: Node) -> void:
 	# Detectar flechas de Ráfaga de Flechas de Lyra para contarlas como ataques básicos en Supervivencia
@@ -798,13 +819,193 @@ func _crear_tumba_heroe(idx: int, pos: Vector2) -> void:
 	contenedor_entidades.add_child(tumba)
 
 func _mostrar_fin_supervivencia() -> void:
+	if panel_fin.visible or _recompensas_otorgadas:
+		return
 	get_tree().paused = true
 	var mins := int(tiempo_sobrevivido) / 60
 	var segs := int(tiempo_sobrevivido) % 60
 	var pct := int(obtener_porcentaje_explorado())
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
-	lbl_resumen_fin.text = "Tiempo sobrevivido: %02d:%02d\nEnemigos eliminados: %d\nMapa explorado: %d%%\nPuntos de interés: %d\n\nPUNTUACIÓN TOTAL: %d" % [mins, segs, enemigos_eliminados, pct, pois_completados, puntos]
+
+	var datos_rec: Dictionary = _otorgar_recompensas_supervivencia(puntos)
+	lbl_resumen_fin.text = "Tiempo sobrevivido: %02d:%02d   •   Enemigos eliminados: %d\nMapa explorado: %d%%   •   Puntos de interés: %d\n\nPUNTUACIÓN TOTAL: %d" % [mins, segs, enemigos_eliminados, pct, pois_completados, puntos]
+	_construir_recompensas_visuales_fin(datos_rec)
+
+	var hud_sup := panel_fin.get_parent()
+	var fundido := hud_sup.get_node_or_null("FundidoFinSupervivencia") as ColorRect
+	if fundido == null and hud_sup != null:
+		fundido = ColorRect.new()
+		fundido.name = "FundidoFinSupervivencia"
+		fundido.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fundido.color = Color(0.02, 0.02, 0.05, 0.0)
+		fundido.mouse_filter = Control.MOUSE_FILTER_STOP
+		hud_sup.add_child(fundido)
+		hud_sup.move_child(fundido, panel_fin.get_index())
+
+	panel_fin.modulate.a = 0.0
 	panel_fin.visible = true
+	if fundido != null:
+		var tw_f := create_tween()
+		tw_f.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw_f.tween_property(fundido, "color:a", 0.84, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw_f.tween_property(panel_fin, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		panel_fin.modulate.a = 1.0
+
+
+func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
+	var vbox_fin := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
+	if vbox_fin == null:
+		return
+	var st_panel := StyleBoxFlat.new()
+	st_panel.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+	st_panel.border_color = Color(0.32, 0.78, 1.0, 0.90)
+	st_panel.set_border_width_all(2)
+	st_panel.set_corner_radius_all(14)
+	st_panel.set_content_margin_all(22)
+	panel_fin.add_theme_stylebox_override("panel", st_panel)
+
+	var ant := vbox_fin.get_node_or_null("PanelRecompensasFin")
+	if ant != null:
+		ant.queue_free()
+
+	var panel_rec := PanelContainer.new()
+	panel_rec.name = "PanelRecompensasFin"
+	var st_r := StyleBoxFlat.new()
+	st_r.bg_color = Color(0.03, 0.05, 0.10, 0.90)
+	st_r.border_color = Color(0.25, 0.55, 0.80, 0.55)
+	st_r.set_border_width_all(1)
+	st_r.set_corner_radius_all(10)
+	st_r.set_content_margin_all(12)
+	panel_rec.add_theme_stylebox_override("panel", st_r)
+	vbox_fin.add_child(panel_rec)
+	if btn_reintentar != null and btn_reintentar.get_parent() == vbox_fin:
+		vbox_fin.move_child(panel_rec, btn_reintentar.get_index())
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	panel_rec.add_child(vb)
+
+	var hbox_rec := HBoxContainer.new()
+	hbox_rec.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox_rec.add_theme_constant_override("separation", 24)
+	vb.add_child(hbox_rec)
+
+	# Monedas ATP
+	var hb_atp := HBoxContainer.new()
+	hb_atp.add_theme_constant_override("separation", 6)
+	hbox_rec.add_child(hb_atp)
+	if ResourceLoader.exists("res://sprites/Items/Moneda/chispa_atp.png"):
+		var tr_atp := TextureRect.new()
+		tr_atp.custom_minimum_size = Vector2(26, 26)
+		tr_atp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr_atp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr_atp.texture = load("res://sprites/Items/Moneda/chispa_atp.png")
+		hb_atp.add_child(tr_atp)
+	var lbl_atp := Label.new()
+	lbl_atp.text = "+%d ATP" % int(datos_rec.get("monedas", 0))
+	lbl_atp.add_theme_font_size_override("font_size", 15)
+	lbl_atp.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
+	hb_atp.add_child(lbl_atp)
+
+	# Experiencia XP
+	var hb_xp := HBoxContainer.new()
+	hb_xp.add_theme_constant_override("separation", 6)
+	hbox_rec.add_child(hb_xp)
+	var badge_xp := Label.new()
+	badge_xp.text = "★ XP"
+	badge_xp.add_theme_font_size_override("font_size", 14)
+	badge_xp.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
+	hb_xp.add_child(badge_xp)
+	var lbl_xp := Label.new()
+	lbl_xp.text = "+%d (Héroes < Nv. 10)" % int(datos_rec.get("xp", 0))
+	lbl_xp.add_theme_font_size_override("font_size", 14)
+	lbl_xp.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+	hb_xp.add_child(lbl_xp)
+
+	# Ítems obtenidos con iconos
+	var hbox_items := HBoxContainer.new()
+	hbox_items.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox_items.add_theme_constant_override("separation", 12)
+	vb.add_child(hbox_items)
+
+	var items_arr: Array = datos_rec.get("items", [])
+	for it_raw in items_arr:
+		var it: Item = it_raw as Item
+		if it == null:
+			continue
+		var vb_it := VBoxContainer.new()
+		vb_it.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb_it.add_theme_constant_override("separation", 4)
+		hbox_items.add_child(vb_it)
+
+		var marco := PanelContainer.new()
+		marco.custom_minimum_size = Vector2(56, 56)
+		marco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var st_m := StyleBoxFlat.new()
+		st_m.bg_color = Color(0.06, 0.08, 0.14, 0.95)
+		st_m.border_color = it.obtener_color_rareza()
+		st_m.set_border_width_all(2)
+		st_m.set_corner_radius_all(8)
+		st_m.set_content_margin_all(5)
+		marco.add_theme_stylebox_override("panel", st_m)
+		vb_it.add_child(marco)
+
+		var tr_it := TextureRect.new()
+		tr_it.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr_it.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr_it.texture = it.icono
+		marco.add_child(tr_it)
+
+		var lbl_it := Label.new()
+		lbl_it.text = "%s\n(%s)" % [it.nombre, it.obtener_texto_rareza()]
+		lbl_it.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_it.add_theme_font_size_override("font_size", 11)
+		lbl_it.add_theme_color_override("font_color", it.obtener_color_rareza().lightened(0.2))
+		vb_it.add_child(lbl_it)
+
+
+func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
+	if _recompensas_otorgadas:
+		return {}
+	_recompensas_otorgadas = true
+
+	var monedas_atp: int = clampi(int(float(puntos) / 120.0), 10, 450)
+	var xp_escuadron: int = clampi(int(float(puntos) / 180.0), 5, 180)
+
+	var inv := get_node_or_null("/root/GlobalInventory")
+	if inv != null and inv.has_method("agregar_monedas_atp"):
+		inv.call("agregar_monedas_atp", monedas_atp)
+
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
+		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
+
+	var rarezas_a_dar: Array[Item.Rareza] = []
+	if puntos < 2500:
+		rarezas_a_dar.append(Item.Rareza.RARO if randf() < 0.08 else Item.Rareza.COMUN)
+	elif puntos < 7500:
+		rarezas_a_dar.append(Item.Rareza.EPICO if randf() < 0.10 else Item.Rareza.RARO)
+	elif puntos < 15000:
+		rarezas_a_dar.append(Item.Rareza.LEGENDARIO if randf() < 0.08 else Item.Rareza.EPICO)
+		rarezas_a_dar.append(Item.Rareza.RARO if randf() < 0.50 else Item.Rareza.COMUN)
+	else:
+		if _nihil_derrotados_sup >= 1:
+			rarezas_a_dar.append(Item.Rareza.LEGENDARIO)
+			rarezas_a_dar.append(Item.Rareza.EPICO)
+		else:
+			rarezas_a_dar.append(Item.Rareza.LEGENDARIO if randf() < 0.10 else Item.Rareza.EPICO)
+			rarezas_a_dar.append(Item.Rareza.RARO)
+
+	var items_gen: Array[Item] = []
+	for r in rarezas_a_dar:
+		var item_gen: Item = FabricaDeDrops.crear_artefacto_aleatorio(r)
+		if item_gen != null:
+			if inv != null and inv.has_method("agregar_artefacto"):
+				inv.call("agregar_artefacto", item_gen)
+			items_gen.append(item_gen)
+
+	return {"monedas": monedas_atp, "xp": xp_escuadron, "items": items_gen}
 
 func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 	if GestorGlobal != null and GestorGlobal.has_method("obtener_datos_heroe"):
@@ -971,6 +1172,8 @@ func _actualizar_jefe(delta: float) -> void:
 
 				# Cualquier jefe que muere rompe el tope actual de escalado enemigo
 				_topes_rotos_jefe += 1
+				if is_instance_valid(jefe) and "vida_vortice" in jefe and float(jefe.get("vida_vortice")) <= 0.0:
+					_nihil_derrotados_sup += 1
 				print("[Supervivencia] ¡Jefe eliminado! Tope de escalado enemigo ampliado a nivel %d." % _topes_rotos_jefe)
 
 				if _jefes_activos.is_empty():
@@ -1109,6 +1312,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 							if revivido.has_method("actualizar_interfaz_visual"):
 								revivido.actualizar_interfaz_visual()
 						heroes_supervivencia[idx_rev] = revivido
+						_aplicar_inmunidad_revivir(revivido)
 						_reproducir_sonido_revivir()
 						if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
 							interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
@@ -1162,6 +1366,21 @@ func _hay_heroe_muerto() -> bool:
 			return true
 	return false
 
+func _aplicar_inmunidad_revivir(heroe: CharacterBody2D) -> void:
+	if not is_instance_valid(heroe):
+		return
+	heroe.set("es_inmune_al_dano", true)
+	var tw := heroe.create_tween()
+	for _i in range(5):
+		tw.tween_property(heroe, "modulate:a", 0.45, 0.25)
+		tw.tween_property(heroe, "modulate:a", 1.0, 0.25)
+	tw.tween_callback(func():
+		if is_instance_valid(heroe):
+			heroe.set("es_inmune_al_dano", false)
+			heroe.modulate.a = 1.0
+	)
+
+
 func _reproducir_sonido_revivir() -> void:
 	if SFX_REVIVIR == null or not is_inside_tree():
 		return
@@ -1204,6 +1423,7 @@ func _revivir_aliado_por_carta() -> void:
 					if revivido.has_method("actualizar_interfaz_visual"):
 						revivido.actualizar_interfaz_visual()
 				heroes_supervivencia[i] = revivido
+			_aplicar_inmunidad_revivir(heroes_supervivencia[i])
 			_reproducir_sonido_revivir()
 			if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
 				interfaz_supervivencia.vincular_heroes(heroes_supervivencia)

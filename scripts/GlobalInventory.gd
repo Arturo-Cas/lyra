@@ -759,6 +759,12 @@ func _deserializar_item(d: Dictionary) -> Item:
 	item.tipo_efecto = d.get("tipo_efecto", 0) as Item.TipoEfecto
 	item.valor_base_efecto = float(d.get("valor_base_efecto", 10.0))
 	item.incremento_por_nivel = float(d.get("incremento_por_nivel", 2.0))
+	if item.valor_base_efecto >= 99.9 and item.incremento_por_nivel == 0.0:
+		for ref_d in FabricaDeDrops.obtener_catalogo_maestro():
+			if str(ref_d.get("id", "")) == item.id:
+				item.valor_base_efecto = float(ref_d.get("base", item.valor_base_efecto))
+				item.incremento_por_nivel = float(ref_d.get("inc", item.incremento_por_nivel))
+				break
 	item.tipo_efecto_secundario = d.get("tipo_efecto_secundario", 0) as Item.TipoEfecto
 	item.valor_base_secundario = float(d.get("valor_base_secundario", 0.0))
 	item.incremento_secundario_por_nivel = float(d.get("incremento_secundario_por_nivel", 0.0))

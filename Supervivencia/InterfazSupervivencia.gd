@@ -1242,6 +1242,12 @@ func _reorganizar_pausa_dos_columnas() -> void:
 	hbox_pausa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox_pausa.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hbox_pausa.add_theme_constant_override("separation", 20)
+	margen.add_child(hbox_pausa)
+	cont_vert.get_parent().remove_child(cont_vert)
+	cont_vert.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cont_vert.size_flags_stretch_ratio = 0.72
+	hbox_pausa.add_child(cont_vert)
+	_configurar_submenu_opciones_pausa(cont_vert)
 
 	margen.remove_child(cont_vert)
 	margen.add_child(hbox_pausa)
@@ -1552,6 +1558,75 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 		_grid_tarjetas_pausa.add_child(slot)
 
 
+func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
+	if cont_vert == null or cont_vert.get_node_or_null("SubmenuOpcionesPausa") != null:
+		return
+	var btn_opciones := boton_reanudar.duplicate() as Button
+	btn_opciones.name = "BotonOpcionesPausa"
+	btn_opciones.text = "Opciones"
+	btn_opciones.pressed.connect(func():
+		_mostrar_submenu_opciones_pausa(true)
+	)
+	btn_opciones.mouse_entered.connect(_al_hover_boton)
+	cont_vert.add_child(btn_opciones)
+	if boton_salir_menu != null and boton_salir_menu.get_parent() == cont_vert:
+		cont_vert.move_child(btn_opciones, boton_salir_menu.get_index())
+
+	var caja_opc := VBoxContainer.new()
+	caja_opc.name = "SubmenuOpcionesPausa"
+	caja_opc.visible = false
+	caja_opc.add_theme_constant_override("separation", 10)
+	cont_vert.add_child(caja_opc)
+
+	var vol_node := cont_vert.get_node_or_null("ControlesVolumenPausa")
+	if vol_node != null:
+		cont_vert.remove_child(vol_node)
+		caja_opc.add_child(vol_node)
+
+	var btn_tut := boton_reanudar.duplicate() as Button
+	btn_tut.name = "BotonTutorialPausa"
+	btn_tut.text = "Ver Tutorial"
+	btn_tut.mouse_entered.connect(_al_hover_boton)
+	btn_tut.pressed.connect(func():
+		var script_tut := load("res://Supervivencia/TutorialSupervivencia.gd") as GDScript
+		if script_tut == null:
+			return
+		if menu_pausa != null:
+			menu_pausa.visible = false
+		var tut := CanvasLayer.new()
+		tut.set_script(script_tut)
+		tut.connect("tutorial_cerrado", func():
+			get_tree().paused = true
+			if menu_pausa != null:
+				menu_pausa.visible = true
+		)
+		get_tree().current_scene.add_child(tut)
+	)
+	caja_opc.add_child(btn_tut)
+
+	var btn_volver := boton_salir_menu.duplicate() as Button
+	btn_volver.name = "BotonVolverOpcionesPausa"
+	btn_volver.text = "Volver"
+	btn_volver.mouse_entered.connect(_al_hover_boton)
+	btn_volver.pressed.connect(func():
+		_mostrar_submenu_opciones_pausa(false)
+	)
+	caja_opc.add_child(btn_volver)
+
+
+func _mostrar_submenu_opciones_pausa(mostrar: bool) -> void:
+	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/HBoxPausa/ContenedorVertical") as VBoxContainer
+	if cont_vert == null:
+		return
+	var btn_opc := cont_vert.get_node_or_null("BotonOpcionesPausa") as Control
+	var caja_opc := cont_vert.get_node_or_null("SubmenuOpcionesPausa") as Control
+	for b in [boton_reanudar, boton_reiniciar, btn_opc, boton_salir_menu]:
+		if b != null:
+			b.visible = not mostrar
+	if caja_opc != null:
+		caja_opc.visible = mostrar
+
+
 func _agregar_controles_volumen_pausa(padre: Node) -> void:
 	if padre == null:
 		return
@@ -1738,6 +1813,7 @@ func _al_pulsar_reiniciar_mundo() -> void:
 
 
 func pausar_juego() -> void:
+	_mostrar_submenu_opciones_pausa(false)
 	# Actualizar la información del nivel en el menú de pausa si no se había configurado:
 	_actualizar_texto_nivel_pausa()
 	_actualizar_notificacion_inventario_pausa()
