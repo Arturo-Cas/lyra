@@ -1168,6 +1168,18 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 				lienzo.draw_line(p1, p2, Color(0.05, 0.05, 0.08, 0.96 * a_com), 5.0, true)
 			# Marco superior e inferior estilo cómic
 			lienzo.draw_rect(Rect2(Vector2.ZERO, tam), Color(0.05, 0.05, 0.08, 0.85 * a_com), false, 8.0)
+			if participantes.size() == 3:
+				var col_oro := Color(1.0, 0.88, 0.25, 0.65 * a_com)
+				lienzo.draw_rect(Rect2(Vector2(6, 6), tam - Vector2(12, 12)), col_oro, false, 4.0)
+				for r_i in range(6):
+					var y_r: float = tam.y * (0.12 + float(r_i) * 0.15)
+					lienzo.draw_line(Vector2(0, y_r), Vector2(tam.x, y_r - 45.0), Color(1.0, 0.92, 0.45, 0.22 * a_com), 3.0, true)
+		elif participantes.size() == 3 and p < 0.95:
+			var p_ep: float = clampf((p - 0.50) / 0.45, 0.0, 1.0)
+			var r_ep: float = lerpf(40.0, maxf(tam.x, tam.y) * 0.72, p_ep)
+			var a_ep: float = (1.0 - p_ep) * 0.78
+			lienzo.draw_arc(tam * 0.5, r_ep, 0.0, TAU, 64, Color(1.0, 0.88, 0.28, a_ep), 10.0, true)
+			lienzo.draw_arc(tam * 0.5, r_ep * 0.68, 0.0, TAU, 48, Color(0.45, 0.95, 1.0, a_ep * 0.85), 6.0, true)
 
 		# Cortes neón solo de los héroes participantes (Fase 2: p >= 0.50)
 		for c in cortes_activos:
@@ -1235,9 +1247,25 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 	, 0.0, duracion, duracion)
 	tw.tween_callback(func():
 		var dano_total: float = dano_personalizado if dano_personalizado >= 0.0 else (135.0 * float(participantes.size()))
-		for e in _obtener_enemigos_vivos():
-			if e.global_position.distance_to(camara_pos) <= 820.0 and e.has_method("recibir_dano"):
-				e.recibir_dano(dano_total, null)
+		if participantes.size() == 3:
+			dano_total *= 1.35
+		var jefes_nihil_golpeados: Array = []
+		for nodo in get_tree().get_nodes_in_group("enemigos"):
+			if is_instance_valid(nodo) and nodo is Node2D and not nodo.is_queued_for_deletion():
+				if "vida_actual" in nodo and float(nodo.get("vida_actual")) <= 0.0:
+					continue
+				var n2d := nodo as Node2D
+				if not n2d.is_visible_in_tree() or not nodo.has_method("recibir_dano"):
+					continue
+				if "jefe_padre" in nodo and nodo.get("jefe_padre") != null:
+					var jp = nodo.get("jefe_padre")
+					if jp in jefes_nihil_golpeados:
+						continue
+					if n2d.global_position.distance_to(camara_pos) <= 980.0:
+						jefes_nihil_golpeados.append(jp)
+						nodo.recibir_dano(dano_total, null)
+				elif n2d.global_position.distance_to(camara_pos) <= 920.0:
+					nodo.recibir_dano(dano_total, null)
 		get_tree().paused = false
 		capa.queue_free()
 		if al_terminar.is_valid():

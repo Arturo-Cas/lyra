@@ -85,6 +85,9 @@ var _golpeados_ataque_actual: Array[Node2D] = []
 var _nodo_impacto_rayo: Node2D = null
 
 func _ready() -> void:
+	var gestor_enc := get_node_or_null("/root/GestorGlobal")
+	if gestor_enc != null and gestor_enc.has_method("registrar_descubrimiento_enciclopedia"):
+		gestor_enc.registrar_descubrimiento_enciclopedia("nihil_genome")
 	nodo_vortice.position = posicion_base_vortice
 	nodo_vortice.z_as_relative = true
 	nodo_vortice.z_index = 0

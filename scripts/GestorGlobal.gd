@@ -2116,12 +2116,25 @@ func borrar_todo_el_progreso() -> void:
 # PERSISTENCIA EN DISCO (JSON)
 # ==============================================================================
 
+var enciclopedia_descubierta: Dictionary = {}
+
+func registrar_descubrimiento_enciclopedia(id_entrada: String) -> void:
+	if id_entrada == "" or bool(enciclopedia_descubierta.get(id_entrada, false)):
+		return
+	enciclopedia_descubierta[id_entrada] = true
+	guardar_progreso_en_disco()
+
+func esta_descubierto_enciclopedia(id_entrada: String) -> bool:
+	return bool(enciclopedia_descubierta.get(id_entrada, false))
+
+
 func guardar_progreso_en_disco() -> void:
 	var payload: Dictionary = {
 		"progreso_heroes": progreso_heroes,
 		"progreso_jugador": progreso_jugador,
 		"escuadron_seleccionado": escuadron_seleccionado,
-		"campana_guardada": campana_guardada
+		"campana_guardada": campana_guardada,
+		"enciclopedia_descubierta": enciclopedia_descubierta
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
@@ -2161,4 +2174,6 @@ func cargar_progreso_desde_disco() -> void:
 					escuadron_seleccionado.append(str(h))
 		if datos_guardados.has("campana_guardada") and datos_guardados["campana_guardada"] is Dictionary:
 			campana_guardada = datos_guardados["campana_guardada"].duplicate(true)
+		if datos_guardados.has("enciclopedia_descubierta") and datos_guardados["enciclopedia_descubierta"] is Dictionary:
+			enciclopedia_descubierta = datos_guardados["enciclopedia_descubierta"].duplicate(true)
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")

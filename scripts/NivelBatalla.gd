@@ -462,6 +462,9 @@ func _iniciar_generador_oleadas() -> void:
 	if nivel14_modo_activo:
 		_iniciar_generador_oleadas_nivel14()
 		return
+	if numero_nivel_actual == 1:
+		intervalo_oleada = maxf(intervalo_oleada, 7.5)
+		enemigos_por_oleada = mini(enemigos_por_oleada, 2)
 
 	temporizador_oleadas = Timer.new()
 	temporizador_oleadas.name = "TemporizadorOleadas"

@@ -337,23 +337,23 @@ func _obtener_datos_para_copia(datos: Dictionary, copia_num: int) -> Dictionary:
 	var id_m: String = str(copia.get("id", ""))
 	match id_m:
 		"dron_aura":
-			copia["valor"] = "2º Dron Bio-Médico (2 Drones Activos)"
-			copia["descripcion"] = "Despliega un SEGUNDO dron autónomo junto al primero. Ambos curan a los aliados heridos y disparan rayos láser verdes simultáneamente."
+			copia["valor"] = "2º Dron Bio-Médico (Activo sin Aura)"
+			copia["descripcion"] = "Despliega un SEGUNDO dron autónomo junto al primero. Ambos siguen curando aliados y disparando rayos láser verdes aunque Aura caiga."
 		"enlace_escudo_compartido":
-			copia["valor"] = "Mitigación Grupal +60% & +2s Duración"
-			copia["descripcion"] = "Potencia el Enlace de Escudo de Phagos: otorga un 60% de mitigación de daño a Lyra y Aura y extiende su duración +2.0s adicionales."
+			copia["valor"] = "Mitigación +60% (Compartida al Escuadrón)"
+			copia["descripcion"] = "Potencia el Enlace de Escudo (60% mitigación, +2.0s). Además, aunque Phagos esté muerto, cuando otro héroe use su 1.ª habilidad aplicará este escudo al grupo."
 		"sobrecarga_respuesta_inmune":
-			copia["valor"] = "+3.0 Daño & +0.10 Vel. Ataque (Cada 2 Bajas)"
-			copia["descripcion"] = "Mejora la Sobrecarga Inmune de Lyra: ahora cada 2 bajas otorga +3.0 puntos de daño y +0.10 de velocidad de ataque permanente a todo el escuadrón."
+			copia["valor"] = "+3.0 Daño & +0.10 Vel. (Bajas de Cualquier Héroe)"
+			copia["descripcion"] = "Cada 2 bajas otorga +3.0 de daño y +0.10 de velocidad de ataque permanente al escuadrón. Contabiliza bajas de cualquier héroe vivo aunque Lyra esté muerta."
 		"resonancia_pulso_curativo":
-			copia["valor"] = "Cura 45% + Anti-Inmovilización 10s"
-			copia["descripcion"] = "Mejora la Resonancia en Cadena de Aura: restaura 45% de vida máxima al grupo, sube la velocidad de escudo a +35% y da inmunidad anti-inmovilización por 10s."
+			copia["valor"] = "Cura 45% + Escudo (Compartida al Escuadrón)"
+			copia["descripcion"] = "Restaura 45% de vida máxima al grupo (+35% vel. y 10s anti-inmovilización). Aunque Aura esté muerta, cualquier héroe que use su 2.ª habilidad activa esta curación."
 		"sobrecarga_final":
-			copia["valor"] = "+65% Crítico & +50% Velocidad"
-			copia["descripcion"] = "Potencia la Sobrecarga Final de Lyra: todo el escuadrón recibe +65% de probabilidad crítica y +50% de velocidad de movimiento durante Desatada."
+			copia["valor"] = "+65% Crítico & +50% Vel. (Compartida)"
+			copia["descripcion"] = "Otorga +65% de probabilidad crítica y +50% de velocidad al grupo. Aunque Lyra esté muerta, usar cualquier 1.ª habilidad activa este efecto en los héroes vivos."
 		"bastion_acero_sinaptico":
-			copia["valor"] = "8 Pulsos de Choque Potenciados"
-			copia["descripcion"] = "Mejora el Bastión Sináptico de Phagos: libera 8 ondas bioeléctricas (en lugar de 5) con mayor daño y aturdimiento prolongado."
+			copia["valor"] = "8 Pulsos + Onda Compartida"
+			copia["descripcion"] = "Phagos libera 8 pulsos bioeléctricos. Además, aunque Phagos esté muerto, cuando otro héroe use su 2.ª habilidad emitirá una onda que aturde y daña enemigos."
 		"arcos_electricos":
 			var num_orbes: int = 1 + copia_num
 			var num_rebotes: int = 2 + copia_num

@@ -368,8 +368,19 @@ func _poblar_cuadricula() -> void:
 		_grid_tarjetas.add_child(card)
 
 
+func _es_entrada_desbloqueada(entrada: Dictionary) -> bool:
+	var cat: String = str(entrada.get("categoria", ""))
+	if cat == "estructura":
+		return true
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("esta_descubierto_enciclopedia"):
+		return bool(gestor.esta_descubierto_enciclopedia(str(entrada.get("id", ""))))
+	return false
+
+
 func _crear_tarjeta_entrada(entrada: Dictionary) -> Control:
-	var col_tema: Color = entrada.get("color", COLOR_TODOS)
+	var desbloqueada: bool = _es_entrada_desbloqueada(entrada)
+	var col_tema: Color = entrada.get("color", COLOR_TODOS) if desbloqueada else Color(0.42, 0.46, 0.56, 1.0)
 	var btn := Button.new()
 	btn.name = "Entrada_%s" % str(entrada.get("id", "item"))
 	btn.custom_minimum_size = Vector2(0, 178)
@@ -417,7 +428,7 @@ func _crear_tarjeta_entrada(entrada: Dictionary) -> Control:
 	# Etiqueta categoría
 	var lbl_cat := Label.new()
 	lbl_cat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_cat.text = str(entrada.get("etiqueta", ""))
+	lbl_cat.text = str(entrada.get("etiqueta", "")) if desbloqueada else "???"
 	lbl_cat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_cat.add_theme_font_size_override("font_size", 11)
 	lbl_cat.add_theme_color_override("font_color", col_tema.lightened(0.2))
@@ -443,12 +454,13 @@ func _crear_tarjeta_entrada(entrada: Dictionary) -> Control:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	tr.texture = _obtener_frame_preview(str(entrada.get("sprite", "")), int(entrada.get("hframes", 1)))
+	tr.modulate = Color.WHITE if desbloqueada else Color(0.03, 0.04, 0.07, 0.96)
 	marco_sp.add_child(tr)
 
 	# Nombre
 	var lbl_nom := Label.new()
 	lbl_nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_nom.text = str(entrada.get("nombre", ""))
+	lbl_nom.text = str(entrada.get("nombre", "")) if desbloqueada else "Desconocido"
 	lbl_nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_nom.add_theme_font_size_override("font_size", 14)
@@ -627,28 +639,38 @@ func _mostrar_detalle(entrada: Dictionary) -> void:
 	_al_click_sfx()
 	if _overlay_detalle == null:
 		return
-	var col_tema: Color = entrada.get("color", COLOR_TODOS)
+	var desbloqueada: bool = _es_entrada_desbloqueada(entrada)
+	var col_tema: Color = entrada.get("color", COLOR_TODOS) if desbloqueada else Color(0.42, 0.46, 0.56, 1.0)
 	if _estilo_panel_detalle != null:
 		_estilo_panel_detalle.border_color = col_tema
 	_tex_detalle.texture = _obtener_frame_preview(str(entrada.get("sprite", "")), int(entrada.get("hframes", 1)))
-	_lbl_cat_detalle.text = str(entrada.get("etiqueta", "")).to_upper()
+	_tex_detalle.modulate = Color.WHITE if desbloqueada else Color(0.03, 0.04, 0.07, 0.96)
+	_lbl_cat_detalle.text = (str(entrada.get("etiqueta", "")).to_upper()) if desbloqueada else "REGISTRO BLOQUEADO"
 	_lbl_cat_detalle.add_theme_color_override("font_color", col_tema.lightened(0.2))
-	_lbl_nombre_detalle.text = str(entrada.get("nombre", ""))
-	_lbl_habilidades_detalle.text = str(entrada.get("habilidades", ""))
+	_lbl_nombre_detalle.text = str(entrada.get("nombre", "")) if desbloqueada else "Desconocido"
+	_lbl_habilidades_detalle.text = str(entrada.get("habilidades", "")) if desbloqueada else "Desconocido. Encuentra a este enemigo en el Modo Historia o Supervivencia para desbloquear su información."
 
 	for h in _grid_stats_detalle.get_children():
 		_grid_stats_detalle.remove_child(h)
 		h.queue_free()
 
-	var stats: Array = entrada.get("estadisticas", [])
-	for par in stats:
-		var lbl_s := Label.new()
-		lbl_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl_s.text = "• %s: %s" % [str(par[0]), str(par[1])]
-		lbl_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl_s.add_theme_font_size_override("font_size", 13)
-		lbl_s.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
-		_grid_stats_detalle.add_child(lbl_s)
+	if desbloqueada:
+		var stats: Array = entrada.get("estadisticas", [])
+		for par in stats:
+			var lbl_s := Label.new()
+			lbl_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl_s.text = "• %s: %s" % [str(par[0]), str(par[1])]
+			lbl_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl_s.add_theme_font_size_override("font_size", 13)
+			lbl_s.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
+			_grid_stats_detalle.add_child(lbl_s)
+	else:
+		var lbl_lock := Label.new()
+		lbl_lock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_lock.text = "• Estadísticas: Desconocido"
+		lbl_lock.add_theme_font_size_override("font_size", 13)
+		lbl_lock.add_theme_color_override("font_color", Color(0.65, 0.70, 0.80, 0.9))
+		_grid_stats_detalle.add_child(lbl_lock)
 
 	_overlay_detalle.visible = true
 

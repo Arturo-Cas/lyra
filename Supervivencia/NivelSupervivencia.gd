@@ -721,10 +721,12 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 	if h.has_signal("habilidad_activada"):
 		h.habilidad_activada.connect(func(_nom: String, recarga: float):
 			_cooldowns_hab1[idx] = recarga
+			_activar_efectos_copia2_heroe(idx, h, false)
 		)
 	if h.has_signal("segunda_habilidad_activada"):
 		h.segunda_habilidad_activada.connect(func(_nom: String, recarga: float):
 			_cooldowns_hab2[idx] = recarga
+			_activar_efectos_copia2_heroe(idx, h, true)
 		)
 	if h.has_signal("heroe_muerto"):
 		h.heroe_muerto.connect(func(heroe_caido: CharacterBody2D):
@@ -1228,7 +1230,7 @@ func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
 		return
 	var id_a: String = str(atacante.get("id_heroe")).to_lower() if "id_heroe" in atacante else ""
 	var nom_a: String = str(atacante.get("nombre_heroe")).to_lower() if "nombre_heroe" in atacante else ""
-	if id_a == "lyra" or nom_a.contains("lyra"):
+	if nv_sob >= 2 or id_a == "lyra" or nom_a.contains("lyra"):
 		_bajas_lyra_supervivencia += 1
 		var req_bajas: int = 2 if nv_sob >= 2 else 3
 		var inc_dano: float = 3.0 if nv_sob >= 2 else 1.5
@@ -1240,6 +1242,80 @@ func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
 					h.aplicar_sobrecarga_inmune(inc_dano, inc_vel)
 			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_sobrecarga_inmune"):
 				GestorGlobal.reproducir_sfx_sobrecarga_inmune()
+
+func _activar_efectos_copia2_heroe(idx_emisor: int, emisor: CharacterBody2D, es_segunda: bool) -> void:
+	if not is_inside_tree() or not is_instance_valid(emisor):
+		return
+	var vivos := _obtener_heroes_vivos()
+	if not es_segunda:
+		if idx_emisor != 1 and obtener_nivel_perk_supervivencia("enlace_escudo_compartido") >= 2:
+			if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_phagos_enlace"):
+				GestorGlobal.iniciar_sfx_phagos_enlace()
+			for h_a in vivos:
+				if h_a.has_method("aplicar_enlace_escudo"):
+					h_a.aplicar_enlace_escudo(7.0, 0.60)
+		if idx_emisor != 0 and obtener_nivel_perk_supervivencia("sobrecarga_final") >= 2:
+			for h_a in vivos:
+				if h_a.has_method("activar_sobrecarga_final"):
+					h_a.activar_sobrecarga_final(6.0, 0.65, 0.50)
+	else:
+		if idx_emisor != 2 and obtener_nivel_perk_supervivencia("resonancia_pulso_curativo") >= 2:
+			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_aura_resonancia_cadena"):
+				GestorGlobal.reproducir_sfx_aura_resonancia_cadena()
+			for h_a in vivos:
+				if h_a.has_method("aplicar_resonancia_vital"):
+					h_a.aplicar_resonancia_vital(7.5, 0.35, true)
+				if h_a.has_method("curar_vida") and "vida_maxima" in h_a:
+					h_a.curar_vida(float(h_a.get("vida_maxima")) * 0.45)
+		if idx_emisor != 1 and obtener_nivel_perk_supervivencia("bastion_acero_sinaptico") >= 2:
+			var tw_pulsos := emisor.create_tween()
+			for idx_p in range(8):
+				if idx_p > 0:
+					tw_pulsos.tween_interval(1.5)
+				tw_pulsos.tween_callback(func():
+					if not is_inside_tree() or not is_instance_valid(emisor):
+						return
+					if "vida_actual" in emisor and float(emisor.get("vida_actual")) <= 0.0:
+						return
+					_emitir_pulso_bastion_compartido(emisor)
+				)
+
+
+func _emitir_pulso_bastion_compartido(emisor: CharacterBody2D) -> void:
+	if not is_instance_valid(emisor) or contenedor_entidades == null:
+		return
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("reproducir_sfx_phagos_bastion_sinaptico"):
+		gestor.reproducir_sfx_phagos_bastion_sinaptico()
+	var onda := Line2D.new()
+	onda.width = 3.5
+	onda.default_color = Color(1.4, 1.2, 0.3, 0.85)
+	var pts := PackedVector2Array()
+	var segs: int = 24
+	for i in range(segs + 1):
+		var ang: float = float(i) * TAU / float(segs)
+		var r_var: float = 16.0 + (3.0 if i % 2 == 0 else -3.0)
+		pts.append(Vector2(cos(ang) * r_var, sin(ang) * r_var))
+	onda.points = pts
+	onda.global_position = emisor.global_position + Vector2(0, -16)
+	onda.z_index = 8
+	contenedor_entidades.add_child(onda)
+	var tw := onda.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(onda, "scale", Vector2(10.0, 10.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(onda, "modulate:a", 0.0, 0.45)
+	tw.chain().tween_callback(onda.queue_free)
+	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if emisor.global_position.distance_to((e as Node2D).global_position) <= 200.0:
+				if e.has_method("aplicar_aturdimiento"):
+					e.aplicar_aturdimiento(1.8)
+				if e.has_method("recibir_dano"):
+					e.recibir_dano(36.0, emisor)
+				if script_num != null and script_num.has_method("crear_texto"):
+					script_num.crear_texto(self, (e as Node2D).global_position + Vector2(0.0, -26.0), "¡ATURDIDO!", Color(1.4, 1.2, 0.2), 11)
+
 
 func _registrar_tarjeta_pausa(datos_mejora: Dictionary) -> void:
 	var id_m: String = str(datos_mejora.get("id", ""))

@@ -118,6 +118,7 @@ var temporizador_ataque: float = 0.0
 
 ## Bandera que determina si el enemigo puede asestar un golpe en este instante.
 var listo_para_atacar: bool = false
+var _ultimo_xp_combate_ms: int = 0
 
 # --- CONTROL DE ESTADO DE NAVEGACIÓN Y OBJETIVO VIVO ---
 # Qué hace: Almacena el nodo del héroe perseguido y el estado de traslación cinemática.
@@ -227,11 +228,15 @@ func _ready() -> void:
 	else:
 		temporizador_ataque_muro = randf_range(2.5, 5.0)
 
+	# Reducción general de velocidad de desplazamiento para enemigos normales (ambos modos):
+	if not es_jefe:
+		velocidad_movimiento *= 0.78
+
 	# Reducción de estadísticas solo en Nivel 1 para el tutorial:
 	var escena_nivel = get_tree().current_scene
 	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 1:
-		var factor_vida: float = 0.20
-		var factor_dano: float = 0.15
+		var factor_vida: float = 0.15
+		var factor_dano: float = 0.10
 		vida_maxima *= factor_vida
 		velocidad_movimiento *= 0.70
 		if "dano_ataque" in self:
@@ -248,6 +253,31 @@ func _ready() -> void:
 	# Escala aumentada 1.5x en el sprite del enemigo
 	if sprite_enemigo != null:
 		sprite_enemigo.scale = Vector2(1.5, 1.5)
+	_registrar_enciclopedia_enemigo()
+
+
+func _registrar_enciclopedia_enemigo() -> void:
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor == null or not gestor.has_method("registrar_descubrimiento_enciclopedia"):
+		return
+	var nom: String = (str(nombre_enemigo) + " " + str(scene_file_path)).to_lower()
+	var id_enc: String = ""
+	if nom.contains("megacariocito") or nom.contains("jefemundo1"):
+		id_enc = "megacariocito"
+	elif nom.contains("xeno"):
+		id_enc = "xeno_cyst"
+	elif nom.contains("nexo"):
+		id_enc = "nexo_igneo"
+	elif nom.contains("coraza"):
+		id_enc = "coraza_hematica"
+	elif nom.contains("espicul") or nom.contains("espícul"):
+		id_enc = "espiculo"
+	elif nom.contains("trombo"):
+		id_enc = "trombo_vastago"
+	elif nom.contains("tentaculo") or nom.contains("bacteria"):
+		id_enc = "bacteria_tentaculos"
+	if id_enc != "":
+		gestor.registrar_descubrimiento_enciclopedia(id_enc)
 		_inicializar_material_hit_flash()
 
 	# Inicializamos el emisor de partículas de burbujas verdes translúcidas para cuando esté envenenado
@@ -697,6 +727,14 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 	var dano_efectivo: float = max(1.0, dano_base - defensa)
 	vida_actual -= dano_efectivo
 
+	# Otorgar experiencia menor al combatir enemigos antes de eliminarlos
+	if vida_actual > 0.0 and atacante_heroe != null and is_instance_valid(atacante_heroe):
+		var ahora_xp_ms: int = Time.get_ticks_msec()
+		if ahora_xp_ms - _ultimo_xp_combate_ms >= 1400:
+			_ultimo_xp_combate_ms = ahora_xp_ms
+			var xp_combate: int = 2 if es_jefe else 1
+			_otorgar_experiencia_combate(atacante_heroe, xp_combate)
+
 	# Emitimos la señal de daño recibido para retroalimentación visual o numérica.
 	dano_recibido.emit(vida_actual, dano_efectivo)
 
@@ -842,6 +880,27 @@ func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1
 		# Posición sobre la cabeza del enemigo (global_position + offset Y)
 		var pos_cabeza: Vector2 = global_position + Vector2(0.0, -22.0)
 		script_numero.crear_numero(contenedor, pos_cabeza, cantidad, color_numero, prefijo)
+
+
+func _otorgar_experiencia_combate(atacante: Variant, cantidad_xp: int) -> void:
+	if cantidad_xp <= 0 or not is_instance_valid(atacante):
+		return
+	var id_heroe: String = ""
+	if "id_heroe" in atacante:
+		id_heroe = str(atacante.id_heroe)
+	elif "nombre_heroe" in atacante:
+		var n: String = str(atacante.nombre_heroe).to_lower()
+		if n.contains("lyra"):
+			id_heroe = "lyra"
+		elif n.contains("phagos"):
+			id_heroe = "macrofago"
+		elif n.contains("aura"):
+			id_heroe = "dendritica"
+	if id_heroe == "":
+		return
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("otorgar_experiencia_a_heroe"):
+		gestor.otorgar_experiencia_a_heroe(id_heroe, cantidad_xp)
 
 
 ## Otorga experiencia por eliminación de este patógeno

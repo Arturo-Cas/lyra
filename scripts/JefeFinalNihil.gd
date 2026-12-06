@@ -128,6 +128,9 @@ var parpadeando: bool = false
 var enemigos_subfase_activos: Array[Node] = []
 
 func _ready() -> void:
+	var gestor_enc := get_node_or_null("/root/GestorGlobal")
+	if gestor_enc != null and gestor_enc.has_method("registrar_descubrimiento_enciclopedia"):
+		gestor_enc.registrar_descubrimiento_enciclopedia("nihil_genome")
 	nodo_vortice.position = posicion_base_vortice
 	# Qué hace: Sitúa el cuerpo/vórtice del jefe con z_index absoluto 5 (por debajo de PisoPrimerPlano en z_index = 6).
 	# Para qué sirve: Ocultar la parte inferior del jefe detrás del piso estirado, dejando visibles los brazos (z_as_relative=true -> 12).

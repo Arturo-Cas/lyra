@@ -352,6 +352,7 @@ func _ready() -> void:
 
 	_configurar_notificacion_inventario_pausa()
 	_aplicar_escala_hud_movil()
+	_crear_ui_frenesi_celular()
 
 
 func _aplicar_escala_hud_movil() -> void:
@@ -375,7 +376,6 @@ func _aplicar_escala_hud_movil() -> void:
 		if btn_h2 != null:
 			btn_h2.custom_minimum_size *= 1.22
 			btn_h2.pivot_offset = btn_h2.custom_minimum_size * 0.5
-	_crear_ui_frenesi_celular()
 
 
 # ==============================================================================
