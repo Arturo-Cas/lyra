@@ -1051,7 +1051,7 @@ func reproducir_sfx_phagos_titan_crecer() -> void:
 	if stream == null:
 		stream = AudioStreamWAV.load_from_file(ruta)
 	if stream != null:
-		_reproducir_sfx_en_pool(stream, 0.99, 1.01, 6.0)
+		_reproducir_sfx_en_pool(stream, 0.99, 1.01, 14.0)
 
 # Qué hace: Reproduce el sonido de recolección al recoger monedas ATP, materiales o artefactos caídos.
 # Para qué sirve: Dar retroalimentación auditiva inmediata cuando el jugador recoge recompensas de enemigos derrotados.

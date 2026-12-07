@@ -482,8 +482,10 @@ func _procesar_ejecucion_embestida(delta: float) -> void:
 			if (c.is_in_group("heroes") or c.is_in_group("player")) and not heroes_golpeados_embestida.has(c):
 				heroes_golpeados_embestida.append(c)
 				if c.has_method("recibir_dano"):
-					c.recibir_dano(poder_ataque * 1.25)
-					print("[JefeMundo1] ¡IMPACTO DE EMBESTIDA en %s por %.1f de daño!" % [c.name, poder_ataque * 1.25])
+					var mult_embestida: float = 0.70 if balance_nivel_5_activo else 1.25
+					var dano_embestida: float = poder_ataque * mult_embestida
+					c.recibir_dano(dano_embestida)
+					print("[JefeMundo1] ¡IMPACTO DE EMBESTIDA en %s por %.1f de daño!" % [c.name, dano_embestida])
 	
 	# Qué hace: Desplaza al jefe en línea recta cinemática pura ignorando paredes internas y cuerpos de héroes.
 	# Para qué sirve: Garantizar que la embestida nunca se quede trabada al chocar con un héroe o borde irregular,

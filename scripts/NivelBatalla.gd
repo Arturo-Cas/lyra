@@ -475,6 +475,9 @@ func _iniciar_generador_oleadas() -> void:
 	if numero_nivel_actual == 1:
 		intervalo_oleada = maxf(intervalo_oleada, 7.5)
 		enemigos_por_oleada = mini(enemigos_por_oleada, 2)
+	elif numero_nivel_actual in [3, 4, 5]:
+		intervalo_oleada = maxf(intervalo_oleada * 1.35, 9.0)
+		enemigos_por_oleada = maxi(1, enemigos_por_oleada - 1)
 
 	temporizador_oleadas = Timer.new()
 	temporizador_oleadas.name = "TemporizadorOleadas"
@@ -669,6 +672,7 @@ func _al_disparar_oleada() -> void:
 			if nodo_torrente != null and nodo_torrente.has_method("obtener_curva"):
 				var curva: Curve2D = nodo_torrente.obtener_curva()
 				contenedor_enemigos.add_child(nuevo_enemigo)
+				_aplicar_balance_dano_niveles_3_a_5(nuevo_enemigo)
 				if nuevo_enemigo.has_method("iniciar_viaje_vena"):
 					nuevo_enemigo.iniciar_viaje_vena(curva)
 				if nuevo_enemigo.has_signal("enemigo_muerto"):
@@ -721,6 +725,7 @@ func _al_disparar_oleada() -> void:
 
 		# Añadimos el nuevo patógeno al contenedor de enemigos con Y-Sort:
 		contenedor_enemigos.add_child(nuevo_enemigo)
+		_aplicar_balance_dano_niveles_3_a_5(nuevo_enemigo)
 		nuevo_enemigo.global_position = punto_spawn
 
 		# Animamos la eclosión orgánica del coágulo correspondiente:
@@ -740,6 +745,11 @@ func _al_disparar_oleada() -> void:
 		if temporizador_oleadas != null:
 			temporizador_oleadas.stop()
 			print("[NivelBatalla] Última oleada generada. Esperando eliminación total de enemigos...")
+
+
+func _aplicar_balance_dano_niveles_3_a_5(enemigo: Node) -> void:
+	if numero_nivel_actual in [3, 4, 5] and is_instance_valid(enemigo) and "poder_ataque" in enemigo:
+		enemigo.set("poder_ataque", snapped(float(enemigo.get("poder_ataque")) * 0.55, 0.1))
 
 
 # ==============================================================================
