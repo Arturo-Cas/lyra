@@ -59,6 +59,8 @@ func _activar_emboscada() -> void:
 		asp.stream = SFX_ECLOSION_QUISTE
 		var gest := get_node_or_null("/root/GestorGlobal")
 		var vol: float = float(gest.get("volumen_sfx")) if (gest != null and "volumen_sfx" in gest) else 1.0
+		var en_crono_q: bool = gest != null and "crono_desatada_activa" in gest and bool(gest.get("crono_desatada_activa"))
+		asp.pitch_scale = 0.58 if en_crono_q else 1.0
 		asp.volume_db = -80.0 if vol <= 0.01 else linear_to_db(vol) - 2.0
 		add_child(asp)
 		asp.finished.connect(asp.queue_free)

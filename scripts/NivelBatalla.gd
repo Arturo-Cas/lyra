@@ -294,6 +294,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal:
 		GestorGlobal.set("crono_desatada_activa", false)
+		if GestorGlobal.has_method("establecer_crono_audio"):
+			GestorGlobal.call("establecer_crono_audio", false)
 	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
 		if is_instance_valid(n_fx):
 			n_fx.queue_free()
@@ -2211,6 +2213,8 @@ var _nivel2_lyra_aparecio: bool = false
 var _nivel2_fase_final_2_enemigos: bool = false
 var _nivel2_dialogo_final_lanzado: bool = false
 var _nivel2_tiempo_transcurrido: float = 0.0
+var _nivel2_tutorial_frenesi_mostrado: bool = false
+var _nivel2_timer_frenesi: float = 0.0
 var _lyra_guardada_nivel2: CharacterBody2D = null
 
 
@@ -2248,6 +2252,12 @@ func _process(delta: float) -> void:
 	if not victoria_activada and not derrota_activada and not _frenesi_en_curso and _cooldown_frenesi > 0.0:
 		_cooldown_frenesi = maxf(0.0, _cooldown_frenesi - delta)
 	_actualizar_ui_frenesi()
+
+	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado:
+		for e in enemigos_en_batalla:
+			if is_instance_valid(e) and "vida_actual" in e and "vida_maxima" in e:
+				if float(e.vida_actual) < 15.0:
+					e.vida_actual = maxf(15.0, float(e.vida_maxima) * 0.20)
 
 	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
 		_nivel1_tutorial_objetivo_mostrado = true
@@ -2343,6 +2353,15 @@ func _process(delta: float) -> void:
 			if is_instance_valid(h) and "vida_actual" in h:
 				if h.vida_actual < 1.0:
 					h.vida_actual = 1.0
+		if not _nivel2_tutorial_frenesi_mostrado and not get_tree().paused:
+			for e in enemigos_en_batalla:
+				if is_instance_valid(e) and "vida_actual" in e and "vida_maxima" in e:
+					if float(e.vida_actual) < 25.0:
+						e.vida_actual = maxf(25.0, float(e.vida_maxima) * 0.25)
+			_nivel2_timer_frenesi += delta
+			if _nivel2_timer_frenesi >= 6.0:
+				_nivel2_tutorial_frenesi_mostrado = true
+				_iniciar_dialogo_y_tutorial_frenesi_nivel2()
 		var enemigos_vivos: int = 0
 		for e in enemigos_en_batalla:
 			if is_instance_valid(e) and not e.is_queued_for_deletion():
@@ -2363,13 +2382,13 @@ func _activar_aparicion_lyra_nivel2() -> void:
 	add_child(comic)
 
 	comic.efecto_terminado.connect(func():
-		# 1. Activar fase final y generar 2 enemigos ANTES de limpiar para que no salte la victoria
+		# 1. Activar fase final y generar 10 enemigos ANTES de limpiar para que no salte la victoria
 		_nivel2_fase_final_2_enemigos = true
 		_generar_dos_enemigos_finales_nivel2()
 
-		# 2. Eliminar los enemigos anteriores (dejando intactos los 2 recién creados)
+		# 2. Eliminar los enemigos anteriores (dejando intactos los 10 recién creados)
 		var copia_enemigos: Array = enemigos_en_batalla.duplicate()
-		var total_a_mantener: int = 2
+		var total_a_mantener: int = 10
 		for idx in range(max(0, copia_enemigos.size() - total_a_mantener)):
 			var e = copia_enemigos[idx]
 			if is_instance_valid(e):
@@ -2410,15 +2429,69 @@ func _activar_aparicion_lyra_nivel2() -> void:
 
 func _generar_dos_enemigos_finales_nivel2() -> void:
 	_nivel2_fase_final_2_enemigos = true
+	_nivel2_tutorial_frenesi_mostrado = false
+	_nivel2_timer_frenesi = 0.0
+	_cargas_frenesi = [100.0, 100.0, 100.0]
+	_cooldown_frenesi = 0.0
+	_actualizar_ui_frenesi()
 	var contenedor = get_node_or_null("ContenedorEnemigos")
 	if contenedor == null:
 		contenedor = self
-	for i in range(2):
+	var posiciones_oleada: Array[Vector2] = [
+		# 3 en zona transitable izquierda (lejos de paredes superiores)
+		Vector2(175.0, 435.0),
+		Vector2(235.0, 480.0),
+		Vector2(170.0, 520.0),
+		# 7 bien separados en zona derecha del mapa
+		Vector2(805.0, 395.0),
+		Vector2(885.0, 365.0),
+		Vector2(955.0, 390.0),
+		Vector2(875.0, 435.0),
+		Vector2(950.0, 455.0),
+		Vector2(815.0, 495.0),
+		Vector2(915.0, 520.0)
+	]
+	var nav_map: RID = get_world_2d().get_navigation_map() if get_world_2d() != null else RID()
+	for pos_e in posiciones_oleada:
+		var pos_valida: Vector2 = pos_e
+		if nav_map.is_valid():
+			var punto_nav: Vector2 = NavigationServer2D.map_get_closest_point(nav_map, pos_e)
+			if punto_nav != Vector2.ZERO:
+				pos_valida = punto_nav
 		var enemigo = ESCENA_ENEMIGO.instantiate()
-		enemigo.global_position = Vector2(920.0 + i * 50.0, 395.0 + i * 45.0)
+		enemigo.global_position = pos_valida
 		contenedor.add_child(enemigo)
 		if not enemigos_en_batalla.has(enemigo):
 			enemigos_en_batalla.append(enemigo)
+
+
+func _iniciar_dialogo_y_tutorial_frenesi_nivel2() -> void:
+	get_tree().paused = true
+	_cargas_frenesi = [100.0, 100.0, 100.0]
+	_cooldown_frenesi = 0.0
+	_actualizar_ui_frenesi()
+	var dialogo: SistemaDialogo = ESCENA_SISTEMA_DIALOGO.instantiate() as SistemaDialogo
+	add_child(dialogo)
+	var r_lyra: Dictionary = {"textura": load("res://Assets/Heroes/Lyra base-.png")}
+	var r_aura: Dictionary = {"textura": load("res://Assets/Heroes/Aura base-.png")}
+	var r_phagos: Dictionary = {"textura": load("res://Assets/Heroes/Phagos base-.png")}
+	var lineas: Array = [
+		_crear_linea_dialogo("Lyra", "¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!", Color(0.95, 0.45, 0.85), r_lyra),
+		_crear_linea_dialogo("Aura", "¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.", Color(0.35, 0.95, 0.75), r_aura),
+		_crear_linea_dialogo("Phagos", "¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!", Color(0.4, 0.75, 1.0), r_phagos)
+	]
+	dialogo.dialogo_finalizado.connect(func():
+		dialogo.queue_free()
+		if interfaz_batalla != null and interfaz_batalla.has_method("establecer_frenesi_visible"):
+			interfaz_batalla.call("establecer_frenesi_visible", true)
+		var tut_fren := ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
+		add_child(tut_fren)
+		tut_fren.tutorial_finalizado.connect(func():
+			get_tree().paused = false
+		)
+		tut_fren.iniciar_tutorial_frenesi(self)
+	)
+	dialogo.iniciar_dialogo(lineas)
 
 
 func _iniciar_dialogo_final_nivel2() -> void:

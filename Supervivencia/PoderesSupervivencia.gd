@@ -71,7 +71,8 @@ func _reproducir_sfx_mundo(stream: AudioStream, pos_mundo: Vector2, radio_max: f
 		return
 	var sfx := AudioStreamPlayer.new()
 	sfx.stream = stream
-	sfx.pitch_scale = pitch
+	var en_crono_sfx: bool = gestor != null and "crono_desatada_activa" in gestor and bool(gestor.get("crono_desatada_activa"))
+	sfx.pitch_scale = pitch * (0.58 if en_crono_sfx else 1.0)
 	sfx.volume_db = linear_to_db(vol_final) + extra_db
 	add_child(sfx)
 	sfx.finished.connect(sfx.queue_free)

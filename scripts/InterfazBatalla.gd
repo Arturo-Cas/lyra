@@ -897,8 +897,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 		# Tecla R (Frenesí celular):
 		elif event.keycode == KEY_R:
-			frenesi_celular_solicitado.emit()
-			get_viewport().set_input_as_handled()
+			if _contenedor_frenesi != null and _contenedor_frenesi.visible:
+				frenesi_celular_solicitado.emit()
+				get_viewport().set_input_as_handled()
 
 
 func _al_hover_boton() -> void:
@@ -1952,6 +1953,9 @@ func _crear_ui_frenesi_celular() -> void:
 	_contenedor_frenesi.mouse_filter = Control.MOUSE_FILTER_PASS
 	_contenedor_frenesi.add_theme_constant_override("separation", 4)
 	cont_tarjetas.add_child(_contenedor_frenesi)
+	var esc_ini := get_tree().current_scene
+	if esc_ini != null and "numero_nivel_actual" in esc_ini and int(esc_ini.get("numero_nivel_actual")) in [1, 2]:
+		establecer_frenesi_visible(false)
 
 	_boton_frenesi = Button.new()
 	_boton_frenesi.name = "BotonFrenesiCelular"
@@ -2018,6 +2022,19 @@ func _crear_ui_frenesi_celular() -> void:
 
 		hbox_tricolor.add_child(sub_barra)
 		_barras_frenesi_totales.append(sub_barra)
+
+
+func establecer_frenesi_visible(mostrar: bool) -> void:
+	if _contenedor_frenesi != null:
+		_contenedor_frenesi.visible = mostrar
+		if mostrar:
+			var cont_t := get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas") as Container
+			if cont_t != null:
+				cont_t.queue_sort()
+			_contenedor_frenesi.queue_sort()
+	for b in _barras_frenesi_avatares:
+		if b != null:
+			b.visible = mostrar
 
 
 # Qué hace: Actualiza las barras de carga por héroe, la barra tricolor y el botón de Frenesí celular.

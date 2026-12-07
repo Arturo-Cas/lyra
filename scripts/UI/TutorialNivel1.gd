@@ -19,6 +19,7 @@ enum Paso {
 	MOVER_HEROE,
 	USAR_HABILIDAD,
 	SELECCIONAR_ENEMIGO,
+	USAR_FRENESI,
 	COMPLETADO
 }
 
@@ -57,6 +58,16 @@ func iniciar_tutorial_objetivo(nivel_ref: Node, enemigo_objetivo: Node2D) -> voi
 	_actualizar_paso_visual()
 
 
+func iniciar_tutorial_frenesi(nivel_ref: Node) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_nivel = nivel_ref
+	_paso_actual = Paso.USAR_FRENESI
+	_cooldown_paso = 0.25
+	await get_tree().process_frame
+	if is_instance_valid(self) and _paso_actual == Paso.USAR_FRENESI:
+		_actualizar_paso_visual()
+
+
 func _process(delta: float) -> void:
 	if _paso_actual == Paso.COMPLETADO or _nivel == null:
 		return
@@ -77,6 +88,16 @@ func _process(delta: float) -> void:
 
 		Paso.USAR_HABILIDAD:
 			pass
+
+		Paso.USAR_FRENESI:
+			var tam_p: Vector2 = get_viewport().get_visible_rect().size
+			var nuevo_rect: Rect2 = _obtener_rect_frenesi(tam_p)
+			if not nuevo_rect.is_equal_approx(_rect_objetivo_pantalla):
+				_actualizar_paso_visual()
+			if Input.is_key_pressed(KEY_R):
+				_activar_frenesi_desde_tutorial()
+			elif "_frenesi_en_curso" in _nivel and bool(_nivel.get("_frenesi_en_curso")):
+				_finalizar_tutorial()
 
 
 func _input(event: InputEvent) -> void:
@@ -165,6 +186,13 @@ func _actualizar_paso_visual() -> void:
 			else:
 				lbl_instruccion.text = "Haz clic en este enemigo débil para que los héroes lo ataquen primero."
 
+		Paso.USAR_FRENESI:
+			_rect_objetivo_pantalla = _obtener_rect_frenesi(tam_pantalla)
+			if _es_movil:
+				lbl_instruccion.text = "Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!"
+			else:
+				lbl_instruccion.text = "Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!"
+
 	_aplicar_spotlight_y_linea(tam_pantalla, es_circulo)
 
 
@@ -188,6 +216,22 @@ func _obtener_rect_habilidades_phagos(tam_pantalla: Vector2) -> Rect2:
 	return Rect2(tam_pantalla.x - 220.0, 100.0, 60.0, 70.0)
 
 
+func _obtener_rect_frenesi(tam_pantalla: Vector2) -> Rect2:
+	if _nivel != null:
+		var ui = _nivel.get_node_or_null("InterfazBatalla")
+		if ui != null and "_boton_frenesi" in ui and ui.get("_boton_frenesi") != null:
+			var btn: Control = ui.get("_boton_frenesi") as Control
+			if btn != null:
+				return btn.get_global_rect().grow(6.0)
+	return Rect2(tam_pantalla.x - 160.0, 260.0, 140.0, 46.0)
+
+
+func _activar_frenesi_desde_tutorial() -> void:
+	_finalizar_tutorial()
+	if _nivel != null and _nivel.has_method("_activar_frenesi_celular"):
+		_nivel.call_deferred("_activar_frenesi_celular")
+
+
 func _aplicar_spotlight_y_linea(tam_pantalla: Vector2, es_circulo: bool) -> void:
 	if overlay_oscuro != null and overlay_oscuro.material is ShaderMaterial:
 		var mat: ShaderMaterial = overlay_oscuro.material as ShaderMaterial
@@ -201,9 +245,11 @@ func _aplicar_spotlight_y_linea(tam_pantalla: Vector2, es_circulo: bool) -> void
 		mat.set_shader_parameter("es_circulo", es_circulo)
 		mat.set_shader_parameter("aspecto", tam_pantalla.x / tam_pantalla.y)
 
-	# Tamaño compacto fijo para el cuadro de texto y dentro de los márgenes de pantalla
-	var ancho_panel: float = 240.0
-	var alto_panel: float = 68.0
+	# Tamaño adaptado al contenido y dentro de los márgenes de pantalla
+	var ancho_panel: float = 340.0 if _paso_actual == Paso.USAR_FRENESI else 240.0
+	var alto_panel: float = 122.0 if _paso_actual == Paso.USAR_FRENESI else 68.0
+	if lbl_instruccion != null:
+		lbl_instruccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel_texto.custom_minimum_size = Vector2(ancho_panel, alto_panel)
 	panel_texto.size = Vector2(ancho_panel, alto_panel)
 	var pos_panel_x: float = clamp(_rect_objetivo_pantalla.position.x - ancho_panel - 24.0, 16.0, tam_pantalla.x - ancho_panel - 16.0)

@@ -779,7 +779,7 @@ func reproducir_sfx_derrota() -> void:
 		_reproductor_sfx_ui.play()
 
 ## Selecciona un canal libre del pool de gameplay para evitar que los ataques entre héroes se corten entre sí
-func _reproducir_sfx_en_pool(recurso: AudioStream, pitch_min: float = 0.97, pitch_max: float = 1.03, vol_db: float = 0.0) -> void:
+func _reproducir_sfx_en_pool(recurso: AudioStream, pitch_min: float = 0.97, pitch_max: float = 1.03, vol_db: float = 0.0, es_no_heroe: bool = false) -> void:
 	if recurso == null or _pool_sfx_gameplay.is_empty():
 		return
 	var canal_libre: AudioStreamPlayer = null
@@ -791,9 +791,12 @@ func _reproducir_sfx_en_pool(recurso: AudioStream, pitch_min: float = 0.97, pitc
 		canal_libre = _pool_sfx_gameplay[_indice_pool_sfx]
 		_indice_pool_sfx = (_indice_pool_sfx + 1) % _pool_sfx_gameplay.size()
 	if canal_libre != null:
+		var pitch_base: float = randf_range(pitch_min, pitch_max)
+		canal_libre.set_meta("crono_no_heroe", es_no_heroe)
+		canal_libre.set_meta("pitch_base_crono", pitch_base)
 		canal_libre.stream = recurso
 		canal_libre.volume_db = vol_db
-		canal_libre.pitch_scale = randf_range(pitch_min, pitch_max)
+		canal_libre.pitch_scale = pitch_base * (0.58 if (es_no_heroe and crono_desatada_activa) else 1.0)
 		canal_libre.play()
 
 ## Reproduce el disparo del dron de Aura en su canal dedicado (sin compresión ni interferencia del pool)
@@ -1120,75 +1123,75 @@ func detener_sfx_phagos_enlace(desvanecer: bool = true) -> void:
 
 ## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
 func reproducir_sfx_trombo_division() -> void:
-	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -12.0)
+	_reproducir_sfx_en_pool(SFX_TROMBO_DIVISION, 0.94, 1.06, -12.0, true)
 
 ## Reproduce el ataque básico de mordida del jefe Embolia Abisal
 func reproducir_sfx_embolia_mordida() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_MORDIDA, 0.96, 1.04, -6.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_MORDIDA, 0.96, 1.04, -6.0, true)
 
 ## Reproduce el sonido de entrada/aparición antes de que emerja el jefe del Mundo 1
 func reproducir_sfx_embolia_inicio() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_INICIO, 1.0, 1.0, -2.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_INICIO, 1.0, 1.0, -2.0, true)
 
 ## Reproduce el gruñido vibrante durante la carga de embestida del jefe del Mundo 1
 func reproducir_sfx_embolia_carga_embestida() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_CARGA_EMBESTIDA, 0.97, 1.03, -7.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_CARGA_EMBESTIDA, 0.97, 1.03, -7.0, true)
 
 ## Reproduce el escupitajo acuoso de baba venenosa del jefe del Mundo 1
 func reproducir_sfx_embolia_escupitajo() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_ESCUPITAJO, 0.94, 1.06, 4.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_ESCUPITAJO, 0.94, 1.06, 4.0, true)
 
 ## Reproduce el sonido orgánico de pinchos cuando un héroe pisa la baba con espinas
 func reproducir_sfx_embolia_pinchos_baba() -> void:
-	_reproducir_sfx_en_pool(SFX_EMBOLIA_PINCHOS_BABA, 0.94, 1.06, -8.0)
+	_reproducir_sfx_en_pool(SFX_EMBOLIA_PINCHOS_BABA, 0.94, 1.06, -8.0, true)
 
 ## Reproduce el sonido de salto del enemigo Espículo
 func reproducir_sfx_espiculo_salto() -> void:
-	_reproducir_sfx_en_pool(SFX_ESPICULO_SALTO, 0.94, 1.06, 6.0)
+	_reproducir_sfx_en_pool(SFX_ESPICULO_SALTO, 0.94, 1.06, 6.0, true)
 
 ## Reproduce el sonido de caída/impacto en el suelo del enemigo Espículo
 func reproducir_sfx_espiculo_caida() -> void:
-	_reproducir_sfx_en_pool(SFX_ESPICULO_CAIDA, 0.94, 1.06, -5.5)
+	_reproducir_sfx_en_pool(SFX_ESPICULO_CAIDA, 0.94, 1.06, -5.5, true)
 
 ## Reproduce el sonido de disparo de espinas a distancia del enemigo Espículo
 func reproducir_sfx_espiculo_espinas() -> void:
-	_reproducir_sfx_en_pool(SFX_ESPICULO_ESPINAS, 0.94, 1.06, -10.0)
+	_reproducir_sfx_en_pool(SFX_ESPICULO_ESPINAS, 0.94, 1.06, -10.0, true)
 
 ## Reproduce el sonido de inicio de embestida de Coraza Hemática
 func reproducir_sfx_coraza_embestida() -> void:
-	_reproducir_sfx_en_pool(SFX_CORAZA_EMBESTIDA, 0.95, 1.05, 3.0)
+	_reproducir_sfx_en_pool(SFX_CORAZA_EMBESTIDA, 0.95, 1.05, 3.0, true)
 
 ## Reproduce el sonido de impacto/golpe de Coraza Hemática contra su objetivo
 func reproducir_sfx_coraza_golpe() -> void:
-	_reproducir_sfx_en_pool(SFX_CORAZA_GOLPE, 0.95, 1.05, 3.0)
+	_reproducir_sfx_en_pool(SFX_CORAZA_GOLPE, 0.95, 1.05, 3.0, true)
 
 ## Reproduce el sonido al depositar un huevo de Coraza Hemática
 func reproducir_sfx_coraza_poner_huevo() -> void:
-	_reproducir_sfx_en_pool(SFX_CORAZA_PONER_HUEVO, 0.94, 1.06, -2.0)
+	_reproducir_sfx_en_pool(SFX_CORAZA_PONER_HUEVO, 0.94, 1.06, -2.0, true)
 
 ## Reproduce el sonido cuando el huevo de Coraza Hemática se abre y deja salir enemigos
 func reproducir_sfx_huevo_eclosion() -> void:
-	_reproducir_sfx_en_pool(SFX_HUEVO_ECLOSION, 0.94, 1.06, -2.0)
+	_reproducir_sfx_en_pool(SFX_HUEVO_ECLOSION, 0.94, 1.06, -2.0, true)
 
 ## Reproduce el sonido de caída al suelo con onda expansiva del jefe Xeno-Cyst
 func reproducir_sfx_xeno_cyst_caida() -> void:
-	_reproducir_sfx_en_pool(SFX_XENO_CYST_CAIDA, 0.96, 1.04, 4.0)
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_CAIDA, 0.96, 1.04, 4.0, true)
 
 ## Reproduce el sonido de aparición gradual del jefe Xeno-Cyst en el mapa
 func reproducir_sfx_xeno_cyst_aparicion() -> void:
-	_reproducir_sfx_en_pool(SFX_XENO_CYST_APARICION, 1.0, 1.0, -2.0)
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_APARICION, 1.0, 1.0, -2.0, true)
 
 ## Reproduce el grito de llamada de refuerzos del jefe Xeno-Cyst
 func reproducir_sfx_xeno_cyst_llamada() -> void:
-	_reproducir_sfx_en_pool(SFX_XENO_CYST_LLAMADA, 0.97, 1.03, -2.0)
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_LLAMADA, 0.97, 1.03, -2.0, true)
 
 ## Reproduce el disparo láser de los ojos flotantes de Xeno-Cyst
 func reproducir_sfx_ojo_xeno_cyst_laser() -> void:
-	_reproducir_sfx_en_pool(SFX_OJO_XENO_CYST_LASER, 0.95, 1.05, -10.0)
+	_reproducir_sfx_en_pool(SFX_OJO_XENO_CYST_LASER, 0.95, 1.05, -10.0, true)
 
 ## Reproduce el sonido de muerte de Xeno-Cyst y devuelve su duración exacta en segundos
 func reproducir_sfx_xeno_cyst_muerte() -> float:
-	_reproducir_sfx_en_pool(SFX_XENO_CYST_MUERTE, 1.0, 1.0, -1.5)
+	_reproducir_sfx_en_pool(SFX_XENO_CYST_MUERTE, 1.0, 1.0, -1.5, true)
 	if SFX_XENO_CYST_MUERTE != null:
 		return maxf(SFX_XENO_CYST_MUERTE.get_length(), 1.5)
 	return 2.5
@@ -1197,19 +1200,19 @@ func reproducir_sfx_xeno_cyst_muerte() -> float:
 ## Para qué sirve: Dar retroalimentación sonora cuando el Nexo Ígneo dispara su proyectil ígneo.
 ## Cómo funciona: Invoca _reproducir_sfx_en_pool() con ligera variación de tono (0.95-1.05) para evitar repetición plana.
 func reproducir_sfx_nexo_igneo_ataque() -> void:
-	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ATAQUE, 0.95, 1.05, -2.0)
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ATAQUE, 0.95, 1.05, -2.0, true)
 
 ## Qué hace: Reproduce el sonido de inmersión y reaparición subterránea del Nexo Ígneo.
 ## Para qué sirve: Indicar auditivamente cuando el Nexo Ígneo se entierra para cambiar de ubicación en el mapa.
 ## Cómo funciona: Invoca _reproducir_sfx_en_pool() con variación de tono sutil (0.96-1.04) sobre el pool de gameplay.
 func reproducir_sfx_nexo_igneo_enterrar() -> void:
-	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ENTERRAR, 0.96, 1.04, -2.0)
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_ENTERRAR, 0.96, 1.04, -2.0, true)
 
 ## Qué hace: Reproduce el sonido de la habilidad de curación del Nexo Ígneo usando el pool de gameplay.
 ## Para qué sirve: Dar retroalimentación sonora cuando el Nexo Ígneo sana a un aliado enemigo con su haz curativo.
 ## Cómo funciona: Invoca _reproducir_sfx_en_pool() con variación de tono sutil (0.96-1.04) para mantener frescura auditiva.
 func reproducir_sfx_nexo_igneo_cura() -> void:
-	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_CURA, 0.96, 1.04, -2.0)
+	_reproducir_sfx_en_pool(SFX_NEXO_IGNEO_CURA, 0.96, 1.04, -2.0, true)
 
 ## Qué hace: Registra un héroe afectado por la quemadura del Nexo Ígneo y activa su sonido continuo.
 ## Para qué sirve: Mantener sonando el crepitar de quemadura mientras al menos un héroe esté ardiendo, sin duplicar capas.
@@ -1460,19 +1463,19 @@ func detener_sfx_nihil_rayo(desvanecer: bool = true) -> void:
 ## Para qué sirve: Dar impacto sonoro cuando la tenaza izquierda golpea y desgarra el suelo.
 ## Cómo funciona: Usa el pool de gameplay con ligera variación de tono (0.96-1.04).
 func reproducir_sfx_nihil_ataque_tenaza() -> void:
-	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_TENAZA, 0.96, 1.04, 4.5)
+	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_TENAZA, 0.96, 1.04, 4.5, true)
 
 ## Qué hace: Reproduce el sonido de ataque al suelo del brazo de garra de Nihil Genome.
 ## Para qué sirve: Dar impacto sonoro cuando la garra derecha entra en contacto con el suelo.
 ## Cómo funciona: Usa el pool de gameplay con ligera variación de tono (0.96-1.04).
 func reproducir_sfx_nihil_ataque_garra() -> void:
-	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_GARRA, 0.96, 1.04, 4.5)
+	_reproducir_sfx_en_pool(SFX_NIHIL_ATAQUE_GARRA, 0.96, 1.04, 4.5, true)
 
 ## Qué hace: Reproduce el sonido de derrumbe cuando Nihil Genome tira una plataforma flotante.
 ## Para qué sirve: Reforzar auditivamente la caída y destrucción de la isla en el Nivel 14.
 ## Cómo funciona: Usa el pool de gameplay con variación de tono sutil (0.97-1.03).
 func reproducir_sfx_nihil_isla_caida() -> void:
-	_reproducir_sfx_en_pool(SFX_NIHIL_ISLA_CAIDA, 0.97, 1.03, 1.0)
+	_reproducir_sfx_en_pool(SFX_NIHIL_ISLA_CAIDA, 0.97, 1.03, 1.0, true)
 
 ## Inicia el bucle continuo del rayo de Xeno-Cyst mientras el rayo permanezca activo
 func iniciar_sfx_xeno_cyst_rayo() -> void:
@@ -2137,6 +2140,23 @@ const FACTOR_CRONO_DESATADA: float = 0.22
 
 func obtener_factor_tiempo_enemigo() -> float:
 	return FACTOR_CRONO_DESATADA if crono_desatada_activa else 1.0
+
+func establecer_crono_audio(activo: bool) -> void:
+	var f_audio: float = 0.58 if activo else 1.0
+	if _reproductor_musica_batalla != null and is_instance_valid(_reproductor_musica_batalla):
+		_reproductor_musica_batalla.pitch_scale = 0.62 if activo else 1.0
+	if _reproductor_musica_niebla_b != null and is_instance_valid(_reproductor_musica_niebla_b):
+		_reproductor_musica_niebla_b.pitch_scale = 0.62 if activo else 1.0
+	for rep in [_reproductor_sfx_niebla_n14, _reproductor_sfx_xeno_cyst_rayo, _reproductor_sfx_nihil_rugido, _reproductor_sfx_quemadura_nexo, _reproductor_embolia_muerte, _reproductor_nihil_muerte]:
+		if rep != null and is_instance_valid(rep):
+			rep.pitch_scale = f_audio
+	if _reproductor_sfx_nihil_rayo != null and is_instance_valid(_reproductor_sfx_nihil_rayo):
+		_reproductor_sfx_nihil_rayo.pitch_scale = 0.72 * (0.62 if activo else 1.0)
+	for canal in _pool_sfx_gameplay:
+		if canal != null and is_instance_valid(canal) and canal.playing:
+			if bool(canal.get_meta("crono_no_heroe", false)):
+				var p_b: float = float(canal.get_meta("pitch_base_crono", 1.0))
+				canal.pitch_scale = p_b * f_audio
 var evoluciones_habilidad_desbloqueadas: Dictionary = {
 	"lyra": false,
 	"macrofago": false,

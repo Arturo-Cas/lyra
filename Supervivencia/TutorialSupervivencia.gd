@@ -29,7 +29,7 @@ const PAGINAS: Array[Dictionary] = [
 		"color": Color(1.0, 0.45, 0.35, 1.0),
 		"icono": "res://Supervivencia/tumba.png",
 		"hframes": 1,
-		"cuerpo": "• Si un héroe cae, deja una tumba en el mapa: párate encima con otro héroe para revivirlo (hasta 4 resurrecciones por partida).\n• Cada 2 minutos aparece un Jefe en el mapa. Cualquier jefe que sobreviva puede convivir con el siguiente.\n• Derrotar a un jefe te otorga una tarjeta de héroe para potenciar al escuadrón."
+		"cuerpo": "• Si un héroe cae, deja una tumba en el mapa: párate encima con otro héroe para revivirlo (hasta 3 resurrecciones por partida).\n• Cada 2 minutos aparece un Jefe en el mapa. Cualquier jefe que sobreviva puede convivir con el siguiente.\n• Derrotar a un jefe te otorga una tarjeta de héroe para potenciar al escuadrón."
 	},
 	{
 		"titulo": "5 / 5  •  EVOLUCIONES DE HABILIDAD",

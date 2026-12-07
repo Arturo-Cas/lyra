@@ -81,7 +81,7 @@ const MEJORAS_SUPERVIVENCIA: Array[Dictionary] = [
 		"id": "revivir_aliado",
 		"titulo": "RESURRECCIÓN CELULAR",
 		"valor": "Revive 1 Aliado (Sin Costo)",
-		"descripcion": "Reanima de inmediato a un compañero caído con el 75% de su salud máxima sin consumir cargas del límite de 4 resurrecciones. Única por partida.",
+		"descripcion": "Reanima de inmediato a un compañero caído con el 75% de su salud máxima sin consumir cargas del límite de 3 resurrecciones. Única por partida.",
 		"icono": "⚕️",
 		"color_tema": Color(0.3, 1.4, 0.85, 1.0),
 		"color_borde": Color(0.45, 1.6, 1.0, 1.0),

@@ -330,10 +330,31 @@ func _registrar_enciclopedia_enemigo() -> void:
 # 2. Ejecuta la rutina cinemática procesar_movimiento_hacia_objetivo() usando move_and_slide().
 # 3. Ejecuta procesar_estado_combate(delta) que congela el ataque si el enemigo está caminando
 #    o ejecuta daño periódico al héroe si está detenido en rango.
+var _en_crono_visual: bool = false
+var _timer_particula_crono: float = 0.0
+
 func _physics_process(delta: float) -> void:
 	var g_crono := get_node_or_null("/root/GestorGlobal")
 	var en_crono: bool = g_crono != null and "crono_desatada_activa" in g_crono and bool(g_crono.get("crono_desatada_activa"))
+	if en_crono != _en_crono_visual:
+		_en_crono_visual = en_crono
+		actualizar_modulacion_estados()
 	if en_crono:
+		_timer_particula_crono -= delta
+		if _timer_particula_crono <= 0.0 and vida_actual > 0.0:
+			_timer_particula_crono = randf_range(0.42, 0.70)
+			var padre_e := get_parent()
+			if padre_e != null:
+				var mota := Polygon2D.new()
+				mota.polygon = PackedVector2Array([Vector2(-2.2, 0), Vector2(0, -2.2), Vector2(2.2, 0), Vector2(0, 2.2)])
+				mota.color = Color(0.52, 0.86, 1.0, 0.72)
+				mota.global_position = global_position + Vector2(randf_range(-18.0, 18.0), randf_range(-28.0, -4.0))
+				mota.z_index = z_index + 1
+				padre_e.add_child(mota)
+				var tw_m := mota.create_tween().set_parallel(true)
+				tw_m.tween_property(mota, "global_position:y", mota.global_position.y - 14.0, 0.65)
+				tw_m.tween_property(mota, "modulate:a", 0.0, 0.65)
+				tw_m.chain().tween_callback(mota.queue_free)
 		delta *= 0.22
 	if animation_player != null:
 		animation_player.speed_scale = 0.22 if en_crono else 1.0
@@ -1265,8 +1286,8 @@ func actualizar_modulacion_estados() -> void:
 		mat_vuln.set_shader_parameter("intensidad_brillo", 2.6)
 		sprite_enemigo.material = mat_vuln
 	else:
-		# Restauración a su color original natural:
-		sprite_enemigo.modulate = Color.WHITE
+		# Restauración a su color original natural (o tinte temporal azul-violeta si Crono-Desatada está activa):
+		sprite_enemigo.modulate = Color(0.62, 0.78, 1.28, 1.0) if _en_crono_visual else Color.WHITE
 		sprite_enemigo.material = null
 
 

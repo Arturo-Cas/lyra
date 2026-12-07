@@ -276,6 +276,8 @@ var _tween_pulso_vida_baja: Tween = null
 var _pulso_vida_baja_activo: bool = false
 var _armadura_barra_visual: ColorRect = null
 var _estado_blindado_barra: bool = false
+var _timer_trazo_crono: float = 0.0
+var _timer_afterimage_crono: float = 0.0
 @onready var etiqueta_texto: Label = get_node_or_null("EtiquetaTexto")
 @onready var circulo_seleccion: Line2D = get_node_or_null("CirculoSeleccion")
 @onready var escudo_visual: Line2D = get_node_or_null("EscudoVisual")
@@ -637,6 +639,8 @@ func _physics_process(delta: float) -> void:
 	var blindado_actual: bool = inmunidad_santuario_activa and vida_actual > 0.0
 	if blindado_actual != _estado_blindado_barra:
 		_actualizar_barra_blindada()
+
+	_procesar_fx_crono_heroe(delta)
 
 
 # ==============================================================================
@@ -1666,6 +1670,93 @@ func _actualizar_barra_blindada() -> void:
 
 	if _armadura_barra_visual != null and is_instance_valid(_armadura_barra_visual):
 		_armadura_barra_visual.visible = blindado
+
+
+func _procesar_fx_crono_heroe(delta: float) -> void:
+	if vida_actual <= 0.0 or not is_inside_tree():
+		return
+	var g_cr := get_node_or_null("/root/GestorGlobal")
+	if g_cr == null or not ("crono_desatada_activa" in g_cr) or not bool(g_cr.get("crono_desatada_activa")):
+		_timer_trazo_crono = 0.0
+		_timer_afterimage_crono = 0.0
+		return
+	var vel_len: float = velocity.length()
+	if vel_len < 15.0:
+		return
+	var padre := get_parent()
+	if padre == null:
+		return
+
+	_timer_trazo_crono -= delta
+	if _timer_trazo_crono <= 0.0:
+		_timer_trazo_crono = 0.045
+		var dir_atras: Vector2 = -velocity.normalized()
+		var perp: Vector2 = dir_atras.orthogonal()
+		for _j in range(2):
+			var linea := Line2D.new()
+			linea.z_index = z_index - 1
+			linea.width = randf_range(4.0, 6.5)
+			linea.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			linea.end_cap_mode = Line2D.LINE_CAP_ROUND
+			var wc := Curve.new()
+			wc.add_point(Vector2(0.0, 0.25))
+			wc.add_point(Vector2(0.45, 1.0))
+			wc.add_point(Vector2(1.0, 0.0))
+			linea.width_curve = wc
+			var grad := Gradient.new()
+			grad.set_color(0, Color(0.45, 0.90, 1.0, 0.0))
+			grad.add_point(0.35, Color(0.60, 0.78, 1.0, 0.55))
+			grad.set_color(1, Color(0.78, 0.50, 1.0, 0.0))
+			linea.gradient = grad
+			var offset_ini: Vector2 = Vector2(randf_range(-10.0, 10.0), randf_range(-24.0, -4.0))
+			var largo: float = randf_range(34.0, 62.0)
+			var pts := PackedVector2Array()
+			var fase: float = randf() * TAU
+			var amp: float = randf_range(5.0, 11.0)
+			for p_i in range(6):
+				var u: float = float(p_i) / 5.0
+				var ondulacion: float = sin(u * PI * 2.2 + fase) * amp + randf_range(-3.0, 3.0)
+				pts.append(global_position + offset_ini + dir_atras * (largo * u) + perp * ondulacion)
+			linea.points = pts
+			padre.add_child(linea)
+			var tw_l := linea.create_tween()
+			tw_l.set_parallel(true)
+			tw_l.tween_property(linea, "modulate:a", 0.0, 0.26)
+			tw_l.tween_property(linea, "width", linea.width * 1.6, 0.26)
+			tw_l.chain().tween_callback(linea.queue_free)
+
+	_timer_afterimage_crono -= delta
+	if _timer_afterimage_crono <= 0.0:
+		_timer_afterimage_crono = 0.11
+		var anim_sp := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if anim_sp == null:
+			anim_sp = get_node_or_null("Visual/AnimatedSprite2D") as AnimatedSprite2D
+		var tex_ghost: Texture2D = null
+		var flip_g: bool = false
+		var scale_g: Vector2 = Vector2.ONE
+		var offset_g: Vector2 = Vector2.ZERO
+		if anim_sp != null and anim_sp.sprite_frames != null:
+			tex_ghost = anim_sp.sprite_frames.get_frame_texture(anim_sp.animation, anim_sp.frame)
+			flip_g = anim_sp.flip_h
+			scale_g = anim_sp.global_scale
+			offset_g = anim_sp.global_position - global_position
+		elif sprite_personaje != null and sprite_personaje.texture != null:
+			tex_ghost = sprite_personaje.texture
+			flip_g = sprite_personaje.flip_h
+			scale_g = sprite_personaje.global_scale
+			offset_g = sprite_personaje.global_position - global_position
+		if tex_ghost != null:
+			var ghost := Sprite2D.new()
+			ghost.texture = tex_ghost
+			ghost.flip_h = flip_g
+			ghost.scale = scale_g
+			ghost.global_position = global_position + offset_g
+			ghost.z_index = z_index - 1
+			ghost.modulate = Color(0.55, 0.85, 1.0, 0.30)
+			padre.add_child(ghost)
+			var tw_g := ghost.create_tween()
+			tw_g.tween_property(ghost, "modulate:a", 0.0, 0.22)
+			tw_g.tween_callback(ghost.queue_free)
 
 
 ## Ilumina temporalmente la barra de vida en un tono rojizo claro brillante cuando el héroe es golpeado

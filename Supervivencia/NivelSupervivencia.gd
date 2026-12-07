@@ -123,7 +123,15 @@ var _poderes: Node2D = null
 var _tarjetas_comunes_elegidas: int = 0
 var _ids_exclusivas_elegidas: Array[String] = []
 var _pilares_activos_lava: bool = true
-var _revivir_restantes: int = 4
+var _revivir_restantes: int = 3
+var _hito_50_alcanzado: bool = false
+var _hito_100_alcanzado: bool = false
+var _indicadores_tumbas: Array[PanelContainer] = []
+var _indicadores_zonas: Array[PanelContainer] = []
+var _item_revivir_peligro_generado: bool = false
+
+const SHADER_VESICULA_MORADA: Shader = preload("res://shaders/vesicula_morada.gdshader")
+const SFX_VESICULA_MORADA_RUTA: String = "res://audio/vesicula_morada_opcion1.wav"
 var _tooltip_activo_control: Control = null
 var _cargas_conjuntas: Array[float] = [100.0, 100.0, 100.0] # Disponible al inicio de la partida
 var _cooldown_conjunta: float = 0.0
@@ -171,6 +179,8 @@ func _exit_tree() -> void:
 	var gestor_evo := get_node_or_null("/root/GestorGlobal")
 	if gestor_evo != null and "crono_desatada_activa" in gestor_evo:
 		gestor_evo.set("crono_desatada_activa", false)
+		if gestor_evo.has_method("establecer_crono_audio"):
+			gestor_evo.call("establecer_crono_audio", false)
 	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
 		if is_instance_valid(n_fx):
 			n_fx.queue_free()
@@ -396,9 +406,9 @@ func _conectar_hud() -> void:
 func _conectar_tooltips_hud() -> void:
 	var items := [
 		[lbl_tiempo, "Tiempo Sobrevivido: Duración total de esta incursión en El Último Bastión."],
-		[lbl_explorado, "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5)."],
+		[lbl_explorado, "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).\n• 50%: Revela la dirección de las Zonas de Contención.\n• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar."],
 		[lbl_puntos, "Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados."],
-		[lbl_revivir, "Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 4 veces por partida."],
+		[lbl_revivir, "Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 3 veces por partida."],
 		[barra_celulas, "Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora."]
 	]
 	for item in items:
@@ -465,6 +475,36 @@ func _generar_suelo_5x5() -> void:
 	mat.set_shader_parameter("tex_peligroso", TEX_PISO_PELIGROSO)
 	mat.set_shader_parameter("repeticiones", Vector2(5.0, 5.0))
 	contenedor_suelo.material = mat
+	if not _item_revivir_peligro_generado:
+		_item_revivir_peligro_generado = true
+		_generar_item_revivir_peligro()
+
+func _generar_item_revivir_peligro() -> void:
+	var esquinas_peligro: Array[Vector2] = [
+		Vector2(PANTALLA_ANCHO * 0.5, PANTALLA_ALTO * 0.5),
+		Vector2(PANTALLA_ANCHO * 4.5, PANTALLA_ALTO * 0.5),
+		Vector2(PANTALLA_ANCHO * 0.5, PANTALLA_ALTO * 4.5),
+		Vector2(PANTALLA_ANCHO * 4.5, PANTALLA_ALTO * 4.5)
+	]
+	var pos: Vector2 = esquinas_peligro[randi() % esquinas_peligro.size()]
+	var nodo := Node2D.new()
+	nodo.position = pos
+	nodo.z_index = 4
+	nodo.add_to_group("items_revivir_peligro")
+	var halo := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var a := (float(i) / 16.0) * TAU
+		pts.append(Vector2(cos(a), sin(a)) * 28.0)
+	halo.polygon = pts
+	halo.color = Color(0.25, 1.0, 0.55, 0.28)
+	nodo.add_child(halo)
+	var lbl := Label.new()
+	lbl.text = "⚕️"
+	lbl.add_theme_font_size_override("font_size", 32)
+	lbl.position = Vector2(-18, -22)
+	nodo.add_child(lbl)
+	contenedor_entidades.add_child(nodo)
 
 func _inicializar_niebla() -> void:
 	var w: int = int(MAPA_ANCHO / NIEBLA_ESCALA)
@@ -1060,6 +1100,9 @@ func _process(delta: float) -> void:
 	_actualizar_interacciones_pois(delta)
 	_actualizar_audio_enemigos_por_camara()
 	_actualizar_indicador_jefe_fuera_camara()
+	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, "✝ TUMBA", Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
+	if obtener_porcentaje_explorado() >= 50.0:
+		_actualizar_indicadores_fuera_camara_grupo("zonas_contencion", _indicadores_zonas, "", Color(0.35, 0.95, 1.0, 0.95), Color(0.08, 0.22, 0.28, 0.88), "contencion")
 	_actualizar_hud()
 
 func _actualizar_transparencia_pilares() -> void:
@@ -1115,6 +1158,157 @@ func _actualizar_indicador_jefe_fuera_camara() -> void:
 	elif ang >= -112.5 and ang < -67.5: flecha = "⬆"
 	elif ang >= -67.5 and ang < -22.5: flecha = "↗"
 	lbl_indicador_jefe.text = "%s ⚠ JEFE" % flecha
+
+func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[PanelContainer], etiqueta: String, col_borde: Color, col_fondo: Color, tipo_icono: String) -> void:
+	var nodos := get_tree().get_nodes_in_group(grupo)
+	var pos_cam: Vector2 = camara.position
+	var half_w: float = PANTALLA_ANCHO * 0.5
+	var half_h: float = PANTALLA_ALTO * 0.5
+	var usados: int = 0
+	for n in nodos:
+		if not is_instance_valid(n) or not (n is Node2D):
+			continue
+		var delta_n: Vector2 = (n as Node2D).global_position - pos_cam
+		if absf(delta_n.x) <= half_w - 30.0 and absf(delta_n.y) <= half_h - 30.0:
+			continue
+		var ind: PanelContainer
+		if usados < pool.size():
+			ind = pool[usados]
+		else:
+			ind = PanelContainer.new()
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = col_fondo
+			sb.border_color = col_borde
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(8)
+			sb.content_margin_left = 6
+			sb.content_margin_right = 6
+			sb.content_margin_top = 4
+			sb.content_margin_bottom = 4
+			ind.add_theme_stylebox_override("panel", sb)
+			var hbox := HBoxContainer.new()
+			hbox.add_theme_constant_override("separation", 4)
+			if tipo_icono == "tumba":
+				var tex_rect := TextureRect.new()
+				tex_rect.texture = TEX_TUMBA
+				tex_rect.custom_minimum_size = Vector2(20, 20)
+				tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				hbox.add_child(tex_rect)
+			elif tipo_icono == "contencion":
+				var tex_rect := TextureRect.new()
+				var atlas := AtlasTexture.new()
+				atlas.atlas = TEX_CONTENCION_CIAN_SHEET
+				atlas.region = Rect2(0, 0, TEX_CONTENCION_CIAN_SHEET.get_width() / 15.0, TEX_CONTENCION_CIAN_SHEET.get_height())
+				tex_rect.texture = atlas
+				tex_rect.custom_minimum_size = Vector2(28, 22)
+				tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				hbox.add_child(tex_rect)
+			if not etiqueta.is_empty():
+				var lbl := Label.new()
+				lbl.name = "LblInd"
+				lbl.add_theme_font_size_override("font_size", 13)
+				lbl.add_theme_color_override("font_color", col_borde)
+				hbox.add_child(lbl)
+			ind.add_child(hbox)
+			$HUDSupervivencia.add_child(ind)
+			pool.append(ind)
+		usados += 1
+		ind.visible = true
+		var dir: Vector2 = delta_n.normalized()
+		var sx: float = (half_w - 72.0) / maxf(absf(dir.x), 0.001)
+		var sy: float = (half_h - 56.0) / maxf(absf(dir.y), 0.001)
+		var esc: float = minf(sx, sy)
+		var pos_pant: Vector2 = Vector2(half_w, half_h) + dir * esc
+		ind.position = pos_pant - ind.size * 0.5
+		if not etiqueta.is_empty():
+			var flecha := "➤"
+			var ang := rad_to_deg(dir.angle())
+			if ang >= -22.5 and ang < 22.5: flecha = "➡"
+			elif ang >= 22.5 and ang < 67.5: flecha = "↘"
+			elif ang >= 67.5 and ang < 112.5: flecha = "⬇"
+			elif ang >= 112.5 and ang < 157.5: flecha = "↙"
+			elif ang >= 157.5 or ang < -157.5: flecha = "⬅"
+			elif ang >= -157.5 and ang < -112.5: flecha = "↖"
+			elif ang >= -112.5 and ang < -67.5: flecha = "⬆"
+			elif ang >= -67.5 and ang < -22.5: flecha = "↗"
+			var lbl_ind := ind.find_child("LblInd", true, false) as Label
+			if lbl_ind != null:
+				lbl_ind.text = "%s %s" % [flecha, etiqueta]
+		var rect_ind := Rect2(ind.position, ind.size)
+		var toca_hud := (ind.position.x + ind.size.x >= PANTALLA_ANCHO - 200.0 and ind.position.y <= 460.0)
+		if not toca_hud:
+			for c in $HUDSupervivencia.get_children():
+				if c is Control and (c as Control).visible:
+					if c == panel_tooltip_hud or c == panel_fin or c == indicador_jefe:
+						continue
+					if _indicadores_tumbas.has(c) or _indicadores_zonas.has(c):
+						continue
+					if rect_ind.intersects((c as Control).get_global_rect()):
+						toca_hud = true
+						break
+		ind.modulate.a = 0.25 if toca_hud else 1.0
+	for i in range(usados, pool.size()):
+		if is_instance_valid(pool[i]):
+			pool[i].visible = false
+
+func _activar_hito_100_exploracion() -> void:
+	# Destello de luz en pantalla
+	var flash := ColorRect.new()
+	flash.color = Color(0.92, 0.72, 1.0, 0.85)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUDSupervivencia.add_child(flash)
+	var tw_f := create_tween()
+	tw_f.tween_property(flash, "modulate:a", 0.0, 0.9)
+	tw_f.tween_callback(flash.queue_free)
+
+	# Cartel "100%"
+	var lbl_100 := Label.new()
+	lbl_100.text = "100% EXPLORADO"
+	lbl_100.add_theme_font_size_override("font_size", 54)
+	lbl_100.add_theme_color_override("font_color", Color(0.92, 0.55, 1.0, 1.0))
+	lbl_100.add_theme_color_override("font_outline_color", Color(0.12, 0.02, 0.22, 1.0))
+	lbl_100.add_theme_constant_override("outline_size", 6)
+	lbl_100.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_100.set_anchors_preset(Control.PRESET_CENTER)
+	lbl_100.position = Vector2(PANTALLA_ANCHO * 0.5 - 240.0, PANTALLA_ALTO * 0.25)
+	lbl_100.size = Vector2(480.0, 70.0)
+	$HUDSupervivencia.add_child(lbl_100)
+	var tw_l := create_tween()
+	tw_l.tween_interval(1.6)
+	tw_l.tween_property(lbl_100, "modulate:a", 0.0, 0.6)
+	tw_l.tween_callback(lbl_100.queue_free)
+
+	# Sonido de vesícula morada
+	var sfx_morada := AudioStreamWAV.load_from_file(SFX_VESICULA_MORADA_RUTA)
+	if sfx_morada != null:
+		var asp := AudioStreamPlayer.new()
+		asp.stream = sfx_morada
+		asp.volume_db = -3.0
+		add_child(asp)
+		asp.play()
+		asp.finished.connect(asp.queue_free)
+
+	# Generar 1 vesícula morada brillante frente a los héroes
+	var vivos := _obtener_heroes_vivos()
+	var pos_spawn := camara.position + Vector2(180.0, 0.0)
+	if not vivos.is_empty():
+		var h0: CharacterBody2D = vivos[0]
+		pos_spawn = h0.global_position + Vector2(190.0, 0.0)
+		pos_spawn.x = clampf(pos_spawn.x, 120.0, MAPA_ANCHO - 120.0)
+		pos_spawn.y = clampf(pos_spawn.y, 120.0, MAPA_ALTO - 120.0)
+	var ves := _crear_sprite_animado(TEX_VESICULA_SHEET, 15, 10.0)
+	ves.position = pos_spawn
+	ves.scale = Vector2(0.42, 0.32)
+	ves.z_index = 2
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_VESICULA_MORADA
+	ves.material = mat
+	ves.set_meta("es_morada", true)
+	ves.add_to_group("vesiculas")
+	contenedor_entidades.add_child(ves)
 
 func _actualizar_pilares_lava(delta: float) -> void:
 	if not _pilares_activos_lava or _poderes == null:
@@ -1297,14 +1491,27 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 							hv.curar_vida(55.0)
 					nodo.queue_free()
 					break
+		elif nodo.is_in_group("items_revivir_peligro"):
+			for h in _obtener_heroes_vivos():
+				if h.global_position.distance_to(pos_n) <= 75.0:
+					if _hay_heroe_muerto():
+						_revivir_aliado_por_carta()
+					else:
+						_revivir_restantes += 1
+					nodo.queue_free()
+					break
 		elif nodo.is_in_group("vesiculas"):
 			for h in heroes_supervivencia:
 				if is_instance_valid(h) and h.global_position.distance_to(pos_n) <= 95.0:
 					pois_completados += 1
 					if _poderes != null and _poderes.has_method("_reproducir_sfx_mundo"):
 						_poderes.call("_reproducir_sfx_mundo", SFX_VESICULA, pos_n, 1000.0, randf_range(0.96, 1.06), -5.5)
-					for j in range(3):
-						_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
+					if bool(nodo.get_meta("es_morada", false)):
+						_nivel_tarjeta_pendiente = 6
+						_mostrar_eleccion_tarjeta(true)
+					else:
+						for j in range(3):
+							_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
 					nodo.queue_free()
 					break
 		elif nodo.is_in_group("tumbas_heroes"):
@@ -1811,10 +2018,15 @@ func _actualizar_hud() -> void:
 	var segs := int(tiempo_sobrevivido) % 60
 	lbl_tiempo.text = "⏱ %02d:%02d" % [mins, segs]
 	var pct := obtener_porcentaje_explorado()
+	if not _hito_50_alcanzado and pct >= 50.0:
+		_hito_50_alcanzado = true
+	if not _hito_100_alcanzado and pct >= 100.0:
+		_hito_100_alcanzado = true
+		_activar_hito_100_exploracion()
 	lbl_explorado.text = "🗺 %d%%" % int(pct)
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
 	lbl_puntos.text = "★ %d pts" % puntos
-	lbl_revivir.text = "✚ %d/4" % _revivir_restantes
+	lbl_revivir.text = "✚ %d/3" % _revivir_restantes
 	barra_celulas.value = celulas_verdes
 	_actualizar_ui_conjunta()
 
@@ -1880,6 +2092,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_seleccionar_heroe_indice(2)
 		elif ke.keycode == KEY_4:
 			_seleccionar_todos()
+		elif ke.keycode == KEY_L:
+			_mapa_explorado.fill(1)
+			_celdas_exploradas = _total_celdas_niebla
+			if _imagen_niebla != null:
+				_imagen_niebla.fill(Color(0.03, 0.01, 0.05, 0.0))
+				if _textura_niebla != null:
+					_textura_niebla.update(_imagen_niebla)
+			_actualizar_hud()
 		elif ke.keycode == KEY_R:
 			_activar_habilidad_conjunta()
 		elif ke.keycode == KEY_Q:

@@ -581,6 +581,8 @@ func activar_evolucion_habilidad_1() -> void:
 	var g := get_node_or_null("/root/GestorGlobal")
 	if g != null and "crono_desatada_activa" in g:
 		g.set("crono_desatada_activa", true)
+		if g.has_method("establecer_crono_audio"):
+			g.call("establecer_crono_audio", true)
 	_bono_dano_crono_activo = maxf(20.0, poder_ataque * 1.5)
 	poder_ataque += _bono_dano_crono_activo
 	var capa_fx := CanvasLayer.new()
@@ -599,6 +601,8 @@ func activar_evolucion_habilidad_1() -> void:
 	tw.tween_callback(func():
 		if g != null and is_instance_valid(g) and "crono_desatada_activa" in g:
 			g.set("crono_desatada_activa", false)
+			if g.has_method("establecer_crono_audio"):
+				g.call("establecer_crono_audio", false)
 		if is_instance_valid(self) and _bono_dano_crono_activo > 0.0:
 			poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_crono_activo)
 			_bono_dano_crono_activo = 0.0

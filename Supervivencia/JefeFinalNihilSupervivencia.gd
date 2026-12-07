@@ -496,6 +496,9 @@ func _detonar_explosion_mapa_rayo(origen_global: Vector2) -> void:
 	if SFX_EXPLOSION_RAYO != null:
 		var asp := AudioStreamPlayer.new()
 		asp.stream = SFX_EXPLOSION_RAYO
+		var g_ex := get_node_or_null("/root/GestorGlobal")
+		if g_ex != null and "crono_desatada_activa" in g_ex and bool(g_ex.get("crono_desatada_activa")):
+			asp.pitch_scale = 0.58
 		asp.volume_db = 2.0
 		get_tree().current_scene.add_child(asp)
 		asp.play()
