@@ -198,6 +198,10 @@ func _obtener_frames_heroe_remake(clave: String) -> SpriteFrames:
 		var tex := load(d["patron"] % i) as Texture2D
 		if tex != null:
 			sf.add_frame(&"idle", tex)
+	for i in range(int(d["cantidad"]) - 2, 0, -1):
+		var tex_rev := load(d["patron"] % i) as Texture2D
+		if tex_rev != null:
+			sf.add_frame(&"idle", tex_rev)
 	_cache_frames_remake[clave] = sf
 	return sf
 

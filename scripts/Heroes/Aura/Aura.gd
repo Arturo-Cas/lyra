@@ -81,6 +81,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if modo_marcha_victoria:
+		atacando = false
+		ejecutando_cast_curar = false
+		_ocultar_rayo()
+		orientar_personaje(false)
+		reproducir_caminata()
+		super._physics_process(delta)
+		return
+
 	if ejecutando_cast_curar:
 		velocity = Vector2.ZERO
 		esta_moviendose = false
@@ -568,7 +577,7 @@ func reproducir_idle() -> void:
 func reproducir_caminata() -> void:
 	if animated_sprite_2d == null or ejecutando_cast_curar:
 		return
-	if animated_sprite_2d.animation != "move":
+	if animated_sprite_2d.animation != "move" or not animated_sprite_2d.is_playing():
 		_cambiar_estado_sprite("move")
 
 

@@ -115,6 +115,10 @@ func _cargar_idle_en_animated_sprite(nodo: AnimatedSprite2D, patron_ruta: String
 		var tex := load(patron_ruta % i) as Texture2D
 		if tex != null:
 			sf.add_frame(&"idle", tex)
+	for i in range(cantidad_frames - 2, 0, -1):
+		var tex_rev := load(patron_ruta % i) as Texture2D
+		if tex_rev != null:
+			sf.add_frame(&"idle", tex_rev)
 	nodo.sprite_frames = sf
 	nodo.play(&"idle")
 

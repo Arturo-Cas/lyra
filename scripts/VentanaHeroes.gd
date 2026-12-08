@@ -342,6 +342,12 @@ func _cargar_busto_heroe(id_h: String) -> void:
 			var tex := load(ruta_frame) as Texture2D
 			if tex != null:
 				_frames_actuales.append(tex)
+	for i in range(cantidad - 2, 0, -1):
+		var ruta_rev: String = patron_ruta % i
+		if ResourceLoader.exists(ruta_rev):
+			var tex_rev := load(ruta_rev) as Texture2D
+			if tex_rev != null:
+				_frames_actuales.append(tex_rev)
 	if not _frames_actuales.is_empty():
 		sprite_busto.texture = _frames_actuales[0]
 		sprite_busto.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

@@ -89,6 +89,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if modo_marcha_victoria:
+		atacando = false
+		orientar_personaje(false)
+		reproducir_caminata()
+		super._physics_process(delta)
+		return
+
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
 	if cooldown_provocacion_restante > 0.0:
@@ -563,7 +570,9 @@ func reproducir_idle() -> void:
 func reproducir_caminata() -> void:
 	if animated_sprite_2d == null:
 		return
-	if animated_sprite_2d.animation != "move":
+	if modo_marcha_victoria:
+		atacando = false
+	if animated_sprite_2d.animation != "move" or not animated_sprite_2d.is_playing():
 		_cambiar_estado_sprite("move")
 
 

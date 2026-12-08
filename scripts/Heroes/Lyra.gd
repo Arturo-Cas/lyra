@@ -358,7 +358,8 @@ func reproducir_idle() -> void:
 	var anim_idle: String = "desatada_idle" if desatada_activa else "idle"
 	var anim_actual: String = animated_sprite_2d.animation
 	var ataques_activos: Array = ["desatada_attack_ranged", "desatada_attack_melee", "attack_ranged", "attack_melee"]
-	if animated_sprite_2d.is_playing() and (anim_actual in ataques_activos):
+	var tiene_objetivo_vivo: bool = (enemigo_objetivo != null and is_instance_valid(enemigo_objetivo) and not enemigo_objetivo.is_queued_for_deletion() and (not ("vida_actual" in enemigo_objetivo) or float(enemigo_objetivo.vida_actual) > 0.0))
+	if tiene_objetivo_vivo and animated_sprite_2d.is_playing() and (anim_actual in ataques_activos):
 		return
 	if anim_actual != anim_idle:
 		_cambiar_estado_sprite(anim_idle)

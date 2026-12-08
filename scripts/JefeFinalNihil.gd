@@ -664,12 +664,27 @@ func _ataque_barrido_rayo() -> void:
 	# 1. Carga masiva: el rayo se expande a 120 px de grosor
 	tw.tween_property(linea_rayo, "width", 120.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	
-	# 2. Barrido devastador de izquierda a derecha
-	tw.tween_callback(func(): _activar_dano_area(area_rayo, true))
+	var golpeados_rayo: Array = []
+	# 2. Barrido devastador de izquierda a derecha (daña a todos los héroes en el suelo sin importar su altura Y)
 	tw.tween_method(func(progreso: float):
 		var punto_actual = punto_inicio_suelo.lerp(punto_fin_suelo, progreso)
 		linea_rayo.points = PackedVector2Array([origen_local, punto_actual])
 		area_rayo.position = punto_actual
+		var x_rayo_mundo: float = nodo_vortice.global_position.x + punto_actual.x
+		for h in get_tree().get_nodes_in_group("heroes"):
+			if not (h is CharacterBody2D) or not is_instance_valid(h) or h.is_queued_for_deletion():
+				continue
+			if "vida_actual" in h and float(h.vida_actual) <= 0.0:
+				continue
+			if h in golpeados_rayo:
+				continue
+			if "teletransportando" in h and h.teletransportando:
+				continue
+			var sobre_isla: bool = h.has_method("esta_sobre_isla_flotante") and str(h.esta_sobre_isla_flotante()) != ""
+			if not sobre_isla and absf(h.global_position.x - x_rayo_mundo) <= 105.0:
+				golpeados_rayo.append(h)
+				if h.has_method("recibir_dano"):
+					h.recibir_dano(35.0)
 	, 0.0, 1.0, 3.4)
 	
 	# 3. Colapso del rayo
@@ -995,6 +1010,27 @@ func _concluir_subfase_a_vulnerable(nueva_subfase: SubfaseFinal) -> void:
 	if sprite_ojo_animado != null:
 		tw.tween_property(sprite_ojo_animado, "modulate:a", 1.0, 1.8)
 	_actualizar_ui()
+	_invocar_oleada_vulnerable()
+
+
+func _invocar_oleada_vulnerable() -> void:
+	var entidades = get_parent().get_node_or_null("Entidades")
+	if entidades == null:
+		entidades = get_parent()
+	if entidades == null:
+		return
+	var nivel_padre = get_parent()
+	var spawns_vol: Array[Vector2] = [Vector2(680, 900), Vector2(1024, 910), Vector2(1360, 900)]
+	var escenas_vol: Array = [ESCENA_TENTACULOS, ESCENA_TROMBO, ESCENA_TENTACULOS]
+	for idx_v in range(escenas_vol.size()):
+		var esc = escenas_vol[idx_v]
+		if esc != null:
+			var enem = esc.instantiate()
+			entidades.add_child(enem)
+			enem.global_position = spawns_vol[idx_v]
+			if nivel_padre != null and "enemigos_en_batalla" in nivel_padre and enem is CharacterBody2D:
+				if not (enem in nivel_padre.enemigos_en_batalla):
+					nivel_padre.enemigos_en_batalla.append(enem)
 
 func _ajustar_niebla(activar: bool) -> void:
 	# Nota: La música del jefe final continúa sonando con normalidad aunque regrese la niebla.

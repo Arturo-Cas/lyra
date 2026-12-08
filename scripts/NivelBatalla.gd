@@ -751,8 +751,10 @@ func _al_disparar_oleada() -> void:
 
 
 func _aplicar_balance_dano_niveles_3_a_5(enemigo: Node) -> void:
-	if numero_nivel_actual in [3, 4, 5] and is_instance_valid(enemigo) and "poder_ataque" in enemigo:
-		enemigo.set("poder_ataque", snapped(float(enemigo.get("poder_ataque")) * 0.55, 0.1))
+	if numero_nivel_actual in [1, 2, 3, 4, 5] and is_instance_valid(enemigo) and "poder_ataque" in enemigo:
+		if enemigo.get("es_jefe") == true or enemigo.name == "JefeMundo" or "jefe" in enemigo.name.to_lower():
+			return
+		enemigo.set("poder_ataque", maxf(1.0, snapped(float(enemigo.get("poder_ataque")) * 0.30, 0.1)))
 
 
 # ==============================================================================
@@ -2021,6 +2023,8 @@ func activar_secuencia_victoria() -> void:
 			if "acciones_desactivadas" in heroe:
 				heroe.acciones_desactivadas = true
 			if numero_nivel_actual != 9:
+				if "esta_inmovilizado" in heroe:
+					heroe.esta_inmovilizado = false
 				if "modo_marcha_victoria" in heroe:
 					heroe.modo_marcha_victoria = true
 

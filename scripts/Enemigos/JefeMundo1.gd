@@ -535,6 +535,11 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 	var raiz_nivel = arbol.current_scene if arbol != null else null
 	if raiz_nivel == null:
 		return
+
+	var es_nivel_5: bool = ("numero_nivel_actual" in raiz_nivel and int(raiz_nivel.numero_nivel_actual) == 5)
+	if es_nivel_5:
+		cant_tentaculos = maxi(1, int(cant_tentaculos / 2))
+		cant_trombos = maxi(0, cant_trombos - 1)
 		
 	var contenedor = raiz_nivel.get_node_or_null("Entidades")
 	if contenedor == null:
@@ -560,6 +565,8 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 				tent.global_position = puntos_spawn[i % puntos_spawn.size()] + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 				if raiz_nivel.has_method("_al_morir_enemigo") and tent.has_signal("enemigo_muerto"):
 					tent.enemigo_muerto.connect(raiz_nivel._al_morir_enemigo)
+				if es_nivel_5 and raiz_nivel.has_method("_aplicar_balance_dano_niveles_3_a_5"):
+					raiz_nivel._aplicar_balance_dano_niveles_3_a_5(tent)
 				if "enemigos_en_batalla" in raiz_nivel:
 					raiz_nivel.enemigos_en_batalla.append(tent)
 					
@@ -572,6 +579,8 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 				trombo.global_position = puntos_spawn[(i + 1) % puntos_spawn.size()]
 				if raiz_nivel.has_method("_al_morir_enemigo") and trombo.has_signal("enemigo_muerto"):
 					trombo.enemigo_muerto.connect(raiz_nivel._al_morir_enemigo)
+				if es_nivel_5 and raiz_nivel.has_method("_aplicar_balance_dano_niveles_3_a_5"):
+					raiz_nivel._aplicar_balance_dano_niveles_3_a_5(trombo)
 				if "enemigos_en_batalla" in raiz_nivel:
 					raiz_nivel.enemigos_en_batalla.append(trombo)
 
