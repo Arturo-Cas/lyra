@@ -422,8 +422,11 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 	diccionario_heroes_por_id.clear()
 
 	for i in range(min(heroes.size(), 3)):
-		var heroe: CharacterBody2D = heroes[i]
-		if heroe != null and is_instance_valid(heroe):
+		var raw_heroe = heroes[i]
+		if raw_heroe != null and is_instance_valid(raw_heroe) and not raw_heroe.is_queued_for_deletion():
+			var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
+			if heroe == null:
+				continue
 			ranuras_heroes[i] = heroe
 			if "id_heroe" in heroe:
 				diccionario_heroes_por_id[heroe.id_heroe] = heroe
@@ -433,6 +436,8 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 				heroe.set_meta("evo_signal_conectada", true)
 				var slot_fijo: int = i
 				heroe.habilidad_activada.connect(func(_n_h: String, _cd: float):
+					if not is_instance_valid(heroe):
+						return
 					if slot_fijo < _anillos_evolucion.size() and _anillos_evolucion[slot_fijo] != null:
 						if bool(_anillos_evolucion[slot_fijo].call("consumir_si_lista")) and heroe.has_method("activar_evolucion_habilidad_1"):
 							heroe.call("activar_evolucion_habilidad_1")
@@ -452,8 +457,10 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 # y las teclas asignadas a los héroes vivos siguen intactas.
 func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 	for ranura in range(ranuras_heroes.size()):
-		if ranuras_heroes[ranura] == heroe_instancia or ranuras_heroes[ranura] == null or not is_instance_valid(ranuras_heroes[ranura]):
-			if ranuras_heroes[ranura] == heroe_instancia:
+		var raw_slot = ranuras_heroes[ranura]
+		var invalido: bool = raw_slot == null or not is_instance_valid(raw_slot)
+		if invalido or raw_slot == heroe_instancia:
+			if invalido or raw_slot == heroe_instancia:
 				# Dejamos la ranura inactiva de manera explícita:
 				ranuras_heroes[ranura] = null
 
@@ -487,7 +494,8 @@ func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 				if ranura_seleccionada == ranura:
 					ranura_seleccionada = -1
 
-				print("[InterfazBatalla] Ranura fija ", ranura, " desactivada por baja del héroe. Las demás ranuras permanecen intactas.")
+				if raw_slot == heroe_instancia:
+					print("[InterfazBatalla] Ranura fija ", ranura, " desactivada por baja del héroe. Las demás ranuras permanecen intactas.")
 
 
 # ==============================================================================
@@ -518,9 +526,10 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 	var etiqueta2: Label = lista_etiquetas_hab_2[ranura] if ranura < lista_etiquetas_hab_2.size() else null
 
 	# Verificamos si la ranura fija tiene un héroe vivo:
-	var heroe: CharacterBody2D = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
-
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	var raw_heroe = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if ranura < ranuras_heroes.size() and raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		# HÉROE NO DISPONIBLE O CAÍDO:
 		if boton_h != null and not boton_h.disabled:
 			boton_h.disabled = true
@@ -553,6 +562,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		return
 
 	# HÉROE VIVO EN ESTA RANURA FIJA:
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 	if boton_h != null and boton_h.disabled:
 		boton_h.disabled = false
 		boton_h.modulate = Color.WHITE
@@ -918,12 +928,15 @@ func activar_habilidad_ranura_fija(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
+	var raw_heroe = ranuras_heroes[ranura]
 
 	# Si el héroe en esta ranura ya no existe o está muerto, se ignora la pulsación (no se recorre):
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar habilidad: personaje caído o ausente.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	# Emitimos la señal informando de la ranura fija para observadores externos si la requieren
 	habilidad_heroe_solicitada.emit(ranura)
@@ -951,11 +964,14 @@ func activar_segunda_habilidad_ranura_fija(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
+	var raw_heroe = ranuras_heroes[ranura]
 
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar segunda habilidad: personaje caído o ausente.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	segunda_habilidad_heroe_solicitada.emit(ranura)
 
@@ -1018,10 +1034,13 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	var raw_heroe = ranuras_heroes[ranura]
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] No se puede seleccionar ranura fija ", ranura, ": héroe caído.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	ranura_seleccionada = ranura
 	heroe_seleccionado_por_interfaz.emit(ranura)
@@ -1324,7 +1343,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _al_pulsar_reiniciar_mundo() -> void:
-	var escena_actual: Node = get_tree().current_scene
+	var arbol_rei: SceneTree = get_tree()
+	var escena_actual: Node = arbol_rei.current_scene if arbol_rei != null else null
 	var nivel_actual: int = 1
 	if escena_actual != null and "numero_nivel_actual" in escena_actual:
 		nivel_actual = int(escena_actual.numero_nivel_actual)
@@ -1746,6 +1766,60 @@ func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
 		tw_panel.tween_interval(0.5)
 		tw_panel.tween_property(panel_derrota, "modulate:a", 1.0, 0.5)
 
+	# 4. Consejo táctico en la 3.ª derrota consecutiva en el mismo nivel
+	var nivel_actual: int = 1
+	var escena_actual = get_tree().current_scene
+	if escena_actual != null and "numero_nivel_actual" in escena_actual:
+		nivel_actual = int(escena_actual.numero_nivel_actual)
+	if gestor != null and gestor.has_method("registrar_derrota_nivel"):
+		if bool(gestor.call("registrar_derrota_nivel", nivel_actual)):
+			_mostrar_consejo_derrota()
+
+
+func _mostrar_consejo_derrota() -> void:
+	if contenedor_derrota == null:
+		return
+	var existente = contenedor_derrota.get_node_or_null("PanelConsejoTactico")
+	if existente != null:
+		existente.queue_free()
+
+	var panel := PanelContainer.new()
+	panel.name = "PanelConsejoTactico"
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -330.0
+	panel.offset_right = 330.0
+	panel.offset_top = -145.0
+	panel.offset_bottom = -35.0
+
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.08, 0.16, 0.24, 0.94)
+	estilo.border_color = Color(0.32, 0.82, 0.92, 0.95)
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(10)
+	estilo.content_margin_left = 18
+	estilo.content_margin_right = 18
+	estilo.content_margin_top = 12
+	estilo.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", estilo)
+
+	var lbl := Label.new()
+	lbl.text = "Consejo táctico: Puedes volver al Menú de Inicio para gastar tus puntos de habilidad disponibles, mejorar tus objetos y equiparlos. Tu progreso se conservará para que regreses a este mismo nivel más preparado."
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0, 1.0))
+	panel.add_child(lbl)
+
+	panel.modulate.a = 0.0
+	contenedor_derrota.add_child(panel)
+	var tw := create_tween()
+	tw.tween_interval(0.75)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.45)
+
 
 ## Llena el panel de victoria con los sprites de los items, icono de XP y monedas
 func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartados_por_lleno: int = 0) -> void:
@@ -1953,7 +2027,8 @@ func _crear_ui_frenesi_celular() -> void:
 	_contenedor_frenesi.mouse_filter = Control.MOUSE_FILTER_PASS
 	_contenedor_frenesi.add_theme_constant_override("separation", 4)
 	cont_tarjetas.add_child(_contenedor_frenesi)
-	var esc_ini := get_tree().current_scene
+	var arbol_ini: SceneTree = get_tree()
+	var esc_ini := arbol_ini.current_scene if arbol_ini != null else null
 	if esc_ini != null and "numero_nivel_actual" in esc_ini and int(esc_ini.get("numero_nivel_actual")) in [1, 2]:
 		establecer_frenesi_visible(false)
 

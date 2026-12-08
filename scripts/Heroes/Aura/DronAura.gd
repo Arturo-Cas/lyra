@@ -365,7 +365,8 @@ func _aplicar_pulso_curacion(heroe: Node2D) -> void:
 				rayo_curacion.modulate.a = 1.0
 		)
 
-	var escena_raiz = get_tree().current_scene
+	var arbol_raiz: SceneTree = get_tree()
+	var escena_raiz = arbol_raiz.current_scene if arbol_raiz != null else null
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -422,7 +423,8 @@ func _ejecutar_disparo_laser_morado(enemigo: Node2D) -> void:
 
 ## Destello visual morado en el punto de impacto del láser
 func _generar_destello_impacto(pos: Vector2) -> void:
-	var escena_raiz = get_tree().current_scene
+	var arbol_raiz: SceneTree = get_tree()
+	var escena_raiz = arbol_raiz.current_scene if arbol_raiz != null else null
 	if escena_raiz == null:
 		return
 

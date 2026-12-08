@@ -44,12 +44,12 @@ var fase_actual: FaseJefe = FaseJefe.FASE_0_ACECHO_NIEBLA
 var subfase_final: SubfaseFinal = SubfaseFinal.NINGUNA
 
 # --- SALUD ---
-var vida_max_extremidad: float = 1000.0
-var vida_garra: float = 1000.0
-var vida_tentaculo: float = 1000.0
+var vida_max_extremidad: float = 1800.0
+var vida_garra: float = 1800.0
+var vida_tentaculo: float = 1800.0
 
-var vida_max_vortice: float = 2000.0
-var vida_vortice: float = 2000.0 # En Fase 0 y 1 tiene su vida completa al 100% (2000 HP). Se ajusta al 50% al entrar a Fase 2.
+var vida_max_vortice: float = 3600.0
+var vida_vortice: float = 3600.0 # En Fase 0 y 1 tiene su vida completa al 100% (3600 HP). Se ajusta al 50% al entrar a Fase 2.
 
 var garra_viva: bool = true
 var tentaculo_vivo: bool = true
@@ -139,6 +139,23 @@ func _ready() -> void:
 	nodo_vortice.z_index = 5
 	nodo_garra.position = posicion_base_garra
 	nodo_tentaculo.position = posicion_base_tentaculo
+
+	if nodo_garra != null:
+		nodo_garra.vida_maxima = vida_max_extremidad
+		nodo_garra.vida_actual = vida_max_extremidad
+		if "defensa" in nodo_garra:
+			nodo_garra.defensa = 7.0
+	if nodo_tentaculo != null:
+		nodo_tentaculo.vida_maxima = vida_max_extremidad
+		nodo_tentaculo.vida_actual = vida_max_extremidad
+		if "defensa" in nodo_tentaculo:
+			nodo_tentaculo.defensa = 7.0
+	if nodo_vortice != null:
+		nodo_vortice.vida_maxima = vida_max_vortice
+		nodo_vortice.vida_actual = vida_max_vortice
+		if "defensa" in nodo_vortice:
+			nodo_vortice.defensa = 8.0
+	_actualizar_ui()
 	
 	sprite_tentaculo.texture = TEXTURA_TENTACULO_REPOSO
 	nodo_tentaculo.rotation = 0.0

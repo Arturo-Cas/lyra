@@ -279,7 +279,8 @@ func _encadenar_rayo_plasma(enemigo_impactado: Node2D) -> void:
 
 ## Dibuja un haz de plasma zigzagueante con brillo cian/eléctrico entre dos puntos
 func _dibujar_rayo_plasma_visual(inicio: Vector2, fin: Vector2) -> void:
-	var escena_raiz = get_tree().current_scene
+	var arbol_raiz: SceneTree = get_tree()
+	var escena_raiz = arbol_raiz.current_scene if arbol_raiz != null else null
 	if escena_raiz == null:
 		return
 

@@ -307,11 +307,17 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
 					aliado.otorgar_inmunidad_inmovilizacion(dur_inm)
 
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func _tiene_perk_sup_o_global(id_perk: String) -> bool:
 	return _obtener_nivel_perk_sup_o_global(id_perk) > 0
 
 func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
-	var sc = get_tree().current_scene
+	var sc = _obtener_escena_actual()
 	if sc != null and sc.has_method("obtener_nivel_perk_supervivencia"):
 		return int(sc.call("obtener_nivel_perk_supervivencia", id_perk))
 	if sc != null and sc.has_method("tiene_perk_supervivencia") and bool(sc.call("tiene_perk_supervivencia", id_perk)):
@@ -530,7 +536,7 @@ func _encadenar_rayo_plasma_desde(enemigo_impactado: Node2D) -> void:
 		var dano_rayo: float = poder_ataque * 0.75
 		if siguiente_blanco.has_method("recibir_dano"):
 			siguiente_blanco.recibir_dano(dano_rayo, self)
-		var escena_raiz = get_tree().current_scene
+		var escena_raiz = _obtener_escena_actual()
 		if escena_raiz != null:
 			var linea_plasma: Line2D = Line2D.new()
 			linea_plasma.z_index = 6

@@ -73,6 +73,7 @@ const PUNTOS_SPAWN_COAGULO_DERECHO: Array[Vector2] = [
 var ranuras_escuadron: Array[CharacterBody2D] = [null, null, null]
 var heroes_en_batalla: Array[CharacterBody2D] = []
 var enemigos_en_batalla: Array[CharacterBody2D] = []
+var _jefe_nivel5_muriendo: bool = false
 
 ## Referencia al nodo del héroe actualmente seleccionado por el jugador (null indica ninguno seleccionado).
 var heroe_seleccionado: CharacterBody2D = null
@@ -475,7 +476,7 @@ func _iniciar_generador_oleadas() -> void:
 		_iniciar_generador_oleadas_nivel14()
 		return
 	if numero_nivel_actual == 1:
-		intervalo_oleada = maxf(intervalo_oleada, 7.5)
+		intervalo_oleada = 3.5
 		enemigos_por_oleada = mini(enemigos_por_oleada, 2)
 	elif numero_nivel_actual in [3, 4, 5]:
 		intervalo_oleada = maxf(intervalo_oleada * 1.35, 9.0)
@@ -1096,6 +1097,8 @@ func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
 			es_jefe_derrotado = true
 
 	if es_jefe_derrotado:
+		if numero_nivel_actual == 5:
+			_jefe_nivel5_muriendo = false
 		print("[NivelBatalla] ¡Jefe de nivel derrotado! Eliminando enemigos restantes y proclamando victoria...")
 		_eliminar_todos_los_enemigos_restantes()
 		if temporizador_oleadas != null:
@@ -1110,11 +1113,27 @@ func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
 	call_deferred("verificar_condicion_victoria")
 
 
+## Exclusivo del Nivel 5: cuando la vida del jefe llega a 0, detiene oleadas y elimina de inmediato a los demás enemigos vivos.
+func al_caer_vida_jefe_nivel_5() -> void:
+	if numero_nivel_actual != 5 or _jefe_nivel5_muriendo or victoria_activada:
+		return
+	_jefe_nivel5_muriendo = true
+	if temporizador_oleadas != null:
+		temporizador_oleadas.stop()
+	print("[NivelBatalla] Vida del jefe de Nivel 5 en 0. Eliminando enemigos restantes...")
+	_eliminar_todos_los_enemigos_restantes()
+
+
 ## Elimina de forma inmediata a todos los enemigos activos en el escenario arterial tras la derrota del Jefe
 func _eliminar_todos_los_enemigos_restantes() -> void:
-	var nodos_enemigos = get_tree().get_nodes_in_group("enemigos")
-	for enemigo in nodos_enemigos:
+	var objetivos_a_eliminar: Array = get_tree().get_nodes_in_group("enemigos").duplicate()
+	for e_bat in enemigos_en_batalla:
+		if is_instance_valid(e_bat) and not objetivos_a_eliminar.has(e_bat):
+			objetivos_a_eliminar.append(e_bat)
+	for enemigo in objetivos_a_eliminar:
 		if is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
+			if numero_nivel_actual == 5 and _jefe_nivel5_muriendo and (enemigo.get("es_jefe") == true or enemigo.name == "JefeMundo"):
+				continue
 			if enemigo.has_method("recibir_dano"):
 				enemigo.recibir_dano(99999.0)
 			else:
@@ -1131,6 +1150,10 @@ func _eliminar_todos_los_enemigos_restantes() -> void:
 # detiene el temporizador de oleadas e inicia la secuencia cinemática de victoria.
 func verificar_condicion_victoria() -> void:
 	if victoria_activada:
+		return
+
+	# En Nivel 5 esperamos a que concluya la animación de muerte del jefe antes de activar la victoria.
+	if numero_nivel_actual == 5 and _jefe_nivel5_muriendo:
 		return
 
 	# Si estamos en el Nivel 14 con Nihil activo, la victoria se otorga exclusivamente al derrotar a Nihil
@@ -1532,14 +1555,16 @@ func _instanciar_escuadron() -> void:
 	heroes_en_batalla.clear()
 	ranuras_escuadron = [null, null, null]
 
-	# --- REGLA DE REGENERACIÓN Y RESURRECCIÓN AL INICIAR NUEVO MUNDO ---
-	# Cuando se inicia un nuevo mundo (Mundo 2 en Nivel 6, Mundo 3 en Nivel 11),
-	# todos los héroes regeneran el 100% de su vida y si alguno murió en el mundo previo,
+	# --- REGLA DE REGENERACIÓN Y RESURRECCIÓN AL INICIAR NUEVO MUNDO O NIVEL 3 ---
+	# Cuando se inicia un nuevo mundo (Mundo 2 en Nivel 6, Mundo 3 en Nivel 11) o el Nivel 3,
+	# todos los héroes regeneran el 100% de su vida y si alguno murió en el nivel previo,
 	# resucita y vuelve a desplegarse en combate con vida completa.
-	if numero_nivel_actual == 6 or numero_nivel_actual == 11:
+	if numero_nivel_actual == 3 or numero_nivel_actual == 6 or numero_nivel_actual == 11:
 		if GestorGlobal != null and "estado_vida_escuadron" in GestorGlobal:
 			GestorGlobal.estado_vida_escuadron.clear()
-			print("[NivelBatalla] ¡Inicio de nuevo Mundo (Nivel %d)! Todos los héroes son curados al 100%% y resucitados." % numero_nivel_actual)
+			print("[NivelBatalla] ¡Inicio de Nivel %d! Todos los héroes son curados al 100%% y resucitados." % numero_nivel_actual)
+	if GestorGlobal != null and GestorGlobal.has_method("guardar_snapshot_inicio_mundo"):
+		GestorGlobal.guardar_snapshot_inicio_mundo(numero_nivel_actual)
 
 	# Asignamos índices de formación para que Phagos ("macrofago") siempre ocupe la posición central adelantada (índice 1)
 	var mapa_posicion_escuadron: Array[int] = []
@@ -1679,17 +1704,21 @@ func seleccionar_heroe_por_indice(indice: int) -> void:
 	if indice < 0 or indice >= ranuras_escuadron.size():
 		return
 	
-	var heroe_candidato: CharacterBody2D = ranuras_escuadron[indice]
-	if heroe_candidato == null or not is_instance_valid(heroe_candidato) or heroe_candidato.is_queued_for_deletion():
+	var raw_candidato = ranuras_escuadron[indice]
+	if raw_candidato == null or not is_instance_valid(raw_candidato) or raw_candidato.is_queued_for_deletion():
+		if raw_candidato != null and not is_instance_valid(raw_candidato):
+			ranuras_escuadron[indice] = null
 		print("[NivelBatalla] Ranura ", indice, " no tiene un héroe vivo disponible para seleccionar.")
 		return
+	var heroe_candidato: CharacterBody2D = raw_candidato as CharacterBody2D
 	
 	heroe_seleccionado = heroe_candidato
 	print("[NivelBatalla] Seleccionado héroe en ranura fija: ", indice, " (", heroe_seleccionado.name, ")")
 	
 	for i in range(ranuras_escuadron.size()):
-		var heroe: CharacterBody2D = ranuras_escuadron[i]
-		if heroe != null and is_instance_valid(heroe):
+		var raw_h = ranuras_escuadron[i]
+		if raw_h != null and is_instance_valid(raw_h):
+			var heroe: CharacterBody2D = raw_h as CharacterBody2D
 			var es_el_elegido: bool = (i == indice)
 			if heroe.has_method("establecer_seleccionado"):
 				heroe.establecer_seleccionado(es_el_elegido)
@@ -2092,6 +2121,10 @@ func _transicionar_a_siguiente_nivel() -> void:
 				GestorGlobal.progreso_jugador["misiones_completadas"] += 1
 			if GestorGlobal.progreso_jugador.has("nivel_maximo_desbloqueado"):
 				GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"] = max(GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
+		if GestorGlobal.has_method("limpiar_derrotas_y_boost_nivel"):
+			GestorGlobal.limpiar_derrotas_y_boost_nivel()
+		if numero_nivel_actual >= 14 and GestorGlobal.has_method("limpiar_campana_guardada"):
+			GestorGlobal.limpiar_campana_guardada()
 
 	# Guardamos el estado de salud de los héroes en GestorGlobal antes del cambio de escena:
 	# Los héroes vivos conservan su vida actual, y si murieron o tienen <= 0 HP, se registran como muertos (0.0 HP)
@@ -2255,9 +2288,9 @@ func _process(delta: float) -> void:
 
 	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado:
 		for e in enemigos_en_batalla:
-			if is_instance_valid(e) and "vida_actual" in e and "vida_maxima" in e:
-				if float(e.vida_actual) < 15.0:
-					e.vida_actual = maxf(15.0, float(e.vida_maxima) * 0.20)
+			if is_instance_valid(e) and "vida_actual" in e:
+				if float(e.vida_actual) < 1.0:
+					e.vida_actual = 1.0
 
 	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
 		_nivel1_tutorial_objetivo_mostrado = true
@@ -2950,9 +2983,12 @@ func _conectar_ataque_frenesi_heroe(heroe: CharacterBody2D, idx: int) -> void:
 func _es_ranura_frenesi_activa(idx: int) -> bool:
 	if idx < 0 or idx >= ranuras_escuadron.size():
 		return false
-	var h: CharacterBody2D = ranuras_escuadron[idx]
-	if h == null or not is_instance_valid(h) or h.is_queued_for_deletion():
+	var raw_h = ranuras_escuadron[idx]
+	if raw_h == null or not is_instance_valid(raw_h) or raw_h.is_queued_for_deletion():
+		if raw_h != null and not is_instance_valid(raw_h):
+			ranuras_escuadron[idx] = null
 		return false
+	var h: CharacterBody2D = raw_h as CharacterBody2D
 	if not h.visible or h.process_mode == Node.PROCESS_MODE_DISABLED:
 		return false
 	if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
@@ -3017,9 +3053,9 @@ func _activar_frenesi_celular() -> void:
 	var dano_frenesi: float = 0.0
 	for idx_p: int in participantes:
 		_cargas_frenesi[idx_p] = 0.0
-		var h_p: CharacterBody2D = ranuras_escuadron[idx_p] if idx_p < ranuras_escuadron.size() else null
-		if is_instance_valid(h_p) and "poder_ataque" in h_p:
-			dano_frenesi += maxf(10.0, float(h_p.get("poder_ataque"))) * 9.0
+		var raw_hp = ranuras_escuadron[idx_p] if idx_p < ranuras_escuadron.size() else null
+		if is_instance_valid(raw_hp) and "poder_ataque" in raw_hp:
+			dano_frenesi += maxf(10.0, float(raw_hp.get("poder_ataque"))) * 9.0
 		else:
 			dano_frenesi += 135.0
 	_cooldown_frenesi = 40.0

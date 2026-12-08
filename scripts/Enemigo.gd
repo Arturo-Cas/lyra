@@ -191,8 +191,15 @@ var particulas_veneno: CPUParticles2D = null
 # 2. Registra el enemigo en el grupo global "enemigos" para facilitar consultas centralizadas.
 # 3. y_sort_enabled = true para que el motor ordene visualmente según el eje vertical Y.
 # 4. Inicializa vida y ejecuta una primera búsqueda del héroe más cercano.
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func _ready() -> void:
 	# --- CONFIGURACIÓN DE COLISIÓN (CAPA 3: ENEMIGOS) ---
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	# Qué hace: Asigna mediante campos de bits (bitmask) la pertenencia y las máscaras de colisión.
 	# Para qué sirve: Cumplir con la matriz física del proyecto donde los enemigos pertenecen a la Capa 3.
 	# Cómo funciona: En Godot 4, cada capa física N corresponde a la máscara binaria 1 << (N - 1):
@@ -221,7 +228,7 @@ func _ready() -> void:
 	z_index = 0
 
 	# En niveles de defensa (9 y 10), configuramos tiempos de ataque al muro con menor frecuencia en Nivel 10
-	var nivel_actual = get_tree().current_scene
+	var nivel_actual = _obtener_escena_actual()
 	es_nivel_10 = (nivel_actual != null and "numero_nivel_actual" in nivel_actual and nivel_actual.numero_nivel_actual == 10)
 	if es_nivel_10:
 		temporizador_ataque_muro = randf_range(7.0, 12.0)
@@ -233,7 +240,7 @@ func _ready() -> void:
 		velocidad_movimiento *= 0.78
 
 	# Ajustes ofensivos graduales aislados a los primeros niveles de Historia.
-	var escena_nivel = get_tree().current_scene
+	var escena_nivel = _obtener_escena_actual()
 	var numero_nivel_historia: int = -1
 	if escena_nivel != null and "numero_nivel_actual" in escena_nivel:
 		numero_nivel_historia = int(escena_nivel.get("numero_nivel_actual"))
@@ -247,6 +254,18 @@ func _ready() -> void:
 	elif numero_nivel_historia >= 3 and numero_nivel_historia <= 4 and not es_jefe:
 		# Niveles 3 y 4: reduce levemente el daño estándar sin alterar enemigos fuertes ni otros mundos.
 		poder_ataque *= 0.85
+	elif numero_nivel_historia >= 6 and numero_nivel_historia <= 14:
+		var paso_nivel: int = numero_nivel_historia - 5
+		if es_jefe:
+			var factor_vida_jefe: float = 1.0 + float(paso_nivel) * 0.11
+			var bono_defensa_jefe: float = 2.0 + float(paso_nivel) * 0.55
+			vida_maxima = snapped(vida_maxima * factor_vida_jefe, 1.0)
+			defensa += snapped(bono_defensa_jefe, 0.5)
+		else:
+			var factor_vida_enemigo: float = 1.15 + float(paso_nivel - 1) * 0.13
+			var bono_defensa_enemigo: float = 1.0 + float(paso_nivel) * 0.6
+			vida_maxima = snapped(vida_maxima * factor_vida_enemigo, 1.0)
+			defensa += snapped(bono_defensa_enemigo, 0.5)
 
 	# Asignamos la vida inicial al tope máximo estipulado.
 	vida_actual = vida_maxima
@@ -305,6 +324,7 @@ func _registrar_enciclopedia_enemigo() -> void:
 	await get_tree().physics_frame
 
 	# Sincronizamos la posición inicial en el agente de navegación:
+	_ultima_pos_atascado = global_position
 	if agente_navegacion != null:
 		agente_navegacion.target_position = global_position
 
@@ -335,7 +355,7 @@ var _timer_particula_crono: float = 0.0
 
 func _physics_process(delta: float) -> void:
 	var g_crono := get_node_or_null("/root/GestorGlobal")
-	var en_crono: bool = g_crono != null and "crono_desatada_activa" in g_crono and bool(g_crono.get("crono_desatada_activa"))
+	var en_crono: bool = g_crono != null and g_crono.get("crono_desatada_activa") == true
 	if en_crono != _en_crono_visual:
 		_en_crono_visual = en_crono
 		actualizar_modulacion_estados()
@@ -403,7 +423,7 @@ func _physics_process(delta: float) -> void:
 	if not atacando_muro_temporal:
 		temporizador_ataque_muro -= delta
 		if temporizador_ataque_muro <= 0.0:
-			var nivel_act = get_tree().current_scene
+			var nivel_act = _obtener_escena_actual()
 			if nivel_act != null and "muro_defensa" in nivel_act and nivel_act.muro_defensa != null:
 				if is_instance_valid(nivel_act.muro_defensa) and nivel_act.muro_defensa.vida_actual > 0.0:
 					atacando_muro_temporal = true
@@ -462,7 +482,7 @@ func actualizar_heroe_mas_cercano() -> void:
 
 	# Vía 2: Si no están en el grupo, busca dentro del ContenedorEscuadron del nivel de batalla.
 	if lista_heroes.is_empty():
-		var escena_raiz: Node = get_tree().current_scene
+		var escena_raiz: Node = _obtener_escena_actual()
 		if escena_raiz != null:
 			var contenedor: Node = escena_raiz.find_child("ContenedorEscuadron", true, false)
 			if contenedor != null:
@@ -571,6 +591,9 @@ func procesar_movimiento_hacia_objetivo() -> void:
 		esta_moviendose = false
 		return
 
+	var vel_esperada: float = 0.0
+	var punto_objetivo_nav: Vector2 = pos_destino_objetivo
+
 	# Si disponemos del nodo AgenteNavegacion, utilizamos la ruta inteligente por NavMesh:
 	if agente_navegacion != null:
 		# Actualizamos la posición de destino en el agente para seguir la ubicación del héroe o muro:
@@ -585,74 +608,90 @@ func procesar_movimiento_hacia_objetivo() -> void:
 		else:
 			# Obtenemos el siguiente punto intermedio (waypoint) que rodea los obstáculos:
 			var siguiente_punto_camino: Vector2 = agente_navegacion.get_next_path_position()
+			punto_objetivo_nav = siguiente_punto_camino
 
 			# Calculamos la dirección unitaria hacia el waypoint intermedio:
 			var direccion: Vector2 = global_position.direction_to(siguiente_punto_camino)
+			if direccion == Vector2.ZERO:
+				direccion = global_position.direction_to(pos_destino_objetivo)
 
 			# Asignamos la velocidad cinemática de persecución (afectada por ralentización si aplica):
 			var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
 			var g_v1 := get_node_or_null("/root/GestorGlobal")
-			if g_v1 != null and "crono_desatada_activa" in g_v1 and bool(g_v1.get("crono_desatada_activa")):
+			if g_v1 != null and g_v1.get("crono_desatada_activa") == true:
 				vel_efectiva *= 0.22
+			vel_esperada = vel_efectiva
 			velocity = direccion * vel_efectiva
 			esta_moviendose = true
 
 			# Orientación gráfica del sprite del patógeno según el sentido de la marcha:
-			if sprite_enemigo != null and direccion.x != 0.0:
+			if sprite_enemigo != null and absf(direccion.x) > 0.12:
 				sprite_enemigo.flip_h = direccion.x < 0.0
 	else:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente de navegación):
 		var vel_efectiva: float = velocidad_movimiento * (factor_ralentizacion if esta_ralentizado else 1.0)
 		var g_v2 := get_node_or_null("/root/GestorGlobal")
-		if g_v2 != null and "crono_desatada_activa" in g_v2 and bool(g_v2.get("crono_desatada_activa")):
+		if g_v2 != null and g_v2.get("crono_desatada_activa") == true:
 			vel_efectiva *= 0.22
+		vel_esperada = vel_efectiva
 		var direccion_directa: Vector2 = global_position.direction_to(pos_destino_objetivo)
 		velocity = direccion_directa * vel_efectiva
 		esta_moviendose = true
 
-		if sprite_enemigo != null and direccion_directa.x != 0.0:
+		if sprite_enemigo != null and absf(direccion_directa.x) > 0.12:
 			sprite_enemigo.flip_h = direccion_directa.x < 0.0
 
 	# Ejecutamos el desplazamiento cinemático en el motor de físicas de Godot 4:
 	move_and_slide()
 
 	# Detección y resolución robusta de atascamiento contra obstáculos y paredes:
-	# Si el enemigo tiene velocidad e intención de marcha pero no avanza físicamente durante varias décimas de segundo,
-	# se libera empujándolo fuera de la colisión hacia el centro transitable del lecho arterial
-	if esta_moviendose:
+	# El umbral de avance es proporcional a la velocidad esperada para no activar falsos tirones en enemigos lentos.
+	if esta_moviendose and vel_esperada > 1.0:
+		var dt_f: float = maxf(get_physics_process_delta_time(), 0.001)
 		var avance: float = global_position.distance_to(_ultima_pos_atascado)
 		_ultima_pos_atascado = global_position
-		if avance < 0.6:
-			_tiempo_atascado_pared += get_physics_process_delta_time()
-			if _tiempo_atascado_pared > 0.20:
-				# Si colisionó con una pared o vértice, usar la normal de contacto
-				if get_slide_collision_count() > 0:
-					var col = get_slide_collision(0)
-					var normal = col.get_normal()
-					# Empujar alejándolo de la pared hacia el área transitable
-					global_position += normal * 3.5
-					var tangente = Vector2(-normal.y, normal.x)
-					var dir_actual = velocity.normalized()
-					if dir_actual.dot(tangente) < 0.0:
+		var umbral_avance: float = maxf(0.04, vel_esperada * dt_f * 0.25)
+		if avance < umbral_avance:
+			_tiempo_atascado_pared += dt_f
+			if _tiempo_atascado_pared > 0.28:
+				var num_cols: int = get_slide_collision_count()
+				if num_cols > 0:
+					var normal_prom: Vector2 = Vector2.ZERO
+					for i_c in range(num_cols):
+						normal_prom += get_slide_collision(i_c).get_normal()
+					if normal_prom.length_squared() > 0.001:
+						normal_prom = normal_prom.normalized()
+					else:
+						normal_prom = get_slide_collision(0).get_normal()
+					# Empujar alejándolo de la pared o esquina hacia el área transitable
+					global_position += normal_prom * 2.5
+					var tangente: Vector2 = Vector2(-normal_prom.y, normal_prom.x)
+					var hacia_meta: Vector2 = global_position.direction_to(punto_objetivo_nav)
+					if hacia_meta.dot(tangente) < 0.0:
 						tangente = -tangente
-					velocity = tangente * (velocidad_movimiento * 1.1)
+					var peso_normal: float = 0.45 if num_cols >= 2 else 0.25
+					velocity = (tangente * (1.0 - peso_normal) + normal_prom * peso_normal).normalized() * vel_esperada
 					move_and_slide()
 				else:
-					# Si no hay colisión directa registrada pero el NavAgent o la geometría lo traba en esquina,
-					# empujar hacia el centro del lecho arterial (Y ~= 470, X ~= 576)
-					var centro_lecho = Vector2(576.0, 470.0)
-					var dir_hacia_centro = global_position.direction_to(centro_lecho)
-					global_position += dir_hacia_centro * 3.5
-					velocity = dir_hacia_centro * velocidad_movimiento
+					# Si no hay colisión directa pero quedó trabado en borde de NavMesh, proyectar al punto navegable más cercano
+					var nav_map: RID = get_world_2d().get_navigation_map() if get_world_2d() != null else RID()
+					var dir_escape: Vector2 = global_position.direction_to(pos_destino_objetivo)
+					if nav_map.is_valid():
+						var punto_nav: Vector2 = NavigationServer2D.map_get_closest_point(nav_map, global_position)
+						if punto_nav != Vector2.ZERO and global_position.distance_to(punto_nav) > 1.5:
+							dir_escape = global_position.direction_to(punto_nav)
+					global_position += dir_escape * 2.5
+					velocity = dir_escape * vel_esperada
 					move_and_slide()
-				
+
 				# Forzar re-cálculo de ruta en el agente de navegación
 				if agente_navegacion != null and objetivo_actual != null and is_instance_valid(objetivo_actual):
-					agente_navegacion.target_position = objetivo_actual.global_position
+					agente_navegacion.target_position = pos_destino_objetivo
 		else:
 			_tiempo_atascado_pared = 0.0
 	else:
 		_tiempo_atascado_pared = 0.0
+		_ultima_pos_atascado = global_position
 
 
 # ==============================================================================
@@ -764,6 +803,11 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 	var dano_efectivo: float = max(1.0, dano_base - defensa)
 	vida_actual -= dano_efectivo
 
+	# En el Nivel 1, el primer enemigo no puede bajar de 1 HP hasta que aparezcan los otros 2 enemigos y el tutorial de objetivo
+	var escena_lvl_n1 = _obtener_escena_actual()
+	if escena_lvl_n1 != null and escena_lvl_n1.get("es_primer_nivel") == true and escena_lvl_n1.get("_nivel1_tutorial_objetivo_mostrado") != true:
+		vida_actual = maxf(1.0, vida_actual)
+
 	# Otorgar experiencia menor al combatir enemigos antes de eliminarlos
 	if vida_actual > 0.0 and atacante_heroe != null and is_instance_valid(atacante_heroe):
 		var ahora_xp_ms: int = Time.get_ticks_msec()
@@ -818,7 +862,7 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
 		# Si hay un héroe seleccionado actualmente para moverlo, no se puede seleccionar un enemigo
-		var nivel_actual = get_tree().current_scene
+		var nivel_actual = _obtener_escena_actual()
 		if nivel_actual != null and "heroe_seleccionado" in nivel_actual and nivel_actual.heroe_seleccionado != null:
 			return
 
@@ -904,7 +948,7 @@ func ejecutar_destello_impacto(color_destello: Color = Color.WHITE, duracion: fl
 
 ## Genera un número flotante emergente sobre la cabeza del enemigo indicando el daño recibido
 func mostrar_numero_dano_flotante(cantidad: float, color_numero: Color = Color(1.0, 0.95, 0.9), prefijo: String = "") -> void:
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz == null:
 		return
 
@@ -1010,7 +1054,7 @@ func procesar_drop_materiales() -> void:
 	var punto_muerte: Vector2 = global_position
 	var contenedor_mundo: Node = get_parent()
 	if contenedor_mundo == null:
-		contenedor_mundo = get_tree().current_scene
+		contenedor_mundo = _obtener_escena_actual()
 
 	var inventario_global: Node = get_node_or_null("/root/GlobalInventory")
 
@@ -1019,7 +1063,7 @@ func procesar_drop_materiales() -> void:
 	# --------------------------------------------------------------------------
 	if randf() <= probabilidad_drop_artefacto:
 		var num_nivel: int = 1
-		var nivel_escena = get_tree().current_scene
+		var nivel_escena = _obtener_escena_actual()
 		if nivel_escena != null and "numero_nivel_actual" in nivel_escena:
 			num_nivel = int(nivel_escena.numero_nivel_actual)
 
@@ -1074,7 +1118,7 @@ func _instanciar_drop_en_mapa(posicion_spawn: Vector2, configurador: Callable) -
 
 	# Buscamos un contenedor persistente que no sea destruido con este enemigo:
 	var destino_padre: Node = null
-	var escena_raiz: Node = get_tree().current_scene
+	var escena_raiz: Node = _obtener_escena_actual()
 	if escena_raiz != null:
 		var contenedor_entidades: Node = escena_raiz.find_child("Entidades", true, false)
 		if contenedor_entidades != null:
@@ -1296,7 +1340,7 @@ func aplicar_vulnerabilidad_enzimatica(duracion: float = 4.0) -> void:
 	esta_vulnerable_enzimatico = true
 	temporizador_vulnerabilidad = duracion
 	actualizar_modulacion_estados()
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -1379,6 +1423,6 @@ func _inicializar_particulas_veneno() -> void:
 
 func _obtener_factor_tiempo_crono() -> float:
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+	if g_cr != null and g_cr.get("crono_desatada_activa") == true:
 		return 0.22
 	return 1.0

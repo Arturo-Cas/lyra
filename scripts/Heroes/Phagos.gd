@@ -267,6 +267,12 @@ func ejecutar_habilidad_phagos() -> void:
 		_proyectar_enlace_escudo_a_aliados()
 
 
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func ejecutar_provocacion_masiva() -> void:
 	cooldown_provocacion_restante = COOLDOWN_PROVOCACION
 	print("[Phagos] ¡PROVOCACIÓN CELULAR GLOBAL ACTIVADA! Todos los patógenos fijan a Phagos como objetivo.")
@@ -286,7 +292,7 @@ func ejecutar_provocacion_masiva() -> void:
 				cantidad_atraidos += 1
 			if enemigo.has_method("forzar_objetivo"):
 				enemigo.forzar_objetivo(self)
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -314,7 +320,7 @@ func _proyectar_enlace_escudo_a_aliados() -> void:
 
 
 func _crear_arco_electrico_enlace(aliado: Node2D) -> void:
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz == null:
 		return
 	var linea_halo := Line2D.new()
@@ -348,15 +354,26 @@ func _actualizar_arcos_enlace_electricos(delta: float) -> void:
 	var i: int = _arcos_enlace_activos.size() - 1
 	while i >= 0:
 		var item: Dictionary = _arcos_enlace_activos[i]
-		var aliado: Node2D = item["aliado"]
-		var halo: Line2D = item["halo"]
-		var nucleo: Line2D = item["nucleo"]
-		var vivo: bool = is_instance_valid(aliado) and not aliado.is_queued_for_deletion() and (not ("vida_actual" in aliado) or aliado.vida_actual > 0.0)
-		if not vivo or not is_instance_valid(halo) or not is_instance_valid(nucleo):
-			if is_instance_valid(halo):
-				halo.queue_free()
-			if is_instance_valid(nucleo):
-				nucleo.queue_free()
+		var raw_aliado = item.get("aliado")
+		var raw_halo = item.get("halo")
+		var raw_nucleo = item.get("nucleo")
+		var vivo: bool = is_instance_valid(raw_aliado) and not raw_aliado.is_queued_for_deletion() and (not ("vida_actual" in raw_aliado) or raw_aliado.vida_actual > 0.0)
+		if not vivo or not is_instance_valid(raw_halo) or not is_instance_valid(raw_nucleo):
+			if is_instance_valid(raw_halo):
+				raw_halo.queue_free()
+			if is_instance_valid(raw_nucleo):
+				raw_nucleo.queue_free()
+			_arcos_enlace_activos.remove_at(i)
+			i -= 1
+			continue
+		var aliado: Node2D = raw_aliado as Node2D
+		var halo: Line2D = raw_halo as Line2D
+		var nucleo: Line2D = raw_nucleo as Line2D
+		if not is_instance_valid(aliado) or not is_instance_valid(halo) or not is_instance_valid(nucleo):
+			if is_instance_valid(raw_halo):
+				raw_halo.queue_free()
+			if is_instance_valid(raw_nucleo):
+				raw_nucleo.queue_free()
 			_arcos_enlace_activos.remove_at(i)
 			i -= 1
 			continue
@@ -383,12 +400,12 @@ func _actualizar_arcos_enlace_electricos(delta: float) -> void:
 
 func _limpiar_arcos_enlace() -> void:
 	for item in _arcos_enlace_activos:
-		var halo: Line2D = item.get("halo")
-		var nucleo: Line2D = item.get("nucleo")
-		if is_instance_valid(halo):
-			halo.queue_free()
-		if is_instance_valid(nucleo):
-			nucleo.queue_free()
+		var raw_halo = item.get("halo")
+		var raw_nucleo = item.get("nucleo")
+		if is_instance_valid(raw_halo):
+			raw_halo.queue_free()
+		if is_instance_valid(raw_nucleo):
+			raw_nucleo.queue_free()
 	_arcos_enlace_activos.clear()
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("detener_sfx_phagos_enlace"):
@@ -399,26 +416,40 @@ func _emitir_pulso_bastion_sinaptico() -> void:
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("reproducir_sfx_phagos_bastion_sinaptico"):
 		gestor.reproducir_sfx_phagos_bastion_sinaptico()
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz == null:
 		return
 	var onda = Line2D.new()
-	onda.width = 3.5
-	onda.default_color = Color(1.4, 1.2, 0.3, 0.85)
+	onda.name = "OndaBastionSinaptico"
+	onda.z_as_relative = false
+	onda.z_index = 18
+	onda.width = 4.5
+	onda.closed = true
+	onda.joint_mode = Line2D.LINE_JOINT_ROUND
+	onda.default_color = Color(1.0, 0.92, 0.25, 0.95)
 	var pts: PackedVector2Array = PackedVector2Array()
 	var segs: int = 24
-	for i in range(segs + 1):
+	for i in range(segs):
 		var ang: float = float(i) * TAU / float(segs)
-		var r_var: float = 16.0 + (3.0 if i % 2 == 0 else -3.0)
+		var r_var: float = 18.0 + (3.5 if i % 2 == 0 else -3.5)
 		pts.append(Vector2(cos(ang) * r_var, sin(ang) * r_var))
 	onda.points = pts
 	onda.global_position = global_position + Vector2(0, -16)
+
+	var onda_nucleo = Line2D.new()
+	onda_nucleo.width = 2.0
+	onda_nucleo.closed = true
+	onda_nucleo.joint_mode = Line2D.LINE_JOINT_ROUND
+	onda_nucleo.default_color = Color(1.0, 1.0, 0.85, 0.95)
+	onda_nucleo.points = pts
+	onda.add_child(onda_nucleo)
+
 	escena_raiz.add_child(onda)
 	var tw = onda.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(onda, "scale", Vector2(10.0, 10.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(onda, "scale", Vector2(10.5, 10.5), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(onda, "modulate:a", 0.0, 0.45)
-	tw.finished.connect(onda.queue_free)
+	tw.chain().tween_callback(onda.queue_free)
 	var enemigos = get_tree().get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
@@ -443,7 +474,7 @@ func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190
 					dir = Vector2.RIGHT
 				if enemigo.has_method("aplicar_retroceso"):
 					enemigo.aplicar_retroceso(dir * fuerza_empuje)
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -474,7 +505,7 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 
 
 func _generar_onda_choque_acida(pos_atacante: Vector2) -> void:
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):

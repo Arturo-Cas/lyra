@@ -531,7 +531,8 @@ func _asegurar_posicion_en_suelo_navegable(centro_referencia: Vector2 = POSICION
 # INVOCACIÓN DE ENEMIGOS BÁSICOS DE SOPORTE
 # ==============================================================================
 func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
-	var raiz_nivel = get_tree().current_scene
+	var arbol: SceneTree = get_tree()
+	var raiz_nivel = arbol.current_scene if arbol != null else null
 	if raiz_nivel == null:
 		return
 		
@@ -609,6 +610,19 @@ func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
 		area_embestida.monitoring = false
 	if area_deteccion != null:
 		area_deteccion.monitoring = false
+
+	var arbol_escena := get_tree()
+	var raiz_nivel: Node = arbol_escena.current_scene if arbol_escena != null else null
+	if raiz_nivel == null or not raiz_nivel.has_method("al_caer_vida_jefe_nivel_5"):
+		var anc: Node = get_parent()
+		while anc != null:
+			if anc.has_method("al_caer_vida_jefe_nivel_5"):
+				raiz_nivel = anc
+				break
+			anc = anc.get_parent()
+	if raiz_nivel != null and "numero_nivel_actual" in raiz_nivel and int(raiz_nivel.get("numero_nivel_actual")) == 5:
+		if raiz_nivel.has_method("al_caer_vida_jefe_nivel_5"):
+			raiz_nivel.call("al_caer_vida_jefe_nivel_5")
 	
 	procesar_drop_materiales()
 	if atacante_heroe != null and is_instance_valid(atacante_heroe):

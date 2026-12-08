@@ -259,6 +259,7 @@ const UMBRAL_LLEGADA: float = 4.0
 # Temporizador de seguridad para evitar que el héroe quede caminando infinitamente contra una pared
 var _tiempo_sin_avance: float = 0.0
 var _ultima_posicion_avance: Vector2 = Vector2.ZERO
+var _ultima_dist_objetivo: float = 0.0
 
 # --- REFERENCIAS A NODOS HIJOS (EN ESPAÑOL) ---
 # Qué hace: Obtiene accesos directos a los nodos secundarios de la escena usando get_node_or_null().
@@ -320,6 +321,7 @@ var nodo_escudo_pixel_lyra: AnimatedSprite2D = null
 # 5. Configura el nodo AgenteNavegacion sincronizándolo con la posición inicial.
 func _ready() -> void:
 	# --- CONFIGURACIÓN SELECTIVA DE COLISIONES FÍSICAS (CAPAS Y MÁSCARAS) ---
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 2
 	collision_mask = 1
 
@@ -708,6 +710,7 @@ func procesar_movimiento_fisico() -> void:
 		return
 
 	# Si el agente de navegación está disponible, usamos la navegación inteligente por malla:
+	var vel_objetivo_frame: float = 0.0
 	if agente_navegacion != null:
 		# Verificamos si el agente ha completado su recorrido hasta el destino o punto inalcanzable más cercano:
 		var distancia_objetivo: float = global_position.distance_to(posicion_objetivo)
@@ -733,10 +736,11 @@ func procesar_movimiento_fisico() -> void:
 
 			# Multiplicamos la dirección unitaria por la velocidad configurada (píxeles por segundo):
 			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia + _bono_vel_sobrecarga_pct) * (factor_ralentizacion if esta_ralentizado else 1.0)
+			vel_objetivo_frame = vel_final
 			velocity = direccion * vel_final
 
 			# Orientación visual del sprite según la marcha horizontal:
-			if direccion.x != 0.0:
+			if absf(direccion.x) > 0.08:
 				orientar_personaje(direccion.x < 0.0)
 	else:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente):
@@ -748,20 +752,39 @@ func procesar_movimiento_fisico() -> void:
 		else:
 			var direccion_directa: Vector2 = global_position.direction_to(posicion_objetivo)
 			var vel_final: float = velocidad_movimiento * (1.0 + bono_velocidad_resonancia + _bono_vel_sobrecarga_pct) * (factor_ralentizacion if esta_ralentizado else 1.0)
+			vel_objetivo_frame = vel_final
 			velocity = direccion_directa * vel_final
-			if direccion_directa.x != 0.0:
+			if absf(direccion_directa.x) > 0.08:
 				orientar_personaje(direccion_directa.x < 0.0)
 
 	# Aplica el movimiento cinemático resolviendo colisiones con paredes o coágulos:
 	move_and_slide()
 
-	# Si un obstáculo circular (ej. pilar) frena de frente al héroe, rodear por la tangente hacia su destino
-	if esta_moviendose and is_on_wall() and get_slide_collision_count() > 0:
+	# Si toca cualquier pared/borde del suelo cerca del destino clicado, detener de inmediato para que pase a reposo y ataque
+	if esta_moviendose and get_slide_collision_count() > 0:
+		var num_cols: int = get_slide_collision_count()
+		var dist_meta_actual: float = global_position.distance_to(posicion_objetivo)
+		var hacia_dest: Vector2 = global_position.direction_to(posicion_objetivo)
+		var bloqueado_contra_borde: bool = false
+		for i_col in range(num_cols):
+			var col_b := get_slide_collision(i_col)
+			if col_b != null and col_b.get_normal().dot(hacia_dest) < -0.20:
+				bloqueado_contra_borde = true
+				break
+
+		if bloqueado_contra_borde and dist_meta_actual <= 64.0:
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+			_tiempo_sin_avance = 0.0
+			posicion_objetivo = global_position
+			reproducir_idle()
+			return
+
+		# Si un obstáculo circular (ej. pilar) frena de frente al héroe lejos del destino (una sola pared), rodear por la tangente
 		var col_wall := get_slide_collision(0)
-		if col_wall != null:
+		if col_wall != null and num_cols == 1 and dist_meta_actual > 64.0:
 			var normal_w: Vector2 = col_wall.get_normal()
-			var hacia_dest: Vector2 = global_position.direction_to(posicion_objetivo)
-			if absf(hacia_dest.dot(normal_w)) > 0.72:
+			if hacia_dest.dot(normal_w) < -0.72:
 				var tang_a: Vector2 = normal_w.orthogonal()
 				var tang_b: Vector2 = -tang_a
 				var elegido: Vector2 = tang_a if tang_a.dot(hacia_dest) >= tang_b.dot(hacia_dest) else tang_b
@@ -770,21 +793,27 @@ func procesar_movimiento_fisico() -> void:
 				move_and_slide()
 
 	# --- DETECCIÓN INTELIGENTE DE ATASCO / PARED INFRANQUEABLE ---
-	# Solo se detiene si el avance real cae por debajo del 12% esperado (evita falsos parones por slow o FPS altos):
+	# Detecta tanto falta de avance físico como deslizamiento contra cualquier límite (arriba, abajo, lados o esquinas) sin acercarse a la meta.
 	if esta_moviendose:
 		var delta_fis: float = maxf(get_physics_process_delta_time(), 0.001)
 		var delta_avance: float = global_position.distance_to(_ultima_posicion_avance)
+		var dist_meta_nueva: float = global_position.distance_to(posicion_objetivo)
+		var progreso_hacia_meta: float = _ultima_dist_objetivo - dist_meta_nueva
 		_ultima_posicion_avance = global_position
-		var umbral_min: float = maxf(0.05, velocity.length() * delta_fis * 0.12)
+		_ultima_dist_objetivo = dist_meta_nueva
+		var umbral_min: float = maxf(0.15, vel_objetivo_frame * delta_fis * 0.25)
+		var tocando_obstaculo: bool = is_on_wall() or get_slide_collision_count() > 0
+		var atascado_en_pared: bool = tocando_obstaculo and progreso_hacia_meta < (vel_objetivo_frame * delta_fis * 0.12)
 
-		if delta_avance < umbral_min:
+		if delta_avance < umbral_min or atascado_en_pared:
 			_tiempo_sin_avance += delta_fis
-			if _tiempo_sin_avance >= 0.85:
+			if _tiempo_sin_avance >= 0.25:
 				print("[Heroe] ", name, " destino inalcanzable o bloqueado por colisión. Deteniendo marcha en borde libre.")
 				velocity = Vector2.ZERO
 				esta_moviendose = false
 				_tiempo_sin_avance = 0.0
 				posicion_objetivo = global_position
+				reproducir_idle()
 		else:
 			_tiempo_sin_avance = 0.0
 
@@ -823,6 +852,12 @@ func esta_sobre_isla_flotante() -> String:
 	return ""
 
 ## Evalúa si el héroe tiene permitido atacar a un objetivo según las reglas de escenario
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func puede_atacar_a_enemigo(nodo: Node2D) -> bool:
 	if nodo == null or not is_instance_valid(nodo) or nodo.is_queued_for_deletion():
 		return false
@@ -835,7 +870,9 @@ func puede_atacar_a_enemigo(nodo: Node2D) -> bool:
 		if nombre_ext == "Ojo":
 			var jefe = nodo.get("jefe_padre")
 			if jefe == null:
-				jefe = get_tree().current_scene.get_node_or_null("JefeFinalNihil")
+				var escena_jefe_nihil = _obtener_escena_actual()
+				if escena_jefe_nihil != null:
+					jefe = escena_jefe_nihil.get_node_or_null("JefeFinalNihil")
 			if jefe != null:
 				if "ojo_vulnerable" in jefe and not jefe.ojo_vulnerable:
 					return false
@@ -1051,7 +1088,9 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 					if contenedor_padre != null:
 						contenedor_padre.add_child(instancia_saeta)
 					else:
-						get_tree().current_scene.add_child(instancia_saeta)
+						var escena_saeta = _obtener_escena_actual()
+						if escena_saeta != null:
+							escena_saeta.add_child(instancia_saeta)
 
 					var punto_origen: Vector2 = pivote_arma.global_position if pivote_arma != null else (global_position + Vector2(0.0, -25.0))
 					var centro_objetivo: Vector2 = objetivo.global_position + Vector2(0.0, -16.0)
@@ -1165,7 +1204,7 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	vida_actual -= dano_efectivo
 
 	# En el Nivel 2 ningún héroe puede bajar de 1 de vida
-	var escena_nivel = get_tree().current_scene
+	var escena_nivel = _obtener_escena_actual()
 	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 2:
 		if vida_actual < 1.0:
 			vida_actual = 1.0
@@ -1313,7 +1352,7 @@ func curar_vida(cantidad: float) -> void:
 	actualizar_interfaz_visual()
 
 	# Emitimos número verde flotante de curación sobre el personaje
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_numero"):
@@ -1470,6 +1509,7 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 	posicion_objetivo = nuevo_destino
 	_tiempo_sin_avance = 0.0
 	_ultima_posicion_avance = global_position
+	_ultima_dist_objetivo = global_position.distance_to(nuevo_destino)
 	
 	# Sincronizamos el agente de navegación con el nuevo destino global:
 	if agente_navegacion != null:
@@ -1676,7 +1716,7 @@ func _procesar_fx_crono_heroe(delta: float) -> void:
 	if vida_actual <= 0.0 or not is_inside_tree():
 		return
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	if g_cr == null or not ("crono_desatada_activa" in g_cr) or not bool(g_cr.get("crono_desatada_activa")):
+	if g_cr == null or g_cr.get("crono_desatada_activa") != true:
 		_timer_trazo_crono = 0.0
 		_timer_afterimage_crono = 0.0
 		return
@@ -1960,7 +2000,9 @@ func ejecutar_habilidad_lyra() -> void:
 			if padre_destino != null:
 				padre_destino.add_child(instancia_proyectil)
 			else:
-				get_tree().current_scene.add_child(instancia_proyectil)
+				var escena_perf = _obtener_escena_actual()
+				if escena_perf != null:
+					escena_perf.add_child(instancia_proyectil)
 
 			# Inicializamos la trayectoria y daño perforante del proyectil:
 			if instancia_proyectil.has_method("disparar"):
@@ -2024,7 +2066,9 @@ func ejecutar_habilidad_aura() -> void:
 			if padre_destino != null:
 				padre_destino.add_child(instancia_area)
 			else:
-				get_tree().current_scene.add_child(instancia_area)
+				var escena_area_dest = _obtener_escena_actual()
+				if escena_area_dest != null:
+					escena_area_dest.add_child(instancia_area)
 
 			# Configuramos sus parámetros con los valores de Aura:
 			if instancia_area.has_method("configurar_area"):
@@ -2245,7 +2289,7 @@ func activar_escudo_supervivencia() -> void:
 	modulate = Color(1.4, 0.9, 1.8, 1.0)
 
 	# Texto flotante distintivo
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -2603,7 +2647,7 @@ func activar_invisibilidad(duracion: float = 2.0) -> void:
 			mat.set_shader_parameter("multiplicador_brillo", 0.5)
 
 	# Número flotante distintivo
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -2656,7 +2700,7 @@ func activar_domo_anti_muerte(duracion: float) -> void:
 			relleno.color = Color(1.0, 0.8, 0.2, 0.45)
 
 	# Número flotante distintivo
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -2728,7 +2772,7 @@ func activar_burbuja_salvavidas() -> void:
 		nodo_burbuja_esmeralda_visual.visible = true
 		nodo_burbuja_esmeralda_visual.modulate.a = 1.0
 
-	var escena_raiz = get_tree().current_scene
+	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
@@ -3083,7 +3127,7 @@ func _mostrar_destello_sobrecarga_final() -> void:
 func calcular_dano_con_critico(dano_base: float, pos_objetivo: Vector2 = Vector2.ZERO) -> float:
 	if bono_probabilidad_critico > 0.0 and randf() < bono_probabilidad_critico:
 		var dano_crit: float = dano_base * multiplicador_critico
-		var escena_raiz = get_tree().current_scene
+		var escena_raiz = _obtener_escena_actual()
 		if escena_raiz != null:
 			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 			if script_num != null and script_num.has_method("crear_texto"):

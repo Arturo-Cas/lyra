@@ -344,7 +344,8 @@ func _tiene_perk_sup_o_global(id_perk: String) -> bool:
 	return _obtener_nivel_perk_sup_o_global(id_perk) > 0
 
 func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
-	var sc = get_tree().current_scene
+	var arbol_perk: SceneTree = get_tree()
+	var sc = arbol_perk.current_scene if arbol_perk != null else null
 	if sc != null and sc.has_method("obtener_nivel_perk_supervivencia"):
 		return int(sc.call("obtener_nivel_perk_supervivencia", id_perk))
 	if sc != null and sc.has_method("tiene_perk_supervivencia") and bool(sc.call("tiene_perk_supervivencia", id_perk)):

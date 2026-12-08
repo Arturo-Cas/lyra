@@ -7,6 +7,7 @@ extends Node2D
 signal estrella_destruida(estrella)
 
 @export var vida_maxima: float = 120.0
+@export var defensa: float = 0.0
 var vida_actual: float = 120.0
 @export var velocidad_movimiento: float = 240.0
 
@@ -30,6 +31,14 @@ var tiempo_bloqueo_restante: float = 0.0
 @onready var area_colision: Area2D = $AreaInterceptora
 
 func _ready() -> void:
+	var arbol_est: SceneTree = get_tree()
+	var escena_nivel = arbol_est.current_scene if arbol_est != null else null
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel:
+		var num_nivel: int = int(escena_nivel.get("numero_nivel_actual"))
+		if num_nivel >= 6 and num_nivel <= 14:
+			var paso_nivel: int = num_nivel - 5
+			vida_maxima = snapped(vida_maxima * (1.0 + float(paso_nivel) * 0.10), 1.0)
+			defensa += snapped(1.5 + float(paso_nivel) * 0.45, 0.5)
 	vida_actual = vida_maxima
 	desfase_flotacion = randf_range(0.0, TAU)
 	if barra_vida:
@@ -119,7 +128,8 @@ func _al_detectar_proyectil(area: Area2D) -> void:
 
 ## Método estándar de daño (llamado por ataques interceptados o directos)
 func recibir_dano(cantidad: float, atacante = null) -> void:
-	vida_actual -= cantidad
+	var dano_efectivo: float = maxf(1.0, cantidad - defensa)
+	vida_actual -= dano_efectivo
 	generar_destellos_bloqueo(global_position)
 
 	if barra_vida:

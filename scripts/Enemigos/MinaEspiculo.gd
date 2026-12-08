@@ -48,7 +48,8 @@ func _ready() -> void:
 func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
 		# Si hay un héroe seleccionado actualmente para moverlo, no se puede seleccionar como objetivo
-		var nivel_actual = get_tree().current_scene
+		var arbol_mina: SceneTree = get_tree()
+		var nivel_actual = arbol_mina.current_scene if arbol_mina != null else null
 		if nivel_actual != null and "heroe_seleccionado" in nivel_actual and nivel_actual.heroe_seleccionado != null:
 			return
 

@@ -459,8 +459,11 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 	diccionario_heroes_por_id.clear()
 
 	for i in range(min(heroes.size(), 3)):
-		var heroe: CharacterBody2D = heroes[i]
-		if heroe != null and is_instance_valid(heroe):
+		var raw_heroe = heroes[i]
+		if raw_heroe != null and is_instance_valid(raw_heroe) and not raw_heroe.is_queued_for_deletion():
+			var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
+			if heroe == null:
+				continue
 			ranuras_heroes[i] = heroe
 			if "id_heroe" in heroe:
 				diccionario_heroes_por_id[heroe.id_heroe] = heroe
@@ -470,8 +473,10 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 				heroe.set_meta("evo_signal_conectada", true)
 				var slot_fijo: int = i
 				heroe.habilidad_activada.connect(func(_n_h: String, _cd: float):
+					if not is_instance_valid(heroe):
+						return
 					if slot_fijo < _anillos_evolucion.size() and _anillos_evolucion[slot_fijo] != null:
-						if bool(_anillos_evolucion[slot_fijo].call("consumir_si_lista")) and heroe.has_method("activar_evolucion_habilidad_1"):
+						if _anillos_evolucion[slot_fijo].call("consumir_si_lista") == true and heroe.has_method("activar_evolucion_habilidad_1"):
 							heroe.call("activar_evolucion_habilidad_1")
 				)
 
@@ -489,8 +494,10 @@ func vincular_heroes(heroes: Array[CharacterBody2D]) -> void:
 # y las teclas asignadas a los héroes vivos siguen intactas.
 func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 	for ranura in range(ranuras_heroes.size()):
-		if ranuras_heroes[ranura] == heroe_instancia or ranuras_heroes[ranura] == null or not is_instance_valid(ranuras_heroes[ranura]):
-			if ranuras_heroes[ranura] == heroe_instancia:
+		var raw_slot = ranuras_heroes[ranura]
+		var invalido: bool = raw_slot == null or not is_instance_valid(raw_slot)
+		if invalido or raw_slot == heroe_instancia:
+			if invalido or raw_slot == heroe_instancia:
 				# Dejamos la ranura inactiva de manera explícita:
 				ranuras_heroes[ranura] = null
 
@@ -524,7 +531,8 @@ func notificar_muerte_heroe(heroe_instancia: CharacterBody2D) -> void:
 				if ranura_seleccionada == ranura:
 					ranura_seleccionada = -1
 
-				print("[InterfazBatalla] Ranura fija ", ranura, " desactivada por baja del héroe. Las demás ranuras permanecen intactas.")
+				if raw_slot == heroe_instancia:
+					print("[InterfazBatalla] Ranura fija ", ranura, " desactivada por baja del héroe. Las demás ranuras permanecen intactas.")
 
 
 # ==============================================================================
@@ -556,9 +564,10 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 	var etiqueta2: Label = lista_etiquetas_hab_2[ranura] if ranura < lista_etiquetas_hab_2.size() else null
 
 	# Verificamos si la ranura fija tiene un héroe vivo:
-	var heroe: CharacterBody2D = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
-
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	var raw_heroe = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if ranura < ranuras_heroes.size() and raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		# HÉROE NO DISPONIBLE O CAÍDO:
 		if boton_h != null and not boton_h.disabled:
 			boton_h.disabled = true
@@ -591,6 +600,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		return
 
 	# HÉROE VIVO EN ESTA RANURA FIJA:
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 	if boton_h != null and boton_h.disabled:
 		boton_h.disabled = false
 		boton_h.modulate = Color.WHITE
@@ -599,7 +609,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		var barra_hp = lista_barras_vida_avatar[ranura]
 		var v_max: float = heroe.get("vida_maxima") if heroe.get("vida_maxima") != null else 100.0
 		var v_act: float = heroe.get("vida_actual") if heroe.get("vida_actual") != null else 0.0
-		var es_blindado: bool = ("inmunidad_santuario_activa" in heroe) and bool(heroe.get("inmunidad_santuario_activa"))
+		var es_blindado: bool = ("inmunidad_santuario_activa" in heroe) and heroe.get("inmunidad_santuario_activa") == true
 		_actualizar_barra_vida_avatar(ranura, barra_hp, v_act, v_max, es_blindado)
 
 	# --------------------------------------------------------------------------
@@ -950,12 +960,15 @@ func activar_habilidad_ranura_fija(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
+	var raw_heroe = ranuras_heroes[ranura]
 
 	# Si el héroe en esta ranura ya no existe o está muerto, se ignora la pulsación (no se recorre):
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar habilidad: personaje caído o ausente.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	# Emitimos la señal informando de la ranura fija para observadores externos si la requieren
 	habilidad_heroe_solicitada.emit(ranura)
@@ -983,11 +996,14 @@ func activar_segunda_habilidad_ranura_fija(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
+	var raw_heroe = ranuras_heroes[ranura]
 
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] Ranura fija ", ranura, " no puede activar segunda habilidad: personaje caído o ausente.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	segunda_habilidad_heroe_solicitada.emit(ranura)
 
@@ -1050,10 +1066,13 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 	if ranura < 0 or ranura >= ranuras_heroes.size():
 		return
 
-	var heroe: CharacterBody2D = ranuras_heroes[ranura]
-	if heroe == null or not is_instance_valid(heroe) or heroe.is_queued_for_deletion():
+	var raw_heroe = ranuras_heroes[ranura]
+	if raw_heroe == null or not is_instance_valid(raw_heroe) or raw_heroe.is_queued_for_deletion():
+		if raw_heroe != null and not is_instance_valid(raw_heroe):
+			ranuras_heroes[ranura] = null
 		print("[InterfazBatalla] No se puede seleccionar ranura fija ", ranura, ": héroe caído.")
 		return
+	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	ranura_seleccionada = ranura
 	heroe_seleccionado_por_interfaz.emit(ranura)
@@ -1446,7 +1465,7 @@ func _mostrar_popup_tarjeta_pausa(slot: Control, item: Dictionary) -> void:
 	var titulo: String = str(item.get("titulo", "Tarjeta"))
 	var cant: int = int(item.get("cantidad", 1))
 	var desc: String = str(item.get("descripcion", ""))
-	if bool(item.get("es_estadistica", false)):
+	if item.get("es_estadistica", false) == true:
 		var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
 		titulo = "%s (+%d%%)" % [titulo, pct]
 	if cant >= 2:
@@ -1502,7 +1521,7 @@ func actualizar_tarjetas_pausa(tarjetas_resumen: Array) -> void:
 			continue
 		var item: Dictionary = raw_item
 		var slot := PanelContainer.new()
-		var es_stat: bool = bool(item.get("es_estadistica", false))
+		var es_stat: bool = item.get("es_estadistica", false) == true
 		slot.custom_minimum_size = Vector2(78, 86 if es_stat else 68)
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -1663,7 +1682,9 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 			if menu_pausa != null:
 				menu_pausa.visible = true
 		)
-		get_tree().current_scene.add_child(tut)
+		var arbol_tut: SceneTree = get_tree()
+		if arbol_tut != null and arbol_tut.current_scene != null:
+			arbol_tut.current_scene.add_child(tut)
 	)
 	caja_opc.add_child(btn_tut)
 
@@ -1761,7 +1782,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _al_pulsar_reiniciar_mundo() -> void:
-	var escena_actual: Node = get_tree().current_scene
+	var arbol_rei: SceneTree = get_tree()
+	var escena_actual: Node = arbol_rei.current_scene if arbol_rei != null else null
 	var nivel_actual: int = 1
 	if escena_actual != null and "numero_nivel_actual" in escena_actual:
 		nivel_actual = int(escena_actual.numero_nivel_actual)
@@ -2436,7 +2458,7 @@ func _actualizar_barras_jefe() -> void:
 			cambio_conteo = true
 			continue
 		var panel: PanelContainer = raw_panel as PanelContainer
-		if bool(entry.get("muriendo", false)):
+		if entry.get("muriendo", false) == true:
 			restantes.append(entry)
 			continue
 		var jefe = entry.get("jefe")

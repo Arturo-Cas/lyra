@@ -528,7 +528,8 @@ func _asegurar_posicion_en_suelo_navegable(centro_referencia: Vector2 = POSICION
 # INVOCACIÓN DE ENEMIGOS BÁSICOS DE SOPORTE
 # ==============================================================================
 func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
-	var raiz_nivel = get_tree().current_scene
+	var arbol: SceneTree = get_tree()
+	var raiz_nivel = arbol.current_scene if arbol != null else null
 	if raiz_nivel == null:
 		return
 		

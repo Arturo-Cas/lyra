@@ -497,7 +497,7 @@ func _invocar_oleada_orden() -> void:
 		if "pos_destino_salto" in nuevo_enemigo:
 			nuevo_enemigo.pos_destino_salto = pos_generada
 		if nuevo_enemigo.has_signal("enemigo_muerto"):
-			var nivel = get_tree().current_scene
+			var nivel = _obtener_escena_actual()
 			if nivel != null and nivel.has_method("_al_morir_enemigo"):
 				nuevo_enemigo.enemigo_muerto.connect(nivel._al_morir_enemigo)
 
@@ -719,7 +719,7 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 					if h.has_method("recibir_dano"):
 						h.recibir_dano(28.0 * escala_dano_sup)
 
-		var nivel = get_tree().current_scene
+		var nivel = _obtener_escena_actual()
 		if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
 			var muro = nivel.muro_defensa
 			if is_instance_valid(muro) and not (muro in entidades_danadas):
@@ -769,6 +769,12 @@ func _movimiento_3_rayo_persecutor() -> void:
 
 	if GestorGlobal != null and GestorGlobal.has_method("iniciar_sfx_xeno_cyst_rayo"):
 		GestorGlobal.iniciar_sfx_xeno_cyst_rayo()
+
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
 
 func _procesar_rayo_persecutor(delta: float) -> void:
 	duracion_rayo_restante -= delta

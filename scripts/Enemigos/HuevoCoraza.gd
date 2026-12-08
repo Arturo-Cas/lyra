@@ -27,12 +27,25 @@ var esta_marcado_como_objetivo: bool = false
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 var circulo_objetivo_rojo: Node2D = null
 
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	add_to_group("enemigos")
 	add_to_group("huevos_coraza") # Para límite de 2 huevos simultáneos
 	input_pickable = true
+	var escena_nivel = _obtener_escena_actual()
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel:
+		var num_nivel: int = int(escena_nivel.get("numero_nivel_actual"))
+		if num_nivel >= 6 and num_nivel <= 14:
+			var paso_nivel: int = num_nivel - 5
+			vida_maxima = snapped(vida_maxima * (1.15 + float(paso_nivel - 1) * 0.13), 1.0)
+			defensa += snapped(1.0 + float(paso_nivel) * 0.6, 0.5)
 	vida_actual = vida_maxima
 	temporizador_eclosion = intervalo_eclosion
 
@@ -133,10 +146,12 @@ func _engendrar_trombo() -> void:
 	if contenedor != null:
 		contenedor.add_child(enemigo_nacido)
 	else:
-		get_tree().current_scene.add_child(enemigo_nacido)
+		var escena_huevo_dest = _obtener_escena_actual()
+		if escena_huevo_dest != null:
+			escena_huevo_dest.add_child(enemigo_nacido)
 
 	# Notificar al nivel de batalla si es posible para rastreo de oleada
-	var nivel = get_tree().current_scene
+	var nivel = _obtener_escena_actual()
 	if nivel != null and "enemigos_en_batalla" in nivel:
 		nivel.enemigos_en_batalla.append(enemigo_nacido)
 		if enemigo_nacido.has_signal("enemigo_muerto"):
@@ -195,7 +210,7 @@ func _animar_dispersion_escupido(enemigo_nacido: CharacterBody2D, punto_origen: 
 				enemigo_nacido.listo_para_atacar = true
 
 			# En niveles de defensa (9 y 10), su primer objetivo inmediato es el Muro defensivo
-			var nivel_actual = get_tree().current_scene
+			var nivel_actual = _obtener_escena_actual()
 			if nivel_actual != null and "muro_defensa" in nivel_actual and nivel_actual.muro_defensa != null:
 				var muro = nivel_actual.muro_defensa
 				if is_instance_valid(muro) and muro.vida_actual > 0.0:
@@ -243,7 +258,7 @@ func curar(cantidad: float) -> void:
 	# Texto flotante verde de curación (+XX)
 	var script_numero = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 	if script_numero != null and script_numero.has_method("crear_numero"):
-		var escena_raiz = get_tree().current_scene
+		var escena_raiz = _obtener_escena_actual()
 		var contenedor = escena_raiz.get_node_or_null("Entidades") if escena_raiz != null else null
 		if contenedor == null: contenedor = get_parent()
 		script_numero.crear_numero(contenedor, global_position + Vector2(0.0, -22.0), cantidad, Color(0.3, 2.4, 0.6), "+")
@@ -280,7 +295,7 @@ func morir() -> void:
 func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.is_pressed():
 		# Si hay un héroe seleccionado actualmente para moverlo, no se puede seleccionar como objetivo
-		var nivel_actual = get_tree().current_scene
+		var nivel_actual = _obtener_escena_actual()
 		if nivel_actual != null and "heroe_seleccionado" in nivel_actual and nivel_actual.heroe_seleccionado != null:
 			return
 

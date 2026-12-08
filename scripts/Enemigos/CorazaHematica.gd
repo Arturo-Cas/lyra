@@ -91,13 +91,20 @@ func _physics_process(delta: float) -> void:
 
 		# Si colisionó frontalmente con un obstáculo sólido o el muro y se frenó, terminar embestida
 		if get_slide_collision_count() > 0:
+			var normal_acum := Vector2.ZERO
+			var bloqueo_frontal := false
 			for i in range(get_slide_collision_count()):
 				var col = get_slide_collision(i)
 				var normal = col.get_normal()
+				normal_acum += normal
 				# Si la normal se opone al avance de embestida (producto punto negativo)
 				if normal.dot(dir_embestida_fija) < -0.35:
-					_finalizar_embestida()
-					return
+					bloqueo_frontal = true
+			if bloqueo_frontal:
+				if normal_acum.length_squared() > 0.001:
+					global_position += normal_acum.normalized() * 3.0
+				_finalizar_embestida()
+				return
 		return
 
 	# Si está poniendo el huevo, queda inmóvil con efecto sutil
@@ -196,12 +203,13 @@ func _finalizar_puesta_huevo() -> void:
 				huevo.name = "HuevoCoraza_%d" % Time.get_ticks_msec()
 
 				var contenedor = get_parent()
+				var arbol_huevo: SceneTree = get_tree()
+				var nivel = arbol_huevo.current_scene if arbol_huevo != null else null
 				if contenedor != null:
 					contenedor.add_child(huevo)
-				else:
-					get_tree().current_scene.add_child(huevo)
+				elif nivel != null:
+					nivel.add_child(huevo)
 
-				var nivel = get_tree().current_scene
 				if nivel != null and "enemigos_en_batalla" in nivel:
 					nivel.enemigos_en_batalla.append(huevo)
 					if huevo.has_signal("huevo_destruido"):
@@ -275,7 +283,8 @@ func _detectar_impactos_embestida() -> void:
 					print("[CorazaHemática] ¡Embestida impactó a %s infligiendo %.1f!" % [heroe.name, poder_ataque])
 
 	# Impacto contra el Muro defensivo si está en su radio de impacto
-	var nivel = get_tree().current_scene
+	var arbol_muro: SceneTree = get_tree()
+	var nivel = arbol_muro.current_scene if arbol_muro != null else null
 	if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
 		var muro = nivel.muro_defensa
 		if is_instance_valid(muro) and not (muro in heroes_golpeados_en_embestida):

@@ -22,6 +22,9 @@ func actualizar_estado_desbloqueo() -> void:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("esta_evolucion_desbloqueada"):
 		desbloqueada = bool(gestor.call("esta_evolucion_desbloqueada", id_heroe))
+	if gestor != null and id_heroe != "" and "evolucion_cargas_campana" in gestor:
+		if gestor.evolucion_cargas_campana.has(id_heroe):
+			carga = clampf(float(gestor.evolucion_cargas_campana[id_heroe]), 0.0, DURACION_CARGA)
 	visible = desbloqueada
 	queue_redraw()
 
@@ -30,6 +33,9 @@ func consumir_si_lista() -> bool:
 	if not desbloqueada or carga < DURACION_CARGA:
 		return false
 	carga = 0.0
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and id_heroe != "" and "evolucion_cargas_campana" in gestor:
+		gestor.evolucion_cargas_campana[id_heroe] = carga
 	queue_redraw()
 	return true
 
@@ -41,6 +47,9 @@ func _process(delta: float) -> void:
 		return
 	if carga < DURACION_CARGA:
 		carga = minf(DURACION_CARGA, carga + delta)
+		var gestor := get_node_or_null("/root/GestorGlobal")
+		if gestor != null and id_heroe != "" and "evolucion_cargas_campana" in gestor:
+			gestor.evolucion_cargas_campana[id_heroe] = carga
 	_tiempo_anim += delta
 	queue_redraw()
 

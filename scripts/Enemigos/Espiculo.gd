@@ -53,14 +53,13 @@ var progreso_vena: float = 0.0
 var curva_vena: Curve2D = null
 
 func _ready() -> void:
-	super._ready()
 	id_enemigo = "espiculo"
 	nombre_enemigo = "Espículo"
 	vida_maxima = 160.0
-	vida_actual = vida_maxima
 	defensa = 3.0
 	poder_ataque = dano_impacto_aumentado
 	experiencia_al_morir = 12
+	super._ready()
 	
 	if area_contacto_espinas != null:
 		area_contacto_espinas.body_entered.connect(_on_contacto_body_entered)
@@ -146,7 +145,8 @@ func _physics_process(delta: float) -> void:
 			_procesar_contacto_espinas()
 
 	# Watchdog de seguridad: evitar que Espículo caiga al vacío por debajo del suelo del mapa
-	var nivel_escena = get_tree().current_scene
+	var arbol_esp: SceneTree = get_tree()
+	var nivel_escena = arbol_esp.current_scene if arbol_esp != null else null
 	var es_escenario_bajo: bool = (global_position.y > 700.0) or (nivel_escena != null and "numero_nivel_actual" in nivel_escena and nivel_escena.numero_nivel_actual in [13, 14])
 	var limite_y_maximo: float = 950.0 if es_escenario_bajo else 625.0
 	if global_position.y > limite_y_maximo + 15.0:
@@ -212,7 +212,8 @@ func _iniciar_siguiente_salto() -> void:
 		pos_destino_salto = global_position + Vector2(randf_range(-100, 100), randf_range(-60, 60))
 	
 	# Restricción dentro del área navegable o límites de pantalla del nivel
-	var nivel = get_tree().current_scene
+	var arbol_salto: SceneTree = get_tree()
+	var nivel = arbol_salto.current_scene if arbol_salto != null else null
 	var min_x: float = 50.0
 	var max_x: float = 1100.0
 	var min_y: float = 360.0

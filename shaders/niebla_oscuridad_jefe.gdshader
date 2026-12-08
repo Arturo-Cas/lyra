@@ -23,9 +23,11 @@ uniform float velocidad_rojo : hint_range(0.01, 1.0) = 0.050;
 // Densidad global interactiva (modulada con tecla O)
 uniform float densidad_niebla : hint_range(0.0, 1.0) = 1.0;
 
-// Generador pseudo-aleatorio FBM
+// Generador pseudo-aleatorio FBM libre de seno y constantes grandes (seguro para mediump en móvil/GLES)
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float noise(vec2 p) {
@@ -39,9 +41,10 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
 	float valor = 0.0;
 	float amplitud = 0.5;
+	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
 	for (int i = 0; i < 4; i++) {
 		valor += amplitud * noise(p);
-		p *= 2.08;
+		p = rot * p * 2.03 + vec2(17.1, 31.7);
 		amplitud *= 0.5;
 	}
 	return valor;

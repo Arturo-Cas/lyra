@@ -39,7 +39,7 @@ func _iniciar_pulso() -> void:
 
 func _process(delta: float) -> void:
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+	if g_cr != null and g_cr.get("crono_desatada_activa") == true:
 		delta *= 0.22
 	if _cooldown_reapertura > 0.0:
 		_cooldown_reapertura -= delta

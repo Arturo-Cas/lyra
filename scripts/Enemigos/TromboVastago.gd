@@ -475,7 +475,8 @@ func _obtener_nodo_nivel() -> Node:
 		if actual.has_method("_al_morir_enemigo"):
 			return actual
 		actual = actual.get_parent()
-	return get_tree().current_scene
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
 
 
 ## Se activa cuando impacta a un héroe o choca contra una pared/obstáculo.

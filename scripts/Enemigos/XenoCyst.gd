@@ -384,8 +384,14 @@ func _iniciar_reubicacion_fase1() -> void:
 	)
 
 
+func _obtener_escena_actual() -> Node:
+	if not is_inside_tree():
+		return null
+	var arbol: SceneTree = get_tree()
+	return arbol.current_scene if arbol != null else null
+
 func _elegir_nueva_posicion_fase1() -> Vector2:
-	var nivel = get_tree().current_scene
+	var nivel = _obtener_escena_actual()
 	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
 	var candidatos: Array[Vector2] = []
 	if es_suelo_bajo:
@@ -522,7 +528,7 @@ func _invocar_oleada_orden() -> void:
 		if "pos_destino_salto" in nuevo_enemigo:
 			nuevo_enemigo.pos_destino_salto = pos_generada
 		if nuevo_enemigo.has_signal("enemigo_muerto"):
-			var nivel = get_tree().current_scene
+			var nivel = _obtener_escena_actual()
 			if nivel != null and nivel.has_method("_al_morir_enemigo"):
 				nuevo_enemigo.enemigo_muerto.connect(nivel._al_morir_enemigo)
 
@@ -595,7 +601,7 @@ func _movimiento_1_llamada_fondo() -> void:
 	var tw = create_tween()
 	_tween_fase2_actual = tw
 	var pos_retorno = posicion_inicial_jefe
-	var nivel = get_tree().current_scene
+	var nivel = _obtener_escena_actual()
 	var es_nivel_14: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
 	if es_nivel_14:
 		# En el nivel 14 mantenerse en el lecho visible
@@ -616,7 +622,7 @@ func _movimiento_1_llamada_fondo() -> void:
 func _movimiento_2_caida_precipitada() -> void:
 	var pos_inicio = global_position
 	# Adaptar límites del suelo si estamos en un nivel de suelo extendido (Nivel 14, Y > 700)
-	var nivel = get_tree().current_scene
+	var nivel = _obtener_escena_actual()
 	var es_suelo_bajo: bool = (posicion_inicial_jefe.y > 700.0) or (nivel != null and nivel.get("numero_nivel_actual") == 14)
 
 	var pos_destino: Vector2
@@ -740,7 +746,7 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 					if h.has_method("recibir_dano"):
 						h.recibir_dano(28.0)
 
-		var nivel = get_tree().current_scene
+		var nivel = _obtener_escena_actual()
 		if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
 			var muro = nivel.muro_defensa
 			if is_instance_valid(muro) and not (muro in entidades_danadas):

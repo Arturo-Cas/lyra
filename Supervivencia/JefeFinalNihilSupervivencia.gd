@@ -131,7 +131,7 @@ func _process(delta: float) -> void:
 	if fase_actual == FaseJefe.FASE_3_DERROTADO:
 		return
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	var factor_t: float = 0.22 if (g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa"))) else 1.0
+	var factor_t: float = 0.22 if (g_cr != null and g_cr.get("crono_desatada_activa") == true) else 1.0
 	delta *= factor_t
 	if _tween_ataque_crono != null and _tween_ataque_crono.is_valid():
 		_tween_ataque_crono.set_speed_scale(factor_t)
@@ -191,7 +191,7 @@ func _obtener_heroes_vivos() -> Array[Node2D]:
 				continue
 			if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
 				continue
-			if "esta_muerto" in h and bool(h.get("esta_muerto")):
+			if "esta_muerto" in h and h.get("esta_muerto") == true:
 				continue
 			vivos.append(h2d)
 	return vivos
@@ -398,7 +398,7 @@ func _aplicar_dano_barrido_brazo(arm: CharacterBody2D) -> void:
 	for h in _obtener_heroes_vivos():
 		if h in _golpeados_ataque_actual:
 			continue
-		if "teletransportando" in h and bool(h.get("teletransportando")):
+		if "teletransportando" in h and h.get("teletransportando") == true:
 			continue
 		if h.global_position.distance_to(punta_global) <= 155.0:
 			_golpeados_ataque_actual.append(h)
@@ -492,22 +492,27 @@ func _detonar_explosion_mapa_rayo(origen_global: Vector2) -> void:
 	if not is_inside_tree() or fase_actual == FaseJefe.FASE_3_DERROTADO:
 		return
 
+	var arbol_ex := get_tree()
+	var destino_ex: Node = arbol_ex.current_scene if (arbol_ex != null and arbol_ex.current_scene != null) else get_parent()
+	if destino_ex == null:
+		return
+
 	# Audio de explosión
 	if SFX_EXPLOSION_RAYO != null:
 		var asp := AudioStreamPlayer.new()
 		asp.stream = SFX_EXPLOSION_RAYO
 		var g_ex := get_node_or_null("/root/GestorGlobal")
-		if g_ex != null and "crono_desatada_activa" in g_ex and bool(g_ex.get("crono_desatada_activa")):
+		if g_ex != null and g_ex.get("crono_desatada_activa") == true:
 			asp.pitch_scale = 0.58
 		asp.volume_db = 2.0
-		get_tree().current_scene.add_child(asp)
+		destino_ex.add_child(asp)
 		asp.play()
 		asp.finished.connect(asp.queue_free)
 
 	# Destello visual en pantalla completa
 	var capa_flash := CanvasLayer.new()
 	capa_flash.layer = 96
-	get_tree().current_scene.add_child(capa_flash)
+	destino_ex.add_child(capa_flash)
 	var flash := ColorRect.new()
 	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -542,7 +547,7 @@ func _detonar_explosion_mapa_rayo(origen_global: Vector2) -> void:
 
 	# Daño global en todo el mapa a héroes y a los demás enemigos (excepto Nihil Genome)
 	for h in _obtener_heroes_vivos():
-		if "teletransportando" in h and bool(h.get("teletransportando")):
+		if "teletransportando" in h and h.get("teletransportando") == true:
 			continue
 		if h.has_method("recibir_dano"):
 			h.recibir_dano(48.0 * escala_dano_sup)
@@ -640,6 +645,10 @@ func derrotar_jefe() -> void:
 
 	for parte in [nodo_vortice, nodo_cuerpo, nodo_garra, nodo_tentaculo]:
 		if is_instance_valid(parte):
+			if GestorGlobal != null and "objetivo_enemigo_marcado" in GestorGlobal:
+				var marcado = GestorGlobal.objetivo_enemigo_marcado
+				if marcado == parte or (marcado != null and not is_instance_valid(marcado)):
+					GestorGlobal.limpiar_objetivo_marcado()
 			if parte.is_in_group("enemigos"):
 				parte.remove_from_group("enemigos")
 			parte.input_pickable = false

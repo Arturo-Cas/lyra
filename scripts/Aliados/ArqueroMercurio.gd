@@ -105,7 +105,8 @@ func _instanciar_proyectil(enemigo: Node2D) -> void:
 	flecha.inicializar(pos_salida, pos_destino, dano_flecha)
 
 	# Añadir al nivel
-	var raiz = get_tree().current_scene
+	var arbol: SceneTree = get_tree()
+	var raiz = arbol.current_scene if arbol != null else null
 	if raiz != null:
 		var contenedor = raiz.find_child("ContenedorProyectiles", true, false)
 		if contenedor != null:

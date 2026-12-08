@@ -88,6 +88,8 @@ func _process(delta: float) -> void:
 		var pos_base: Vector2 = curva_torrente.sample_baked(cel["distancia"])
 		# Ligero balanceo orgánico transversal
 		var balanceo: float = sin(Time.get_ticks_msec() * 0.003 + cel["offset_y"]) * 4.0
-		var nodo: Sprite2D = cel["nodo"]
-		nodo.position = pos_base + Vector2(0.0, cel["offset_y"] + balanceo)
-		nodo.rotation += cel["rotacion_vel"] * delta
+		var raw_nodo = cel.get("nodo")
+		if is_instance_valid(raw_nodo):
+			var nodo: Sprite2D = raw_nodo as Sprite2D
+			nodo.position = pos_base + Vector2(0.0, cel["offset_y"] + balanceo)
+			nodo.rotation += cel["rotacion_vel"] * delta

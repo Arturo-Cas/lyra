@@ -63,6 +63,11 @@ func iniciar_tutorial_frenesi(nivel_ref: Node) -> void:
 	_nivel = nivel_ref
 	_paso_actual = Paso.USAR_FRENESI
 	_cooldown_paso = 0.25
+	if _nivel != null:
+		var ui = _nivel.get_node_or_null("InterfazBatalla")
+		if ui != null and ui.has_signal("frenesi_celular_solicitado"):
+			if not ui.is_connected("frenesi_celular_solicitado", _al_solicitar_frenesi_tutorial):
+				ui.connect("frenesi_celular_solicitado", _al_solicitar_frenesi_tutorial)
 	await get_tree().process_frame
 	if is_instance_valid(self) and _paso_actual == Paso.USAR_FRENESI:
 		_actualizar_paso_visual()
@@ -90,6 +95,8 @@ func _process(delta: float) -> void:
 			pass
 
 		Paso.USAR_FRENESI:
+			if _esta_menu_pausa_abierto():
+				return
 			var tam_p: Vector2 = get_viewport().get_visible_rect().size
 			var nuevo_rect: Rect2 = _obtener_rect_frenesi(tam_p)
 			if not nuevo_rect.is_equal_approx(_rect_objetivo_pantalla):
@@ -102,6 +109,8 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _paso_actual == Paso.COMPLETADO or _cooldown_paso > 0.0:
+		return
+	if _esta_menu_pausa_abierto():
 		return
 
 	if _paso_actual != Paso.USAR_HABILIDAD and event is InputEventKey and event.pressed:
@@ -130,6 +139,14 @@ func _input(event: InputEvent) -> void:
 			_finalizar_tutorial()
 		elif event.is_action_pressed("ui_accept"):
 			_finalizar_tutorial()
+
+	elif _paso_actual == Paso.USAR_FRENESI:
+		if es_clic_o_toque and _rect_objetivo_pantalla.has_point(event.position):
+			get_viewport().set_input_as_handled()
+			var gestor = get_node_or_null("/root/GestorGlobal")
+			if gestor != null and gestor.has_method("reproducir_sfx_click"):
+				gestor.reproducir_sfx_click()
+			_activar_frenesi_desde_tutorial()
 
 
 func _avanzar_a_paso(nuevo_paso: Paso) -> void:
@@ -226,10 +243,27 @@ func _obtener_rect_frenesi(tam_pantalla: Vector2) -> Rect2:
 	return Rect2(tam_pantalla.x - 160.0, 260.0, 140.0, 46.0)
 
 
+func _esta_menu_pausa_abierto() -> bool:
+	if _nivel == null or not is_instance_valid(_nivel):
+		return false
+	var ui = _nivel.get_node_or_null("InterfazBatalla")
+	if ui != null and "menu_pausa" in ui and ui.get("menu_pausa") != null:
+		return bool(ui.get("menu_pausa").visible)
+	return false
+
+
+func _al_solicitar_frenesi_tutorial() -> void:
+	if _paso_actual == Paso.USAR_FRENESI and not _esta_menu_pausa_abierto():
+		_activar_frenesi_desde_tutorial()
+
+
 func _activar_frenesi_desde_tutorial() -> void:
+	if _paso_actual == Paso.COMPLETADO:
+		return
+	var nivel_ref := _nivel
 	_finalizar_tutorial()
-	if _nivel != null and _nivel.has_method("_activar_frenesi_celular"):
-		_nivel.call_deferred("_activar_frenesi_celular")
+	if nivel_ref != null and is_instance_valid(nivel_ref) and nivel_ref.has_method("_activar_frenesi_celular"):
+		nivel_ref.call_deferred("_activar_frenesi_celular")
 
 
 func _aplicar_spotlight_y_linea(tam_pantalla: Vector2, es_circulo: bool) -> void:

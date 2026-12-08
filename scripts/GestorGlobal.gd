@@ -43,9 +43,9 @@ var catalogo_heroes: Dictionary = {
 		"id": "macrofago",
 		"nombre": "Phagos",
 		"rol": "Tanque",
-		"vida_maxima": 180,
+		"vida_maxima": 155,
 		"ataque": 12,
-		"defensa": 12,
+		"defensa": 9,
 		"alcance_cuerpo_a_cuerpo": 50.0,
 		"alcance_distancia": 0.0,
 		"nombre_habilidad": "Escudo Fagocítico",
@@ -188,9 +188,22 @@ var mejoras_seleccionadas_por_nivel: Dictionary = {}
 var frenesi_cargas_campana: Array[float] = [100.0, 100.0, 100.0]
 var frenesi_cooldown_campana: float = 0.0
 
+# Estado persistente de carga de evolución de la 1.ª habilidad entre niveles del Modo Historia
+var evolucion_cargas_campana: Dictionary = {}
+
+# Instantáneas de Frenesí celular y Evolución al iniciar cada mundo (niveles 1, 6, 11)
+var snapshots_inicio_mundo: Dictionary = {}
+
+# Contador de derrotas en el mismo nivel y aumento oculto de XP (1 subida de nivel)
+var derrotas_en_nivel_actual: int = 0
+var nivel_ultimo_intento: int = -1
+var boost_xp_oculto_activo: bool = false
+
 ## Referencia al enemigo u objetivo marcado manualmente por el jugador con clic
 var objetivo_enemigo_marcado: Node2D = null:
 	set(valor):
+		if valor != null and not is_instance_valid(valor):
+			valor = null
 		if objetivo_enemigo_marcado != valor:
 			# Notificamos al objetivo previo para que apague su indicador si correspondía
 			if objetivo_enemigo_marcado != null and is_instance_valid(objetivo_enemigo_marcado) and objetivo_enemigo_marcado.has_method("establecer_marcado_como_objetivo"):
@@ -1716,7 +1729,8 @@ func sumar_biomoleculas(cantidad: int) -> void:
 ## - Aura rayo: Verde bio-luminiscente (Color(0.3, 1.25, 0.45))
 ## - Phagos escudo/embestida: Dorado radiante (Color(1.3, 0.95, 0.2))
 func generar_particulas_impacto(pos_global: Vector2, color_particulas: Color, cantidad: int = 14) -> void:
-	var escena_raiz: Node = get_tree().current_scene
+	var arbol: SceneTree = get_tree()
+	var escena_raiz: Node = arbol.current_scene if arbol != null else null
 	if escena_raiz == null:
 		return
 
@@ -1768,7 +1782,11 @@ func otorgar_experiencia_a_heroe(id_h: String, cantidad_xp: int) -> void:
 	if nivel_actual >= 10:
 		return # Nivel máximo alcanzado
 
-	var xp_actual: int = int(datos.get("experiencia", 0)) + cantidad_xp
+	var xp_efectiva: int = cantidad_xp
+	if boost_xp_oculto_activo:
+		xp_efectiva = int(round(float(cantidad_xp) * 2.5))
+
+	var xp_actual: int = int(datos.get("experiencia", 0)) + xp_efectiva
 	var subio: bool = false
 
 	while nivel_actual < 10:
@@ -1780,6 +1798,8 @@ func otorgar_experiencia_a_heroe(id_h: String, cantidad_xp: int) -> void:
 			datos["puntos_habilidad_disponibles"] = int(datos.get("puntos_habilidad_disponibles", 0)) + 1
 			datos["puntos_habilidad_totales"] = int(datos.get("puntos_habilidad_totales", 0)) + 1
 			subio = true
+			if boost_xp_oculto_activo:
+				boost_xp_oculto_activo = false
 			heroe_subio_nivel.emit(id_h, nivel_actual)
 			print("[GestorGlobal] ¡Héroe '%s' subió a Nivel %d! Puntos disponibles: %d" % [id_h, nivel_actual, datos["puntos_habilidad_disponibles"]])
 		else:
@@ -1951,8 +1971,41 @@ func reiniciar_estado_partida() -> void:
 	sobrecarga_inmune_acumulada_cargas = 0
 	frenesi_cargas_campana = [100.0, 100.0, 100.0]
 	frenesi_cooldown_campana = 0.0
+	evolucion_cargas_campana.clear()
+	snapshots_inicio_mundo.clear()
+	limpiar_derrotas_y_boost_nivel()
 	reiniciar_notificacion_inventario_nivel()
 	print("[GestorGlobal] Estado de partida (vidas de héroes y perks elegidos) reiniciado.")
+
+
+func registrar_derrota_nivel(numero_nivel: int) -> bool:
+	if nivel_ultimo_intento != numero_nivel:
+		nivel_ultimo_intento = numero_nivel
+		derrotas_en_nivel_actual = 0
+		boost_xp_oculto_activo = false
+	derrotas_en_nivel_actual += 1
+	if derrotas_en_nivel_actual == 3:
+		boost_xp_oculto_activo = true
+		return true
+	return false
+
+
+func limpiar_derrotas_y_boost_nivel() -> void:
+	derrotas_en_nivel_actual = 0
+	nivel_ultimo_intento = -1
+	boost_xp_oculto_activo = false
+
+
+func guardar_snapshot_inicio_mundo(nivel: int) -> void:
+	if nivel != 1 and nivel != 6 and nivel != 11:
+		return
+	if snapshots_inicio_mundo.has(nivel):
+		return
+	snapshots_inicio_mundo[nivel] = {
+		"frenesi_cargas": frenesi_cargas_campana.duplicate(),
+		"frenesi_cooldown": frenesi_cooldown_campana,
+		"evolucion_cargas": evolucion_cargas_campana.duplicate(true)
+	}
 
 
 func reiniciar_mundo_actual(nivel_actual: int) -> int:
@@ -1967,9 +2020,20 @@ func reiniciar_mundo_actual(nivel_actual: int) -> int:
 			claves_borrar.append(lvl)
 	for k in claves_borrar:
 		mejoras_seleccionadas_por_nivel.erase(k)
-	if nivel_inicio == 1:
+	estado_vida_escuadron.clear()
+	if snapshots_inicio_mundo.has(nivel_inicio):
+		var snap: Dictionary = snapshots_inicio_mundo[nivel_inicio]
+		var cargas_snap = snap.get("frenesi_cargas", [100.0, 100.0, 100.0])
+		if cargas_snap is Array and cargas_snap.size() == 3:
+			frenesi_cargas_campana = [float(cargas_snap[0]), float(cargas_snap[1]), float(cargas_snap[2])]
+		frenesi_cooldown_campana = float(snap.get("frenesi_cooldown", 0.0))
+		var evo_snap = snap.get("evolucion_cargas", {})
+		if evo_snap is Dictionary:
+			evolucion_cargas_campana = evo_snap.duplicate(true)
+	elif nivel_inicio == 1:
 		frenesi_cargas_campana = [100.0, 100.0, 100.0]
 		frenesi_cooldown_campana = 0.0
+		evolucion_cargas_campana.clear()
 	return nivel_inicio
 
 

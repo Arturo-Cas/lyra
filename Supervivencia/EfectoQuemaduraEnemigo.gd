@@ -125,8 +125,9 @@ func _process(delta: float) -> void:
 
 	tiempo_animacion += delta
 	for item in lenguas_fuego:
-		var nodo: Node2D = item["nodo"]
-		if is_instance_valid(nodo):
+		var raw_nodo = item.get("nodo")
+		if is_instance_valid(raw_nodo):
+			var nodo: Node2D = raw_nodo as Node2D
 			var t: float = tiempo_animacion * item["vel"] + item["fase"]
 			nodo.scale = Vector2(0.88 + 0.18 * cos(t * 1.15), 0.78 + 0.34 * sin(t))
 			nodo.position.x = item["base_x"] + sin(t * 0.9) * 2.0

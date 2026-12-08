@@ -7,6 +7,7 @@ extends Node2D
 signal ojo_destruido(ojo)
 
 @export var vida_maxima: float = 140.0
+@export var defensa: float = 0.0
 var vida_actual: float = 140.0
 @export var velocidad_vuelo: float = 160.0
 @export var rango_ataque: float = 240.0
@@ -38,6 +39,14 @@ var temporizador_orden_muro: float = 0.0
 @onready var area_colision: Area2D = $AreaImpacto
 
 func _ready() -> void:
+	var arbol_ojo: SceneTree = get_tree()
+	var escena_nivel = arbol_ojo.current_scene if arbol_ojo != null else null
+	if escena_nivel != null and "numero_nivel_actual" in escena_nivel:
+		var num_nivel: int = int(escena_nivel.get("numero_nivel_actual"))
+		if num_nivel >= 6 and num_nivel <= 14:
+			var paso_nivel: int = num_nivel - 5
+			vida_maxima = snapped(vida_maxima * (1.0 + float(paso_nivel) * 0.10), 1.0)
+			defensa += snapped(1.5 + float(paso_nivel) * 0.45, 0.5)
 	vida_actual = vida_maxima
 	angulo_actual = randf_range(0.0, TAU)
 	velocidad_angular = randf_range(0.5, 1.2) * (1.0 if randf() > 0.5 else -1.0)
@@ -98,7 +107,8 @@ func _procesar_ataque_cercano(delta: float) -> void:
 			_disparar_rayo(heroe_cercano.global_position)
 
 func _procesar_mision_muro(delta: float) -> void:
-	var nivel = get_tree().current_scene
+	var arbol_muro: SceneTree = get_tree()
+	var nivel = arbol_muro.current_scene if arbol_muro != null else null
 	var muro = null
 	if nivel != null and "muro_defensa" in nivel and nivel.muro_defensa != null:
 		muro = nivel.muro_defensa
@@ -198,7 +208,8 @@ func _al_recibir_area(area: Area2D) -> void:
 		area.queue_free()
 
 func recibir_dano(cantidad: float, atacante = null) -> void:
-	vida_actual -= cantidad
+	var dano_efectivo: float = maxf(1.0, cantidad - defensa)
+	vida_actual -= dano_efectivo
 	if barra_vida:
 		barra_vida.visible = true
 		barra_vida.value = vida_actual

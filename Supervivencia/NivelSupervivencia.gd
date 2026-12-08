@@ -190,7 +190,7 @@ func _verificar_tutorial_primera_vez() -> void:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor == null:
 		return
-	if "tutorial_supervivencia_visto" in gestor and bool(gestor.get("tutorial_supervivencia_visto")):
+	if gestor.get("tutorial_supervivencia_visto") == true:
 		return
 	var tut := CanvasLayer.new()
 	tut.set_script(SCRIPT_TUTORIAL_SUP)
@@ -282,8 +282,9 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 func _verificar_flecha_rafaga_lyra(proyectil: Node) -> void:
 	if not is_instance_valid(proyectil) or heroes_supervivencia.is_empty():
 		return
-	var lyra := heroes_supervivencia[0]
-	if is_instance_valid(lyra) and bool(lyra.get("ejecutando_rafaga")):
+	var raw_lyra = heroes_supervivencia[0]
+	if is_instance_valid(raw_lyra) and not raw_lyra.is_queued_for_deletion() and raw_lyra.get("ejecutando_rafaga") == true:
+		var lyra := raw_lyra as CharacterBody2D
 		var dano_rafaga: float = float(lyra.get("poder_ataque")) * 0.85
 		var inc_carga: float = clampf(dano_rafaga / 14.0, 2.2, 5.2)
 		_cargas_conjuntas[0] = minf(100.0, _cargas_conjuntas[0] + inc_carga)
@@ -437,8 +438,9 @@ func _conectar_tooltips_hud() -> void:
 
 func _activar_habilidad_heroe(idx: int, es_segunda: bool = false) -> void:
 	if idx >= 0 and idx < heroes_supervivencia.size():
-		var h := heroes_supervivencia[idx]
-		if is_instance_valid(h):
+		var raw_h = heroes_supervivencia[idx]
+		if is_instance_valid(raw_h) and not raw_h.is_queued_for_deletion():
+			var h := raw_h as CharacterBody2D
 			if es_segunda and h.has_method("activar_segunda_habilidad"):
 				h.activar_segunda_habilidad()
 			elif not es_segunda and h.has_method("activar_habilidad"):
@@ -446,12 +448,13 @@ func _activar_habilidad_heroe(idx: int, es_segunda: bool = false) -> void:
 
 func _seleccionar_heroe_indice(idx: int) -> void:
 	if idx >= 0 and idx < heroes_supervivencia.size():
-		var elegido := heroes_supervivencia[idx]
-		if is_instance_valid(elegido):
+		var raw_elegido = heroes_supervivencia[idx]
+		if is_instance_valid(raw_elegido) and not raw_elegido.is_queued_for_deletion():
+			var elegido := raw_elegido as CharacterBody2D
 			heroes_seleccionados = [elegido]
-			for h in heroes_supervivencia:
-				if is_instance_valid(h) and h.has_method("establecer_seleccionado"):
-					h.establecer_seleccionado(h == elegido)
+			for raw_h in heroes_supervivencia:
+				if is_instance_valid(raw_h) and raw_h.has_method("establecer_seleccionado"):
+					raw_h.establecer_seleccionado(raw_h == elegido)
 			var ahora := Time.get_ticks_msec() / 1000.0
 			var anterior: float = _ultimo_tap_boton.get(idx, -10.0)
 			if ahora - anterior <= 0.35:
@@ -654,7 +657,7 @@ func _instanciar_poi_por_indice(indice: int, pos: Vector2) -> void:
 		_crear_vesicula_recursos(pos)
 
 func _crear_zona_contencion(pos: Vector2) -> void:
-	var es_ignea: bool = _poderes != null and bool(_poderes.get("tiene_contencion_ignea"))
+	var es_ignea: bool = _poderes != null and _poderes.get("tiene_contencion_ignea") == true
 	var tex_z: Texture2D = TEX_CONTENCION_SHEET if es_ignea else TEX_CONTENCION_CIAN_SHEET
 	var zona := _crear_sprite_animado(tex_z, 15, 10.0)
 	zona.position = pos
@@ -803,11 +806,11 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 		)
 	if h.has_signal("heroe_muerto"):
 		h.heroe_muerto.connect(func(heroe_caido: CharacterBody2D):
-			if heroe_caido.has_meta("ya_murio_sup"):
+			if not is_instance_valid(heroe_caido) or heroe_caido.has_meta("ya_murio_sup"):
 				return
 			heroe_caido.set_meta("ya_murio_sup", true)
 			if idx >= 0 and idx < heroes_supervivencia.size() and heroes_supervivencia[idx] == heroe_caido:
-				_al_caer_heroe(idx, heroe_caido.global_position)
+				_al_caer_heroe(idx, heroe_caido.global_position, heroe_caido)
 		)
 	if h.has_signal("ataque_ejecutado"):
 		h.ataque_ejecutado.connect(func(dano: float, _pos_o: Vector2):
@@ -826,11 +829,21 @@ func _obtener_heroes_vivos() -> Array[CharacterBody2D]:
 			vivos.append(h)
 	return vivos
 
-func _al_caer_heroe(idx: int, pos_caida: Vector2) -> void:
+func _al_caer_heroe(idx: int, pos_caida: Vector2, heroe_caido: CharacterBody2D = null) -> void:
+	var ref_caido: CharacterBody2D = heroe_caido
 	if idx >= 0 and idx < heroes_supervivencia.size():
+		if ref_caido == null and is_instance_valid(heroes_supervivencia[idx]):
+			ref_caido = heroes_supervivencia[idx]
 		if heroes_supervivencia[idx] == null:
 			return
 		heroes_supervivencia[idx] = null
+	var sel_limpio: Array[CharacterBody2D] = []
+	for raw_sel in heroes_seleccionados:
+		if is_instance_valid(raw_sel) and not raw_sel.is_queued_for_deletion() and raw_sel != ref_caido:
+			sel_limpio.append(raw_sel as CharacterBody2D)
+	heroes_seleccionados = sel_limpio
+	if interfaz_supervivencia != null and interfaz_supervivencia.has_method("notificar_muerte_heroe") and is_instance_valid(ref_caido):
+		interfaz_supervivencia.notificar_muerte_heroe(ref_caido)
 	if _revivir_restantes > 0:
 		var ya_hay_tumba := false
 		for n in contenedor_entidades.get_children():
@@ -1264,7 +1277,7 @@ func _activar_hito_100_exploracion() -> void:
 	tw_f.tween_property(flash, "modulate:a", 0.0, 0.9)
 	tw_f.tween_callback(flash.queue_free)
 
-	# Cartel "100%"
+	# Cartel "100%" centrado en la pantalla visible del jugador
 	var lbl_100 := Label.new()
 	lbl_100.text = "100% EXPLORADO"
 	lbl_100.add_theme_font_size_override("font_size", 54)
@@ -1272,10 +1285,14 @@ func _activar_hito_100_exploracion() -> void:
 	lbl_100.add_theme_color_override("font_outline_color", Color(0.12, 0.02, 0.22, 1.0))
 	lbl_100.add_theme_constant_override("outline_size", 6)
 	lbl_100.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_100.set_anchors_preset(Control.PRESET_CENTER)
-	lbl_100.position = Vector2(PANTALLA_ANCHO * 0.5 - 240.0, PANTALLA_ALTO * 0.25)
-	lbl_100.size = Vector2(480.0, 70.0)
+	lbl_100.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_100.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$HUDSupervivencia.add_child(lbl_100)
+	lbl_100.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	lbl_100.offset_left = -280.0
+	lbl_100.offset_right = 280.0
+	lbl_100.offset_top = -40.0
+	lbl_100.offset_bottom = 40.0
 	var tw_l := create_tween()
 	tw_l.tween_interval(1.6)
 	tw_l.tween_property(lbl_100, "modulate:a", 0.0, 0.6)
@@ -1314,7 +1331,7 @@ func _actualizar_pilares_lava(delta: float) -> void:
 	if not _pilares_activos_lava or _poderes == null:
 		return
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	if g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa")):
+	if g_cr != null and g_cr.get("crono_desatada_activa") == true:
 		delta *= 0.22
 	var vivos := _obtener_heroes_vivos()
 	if vivos.is_empty():
@@ -1410,7 +1427,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 			continue
 		var pos_n := (nodo as Node2D).global_position
 		if nodo.is_in_group("zonas_contencion"):
-			var ya_activada: bool = bool(nodo.get_meta("activada_fuego", false))
+			var ya_activada: bool = nodo.get_meta("activada_fuego", false) == true
 			if not ya_activada:
 				var heroe_dentro := false
 				for h in _obtener_heroes_vivos():
@@ -1433,7 +1450,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 							_soltar_cruz_cura(pos_n + Vector2(randf_range(-65, 65), randf_range(-45, 45)))
 						if bc != null and is_instance_valid(bc):
 							bc.visible = false
-						var es_ignea_z: bool = _poderes != null and bool(_poderes.get("tiene_contencion_ignea"))
+						var es_ignea_z: bool = _poderes != null and _poderes.get("tiene_contencion_ignea") == true
 						if es_ignea_z:
 							var nv_ign_z: int = maxi(1, int(_poderes.get("nivel_contencion_ignea")))
 							nodo.set_meta("activada_fuego", true)
@@ -1506,7 +1523,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					pois_completados += 1
 					if _poderes != null and _poderes.has_method("_reproducir_sfx_mundo"):
 						_poderes.call("_reproducir_sfx_mundo", SFX_VESICULA, pos_n, 1000.0, randf_range(0.96, 1.06), -5.5)
-					if bool(nodo.get_meta("es_morada", false)):
+					if nodo.get_meta("es_morada", false) == true:
 						_nivel_tarjeta_pendiente = 6
 						_mostrar_eleccion_tarjeta(true)
 					else:
@@ -1515,7 +1532,7 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					nodo.queue_free()
 					break
 		elif nodo.is_in_group("tumbas_heroes"):
-			if bool(nodo.get_meta("revivida", false)) or _revivir_restantes <= 0:
+			if nodo.get_meta("revivida", false) == true or _revivir_restantes <= 0:
 				continue
 			var heroe_encima := false
 			for h in _obtener_heroes_vivos():
@@ -1590,8 +1607,8 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 
 func _hay_heroe_muerto() -> bool:
 	for i in range(heroes_supervivencia.size()):
-		var h := heroes_supervivencia[i]
-		if not is_instance_valid(h) or ("vida_actual" in h and float(h.get("vida_actual")) <= 0.0):
+		var raw_h = heroes_supervivencia[i]
+		if not is_instance_valid(raw_h) or raw_h.is_queued_for_deletion() or ("vida_actual" in raw_h and float(raw_h.get("vida_actual")) <= 0.0):
 			return true
 	return false
 
@@ -1627,8 +1644,8 @@ func _reproducir_sonido_revivir() -> void:
 
 func _revivir_aliado_por_carta() -> void:
 	for i in range(heroes_supervivencia.size()):
-		var h := heroes_supervivencia[i]
-		var esta_caido: bool = (not is_instance_valid(h)) or ("vida_actual" in h and float(h.get("vida_actual")) <= 0.0)
+		var raw_h = heroes_supervivencia[i]
+		var esta_caido: bool = (not is_instance_valid(raw_h)) or raw_h.is_queued_for_deletion() or ("vida_actual" in raw_h and float(raw_h.get("vida_actual")) <= 0.0)
 		if esta_caido:
 			var pos_rev: Vector2 = CENTRO_MAPA
 			for n in contenedor_entidades.get_children():
@@ -1641,7 +1658,8 @@ func _revivir_aliado_por_carta() -> void:
 				if not vivos.is_empty():
 					pos_rev = vivos[0].global_position + Vector2(68.0, 0.0)
 			pos_rev = _obtener_posicion_segura_sin_pilar(pos_rev, 145.0)
-			if is_instance_valid(h) and "vida_actual" in h:
+			if is_instance_valid(raw_h) and not raw_h.is_queued_for_deletion() and "vida_actual" in raw_h:
+				var h := raw_h as CharacterBody2D
 				h.set("vida_actual", float(h.get("vida_maxima")) * 0.75)
 				if h.has_method("actualizar_interfaz_visual"):
 					h.actualizar_interfaz_visual()
@@ -1867,7 +1885,7 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 		_perks_activos_supervivencia["enlace_escudo_compartido"] = conteo_nuevo
 		if heroes_supervivencia.size() > 1 and is_instance_valid(heroes_supervivencia[1]):
 			var phagos := heroes_supervivencia[1]
-			if bool(phagos.get("escudo_activo")) and phagos.has_method("_proyectar_enlace_escudo_a_aliados"):
+			if phagos.get("escudo_activo") == true and phagos.has_method("_proyectar_enlace_escudo_a_aliados"):
 				phagos.call("_proyectar_enlace_escudo_a_aliados")
 	elif tipo == "sobrecarga_respuesta_inmune":
 		_perks_activos_supervivencia["sobrecarga_respuesta_inmune"] = conteo_nuevo
@@ -1877,7 +1895,7 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 		_perks_activos_supervivencia["sobrecarga_final"] = conteo_nuevo
 		if heroes_supervivencia.size() > 0 and is_instance_valid(heroes_supervivencia[0]):
 			var lyra_h := heroes_supervivencia[0]
-			if bool(lyra_h.get("desatada_activa")):
+			if lyra_h.get("desatada_activa") == true:
 				var t_rest: float = float(lyra_h.get("temporizador_desatada"))
 				var crit_sf: float = 0.65 if conteo_nuevo >= 2 else 0.35
 				var vel_sf: float = 0.50 if conteo_nuevo >= 2 else 0.30
@@ -2070,9 +2088,9 @@ func _activar_habilidad_conjunta() -> void:
 	var dano_frenesi: float = 0.0
 	for idx_p in participantes:
 		_cargas_conjuntas[idx_p] = 0.0
-		var h_p: CharacterBody2D = heroes_supervivencia[idx_p] if idx_p < heroes_supervivencia.size() else null
-		if is_instance_valid(h_p) and "poder_ataque" in h_p:
-			dano_frenesi += maxf(10.0, float(h_p.get("poder_ataque"))) * 9.0
+		var raw_hp = heroes_supervivencia[idx_p] if idx_p < heroes_supervivencia.size() else null
+		if is_instance_valid(raw_hp) and not raw_hp.is_queued_for_deletion() and "poder_ataque" in raw_hp:
+			dano_frenesi += maxf(10.0, float(raw_hp.get("poder_ataque"))) * 9.0
 		else:
 			dano_frenesi += 135.0
 	_cooldown_conjunta = 40.0
@@ -2198,17 +2216,22 @@ func _prueba_danar_todos_enemigos() -> void:
 			n.recibir_dano(400.0, null)
 
 func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
+	var validos: Array[CharacterBody2D] = []
+	for raw_sel in heroes_seleccionados:
+		if is_instance_valid(raw_sel) and not raw_sel.is_queued_for_deletion():
+			validos.append(raw_sel as CharacterBody2D)
+	heroes_seleccionados = validos
 	if heroes_seleccionados.is_empty():
 		return
 	if heroes_seleccionados.size() == 1:
 		var h := heroes_seleccionados[0]
-		if is_instance_valid(h) and h.has_method("ordenar_movimiento_a"):
+		if h.has_method("ordenar_movimiento_a"):
 			h.ordenar_movimiento_a(destino)
 	else:
 		var formacion := [Vector2(0, -45), Vector2(-50, 35), Vector2(50, 35)]
 		for i in range(heroes_seleccionados.size()):
 			var h := heroes_seleccionados[i]
-			if is_instance_valid(h) and h.has_method("ordenar_movimiento_a"):
+			if h.has_method("ordenar_movimiento_a"):
 				h.ordenar_movimiento_a(destino + formacion[i % formacion.size()])
 	# Deseleccionar automáticamente tras ordenar el movimiento (igual que en Modo Historia)
 	heroes_seleccionados.clear()

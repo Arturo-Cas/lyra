@@ -9,6 +9,7 @@ extends CharacterBody2D
 
 @export var nombre_extremidad: String = "Garra" # "Garra", "Tentaculo" u "Ojo"
 @export var vida_maxima: float = 1000.0
+@export var defensa: float = 0.0
 var vida_actual: float = 1000.0
 var es_extremidad_jefe: bool = true
 
@@ -42,8 +43,9 @@ func recibir_dano(cantidad: float, _atacante = null) -> void:
 	if jefe_padre != null and "fase_actual" in jefe_padre and jefe_padre.fase_actual == 0:
 		return
 	
-	vida_actual = max(0.0, vida_actual - cantidad)
-	print("[ExtremidadJefe] ", nombre_extremidad, " recibió ", cantidad, " daño. Vida restante: ", vida_actual)
+	var dano_efectivo: float = cantidad if cantidad >= 9000.0 else maxf(1.0, cantidad - defensa)
+	vida_actual = max(0.0, vida_actual - dano_efectivo)
+	print("[ExtremidadJefe] ", nombre_extremidad, " recibió ", dano_efectivo, " daño (bruto: ", cantidad, "). Vida restante: ", vida_actual)
 	
 	# Efecto visual de hit-flash
 	var sprite = get_node_or_null("Sprite" + nombre_extremidad)
@@ -59,7 +61,7 @@ func recibir_dano(cantidad: float, _atacante = null) -> void:
 		tw.tween_property(sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)
 	
 	if jefe_padre != null:
-		jefe_padre.recibir_dano_extremidad(nombre_extremidad, cantidad, vida_actual)
+		jefe_padre.recibir_dano_extremidad(nombre_extremidad, dano_efectivo, vida_actual)
 	
 	if vida_actual <= 0.0:
 		if is_in_group("enemigos"):

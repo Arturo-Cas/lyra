@@ -27,9 +27,11 @@ uniform float hframes : hint_range(1.0, 32.0) = 7.0;
 uniform vec2 mascara_x_rango = vec2(0.40, 0.98);
 uniform vec2 mascara_y_rango = vec2(0.28, 0.80);
 
-// Generador pseudo-aleatorio simple para textura orgánica celular
+// Generador pseudo-aleatorio simple para textura orgánica celular (seguro en mediump móvil)
 float pseudo_noise(vec2 p) {
-	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 void fragment() {

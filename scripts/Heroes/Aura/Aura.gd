@@ -39,6 +39,7 @@ const RADIO_CURACION: float = 95.0
 var estado_actual_anim: String = ""
 var atacando: bool = false
 var ejecutando_cast_curar: bool = false
+var _tiempo_cast_curar: float = 0.0
 var destino_movimiento_pendiente: Vector2 = Vector2.ZERO
 var tiene_movimiento_pendiente: bool = false
 var _rayo_activo: bool = false
@@ -83,6 +84,9 @@ func _physics_process(delta: float) -> void:
 	if ejecutando_cast_curar:
 		velocity = Vector2.ZERO
 		esta_moviendose = false
+		_tiempo_cast_curar += delta
+		if _tiempo_cast_curar >= 0.70 or animated_sprite_2d == null:
+			_finalizar_cast_curar()
 
 	var esta_totalmente_inmovil: bool = (not esta_moviendose) or velocity.length_squared() < 4.0
 
@@ -255,8 +259,15 @@ func ejecutar_habilidad_aura() -> void:
 	else:
 		tiene_movimiento_pendiente = false
 	ejecutando_cast_curar = true
+	_tiempo_cast_curar = 0.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
-	_cambiar_estado_sprite("curar")
+	if animated_sprite_2d != null and animated_sprite_2d.sprite_frames != null and animated_sprite_2d.sprite_frames.has_animation("curar"):
+		estado_actual_anim = "curar"
+		animated_sprite_2d.offset = Vector2(0, -18)
+		animated_sprite_2d.scale = escala_base_sprite
+		animated_sprite_2d.play("curar")
+	else:
+		_cambiar_estado_sprite("curar")
 	_tiempo_curacion_restante = duracion_area_curacion
 	_temporizador_pulsos_curacion = 0.0
 	_aplicar_pulso_curativo_en_area()
@@ -268,10 +279,10 @@ func ejecutar_habilidad_aura() -> void:
 func ejecutar_escudo_resonancia_aliados() -> void:
 	cooldown_escudo_aliados_restante = COOLDOWN_ESCUDO_ALIADOS_AURA
 	print("[Aura] ¡SEGUNDA ACTIVABLE ACTIVADA! Escudo de Resonancia Vital desplegado a aliados y Aura.")
-	if not atacando:
+	if not atacando and not ejecutando_cast_curar:
 		_cambiar_estado_sprite("curar")
 		get_tree().create_timer(0.5).timeout.connect(func():
-			if not atacando:
+			if is_instance_valid(self) and not atacando and not ejecutando_cast_curar and not esta_moviendose:
 				reproducir_idle()
 		)
 	var gestor = get_node_or_null("/root/GestorGlobal")
@@ -502,7 +513,8 @@ func _encadenar_rayo_plasma_desde(enemigo_impactado: Node2D) -> void:
 		var dano_rayo: float = poder_ataque * 0.75
 		if siguiente_blanco.has_method("recibir_dano"):
 			siguiente_blanco.recibir_dano(dano_rayo, self)
-		var escena_raiz = get_tree().current_scene
+		var arbol_raiz: SceneTree = get_tree()
+		var escena_raiz = arbol_raiz.current_scene if arbol_raiz != null else null
 		if escena_raiz != null:
 			var linea_plasma: Line2D = Line2D.new()
 			linea_plasma.z_index = 6
@@ -547,14 +559,14 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 
 
 func reproducir_idle() -> void:
-	if animated_sprite_2d == null or atacando:
+	if animated_sprite_2d == null or atacando or ejecutando_cast_curar:
 		return
 	if animated_sprite_2d.animation != "idle":
 		_cambiar_estado_sprite("idle")
 
 
 func reproducir_caminata() -> void:
-	if animated_sprite_2d == null:
+	if animated_sprite_2d == null or ejecutando_cast_curar:
 		return
 	if animated_sprite_2d.animation != "move":
 		_cambiar_estado_sprite("move")
@@ -603,15 +615,20 @@ func _al_terminar_animacion() -> void:
 		else:
 			reproducir_idle()
 	elif estado_actual_anim == "curar":
-		ejecutando_cast_curar = false
-		if tiene_movimiento_pendiente:
-			tiene_movimiento_pendiente = false
-			super.ordenar_movimiento_a(destino_movimiento_pendiente)
-			reproducir_caminata()
-		elif esta_moviendose or not velocity.is_zero_approx():
-			reproducir_caminata()
-		else:
-			reproducir_idle()
+		_finalizar_cast_curar()
+
+
+func _finalizar_cast_curar() -> void:
+	ejecutando_cast_curar = false
+	_tiempo_cast_curar = 0.0
+	if tiene_movimiento_pendiente:
+		tiene_movimiento_pendiente = false
+		super.ordenar_movimiento_a(destino_movimiento_pendiente)
+		reproducir_caminata()
+	elif esta_moviendose or not velocity.is_zero_approx():
+		reproducir_caminata()
+	else:
+		reproducir_idle()
 
 
 func orientar_personaje(mirar_izquierda: bool) -> void:

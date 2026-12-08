@@ -71,7 +71,7 @@ func _reproducir_sfx_mundo(stream: AudioStream, pos_mundo: Vector2, radio_max: f
 		return
 	var sfx := AudioStreamPlayer.new()
 	sfx.stream = stream
-	var en_crono_sfx: bool = gestor != null and "crono_desatada_activa" in gestor and bool(gestor.get("crono_desatada_activa"))
+	var en_crono_sfx: bool = gestor != null and gestor.get("crono_desatada_activa") == true
 	sfx.pitch_scale = pitch * (0.58 if en_crono_sfx else 1.0)
 	sfx.volume_db = linear_to_db(vol_final) + extra_db
 	add_child(sfx)
@@ -763,7 +763,7 @@ func _procesar_triangulo_torres(delta: float) -> void:
 		for t in _torres_triangulo:
 			if not is_instance_valid(t):
 				continue
-			if bool(t.get_meta("activada", false)):
+			if t.get_meta("activada", false) == true:
 				activadas += 1
 				continue
 			var heroe_en_torre := false
@@ -912,7 +912,7 @@ func _procesar_lavas_y_charcos(delta: float) -> void:
 	if contenedor_entidades == null:
 		return
 	var g_cr := get_node_or_null("/root/GestorGlobal")
-	var en_crono: bool = g_cr != null and "crono_desatada_activa" in g_cr and bool(g_cr.get("crono_desatada_activa"))
+	var en_crono: bool = g_cr != null and g_cr.get("crono_desatada_activa") == true
 	if en_crono:
 		delta *= 0.22
 	var vivos := _obtener_vivos()

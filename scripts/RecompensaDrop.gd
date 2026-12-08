@@ -434,7 +434,8 @@ func recolectar_recompensa(recolector: Node2D) -> void:
 func _mostrar_aviso_inventario_lleno() -> void:
 	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 	if script_num != null and script_num.has_method("crear_texto"):
-		var escena_padre: Node = get_tree().current_scene
+		var arbol_drop: SceneTree = get_tree()
+		var escena_padre: Node = arbol_drop.current_scene if arbol_drop != null else null
 		if escena_padre != null:
 			script_num.crear_texto(escena_padre, global_position + Vector2(0, -10), "¡Inventario lleno!", Color(1.0, 0.4, 0.3), 13)
 	# Pequeño rebote de rechazo en escala

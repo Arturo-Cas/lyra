@@ -40,14 +40,13 @@ var tiempo_en_estado_accion: float = 0.0 # Watchdog de seguridad para evitar blo
 @onready var sprite_nexo: Sprite2D = $SpriteEnemigo
 
 func _ready() -> void:
-	super._ready()
 	id_enemigo = "nexo_igneo"
 	nombre_enemigo = "Nexo Ígneo"
 	vida_maxima = 220.0
-	vida_actual = vida_maxima
 	defensa = 2.0
 	poder_ataque = dano_bola_fuego
 	experiencia_al_morir = 15
+	super._ready()
 	
 	# Conectar señal de fin de animación
 	if animation_player != null:
