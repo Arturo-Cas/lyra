@@ -1345,6 +1345,9 @@ func curar_vida(cantidad: float) -> void:
 	if vida_actual <= 0.0:
 		return
 
+	if has_meta("mult_curacion_sup"):
+		cantidad *= float(get_meta("mult_curacion_sup"))
+
 	# Incrementamos la vida acotando al límite máximo:
 	vida_actual = min(vida_actual + cantidad, vida_maxima)
 

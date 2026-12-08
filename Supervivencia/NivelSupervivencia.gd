@@ -132,6 +132,14 @@ var _indicadores_zonas: Array[PanelContainer] = []
 var _indicadores_cc: Array[PanelContainer] = []
 var _item_revivir_peligro_generado: bool = false
 
+# Modificadores de tarjetas Sacrificio / Recompensa
+var _mult_carga_frenesi_sup: float = 1.0
+var _mult_cooldown_frenesi_sup: float = 1.0
+var _mult_cooldown_hab_sup: float = 1.0
+var _mult_curacion_sacrificio_sup: float = 1.0
+var _ataques_quemadura_sup: bool = false
+var _regen_pasiva_sacrificio_sup: float = 0.0
+
 # --- EVENTO DE CONTENCIÓN CRÍTICA (CON RELOJ) ---
 const RADIO_CONTENCION_CRITICA: float = 820.0
 const INTERVALO_CONTENCION_CRITICA: float = 180.0
@@ -831,14 +839,16 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 		h.configurar_con_datos(datos)
 	if h.has_method("establecer_seleccionado"):
 		h.establecer_seleccionado(false)
+	if _mult_curacion_sacrificio_sup < 0.999:
+		h.set_meta("mult_curacion_sup", _mult_curacion_sacrificio_sup)
 	if h.has_signal("habilidad_activada"):
 		h.habilidad_activada.connect(func(_nom: String, recarga: float):
-			_cooldowns_hab1[idx] = recarga
+			_cooldowns_hab1[idx] = recarga * _mult_cooldown_hab_sup
 			_activar_efectos_copia2_heroe(idx, h, false)
 		)
 	if h.has_signal("segunda_habilidad_activada"):
 		h.segunda_habilidad_activada.connect(func(_nom: String, recarga: float):
-			_cooldowns_hab2[idx] = recarga
+			_cooldowns_hab2[idx] = recarga * _mult_cooldown_hab_sup
 			_activar_efectos_copia2_heroe(idx, h, true)
 		)
 	if h.has_signal("heroe_muerto"):
@@ -852,8 +862,10 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 	if h.has_signal("ataque_ejecutado"):
 		h.ataque_ejecutado.connect(func(dano: float, _pos_o: Vector2):
 			# Carga intermedia equilibrada para la Habilidad Conjunta
-			var inc_carga: float = clampf(dano / 14.0, 2.2, 5.2)
+			var inc_carga: float = clampf(dano / 14.0, 2.2, 5.2) * _mult_carga_frenesi_sup
 			_cargas_conjuntas[idx] = minf(100.0, _cargas_conjuntas[idx] + inc_carga)
+			if _ataques_quemadura_sup and "enemigo_objetivo" in h and is_instance_valid(h.enemigo_objetivo):
+				_aplicar_quemadura_a_enemigo(h.enemigo_objetivo as Node2D)
 			if _poderes != null and _poderes.has_method("al_atacar_heroe"):
 				_poderes.call("al_atacar_heroe", h, dano)
 		)
@@ -1142,6 +1154,10 @@ func _process(delta: float) -> void:
 	for h in heroes_supervivencia:
 		if is_instance_valid(h):
 			_despejar_niebla_en(h.position)
+			if _regen_pasiva_sacrificio_sup > 0.0 and "vida_actual" in h and "vida_maxima" in h and float(h.vida_actual) > 0.0 and float(h.vida_actual) < float(h.vida_maxima):
+				h.vida_actual = minf(float(h.vida_maxima), float(h.vida_actual) + _regen_pasiva_sacrificio_sup * delta)
+				if h.has_method("actualizar_interfaz_visual"):
+					h.actualizar_interfaz_visual()
 	_actualizar_contencion_critica(delta)
 	if _estado_cc != 3:
 		_actualizar_oleadas(delta)
@@ -1383,7 +1399,8 @@ func _actualizar_pilares_lava(delta: float) -> void:
 			continue
 		var t_lava: float = float(p.get_meta("timer_lava", 8.0)) - delta
 		if t_lava <= 0.0:
-			p.set_meta("timer_lava", randf_range(7.0, 12.5))
+			var factor_freq: float = maxf(0.32, 1.0 - float(_topes_rotos_jefe) * 0.14)
+			p.set_meta("timer_lava", randf_range(7.0, 12.5) * factor_freq)
 			var pos_p := (p as Node2D).global_position
 			var cerca := false
 			for h in vivos:
@@ -1967,6 +1984,76 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 					heroe.velocidad_movimiento = snapped(heroe.velocidad_movimiento * (1.0 + magnitud), 1.0)
 				if "velocidad_movimiento_base" in heroe:
 					heroe.velocidad_movimiento_base = snapped(heroe.velocidad_movimiento_base * (1.0 + magnitud), 1.0)
+			"pacto_frenesi_vital":
+				if "vida_maxima" in heroe and "vida_actual" in heroe:
+					heroe.vida_maxima = maxf(25.0, snapped(heroe.vida_maxima * 0.80, 1.0))
+					heroe.vida_actual = minf(heroe.vida_actual, heroe.vida_maxima)
+					if heroe.has_method("actualizar_interfaz_visual"):
+						heroe.actualizar_interfaz_visual()
+			"adrenalina_sinaptica":
+				if "defensa" in heroe:
+					heroe.defensa = snapped(heroe.defensa * 0.60, 0.1) if heroe.defensa > 0.5 else heroe.defensa - 2.0
+				if "poder_ataque" in heroe:
+					heroe.poder_ataque = snapped(heroe.poder_ataque * 1.35, 0.1)
+				if "poder_ataque_base" in heroe:
+					heroe.poder_ataque_base = snapped(heroe.poder_ataque_base * 1.35, 0.1)
+				if "tiempo_entre_ataques" in heroe:
+					heroe.tiempo_entre_ataques = max(0.18, heroe.tiempo_entre_ataques / 1.20)
+				if "tiempo_ataques_base" in heroe:
+					heroe.tiempo_ataques_base = max(0.18, heroe.tiempo_ataques_base / 1.20)
+			"metabolismo_desbocado":
+				if "velocidad_movimiento" in heroe:
+					heroe.velocidad_movimiento = maxf(55.0, snapped(heroe.velocidad_movimiento * 0.75, 1.0))
+				if "velocidad_movimiento_base" in heroe:
+					heroe.velocidad_movimiento_base = maxf(55.0, snapped(heroe.velocidad_movimiento_base * 0.75, 1.0))
+				if "bono_robo_vida_equipamiento" in heroe:
+					heroe.bono_robo_vida_equipamiento += 30.0
+				if "bono_probabilidad_critico" in heroe:
+					heroe.bono_probabilidad_critico += 0.25
+			"sacrificio_contencion":
+				if "poder_ataque" in heroe:
+					heroe.poder_ataque = snapped(heroe.poder_ataque * 1.25, 0.1)
+				if "poder_ataque_base" in heroe:
+					heroe.poder_ataque_base = snapped(heroe.poder_ataque_base * 1.25, 0.1)
+			"sobrecarga_toxica":
+				if "vida_maxima" in heroe and "vida_actual" in heroe:
+					heroe.vida_maxima = maxf(25.0, snapped(heroe.vida_maxima * 0.85, 1.0))
+					heroe.vida_actual = minf(heroe.vida_actual, heroe.vida_maxima)
+					if heroe.has_method("actualizar_interfaz_visual"):
+						heroe.actualizar_interfaz_visual()
+				if "alcance_distancia" in heroe:
+					heroe.alcance_distancia = snapped(heroe.alcance_distancia * 1.20, 1.0)
+				if "alcance_cuerpo_a_cuerpo" in heroe:
+					heroe.alcance_cuerpo_a_cuerpo = snapped(heroe.alcance_cuerpo_a_cuerpo * 1.20, 1.0)
+			"tributo_bastion":
+				if "poder_ataque" in heroe:
+					heroe.poder_ataque = maxf(4.0, snapped(heroe.poder_ataque * 0.85, 0.1))
+				if "poder_ataque_base" in heroe:
+					heroe.poder_ataque_base = maxf(4.0, snapped(heroe.poder_ataque_base * 0.85, 0.1))
+				if "vida_maxima" in heroe and "vida_actual" in heroe:
+					var inc_tb: float = heroe.vida_maxima * 0.45
+					heroe.vida_maxima = snapped(heroe.vida_maxima + inc_tb, 1.0)
+					heroe.vida_actual = snapped(heroe.vida_actual + inc_tb, 1.0)
+					if heroe.has_method("actualizar_interfaz_visual"):
+						heroe.actualizar_interfaz_visual()
+	if tipo == "pacto_frenesi_vital":
+		_mult_carga_frenesi_sup += 0.50
+		_mult_cooldown_frenesi_sup = maxf(0.35, _mult_cooldown_frenesi_sup * 0.70)
+		_cooldown_conjunta = minf(_cooldown_conjunta, 40.0 * _mult_cooldown_frenesi_sup)
+	elif tipo == "sacrificio_contencion":
+		_revivir_restantes = maxi(0, _revivir_restantes - 1)
+		_mult_cooldown_hab_sup = maxf(0.30, _mult_cooldown_hab_sup * 0.65)
+		for i_cd in range(3):
+			_cooldowns_hab1[i_cd] *= 0.65
+			_cooldowns_hab2[i_cd] *= 0.65
+	elif tipo == "sobrecarga_toxica":
+		_mult_curacion_sacrificio_sup *= 0.85
+		_ataques_quemadura_sup = true
+		for h_q in heroes_supervivencia:
+			if is_instance_valid(h_q):
+				h_q.set_meta("mult_curacion_sup", _mult_curacion_sacrificio_sup)
+	elif tipo == "tributo_bastion":
+		_regen_pasiva_sacrificio_sup += 4.5
 	if tipo == "arcos_electricos" and _poderes != null:
 		_poderes.set("tiene_arcos_electricos", true)
 		_poderes.set("nivel_arcos_electricos", conteo_nuevo)
@@ -2846,7 +2933,7 @@ func _activar_habilidad_conjunta() -> void:
 			dano_frenesi += maxf(10.0, float(raw_hp.get("poder_ataque"))) * 9.0
 		else:
 			dano_frenesi += 135.0
-	_cooldown_conjunta = 40.0
+	_cooldown_conjunta = 40.0 * _mult_cooldown_frenesi_sup
 	_actualizar_ui_conjunta()
 	_poderes.call("ejecutar_habilidad_conjunta", participantes, camara.position, func():
 		_conjunta_en_curso = false

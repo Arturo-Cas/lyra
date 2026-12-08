@@ -244,6 +244,78 @@ const MEJORAS_DISPONIBLES: Array[Dictionary] = [
 		"color_fondo": Color(0.13, 0.04, 0.11, 0.95),
 		"tipo": "robo_vida",
 		"magnitud": 5.0
+	},
+	{
+		"id": "pacto_frenesi_vital",
+		"titulo": "PACTO DE FRENESÍ VITAL",
+		"valor": "-20% Vida Máx. | +50% Carga & -30% CD Frenesí",
+		"descripcion": "Sacrifica de forma permanente un 20% de la vida máxima del escuadrón durante la partida. A cambio, las barras de Frenesí Celular se llenan un 50% más rápido y su tiempo de recarga se reduce un 30%.",
+		"icono": "💜",
+		"color_tema": Color(1.15, 0.28, 1.45, 1.0),
+		"color_borde": Color(1.35, 0.42, 1.65, 1.0),
+		"color_fondo": Color(0.14, 0.03, 0.16, 0.96),
+		"tipo": "pacto_frenesi_vital",
+		"magnitud": 0.20
+	},
+	{
+		"id": "adrenalina_sinaptica",
+		"titulo": "ADRENALINA SINÁPTICA",
+		"valor": "-40% Defensa | +35% Daño & +20% Vel. Ataque",
+		"descripcion": "Reduce de forma permanente la defensa del escuadrón durante la partida. A cambio, otorga +35% de daño y +20% de velocidad de ataque a todos los héroes.",
+		"icono": "💢",
+		"color_tema": Color(1.5, 0.32, 0.38, 1.0),
+		"color_borde": Color(1.7, 0.45, 0.48, 1.0),
+		"color_fondo": Color(0.17, 0.03, 0.05, 0.96),
+		"tipo": "adrenalina_sinaptica",
+		"magnitud": 0.35
+	},
+	{
+		"id": "metabolismo_desbocado",
+		"titulo": "METABOLISMO DESBOCADO",
+		"valor": "-25% Vel. Mov. | +30% Robo Vida & +25% Crítico",
+		"descripcion": "Sacrifica un 25% de la velocidad de movimiento del escuadrón de forma permanente. A cambio, otorga +30% de robo de vida y +25% de probabilidad crítica en todos los ataques.",
+		"icono": "🦇",
+		"color_tema": Color(1.25, 0.22, 0.72, 1.0),
+		"color_borde": Color(1.45, 0.35, 0.85, 1.0),
+		"color_fondo": Color(0.15, 0.03, 0.10, 0.96),
+		"tipo": "metabolismo_desbocado",
+		"magnitud": 0.25
+	},
+	{
+		"id": "sacrificio_contencion",
+		"titulo": "SACRIFICIO DE CONTENCIÓN",
+		"valor": "-1 Resurrección | -35% CD Habilidades & +25% Daño",
+		"descripcion": "Reduce en 1 el límite de resurrecciones disponibles en la partida. A cambio, reduce un 35% el tiempo de recarga de todas las habilidades activables y aumenta el daño un 25%.",
+		"icono": "⏳",
+		"color_tema": Color(1.35, 0.55, 0.22, 1.0),
+		"color_borde": Color(1.55, 0.70, 0.32, 1.0),
+		"color_fondo": Color(0.16, 0.06, 0.03, 0.96),
+		"tipo": "sacrificio_contencion",
+		"magnitud": 0.25
+	},
+	{
+		"id": "sobrecarga_toxica",
+		"titulo": "SOBRECARGA TÓXICA",
+		"valor": "-15% Vida Máx. & Cura | Ataques Ígneos +20% Alcance",
+		"descripcion": "Sacrifica de forma permanente un 15% de la vida máxima y de la curación recibida. A cambio, todos los ataques aplican quemadura continua y aumentan su alcance un 20%.",
+		"icono": "☣️",
+		"color_tema": Color(0.75, 1.35, 0.25, 1.0),
+		"color_borde": Color(0.95, 1.55, 0.38, 1.0),
+		"color_fondo": Color(0.08, 0.14, 0.03, 0.96),
+		"tipo": "sobrecarga_toxica",
+		"magnitud": 0.15
+	},
+	{
+		"id": "tributo_bastion",
+		"titulo": "TRIBUTO DEL BASTIÓN",
+		"valor": "-15% Daño | +45% Vida Máx. & Regeneración",
+		"descripcion": "Sacrifica un 15% del daño básico del escuadrón durante la partida. A cambio, aumenta de forma permanente un 45% la vida máxima y otorga regeneración constante de salud.",
+		"icono": "🏰",
+		"color_tema": Color(0.95, 0.80, 0.28, 1.0),
+		"color_borde": Color(1.25, 1.05, 0.40, 1.0),
+		"color_fondo": Color(0.13, 0.10, 0.03, 0.96),
+		"tipo": "tributo_bastion",
+		"magnitud": 0.45
 	}
 ]
 
