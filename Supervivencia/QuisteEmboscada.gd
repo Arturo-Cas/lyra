@@ -1,10 +1,11 @@
-extends StaticBody2D
+extends CharacterBody2D
 class_name QuisteEmboscada
 
 const SFX_ECLOSION_QUISTE: AudioStream = preload("res://audio/Eclosion de huevo.wav")
 
 var vida_actual: float = 150.0
 var vida_max: float = 150.0
+var esta_marcado_como_objetivo: bool = false
 var activado: bool = false
 var _cooldown_reapertura: float = 0.0
 var heroes_ref: Array[CharacterBody2D] = []
@@ -12,14 +13,16 @@ var contenedor_entidades: Node2D = null
 var escena_enemigo: PackedScene = null
 var anim_sprite: AnimatedSprite2D = null
 var barra_vida: ProgressBar = null
+var circulo_objetivo_rojo: Node2D = null
 var tween_pulso: Tween = null
 var al_destruirse: Callable
 
 func _ready() -> void:
 	add_to_group("enemigos")
-	collision_layer = 2
+	collision_layer = 4
 	collision_mask = 0
 	input_pickable = true
+	_inicializar_circulo_objetivo_rojo()
 
 func configurar(p_heroes: Array[CharacterBody2D], p_contenedor: Node2D, p_enemigo: PackedScene, p_anim: AnimatedSprite2D, p_barra: ProgressBar, p_callback: Callable) -> void:
 	heroes_ref = p_heroes
@@ -120,6 +123,56 @@ func recibir_dano(cantidad: float, _origen: Node2D = null, _es_critico: bool = f
 	if not activado and _cooldown_reapertura <= 0.0:
 		_activar_emboscada()
 	if vida_actual <= 0.0:
+		var gestor := get_node_or_null("/root/GestorGlobal")
+		if gestor != null and "objetivo_enemigo_marcado" in gestor and gestor.objetivo_enemigo_marcado == self:
+			gestor.limpiar_objetivo_marcado()
 		if al_destruirse.is_valid():
 			al_destruirse.call()
 		queue_free()
+
+
+func obtener_distancia_a_punto(pos_origen: Vector2) -> float:
+	return maxf(0.0, pos_origen.distance_to(global_position) - 36.0)
+
+
+func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> void:
+	var es_clic: bool = (event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and event.is_pressed())
+	var es_toque: bool = (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+	if not (es_clic or es_toque):
+		return
+	var nivel_actual := get_tree().current_scene
+	if nivel_actual != null:
+		if "heroe_seleccionado" in nivel_actual and nivel_actual.heroe_seleccionado != null:
+			return
+		if "heroes_seleccionados" in nivel_actual and not nivel_actual.heroes_seleccionados.is_empty():
+			return
+		if nivel_actual.has_meta("bloqueo_marcado_frame") and int(nivel_actual.get_meta("bloqueo_marcado_frame")) == Engine.get_process_frames():
+			return
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("fijar_objetivo_marcado"):
+		if gestor.objetivo_enemigo_marcado == self:
+			gestor.limpiar_objetivo_marcado()
+		else:
+			gestor.fijar_objetivo_marcado(self)
+	get_viewport().set_input_as_handled()
+
+
+func establecer_marcado_como_objetivo(marcado: bool) -> void:
+	esta_marcado_como_objetivo = marcado
+	if circulo_objetivo_rojo != null:
+		circulo_objetivo_rojo.visible = marcado
+
+
+func _inicializar_circulo_objetivo_rojo() -> void:
+	if circulo_objetivo_rojo == null:
+		var script_flecha = load("res://scripts/Efectos/FlechaObjetivoRojo.gd")
+		if script_flecha != null:
+			circulo_objetivo_rojo = script_flecha.new()
+		else:
+			circulo_objetivo_rojo = Node2D.new()
+		circulo_objetivo_rojo.name = "FlechaObjetivoRojo"
+		add_child(circulo_objetivo_rojo)
+	if circulo_objetivo_rojo.has_method("configurar_altura"):
+		circulo_objetivo_rojo.configurar_altura(-72.0)
+	circulo_objetivo_rojo.visible = esta_marcado_como_objetivo
+	circulo_objetivo_rojo.z_index = 25

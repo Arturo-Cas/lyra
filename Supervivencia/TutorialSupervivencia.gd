@@ -4,39 +4,53 @@ signal tutorial_cerrado()
 
 const PAGINAS: Array[Dictionary] = [
 	{
-		"titulo": "1 / 5  •  EL ÚLTIMO BASTIÓN (MAPA 5×5)",
+		"titulo": "1 / 7  •  EL ÚLTIMO BASTIÓN (MAPA 5×5)",
 		"color": Color(0.28, 0.85, 1.0, 1.0),
 		"icono": "res://Supervivencia/icono_supervivencia.png",
 		"hframes": 1,
 		"cuerpo": "• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.\n• Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.\n• Mueve la cámara libremente arrastrando en la pantalla, y usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas."
 	},
 	{
-		"titulo": "2 / 5  •  CÉLULAS VERDES Y TARJETAS",
+		"titulo": "2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS",
 		"color": Color(0.32, 0.96, 0.48, 1.0),
 		"icono": "res://Supervivencia/Vesicula_sheet.png",
 		"hframes": 15,
-		"cuerpo": "• Recoge Células Verdes de enemigos y vesículas para llenar la barra superior y elegir tarjetas de mejora.\n• Tarjetas de Héroe: tienen máximo 2 copias. En la 2.ª copia, los héroes vivos comparten su efecto aunque el dueño caiga.\n• Tarjetas Exclusivas y de Estadísticas: aparecen sin límite y aumentan su poder en cada copia."
+		"cuerpo": "• Recoge Células Verdes de enemigos y vesículas para llenar la barra superior y elegir tarjetas de mejora.\n• Las vesículas también sueltan algunos Orbes Morados que rellenan las barras de Frenesí Celular.\n• Tarjetas de Héroe: tienen máximo 2 copias. En la 2.ª copia, los héroes vivos comparten su efecto aunque el dueño caiga.\n• Tarjetas Exclusivas y de Estadísticas: aparecen sin límite y aumentan su poder en cada copia."
 	},
 	{
-		"titulo": "3 / 5  •  ESTRUCTURAS DEL ESCENARIO",
+		"titulo": "3 / 7  •  ESTRUCTURAS DEL ESCENARIO",
 		"color": Color(0.25, 0.95, 0.82, 1.0),
 		"icono": "res://Supervivencia/Torre_biomecanica_sheet.png",
 		"hframes": 15,
-		"cuerpo": "• Vesículas: al acercarte liberan Células Verdes.\n• Zonas de Contención: quédate dentro del anillo para llenarlo y soltar células y cruces de curación.\n• Pirámides (3 torres): activa las 3 para formar un triángulo eléctrico que cura aliados y aturde enemigos.\n• Pilares Biomecánicos: bloquean el paso y, tras el 1.º jefe, lanzan charcos tóxicos de pus."
+		"cuerpo": "• Vesículas: al acercarte liberan Células Verdes y algunos Orbes Morados.\n• Zonas de Contención: quédate dentro del anillo para llenarlo y soltar células y cruces de curación.\n• Pirámides (3 torres): activa las 3 para formar un triángulo eléctrico que cura aliados y aturde enemigos.\n• Pilares Biomecánicos: bloquean el paso y, tras el 1.º jefe, lanzan charcos tóxicos de pus."
 	},
 	{
-		"titulo": "4 / 5  •  RESURRECCIÓN Y JEFES",
+		"titulo": "4 / 7  •  RESURRECCIÓN Y JEFES",
 		"color": Color(1.0, 0.45, 0.35, 1.0),
 		"icono": "res://Supervivencia/tumba.png",
 		"hframes": 1,
 		"cuerpo": "• Si un héroe cae, deja una tumba en el mapa: párate encima con otro héroe para revivirlo (hasta 3 resurrecciones por partida).\n• Cada 2 minutos aparece un Jefe en el mapa. Cualquier jefe que sobreviva puede convivir con el siguiente.\n• Derrotar a un jefe te otorga una tarjeta de héroe para potenciar al escuadrón."
 	},
 	{
-		"titulo": "5 / 5  •  EVOLUCIONES DE HABILIDAD",
+		"titulo": "5 / 7  •  ENEMIGOS ÉLITE",
+		"color": Color(1.0, 0.65, 0.25, 1.0),
+		"icono": "res://Assets/Heroes/Enemigos/Enemigo comun tentaculos/spritesheet.png",
+		"hframes": 8,
+		"cuerpo": "• Los enemigos normales tienen probabilidad de nacer como Enemigos Élite: más grandes, con brillo de color y un modificador especial:\n  - Vampírico: mayor vida, daño y regeneración.\n  - Veloz: se mueve mucho más rápido.\n  - Acorazado: resistencia muy superior.\n  - Explosivo al morir: detona una onda dañina al caer.\n• Al derrotarlos, sueltan varias Células Verdes."
+	},
+	{
+		"titulo": "6 / 7  •  CONTENCIÓN CRÍTICA",
+		"color": Color(0.95, 0.28, 0.55, 1.0),
+		"icono": "res://Supervivencia/Quiste_sheet.png",
+		"hframes": 15,
+		"cuerpo": "• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.\n• Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.\n• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite."
+	},
+	{
+		"titulo": "7 / 7  •  EVOLUCIONES DE HABILIDAD",
 		"color": Color(1.0, 0.86, 0.25, 1.0),
 		"icono": "res://Supervivencia/icono_supervivencia.png",
 		"hframes": 1,
-		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:\n  - Lyra: sobrevivir al menos 6 minutos en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: completar al menos 4 Puntos de Interés en el mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
+		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:\n  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: explorar y revelar el 100% del mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
 	}
 ]
 

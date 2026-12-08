@@ -41,6 +41,7 @@ const TEX_HAB_PHAGOS_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_
 const TEX_HAB_AURA_1: Texture2D = preload("res://sprites/UI/Habilidades/icono_curacion.png")
 const TEX_HAB_AURA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_resonancia_escudo.png")
 const SCRIPT_QUISTE: GDScript = preload("res://Supervivencia/QuisteEmboscada.gd")
+const SCRIPT_QUISTE_GIGANTE: GDScript = preload("res://Supervivencia/QuisteGiganteContencion.gd")
 const SFX_REVIVIR: AudioStream = preload("res://sounds/revive_sound.ogg")
 const SFX_VESICULA: AudioStream = preload("res://Supervivencia/audios_opciones/vesicula_op3.wav")
 const TEX_PISO_CALMADO: Texture2D = preload("res://Supervivencia/Piso calmado.webp")
@@ -128,7 +129,32 @@ var _hito_50_alcanzado: bool = false
 var _hito_100_alcanzado: bool = false
 var _indicadores_tumbas: Array[PanelContainer] = []
 var _indicadores_zonas: Array[PanelContainer] = []
+var _indicadores_cc: Array[PanelContainer] = []
 var _item_revivir_peligro_generado: bool = false
+
+# --- EVENTO DE CONTENCIÓN CRÍTICA (CON RELOJ) ---
+const RADIO_CONTENCION_CRITICA: float = 820.0
+const INTERVALO_CONTENCION_CRITICA: float = 180.0
+const DURACION_ESPERA_CONTENCION: float = 45.0
+const DURACION_DESAFIO_CONTENCION: float = 60.0
+
+var _timer_contencion_critica: float = 180.0
+var _estado_cc: int = 0 # 0: Inactivo, 1: Esperando entrada (45s), 2: Cuenta atrás 5s, 3: Activo (60s)
+var _centro_cc: Vector2 = Vector2.ZERO
+var _timer_cc_espera: float = 45.0
+var _timer_cc_inicio: float = 5.0
+var _timer_cc_desafio: float = 60.0
+var _cc_jefe1_spawneado: bool = false
+var _cc_jefe2_spawneado: bool = false
+var _nodo_area_cc: Node2D = null
+var _nodo_niebla_cc: ColorRect = null
+var _pilares_cc: Array[StaticBody2D] = []
+var _quiste_cc: Node2D = null
+var _enemigos_congelados_cc: Array[Dictionary] = []
+var _enemigos_internos_cc: Array[Node2D] = []
+var _panel_reloj_cc: PanelContainer = null
+var _lbl_reloj_cc: Label = null
+var _lbl_conteo_cc: Label = null
 
 const SHADER_VESICULA_MORADA: Shader = preload("res://shaders/vesicula_morada.gdshader")
 const SFX_VESICULA_MORADA_RUTA: String = "res://audio/vesicula_morada_opcion1.wav"
@@ -234,17 +260,18 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 		return
 	# Escalado bajo y gradual por tiempo, frenado por un tope que se rompe cada vez que muere cualquier jefe
 	var nivel_tope: float = float(_topes_rotos_jefe)
-	var tope_vida: float = 1.25 + 0.25 * nivel_tope
-	var tope_dano: float = 1.18 + 0.16 * nivel_tope
-	var tope_vel: float = minf(1.50, 1.08 + 0.05 * nivel_tope)
-	var tope_cad: float = minf(1.45, 1.08 + 0.04 * nivel_tope)
-	var tope_def: float = 1.0 + nivel_tope
+	var bono_nihil: float = float(_nihil_derrotados_sup)
+	var tope_vida: float = 1.25 + 0.25 * nivel_tope + 0.65 * bono_nihil
+	var tope_dano: float = 1.18 + 0.16 * nivel_tope + 0.35 * bono_nihil
+	var tope_vel: float = minf(1.65, 1.08 + 0.05 * nivel_tope + 0.08 * bono_nihil)
+	var tope_cad: float = minf(1.55, 1.08 + 0.04 * nivel_tope + 0.06 * bono_nihil)
+	var tope_def: float = 1.0 + nivel_tope + 2.0 * bono_nihil
 
-	var mult_vida: float = minf(tope_vida, 1.0 + minutos * 0.08)
-	var mult_dano: float = minf(tope_dano, 1.0 + minutos * 0.055)
-	var mult_vel: float = minf(tope_vel, 1.0 + minutos * 0.015)
-	var mult_cad: float = minf(tope_cad, 1.0 + minutos * 0.015)
-	var bono_defensa: float = floorf(minf(tope_def, minutos * 0.25))
+	var mult_vida: float = minf(tope_vida, 1.0 + minutos * (0.08 + 0.07 * bono_nihil))
+	var mult_dano: float = minf(tope_dano, 1.0 + minutos * (0.055 + 0.045 * bono_nihil))
+	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil))
+	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil))
+	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)))
 	if es_jefe_root:
 		nodo.call("aplicar_escalado_tiempo", mult_vida, mult_dano, mult_vel, bono_defensa)
 		return
@@ -724,8 +751,17 @@ func _soltar_celula_verde(pos: Vector2) -> void:
 	celula.add_to_group("celulas_verdes")
 	contenedor_entidades.add_child(celula)
 
+func _soltar_orbe_morado(pos: Vector2) -> void:
+	var orbe := Polygon2D.new()
+	orbe.polygon = PackedVector2Array([Vector2(0, -10), Vector2(8, -3), Vector2(6, 8), Vector2(-6, 8), Vector2(-8, -3)])
+	orbe.color = Color(0.75, 0.28, 1.0, 0.96)
+	orbe.position = pos
+	orbe.z_index = 5
+	orbe.add_to_group("orbes_morados")
+	contenedor_entidades.add_child(orbe)
+
 func _crear_quiste_emboscada(pos: Vector2) -> void:
-	var quiste_body := StaticBody2D.new()
+	var quiste_body := CharacterBody2D.new()
 	quiste_body.set_script(SCRIPT_QUISTE)
 	quiste_body.position = pos
 	
@@ -746,6 +782,7 @@ func _crear_quiste_emboscada(pos: Vector2) -> void:
 	barra.max_value = 150.0
 	barra.value = 150.0
 	barra.show_percentage = false
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	barra.custom_minimum_size = Vector2(64, 8)
 	barra.position = Vector2(-32, -55)
 	quiste_body.add_child(barra)
@@ -1046,11 +1083,11 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
 	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 12000:
-		if tiempo_sobrevivido >= 360.0:
+		if _nihil_derrotados_sup >= 1:
 			gestor.call("desbloquear_evolucion_heroe", "lyra")
 		if _topes_rotos_jefe >= 1:
 			gestor.call("desbloquear_evolucion_heroe", "macrofago")
-		if pois_completados >= 4:
+		if obtener_porcentaje_explorado() >= 100:
 			gestor.call("desbloquear_evolucion_heroe", "dendritica")
 
 	var rarezas_a_dar: Array[Item.Rareza] = []
@@ -1105,8 +1142,12 @@ func _process(delta: float) -> void:
 	for h in heroes_supervivencia:
 		if is_instance_valid(h):
 			_despejar_niebla_en(h.position)
-	_actualizar_oleadas(delta)
-	_actualizar_jefe(delta)
+	_actualizar_contencion_critica(delta)
+	if _estado_cc != 3:
+		_actualizar_oleadas(delta)
+		_actualizar_jefe(delta)
+	else:
+		_limitar_heroes_en_contencion_critica()
 	_actualizar_pilares_lava(delta)
 	_actualizar_transparencia_pilares()
 	_actualizar_pois_dinamicos(delta)
@@ -1114,6 +1155,7 @@ func _process(delta: float) -> void:
 	_actualizar_audio_enemigos_por_camara()
 	_actualizar_indicador_jefe_fuera_camara()
 	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, "✝ TUMBA", Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
+	_actualizar_indicadores_fuera_camara_grupo("eventos_contencion_critica", _indicadores_cc, "⚠ CONTENCIÓN", Color(1.0, 0.35, 0.62, 0.98), Color(0.28, 0.06, 0.16, 0.92), "contencion")
 	if obtener_porcentaje_explorado() >= 50.0:
 		_actualizar_indicadores_fuera_camara_grupo("zonas_contencion", _indicadores_zonas, "", Color(0.35, 0.95, 1.0, 0.95), Color(0.08, 0.22, 0.28, 0.88), "contencion")
 	_actualizar_hud()
@@ -1256,7 +1298,7 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 				if c is Control and (c as Control).visible:
 					if c == panel_tooltip_hud or c == panel_fin or c == indicador_jefe:
 						continue
-					if _indicadores_tumbas.has(c) or _indicadores_zonas.has(c):
+					if _indicadores_tumbas.has(c) or _indicadores_zonas.has(c) or _indicadores_cc.has(c):
 						continue
 					if rect_ind.intersects((c as Control).get_global_rect()):
 						toca_hud = true
@@ -1497,6 +1539,46 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 			nodo.set_meta("golpeados", golpeados)
 			if radio_actual >= 360.0:
 				nodo.queue_free()
+		elif nodo.is_in_group("ondas_fuego_visual"):
+			var radio_v: float = float(nodo.get_meta("radio_actual", 25.0)) + delta * 240.0
+			var radio_max_v: float = float(nodo.get_meta("radio_max", 145.0))
+			nodo.set_meta("radio_actual", radio_v)
+			var raw_anillo_v = nodo.get_meta("anillo_visual", null)
+			if is_instance_valid(raw_anillo_v) and raw_anillo_v is Node2D:
+				(raw_anillo_v as Node2D).set("radio", radio_v)
+			if radio_v >= radio_max_v:
+				nodo.queue_free()
+		elif nodo.is_in_group("monedas_atp_suelo"):
+			if nodo.get_meta("en_vuelo", false) == true:
+				continue
+			for h in _obtener_heroes_vivos():
+				var dist_m := h.global_position.distance_to(pos_n)
+				if dist_m <= 130.0:
+					(nodo as Node2D).global_position = pos_n.lerp(h.global_position, delta * 8.0)
+				if dist_m <= 36.0:
+					var cant_atp: int = int(nodo.get_meta("valor_atp", 30))
+					var inv_m := get_node_or_null("/root/GlobalInventory")
+					if inv_m != null and inv_m.has_method("agregar_monedas_atp"):
+						inv_m.call("agregar_monedas_atp", cant_atp)
+					_mostrar_texto_flotante_cc(pos_n, "+%d ATP" % cant_atp, Color(1.0, 0.88, 0.25))
+					nodo.queue_free()
+					break
+		elif nodo.is_in_group("artefactos_suelo_cc"):
+			if nodo.get_meta("en_vuelo", false) == true:
+				continue
+			for h in _obtener_heroes_vivos():
+				var dist_a := h.global_position.distance_to(pos_n)
+				if dist_a <= 130.0:
+					(nodo as Node2D).global_position = pos_n.lerp(h.global_position, delta * 8.0)
+				if dist_a <= 42.0:
+					var item_obj: Item = nodo.get_meta("item_drop", null) as Item
+					if item_obj != null:
+						var inv_a := get_node_or_null("/root/GlobalInventory")
+						if inv_a != null and inv_a.has_method("agregar_artefacto"):
+							inv_a.call("agregar_artefacto", item_obj)
+						_mostrar_texto_flotante_cc(pos_n, "★ %s (%s)" % [item_obj.nombre, item_obj.obtener_texto_rareza()], item_obj.obtener_color_rareza())
+					nodo.queue_free()
+					break
 		elif nodo.is_in_group("cruces_cura"):
 			for h in _obtener_heroes_vivos():
 				var dist_c := h.global_position.distance_to(pos_n)
@@ -1509,6 +1591,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					nodo.queue_free()
 					break
 		elif nodo.is_in_group("items_revivir_peligro"):
+			if nodo.get_meta("en_vuelo", false) == true:
+				continue
 			for h in _obtener_heroes_vivos():
 				if h.global_position.distance_to(pos_n) <= 75.0:
 					if _hay_heroe_muerto():
@@ -1529,6 +1613,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					else:
 						for j in range(3):
 							_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
+						for k in range(randi_range(1, 2)):
+							_soltar_orbe_morado(pos_n + Vector2(randf_range(-45, 45), randf_range(-45, 45)))
 					nodo.queue_free()
 					break
 		elif nodo.is_in_group("tumbas_heroes"):
@@ -1568,6 +1654,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 								t_rem.queue_free()
 					nodo.queue_free()
 		elif nodo.is_in_group("celulas_verdes"):
+			if nodo.get_meta("en_vuelo", false) == true:
+				continue
 			for h in heroes_supervivencia:
 				if is_instance_valid(h):
 					var dist := h.global_position.distance_to(pos_n)
@@ -1580,6 +1668,20 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 							celulas_verdes = 0.0
 							barra_celulas.max_value += 5.0
 							_mostrar_eleccion_tarjeta(false)
+						break
+		elif nodo.is_in_group("orbes_morados"):
+			if nodo.get_meta("en_vuelo", false) == true:
+				continue
+			for h in heroes_supervivencia:
+				if is_instance_valid(h):
+					var dist := h.global_position.distance_to(pos_n)
+					if dist <= 130.0:
+						(nodo as Node2D).global_position = pos_n.lerp(h.global_position, delta * 8.0)
+					if dist <= 32.0:
+						for idx_c in range(_cargas_conjuntas.size()):
+							_cargas_conjuntas[idx_c] = minf(100.0, _cargas_conjuntas[idx_c] + 15.0)
+						_actualizar_ui_conjunta()
+						nodo.queue_free()
 						break
 
 func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
@@ -1990,13 +2092,111 @@ func _generar_oleada() -> void:
 			escena_enemigo = ESCENA_ENEMIGO_MEDIO
 		var enemigo: Node2D = escena_enemigo.instantiate()
 		enemigo.position = pos_spawn
+		var es_elite: bool = (escena_enemigo != ESCENA_ENEMIGO_NEXO) and (randf() < 0.14)
+		var mod_elite: String = ""
+		if es_elite:
+			mod_elite = _aplicar_modificador_elite_supervivencia(enemigo)
 		enemigo.tree_exited.connect(func():
 			if is_inside_tree():
 				_verificar_baja_lyra_supervivencia(enemigo)
 				enemigos_eliminados += 1
-				_soltar_celula_verde(enemigo.position)
+				if es_elite:
+					if mod_elite == "Explosivo al morir":
+						_detonar_elite_explosivo(enemigo.position)
+					for _c in range(randi_range(3, 5)):
+						_soltar_celula_verde(enemigo.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
+				else:
+					_soltar_celula_verde(enemigo.position)
 		)
 		contenedor_entidades.add_child(enemigo)
+
+
+func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
+	var mods: Array[String] = ["Vampírico", "Veloz", "Acorazado", "Explosivo al morir"]
+	var elegido: String = mods[randi() % mods.size()]
+	var color_elite := Color.WHITE
+	var escala_elite: float = 1.55
+
+	match elegido:
+		"Vampírico":
+			color_elite = Color(1.0, 0.30, 0.70, 1.0)
+			if "vida_maxima" in enemigo:
+				enemigo.vida_maxima *= 1.45
+				enemigo.vida_actual = enemigo.vida_maxima
+			if "dano_ataque" in enemigo:
+				enemigo.dano_ataque *= 1.20
+			var timer_vamp := Timer.new()
+			timer_vamp.wait_time = 1.0
+			timer_vamp.autostart = true
+			timer_vamp.timeout.connect(func():
+				if is_instance_valid(enemigo) and "vida_actual" in enemigo and "vida_maxima" in enemigo:
+					if enemigo.vida_actual > 0.0 and enemigo.vida_actual < enemigo.vida_maxima:
+						enemigo.vida_actual = minf(enemigo.vida_maxima, enemigo.vida_actual + 4.0)
+			)
+			enemigo.add_child(timer_vamp)
+		"Veloz":
+			color_elite = Color(0.25, 0.95, 1.0, 1.0)
+			escala_elite = 1.45
+			if "velocidad_movimiento" in enemigo:
+				enemigo.velocidad_movimiento *= 1.55
+			if "vida_maxima" in enemigo:
+				enemigo.vida_maxima *= 1.20
+				enemigo.vida_actual = enemigo.vida_maxima
+		"Acorazado":
+			color_elite = Color(1.0, 0.82, 0.22, 1.0)
+			escala_elite = 1.70
+			if "vida_maxima" in enemigo:
+				enemigo.vida_maxima *= 2.20
+				enemigo.vida_actual = enemigo.vida_maxima
+			if "velocidad_movimiento" in enemigo:
+				enemigo.velocidad_movimiento *= 0.88
+		"Explosivo al morir":
+			color_elite = Color(1.0, 0.45, 0.12, 1.0)
+			if "vida_maxima" in enemigo:
+				enemigo.vida_maxima *= 1.35
+				enemigo.vida_actual = enemigo.vida_maxima
+
+	enemigo.scale *= escala_elite
+	enemigo.modulate = color_elite
+
+	var lbl := Label.new()
+	lbl.text = "★ " + elegido
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.position = Vector2(-65.0, -58.0)
+	lbl.size = Vector2(130.0, 22.0)
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", color_elite)
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	lbl.add_theme_constant_override("outline_size", 3)
+	enemigo.add_child(lbl)
+	return elegido
+
+
+func _detonar_elite_explosivo(pos: Vector2) -> void:
+	_lanzar_onda_fuego_solo_visual(pos, 135.0)
+	for h in _obtener_heroes_vivos():
+		if h.position.distance_to(pos) <= 130.0 and h.has_method("recibir_dano"):
+			h.recibir_dano(18.0)
+
+
+func _lanzar_onda_fuego_solo_visual(pos: Vector2, radio_max: float = 140.0) -> void:
+	var onda := Node2D.new()
+	onda.position = pos
+	onda.z_index = 2
+	onda.add_to_group("ondas_fuego_visual")
+	onda.set_meta("radio_actual", 24.0)
+	onda.set_meta("radio_max", radio_max)
+	var anillo := Node2D.new()
+	anillo.set_script(SCRIPT_BARRA_CIRCULAR)
+	anillo.set("max_value", 1.0)
+	anillo.set("value", 1.0)
+	anillo.set("radio", 24.0)
+	anillo.set("grosor", 12.0)
+	anillo.set("color_fondo", Color(1.0, 0.25, 0.05, 0.0))
+	anillo.set("color_relleno", Color(1.0, 0.45, 0.08, 0.85))
+	onda.add_child(anillo)
+	onda.set_meta("anillo_visual", anillo)
+	contenedor_entidades.add_child(onda)
 
 func _lanzar_onda_fuego(pos: Vector2) -> void:
 	var onda := Node2D.new()
@@ -2016,6 +2216,559 @@ func _lanzar_onda_fuego(pos: Vector2) -> void:
 	onda.add_child(anillo)
 	onda.set_meta("anillo_visual", anillo)
 	contenedor_entidades.add_child(onda)
+
+
+# ==============================================================================
+# EVENTO DE CONTENCIÓN CRÍTICA (CON RELOJ)
+# ==============================================================================
+func _asegurar_ui_contencion_critica() -> void:
+	var hud := get_node_or_null("HUDSupervivencia")
+	if hud == null:
+		return
+	if _panel_reloj_cc == null:
+		_panel_reloj_cc = PanelContainer.new()
+		_panel_reloj_cc.name = "PanelRelojContencion"
+		_panel_reloj_cc.anchor_left = 0.5
+		_panel_reloj_cc.anchor_right = 0.5
+		_panel_reloj_cc.anchor_top = 0.0
+		_panel_reloj_cc.anchor_bottom = 0.0
+		_panel_reloj_cc.offset_left = -215.0
+		_panel_reloj_cc.offset_right = 215.0
+		_panel_reloj_cc.offset_top = 64.0
+		_panel_reloj_cc.offset_bottom = 102.0
+		_panel_reloj_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.14, 0.04, 0.10, 0.90)
+		st.border_color = Color(1.0, 0.30, 0.55, 0.95)
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(10)
+		st.set_content_margin_all(6)
+		_panel_reloj_cc.add_theme_stylebox_override("panel", st)
+		_panel_reloj_cc.visible = false
+		hud.add_child(_panel_reloj_cc)
+
+		_lbl_reloj_cc = Label.new()
+		_lbl_reloj_cc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl_reloj_cc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_reloj_cc.add_theme_font_size_override("font_size", 15)
+		_lbl_reloj_cc.add_theme_color_override("font_color", Color(1.0, 0.88, 0.94, 1.0))
+		_panel_reloj_cc.add_child(_lbl_reloj_cc)
+
+	if _lbl_conteo_cc == null:
+		_lbl_conteo_cc = Label.new()
+		_lbl_conteo_cc.name = "LblConteoInicioCC"
+		_lbl_conteo_cc.set_anchors_preset(Control.PRESET_CENTER)
+		_lbl_conteo_cc.offset_left = -160.0
+		_lbl_conteo_cc.offset_right = 160.0
+		_lbl_conteo_cc.offset_top = -80.0
+		_lbl_conteo_cc.offset_bottom = 80.0
+		_lbl_conteo_cc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl_conteo_cc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl_conteo_cc.add_theme_font_size_override("font_size", 76)
+		_lbl_conteo_cc.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
+		_lbl_conteo_cc.add_theme_color_override("font_outline_color", Color(0.18, 0.02, 0.08, 0.98))
+		_lbl_conteo_cc.add_theme_constant_override("outline_size", 8)
+		_lbl_conteo_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl_conteo_cc.visible = false
+		hud.add_child(_lbl_conteo_cc)
+
+
+func _actualizar_contencion_critica(delta: float) -> void:
+	_asegurar_ui_contencion_critica()
+	if _estado_cc == 0:
+		_timer_contencion_critica -= delta
+		if _timer_contencion_critica <= 0.0:
+			_timer_contencion_critica = INTERVALO_CONTENCION_CRITICA
+			_iniciar_aparicion_contencion_critica()
+		return
+
+	if _estado_cc == 1 or _estado_cc == 2:
+		var hay_heroe_dentro := false
+		for h in _obtener_heroes_vivos():
+			if h.global_position.distance_to(_centro_cc) <= RADIO_CONTENCION_CRITICA:
+				hay_heroe_dentro = true
+				break
+
+		if hay_heroe_dentro:
+			if _estado_cc == 1:
+				_estado_cc = 2
+				_timer_cc_inicio = 5.0
+				if is_instance_valid(_nodo_area_cc):
+					_nodo_area_cc.set("palpitando", true)
+			_timer_cc_inicio -= delta
+			if _lbl_conteo_cc != null:
+				_lbl_conteo_cc.visible = true
+				_lbl_conteo_cc.text = str(maxi(1, int(ceilf(_timer_cc_inicio))))
+			if _panel_reloj_cc != null and _lbl_reloj_cc != null:
+				_panel_reloj_cc.visible = true
+				_lbl_reloj_cc.text = "⏳ INICIANDO CONTENCIÓN CRÍTICA..."
+			if _timer_cc_inicio <= 0.0:
+				_comenzar_desafio_contencion_critica()
+		else:
+			if _estado_cc == 2:
+				_estado_cc = 1
+				if is_instance_valid(_nodo_area_cc):
+					_nodo_area_cc.set("palpitando", false)
+				if _lbl_conteo_cc != null:
+					_lbl_conteo_cc.visible = false
+			_timer_cc_espera -= delta
+			if _panel_reloj_cc != null and _lbl_reloj_cc != null:
+				_panel_reloj_cc.visible = true
+				_lbl_reloj_cc.text = "⚠ CONTENCIÓN CRÍTICA: %ds — ¡Entra al área!" % maxi(0, int(ceilf(_timer_cc_espera)))
+			if _timer_cc_espera <= 0.0:
+				_cancelar_contencion_sin_iniciar()
+	elif _estado_cc == 3:
+		_timer_cc_desafio -= delta
+		var transcurrido: float = DURACION_DESAFIO_CONTENCION - _timer_cc_desafio
+		if _panel_reloj_cc != null and _lbl_reloj_cc != null:
+			_panel_reloj_cc.visible = true
+			_lbl_reloj_cc.text = "🔥 CONTENCIÓN CRÍTICA: %ds — ¡Destruye el Quiste!" % maxi(0, int(ceilf(_timer_cc_desafio)))
+		if transcurrido >= 30.0 and not _cc_jefe1_spawneado:
+			_cc_jefe1_spawneado = true
+			_spawnear_jefe_contencion_critica(ESCENA_JEFE_1)
+		if transcurrido >= 45.0 and not _cc_jefe2_spawneado:
+			_cc_jefe2_spawneado = true
+			_spawnear_jefe_contencion_critica(ESCENA_JEFE_2)
+		if _timer_cc_desafio <= 0.0:
+			_finalizar_contencion_critica_derrota()
+
+
+func _iniciar_aparicion_contencion_critica() -> void:
+	var pos_cand := Vector2(randf_range(950.0, MAPA_ANCHO - 950.0), randf_range(950.0, MAPA_ALTO - 950.0))
+	for _i in range(10):
+		var c := Vector2(randf_range(950.0, MAPA_ANCHO - 950.0), randf_range(950.0, MAPA_ALTO - 950.0))
+		if _posicion_lejos_de_pilares(c, 220.0):
+			pos_cand = c
+			break
+	_centro_cc = pos_cand
+	_estado_cc = 1
+	_timer_cc_espera = DURACION_ESPERA_CONTENCION
+	_cc_jefe1_spawneado = false
+	_cc_jefe2_spawneado = false
+
+	_nodo_area_cc = Node2D.new()
+	_nodo_area_cc.name = "AreaContencionCritica"
+	_nodo_area_cc.position = _centro_cc
+	_nodo_area_cc.z_index = 1
+	_nodo_area_cc.add_to_group("eventos_contencion_critica")
+	var script_area := GDScript.new()
+	script_area.source_code = """extends Node2D
+var radio: float = 820.0
+var palpitando: bool = false
+var _t: float = 0.0
+func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
+func _draw() -> void:
+	var esc_alpha: float = 1.0
+	var esc_rad: float = 1.0
+	if palpitando:
+		esc_alpha = 0.72 + 0.45 * sin(_t * 7.0)
+		esc_rad = 1.0 + 0.025 * sin(_t * 7.0)
+	var r: float = radio * esc_rad
+	draw_circle(Vector2.ZERO, r, Color(0.95, 0.16, 0.38, clampf(0.22 * esc_alpha, 0.08, 0.48)))
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 96, Color(1.0, 0.36, 0.58, clampf(0.85 * esc_alpha, 0.3, 1.0)), 6.0, true)
+"""
+	script_area.reload()
+	_nodo_area_cc.set_script(script_area)
+	_nodo_area_cc.set("radio", RADIO_CONTENCION_CRITICA)
+	contenedor_entidades.add_child(_nodo_area_cc)
+
+
+func _cancelar_contencion_sin_iniciar() -> void:
+	_estado_cc = 0
+	if is_instance_valid(_nodo_area_cc):
+		_nodo_area_cc.queue_free()
+	_nodo_area_cc = null
+	if _panel_reloj_cc != null:
+		_panel_reloj_cc.visible = false
+	if _lbl_conteo_cc != null:
+		_lbl_conteo_cc.visible = false
+
+
+func _comenzar_desafio_contencion_critica() -> void:
+	_estado_cc = 3
+	_timer_cc_desafio = DURACION_DESAFIO_CONTENCION
+	if _lbl_conteo_cc != null:
+		_lbl_conteo_cc.visible = false
+	if is_instance_valid(_nodo_area_cc):
+		_nodo_area_cc.set("palpitando", false)
+		if _nodo_area_cc.is_in_group("eventos_contencion_critica"):
+			_nodo_area_cc.remove_from_group("eventos_contencion_critica")
+
+	# Mover a cualquier héroe rezagado al interior del área para no quedar atrapado fuera de los pilares
+	for h in _obtener_heroes_vivos():
+		var dist_h: float = h.global_position.distance_to(_centro_cc)
+		if dist_h > RADIO_CONTENCION_CRITICA - 70.0:
+			var dir_in := (h.global_position - _centro_cc).normalized()
+			if dir_in == Vector2.ZERO:
+				dir_in = Vector2.RIGHT
+			h.global_position = _centro_cc + dir_in * (RADIO_CONTENCION_CRITICA - 90.0)
+
+	_congelar_enemigos_externos_cc()
+	_crear_niebla_contencion_critica()
+	_crear_pilares_contencion_critica()
+	_spawnear_quiste_gigante_cc()
+
+
+func _limitar_heroes_en_contencion_critica() -> void:
+	var limite: float = RADIO_CONTENCION_CRITICA - 22.0
+	for h in _obtener_heroes_vivos():
+		var offset: Vector2 = h.global_position - _centro_cc
+		if offset.length() > limite:
+			h.global_position = _centro_cc + offset.normalized() * limite
+
+
+func _crear_niebla_contencion_critica() -> void:
+	if is_instance_valid(_nodo_niebla_cc):
+		_nodo_niebla_cc.queue_free()
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform vec2 centro_px = vec2(2880.0, 1620.0);
+uniform float radio_px = 440.0;
+uniform vec2 tamano_mapa = vec2(5760.0, 3240.0);
+void fragment() {
+	vec2 pos = UV * tamano_mapa;
+	float d = distance(pos, centro_px);
+	float alpha = smoothstep(radio_px - 8.0, radio_px + 28.0, d) * 0.93;
+	COLOR = vec4(0.03, 0.01, 0.06, alpha);
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("centro_px", _centro_cc)
+	mat.set_shader_parameter("radio_px", RADIO_CONTENCION_CRITICA)
+	mat.set_shader_parameter("tamano_mapa", Vector2(MAPA_ANCHO, MAPA_ALTO))
+
+	_nodo_niebla_cc = ColorRect.new()
+	_nodo_niebla_cc.name = "NieblaContencionCritica"
+	_nodo_niebla_cc.position = Vector2.ZERO
+	_nodo_niebla_cc.size = Vector2(MAPA_ANCHO, MAPA_ALTO)
+	_nodo_niebla_cc.z_index = 52
+	_nodo_niebla_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nodo_niebla_cc.material = mat
+	add_child(_nodo_niebla_cc)
+
+
+func _crear_pilares_contencion_critica() -> void:
+	_pilares_cc.clear()
+	var total_pilares: int = 60
+	for i in range(total_pilares):
+		var ang: float = (float(i) / float(total_pilares)) * TAU
+		var pos_p: Vector2 = _centro_cc + Vector2(cos(ang), sin(ang)) * (RADIO_CONTENCION_CRITICA + 24.0)
+		var pilar := StaticBody2D.new()
+		pilar.position = pos_p
+		var sprite := _crear_sprite_animado(TEX_PILAR_SHEET, 15, 10.0)
+		sprite.scale = Vector2(0.85, 1.45)
+		sprite.offset = Vector2(0, -145)
+		sprite.modulate = Color(1.0, 0.72, 0.85, 1.0)
+		pilar.add_child(sprite)
+		var col := CollisionShape2D.new()
+		var shape := CircleShape2D.new()
+		shape.radius = 48.0
+		col.shape = shape
+		pilar.add_child(col)
+		contenedor_entidades.add_child(pilar)
+		_pilares_cc.append(pilar)
+
+
+func _congelar_enemigos_externos_cc() -> void:
+	_enemigos_congelados_cc.clear()
+	var gestor := get_node_or_null("/root/GestorGlobal")
+	if gestor != null and gestor.has_method("limpiar_objetivo_marcado"):
+		gestor.limpiar_objetivo_marcado()
+	for n in contenedor_entidades.get_children():
+		if not is_instance_valid(n) or not (n is Node2D):
+			continue
+		if n.is_in_group("enemigos"):
+			var entry := {
+				"nodo": n,
+				"process_mode": n.process_mode,
+				"layer": n.get("collision_layer") if "collision_layer" in n else 0,
+				"mask": n.get("collision_mask") if "collision_mask" in n else 0,
+				"alpha": (n as Node2D).modulate.a
+			}
+			_enemigos_congelados_cc.append(entry)
+			n.remove_from_group("enemigos")
+			if "collision_layer" in n:
+				n.set("collision_layer", 0)
+			if "collision_mask" in n:
+				n.set("collision_mask", 0)
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			var tw := create_tween()
+			tw.tween_property(n, "modulate:a", 0.0, 0.55)
+
+
+func _descongelar_enemigos_externos_cc() -> void:
+	for entry in _enemigos_congelados_cc:
+		var n = entry.get("nodo", null)
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.process_mode = int(entry.get("process_mode", Node.PROCESS_MODE_INHERIT))
+			if "collision_layer" in n:
+				n.set("collision_layer", int(entry.get("layer", 4)))
+			if "collision_mask" in n:
+				n.set("collision_mask", int(entry.get("mask", 1)))
+			n.add_to_group("enemigos")
+			var tw := create_tween()
+			tw.tween_property(n, "modulate:a", float(entry.get("alpha", 1.0)), 0.45)
+	_enemigos_congelados_cc.clear()
+
+
+func _spawnear_quiste_gigante_cc() -> void:
+	var quiste := CharacterBody2D.new()
+	quiste.set_script(SCRIPT_QUISTE_GIGANTE)
+	quiste.position = _centro_cc
+
+	var col := CollisionShape2D.new()
+	var sh := CircleShape2D.new()
+	sh.radius = 74.0
+	col.shape = sh
+	quiste.add_child(col)
+
+	var anim := _crear_sprite_animado(TEX_QUISTE_SHEET, 15, 12.0)
+	anim.scale = Vector2(0.85, 0.85)
+	anim.modulate = Color(1.0, 0.55, 0.72, 1.0)
+	anim.pause()
+	anim.frame = 0
+	anim.sprite_frames.set_animation_loop("default", false)
+	quiste.add_child(anim)
+
+	var barra := ProgressBar.new()
+	var vida_quiste: float = 2800.0 + tiempo_sobrevivido * 5.0
+	barra.max_value = vida_quiste
+	barra.value = vida_quiste
+	barra.show_percentage = false
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	barra.custom_minimum_size = Vector2(140, 12)
+	barra.position = Vector2(-70, -110)
+	quiste.add_child(barra)
+
+	contenedor_entidades.add_child(quiste)
+	_quiste_cc = quiste
+	_enemigos_internos_cc.clear()
+
+	var escenas_cc: Array[PackedScene] = [
+		ESCENA_ENEMIGO_BASE,
+		ESCENA_ENEMIGO_MEDIO,
+		ESCENA_ENEMIGO_ESPICULO,
+		ESCENA_ENEMIGO_FUERTE
+	]
+	quiste.call("configurar",
+		vida_quiste,
+		contenedor_entidades,
+		escenas_cc,
+		anim,
+		barra,
+		_centro_cc,
+		RADIO_CONTENCION_CRITICA,
+		_finalizar_contencion_critica_victoria,
+		func(enem_generado: Node2D):
+			if is_instance_valid(enem_generado):
+				_enemigos_internos_cc.append(enem_generado)
+	)
+
+
+func _spawnear_jefe_contencion_critica(escena_jefe: PackedScene) -> void:
+	if escena_jefe == null:
+		return
+	var jefe: Node2D = escena_jefe.instantiate()
+	var ang: float = randf() * TAU
+	jefe.position = _centro_cc + Vector2(cos(ang), sin(ang)) * 185.0
+	jefe.set_meta("jefe_evento_contencion", true)
+	contenedor_entidades.add_child(jefe)
+	_enemigos_internos_cc.append(jefe)
+
+
+func _limpiar_estructura_contencion_critica() -> void:
+	if is_instance_valid(_nodo_area_cc):
+		_nodo_area_cc.queue_free()
+	_nodo_area_cc = null
+	if is_instance_valid(_nodo_niebla_cc):
+		_nodo_niebla_cc.queue_free()
+	_nodo_niebla_cc = null
+	for p in _pilares_cc:
+		if is_instance_valid(p):
+			p.queue_free()
+	_pilares_cc.clear()
+	if _panel_reloj_cc != null:
+		_panel_reloj_cc.visible = false
+	if _lbl_conteo_cc != null:
+		_lbl_conteo_cc.visible = false
+	_quiste_cc = null
+
+
+func _finalizar_contencion_critica_victoria() -> void:
+	if _estado_cc != 3:
+		return
+	_estado_cc = 0
+	var origen_recompensas: Vector2 = _centro_cc
+	_soltar_recompensas_contencion_critica(origen_recompensas)
+	for ei in _enemigos_internos_cc:
+		if is_instance_valid(ei) and not ei.is_queued_for_deletion():
+			if ei.is_in_group("enemigos"):
+				ei.remove_from_group("enemigos")
+			var tw_e := create_tween()
+			tw_e.tween_property(ei, "modulate:a", 0.0, 0.35)
+			tw_e.tween_callback(ei.queue_free)
+	_enemigos_internos_cc.clear()
+	_limpiar_estructura_contencion_critica()
+	_descongelar_enemigos_externos_cc()
+
+	# Encolar 2 tarjetas comunes (1) y 1 tarjeta de héroe (6 u 11) automáticamente tras ver caer el botín
+	var tier_heroe: int = 6 if randf() < 0.5 else 11
+	_cola_tarjetas_heroe.append(1)
+	_cola_tarjetas_heroe.append(1)
+	_cola_tarjetas_heroe.append(tier_heroe)
+	get_tree().create_timer(1.05).timeout.connect(func():
+		if is_inside_tree() and not panel_fin.visible and get_node_or_null("PantallaMejorasSupervivencia") == null:
+			if not _cola_tarjetas_heroe.is_empty():
+				_nivel_tarjeta_pendiente = _cola_tarjetas_heroe.pop_front()
+				_mostrar_eleccion_tarjeta(true)
+	)
+
+
+func _finalizar_contencion_critica_derrota() -> void:
+	if _estado_cc != 3:
+		return
+	_estado_cc = 0
+	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("escupir_oleada_elite_y_desaparecer"):
+		_quiste_cc.call("escupir_oleada_elite_y_desaparecer", func(enem_elite: Node2D):
+			if is_instance_valid(enem_elite):
+				_aplicar_modificador_elite_supervivencia(enem_elite)
+				enem_elite.tree_exited.connect(func():
+					if is_inside_tree():
+						_verificar_baja_lyra_supervivencia(enem_elite)
+						enemigos_eliminados += 1
+						for _c in range(randi_range(3, 5)):
+							_soltar_celula_verde(enem_elite.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
+				)
+		)
+	_enemigos_internos_cc.clear()
+	_limpiar_estructura_contencion_critica()
+	_descongelar_enemigos_externos_cc()
+
+
+func _soltar_recompensas_contencion_critica(origen: Vector2) -> void:
+	# Orbes verdes (9)
+	for _v in range(9):
+		var c_v := Polygon2D.new()
+		c_v.polygon = PackedVector2Array([Vector2(0, -10), Vector2(8, -3), Vector2(6, 8), Vector2(-6, 8), Vector2(-8, -3)])
+		c_v.color = Color(0.25, 1.0, 0.35, 0.95)
+		c_v.z_index = 5
+		c_v.add_to_group("celulas_verdes")
+		_lanzar_recompensa_parabola(c_v, origen, _destino_loot_cc(origen, 220.0))
+
+	# Orbes morados (4)
+	for _m in range(4):
+		var c_m := Polygon2D.new()
+		c_m.polygon = PackedVector2Array([Vector2(0, -10), Vector2(8, -3), Vector2(6, 8), Vector2(-6, 8), Vector2(-8, -3)])
+		c_m.color = Color(0.75, 0.28, 1.0, 0.96)
+		c_m.z_index = 5
+		c_m.add_to_group("orbes_morados")
+		_lanzar_recompensa_parabola(c_m, origen, _destino_loot_cc(origen, 210.0))
+
+	# Monedas ATP del juego (5 monedas de 30 ATP)
+	var tex_moneda: Texture2D = load("res://sprites/Items/Moneda/chispa_atp.png") as Texture2D
+	for _a in range(5):
+		var moneda := Node2D.new()
+		moneda.z_index = 5
+		moneda.add_to_group("monedas_atp_suelo")
+		moneda.set_meta("valor_atp", 30)
+		if tex_moneda != null:
+			var sp_m := Sprite2D.new()
+			sp_m.texture = tex_moneda
+			sp_m.scale = Vector2(0.42, 0.42)
+			moneda.add_child(sp_m)
+		else:
+			var lbl_m := Label.new()
+			lbl_m.text = "🪙"
+			lbl_m.add_theme_font_size_override("font_size", 24)
+			lbl_m.position = Vector2(-12, -16)
+			moneda.add_child(lbl_m)
+		_lanzar_recompensa_parabola(moneda, origen, _destino_loot_cc(origen, 210.0))
+
+	# Objeto raro aleatorio garantizado con alta probabilidad de ser legendario
+	var roll_r := randf()
+	var rareza_obj: Item.Rareza = Item.Rareza.LEGENDARIO if roll_r < 0.45 else (Item.Rareza.EPICO if roll_r < 0.75 else Item.Rareza.RARO)
+	var item_drop: Item = FabricaDeDrops.crear_artefacto_aleatorio(rareza_obj)
+	if item_drop != null:
+		var nodo_item := Node2D.new()
+		nodo_item.z_index = 6
+		nodo_item.add_to_group("artefactos_suelo_cc")
+		nodo_item.set_meta("item_drop", item_drop)
+		var halo_i := Polygon2D.new()
+		var pts_i := PackedVector2Array()
+		for idx_p in range(16):
+			var ang_p := (float(idx_p) / 16.0) * TAU
+			pts_i.append(Vector2(cos(ang_p), sin(ang_p)) * 26.0)
+		halo_i.polygon = pts_i
+		var col_r: Color = item_drop.obtener_color_rareza()
+		halo_i.color = Color(col_r.r, col_r.g, col_r.b, 0.38)
+		nodo_item.add_child(halo_i)
+		if item_drop.icono != null:
+			var sp_i := Sprite2D.new()
+			sp_i.texture = item_drop.icono
+			var max_dim: float = maxf(float(item_drop.icono.get_width()), float(item_drop.icono.get_height()))
+			var esc_i: float = 42.0 / maxf(1.0, max_dim)
+			sp_i.scale = Vector2(esc_i, esc_i)
+			nodo_item.add_child(sp_i)
+		_lanzar_recompensa_parabola(nodo_item, origen, _destino_loot_cc(origen, 175.0))
+
+	# Objeto de revivir un héroe
+	var nodo_rev := Node2D.new()
+	nodo_rev.z_index = 5
+	nodo_rev.add_to_group("items_revivir_peligro")
+	var halo_r := Polygon2D.new()
+	var pts_r := PackedVector2Array()
+	for i_r in range(16):
+		var a_r := (float(i_r) / 16.0) * TAU
+		pts_r.append(Vector2(cos(a_r), sin(a_r)) * 28.0)
+	halo_r.polygon = pts_r
+	halo_r.color = Color(0.25, 1.0, 0.55, 0.30)
+	nodo_rev.add_child(halo_r)
+	var lbl_r := Label.new()
+	lbl_r.text = "⚕️"
+	lbl_r.add_theme_font_size_override("font_size", 32)
+	lbl_r.position = Vector2(-18, -22)
+	nodo_rev.add_child(lbl_r)
+	_lanzar_recompensa_parabola(nodo_rev, origen, _destino_loot_cc(origen, 165.0))
+
+
+func _destino_loot_cc(origen: Vector2, radio_max: float) -> Vector2:
+	var ang: float = randf() * TAU
+	var dist: float = randf_range(65.0, radio_max)
+	return origen + Vector2(cos(ang), sin(ang)) * dist
+
+
+func _lanzar_recompensa_parabola(nodo: Node2D, origen: Vector2, destino: Vector2) -> void:
+	nodo.position = origen + Vector2(0.0, -28.0)
+	nodo.set_meta("en_vuelo", true)
+	contenedor_entidades.add_child(nodo)
+	var pico: Vector2 = origen.lerp(destino, 0.5) + Vector2(0.0, -85.0)
+	var tw := nodo.create_tween()
+	tw.tween_property(nodo, "position", pico, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(nodo, "position", destino, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		if is_instance_valid(nodo):
+			nodo.set_meta("en_vuelo", false)
+	)
+
+
+func _mostrar_texto_flotante_cc(pos: Vector2, texto: String, color: Color) -> void:
+	var lbl := Label.new()
+	lbl.text = texto
+	lbl.position = pos + Vector2(-90.0, -40.0)
+	lbl.size = Vector2(180.0, 28.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.z_index = 60
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	lbl.add_theme_constant_override("outline_size", 4)
+	contenedor_entidades.add_child(lbl)
+	var tw := lbl.create_tween().set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 42.0, 1.1)
+	tw.tween_property(lbl, "modulate:a", 0.0, 1.1)
+	tw.chain().tween_callback(lbl.queue_free)
 
 func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
 	if not is_instance_valid(enemigo):
@@ -2223,6 +2976,7 @@ func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 	heroes_seleccionados = validos
 	if heroes_seleccionados.is_empty():
 		return
+	set_meta("bloqueo_marcado_frame", Engine.get_process_frames())
 	if heroes_seleccionados.size() == 1:
 		var h := heroes_seleccionados[0]
 		if h.has_method("ordenar_movimiento_a"):
