@@ -34,6 +34,11 @@ window/size/min_height=540
 
 pointing/emulate_touch_from_mouse=true
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/translations.es.translation", "res://localization/translations.en.translation")
+locale/fallback="es"
+
 [layer_names]
 
 2d_physics/layer_1="Obstaculos"

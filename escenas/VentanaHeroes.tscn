@@ -75,13 +75,13 @@ theme_override_constants/separation = 20
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
-text = "◀ VOLVER"
+text = "opt_btn_back"
 
 [node name="TituloVentana" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior" unique_id=987123462]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "GESTIÓN DE HÉROES"
+text = "hero_title"
 vertical_alignment = 1
 
 [node name="ContenedorPestanasSecciones" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
@@ -92,13 +92,13 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 custom_minimum_size = Vector2(115, 36)
 layout_mode = 2
-text = "⚡ Habilidades"
+text = "hero_tab_skills"
 
 [node name="BotonSeccionObjetos" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior/ContenedorPestanasSecciones"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(115, 36)
 layout_mode = 2
-text = "🧬 Objetos"
+text = "hero_tab_items"
 
 [node name="SeparadorTit" type="VSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
 layout_mode = 2
@@ -243,14 +243,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "🧪 Resetear a Nivel 1 (Pruebas)"
+text = "hero_btn_reset_lvl"
 
 [node name="BotonSubirNivelPrueba" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123500]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "⭐ Subir +1 Nivel (Pruebas)"
+text = "hero_btn_add_lvl"
 
 [node name="SeparadorStats" type="HSeparator" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelPerfilIzquierdo/MargenPerfil/VBoxPerfil" unique_id=987123476]
 layout_mode = 2
@@ -314,7 +314,7 @@ text = "PUNTOS DISPONIBLES: 1"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(170, 32)
 layout_mode = 2
-text = "🔄 Restablecer Puntos"
+text = "hero_btn_reset_pts"
 
 [node name="DesplazamientoHabilidades" type="ScrollContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades" unique_id=987123488]
 layout_mode = 2
@@ -600,7 +600,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Selecciona un objeto"
+text = "hero_item_select_title"
 
 [node name="EtiquetaDetalleDescObj" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera/VBoxDetalleTextos"]
 unique_name_in_owner = true
@@ -617,7 +617,7 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
-text = "Equipar"
+text = "hero_item_btn_equip"
 
 [node name="EspaciadorAccionObj" type="Control" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
 layout_mode = 2
@@ -627,7 +627,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 30)
 layout_mode = 2
-text = "Mejorar Nivel"
+text = "hero_item_btn_upgrade"
 
 [node name="BotonVenderObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
 unique_name_in_owner = true

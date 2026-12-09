@@ -274,14 +274,14 @@ func _construir_interfaz() -> void:
 	var btn_volver := Button.new()
 	btn_volver.name = "BotonVolver"
 	btn_volver.custom_minimum_size = Vector2(118, 38)
-	btn_volver.text = "◀ VOLVER"
+	btn_volver.text = tr("opt_btn_back")
 	_aplicar_estilo_boton(btn_volver, Color(0.35, 0.72, 0.92, 1.0))
 	btn_volver.pressed.connect(_al_pulsar_volver)
 	btn_volver.mouse_entered.connect(_al_hover_sfx)
 	barra_sup.add_child(btn_volver)
 
 	var lbl_titulo := Label.new()
-	lbl_titulo.text = "ENCICLOPEDIA DE SUPERVIVENCIA"
+	lbl_titulo.text = tr("codex_title")
 	lbl_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl_titulo.add_theme_font_size_override("font_size", 24)
@@ -304,7 +304,7 @@ func _construir_interfaz() -> void:
 		var texto_f: String = item[1]
 		var col_f: Color = item[2]
 		var btn_f := Button.new()
-		btn_f.text = texto_f
+		btn_f.text = tr(texto_f)
 		btn_f.custom_minimum_size = Vector2(150, 36)
 		_aplicar_estilo_boton(btn_f, col_f)
 		btn_f.pressed.connect(_al_cambiar_filtro.bind(clave))
@@ -313,7 +313,7 @@ func _construir_interfaz() -> void:
 		_botones_filtro[clave] = {"boton": btn_f, "color": col_f}
 
 	var lbl_ayuda := Label.new()
-	lbl_ayuda.text = "Haz clic o toca cualquier tarjeta para ver sus estadísticas y habilidades"
+	lbl_ayuda.text = tr("codex_help")
 	lbl_ayuda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lbl_ayuda.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -428,7 +428,7 @@ func _crear_tarjeta_entrada(entrada: Dictionary) -> Control:
 	# Etiqueta categoría
 	var lbl_cat := Label.new()
 	lbl_cat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_cat.text = str(entrada.get("etiqueta", "")) if desbloqueada else "???"
+	lbl_cat.text = tr(str(entrada.get("etiqueta", ""))) if desbloqueada else "???"
 	lbl_cat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_cat.add_theme_font_size_override("font_size", 11)
 	lbl_cat.add_theme_color_override("font_color", col_tema.lightened(0.2))
@@ -460,7 +460,7 @@ func _crear_tarjeta_entrada(entrada: Dictionary) -> Control:
 	# Nombre
 	var lbl_nom := Label.new()
 	lbl_nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl_nom.text = str(entrada.get("nombre", "")) if desbloqueada else "Desconocido"
+	lbl_nom.text = tr(str(entrada.get("nombre", ""))) if desbloqueada else tr("codex_unknown")
 	lbl_nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_nom.add_theme_font_size_override("font_size", 14)
@@ -570,7 +570,7 @@ func _construir_modal_detalle() -> void:
 
 	# Sección Estadísticas
 	var lbl_sec_stats := Label.new()
-	lbl_sec_stats.text = "ESTADÍSTICAS Y PARÁMETROS"
+	lbl_sec_stats.text = tr("codex_stats_title")
 	lbl_sec_stats.add_theme_font_size_override("font_size", 13)
 	lbl_sec_stats.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0, 1.0))
 	vbox_det.add_child(lbl_sec_stats)
@@ -594,7 +594,7 @@ func _construir_modal_detalle() -> void:
 
 	# Sección Habilidades
 	var lbl_sec_hab := Label.new()
-	lbl_sec_hab.text = "HABILIDADES Y COMPORTAMIENTO"
+	lbl_sec_hab.text = tr("codex_skills_title")
 	lbl_sec_hab.add_theme_font_size_override("font_size", 13)
 	lbl_sec_hab.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0, 1.0))
 	vbox_det.add_child(lbl_sec_hab)

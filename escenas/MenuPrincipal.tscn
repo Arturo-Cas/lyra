@@ -511,7 +511,7 @@ theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "INICIAR MISIÓN"
+text = "menu_btn_start_mission"
 icon = ExtResource("19_ico_mision")
 alignment = 0
 
@@ -526,7 +526,7 @@ theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "HABILIDADES Y EQUIPO"
+text = "menu_btn_heroes_gear"
 icon = ExtResource("20_ico_heroe")
 alignment = 0
 
@@ -541,7 +541,7 @@ theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "ENCICLOPEDIA"
+text = "menu_btn_encyclopedia"
 icon = ExtResource("23_ico_codex")
 alignment = 0
 
@@ -556,7 +556,7 @@ theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "OPCIONES"
+text = "menu_btn_options"
 icon = ExtResource("21_ico_opciones")
 alignment = 0
 
@@ -571,7 +571,7 @@ theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
 theme_override_styles/hover = SubResource("StyleBoxTexture_btn_hover")
-text = "SALIR"
+text = "menu_btn_exit"
 icon = ExtResource("22_ico_salir")
 alignment = 0
 

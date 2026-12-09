@@ -106,10 +106,10 @@ func _mostrar_linea_actual() -> void:
 	var texto: String = datos.get("texto", "")
 	var color_nombre: Color = datos.get("color", Color.WHITE)
 
-	lbl_nombre.text = nombre
+	lbl_nombre.text = tr(nombre)
 	lbl_nombre.modulate = color_nombre
 
-	lbl_texto.text = texto
+	lbl_texto.text = tr(texto)
 	lbl_texto.visible_characters = 0
 	_caracteres_visibles_float = 0.0
 	_escribiendo = true

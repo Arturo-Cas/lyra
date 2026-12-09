@@ -165,9 +165,9 @@ func _actualizar_paso_visual() -> void:
 		Paso.SELECCIONAR_HEROE:
 			_rect_objetivo_pantalla = _obtener_rect_tarjeta_phagos(tam_pantalla)
 			if _es_movil:
-				lbl_instruccion.text = "Toca el recuadro de Phagos para seleccionarlo."
+				lbl_instruccion.text = tr("Toca el recuadro de Phagos para seleccionarlo.")
 			else:
-				lbl_instruccion.text = "Haz clic en Phagos o presiona '2' para seleccionarlo."
+				lbl_instruccion.text = tr("Haz clic en Phagos o presiona '2' para seleccionarlo.")
 
 		Paso.MOVER_HEROE:
 			es_circulo = true
@@ -179,17 +179,17 @@ func _actualizar_paso_visual() -> void:
 				diametro
 			)
 			if _es_movil:
-				lbl_instruccion.text = "Toca esta zona del suelo para mover a Phagos."
+				lbl_instruccion.text = tr("Toca esta zona del suelo para mover a Phagos.")
 			else:
-				lbl_instruccion.text = "Haz clic en esta zona del suelo para mover a Phagos."
+				lbl_instruccion.text = tr("Haz clic en esta zona del suelo para mover a Phagos.")
 
 		Paso.USAR_HABILIDAD:
 			_establecer_habilidades_phagos_activas(true)
 			_rect_objetivo_pantalla = _obtener_rect_habilidades_phagos(tam_pantalla)
 			if _es_movil:
-				lbl_instruccion.text = "Toca una habilidad de Phagos para activarla."
+				lbl_instruccion.text = tr("Toca una habilidad de Phagos para activarla.")
 			else:
-				lbl_instruccion.text = "Haz clic en la habilidad de Phagos (o presiona 'W')."
+				lbl_instruccion.text = tr("Haz clic en la habilidad de Phagos (o presiona 'W').")
 
 		Paso.SELECCIONAR_ENEMIGO:
 			es_circulo = true
@@ -199,16 +199,16 @@ func _actualizar_paso_visual() -> void:
 			var diam: float = 95.0
 			_rect_objetivo_pantalla = Rect2(pos_pantalla_enemigo.x - diam * 0.5, pos_pantalla_enemigo.y - diam * 0.5, diam, diam)
 			if _es_movil:
-				lbl_instruccion.text = "Toca a este enemigo débil para fijarlo como prioridad de ataque."
+				lbl_instruccion.text = tr("Toca a este enemigo débil para fijarlo como prioridad de ataque.")
 			else:
-				lbl_instruccion.text = "Haz clic en este enemigo débil para que los héroes lo ataquen primero."
+				lbl_instruccion.text = tr("Haz clic en este enemigo débil para que los héroes lo ataquen primero.")
 
 		Paso.USAR_FRENESI:
 			_rect_objetivo_pantalla = _obtener_rect_frenesi(tam_pantalla)
 			if _es_movil:
-				lbl_instruccion.text = "Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!"
+				lbl_instruccion.text = tr("Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!")
 			else:
-				lbl_instruccion.text = "Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!"
+				lbl_instruccion.text = tr("Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!")
 
 	_aplicar_spotlight_y_linea(tam_pantalla, es_circulo)
 

@@ -75,13 +75,13 @@ theme_override_constants/separation = 20
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
-text = "◀ VOLVER"
+text = "opt_btn_back"
 
 [node name="TituloVentana" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/BarraSuperior"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "OPCIONES"
+text = "opt_title"
 vertical_alignment = 1
 
 [node name="PanelPrincipal" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal"]
@@ -119,14 +119,14 @@ theme_override_constants/separation = 14
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.9, 0.98, 1)
 theme_override_font_sizes/font_size = 18
-text = "GESTIÓN DE PROGRESO"
+text = "opt_progress_title"
 horizontal_alignment = 1
 
 [node name="DescripcionSeccion" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.88, 0.95, 1)
 theme_override_font_sizes/font_size = 14
-text = "Restablece toda tu partida desde cero: eliminará niveles de héroes, habilidades desbloqueadas, objetos, monedas ATP, materiales y la campaña guardada."
+text = "opt_progress_desc"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -137,7 +137,7 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 44)
 layout_mode = 2
-text = "BORRAR TODO EL PROGRESO"
+text = "opt_progress_btn_reset"
 
 [node name="EtiquetaEstadoBorrado" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido/TarjetaDatos/MargenTarjeta/VBoxTarjeta"]
 unique_name_in_owner = true
@@ -145,7 +145,7 @@ visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.95, 0.65, 1)
 theme_override_font_sizes/font_size = 14
-text = "✓ Todo el progreso ha sido borrado correctamente."
+text = "opt_progress_status_deleted"
 horizontal_alignment = 1
 
 [node name="OverlayConfirmarBorrado" type="ColorRect" parent="."]
@@ -188,16 +188,14 @@ theme_override_constants/separation = 14
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.45, 0.38, 1)
 theme_override_font_sizes/font_size = 20
-text = "¿Borrar TODO el progreso?"
+text = "opt_modal_title"
 horizontal_alignment = 1
 
 [node name="TextoModal" type="Label" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 14
-text = "Se eliminarán permanentemente tus ítems equipados e inventario, monedas ATP, materiales, niveles de héroes, habilidades y campaña actual.
-
-Esta acción no se puede deshacer."
+text = "opt_modal_desc"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -210,10 +208,10 @@ alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 42)
 layout_mode = 2
-text = "CANCELAR"
+text = "opt_modal_btn_cancel"
 
 [node name="BotonConfirmarBorrado" type="Button" parent="OverlayConfirmarBorrado/CentroModal/PanelModal/MargenModal/VBoxModal/HBoxBotonesModal"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(190, 42)
 layout_mode = 2
-text = "BORRAR DEFINITIVAMENTE"
+text = "opt_modal_btn_confirm"

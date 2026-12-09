@@ -97,7 +97,7 @@ func _construir_ui() -> void:
 	panel.add_child(vbox)
 
 	var lbl_sub := Label.new()
-	lbl_sub.text = "GUÍA RÁPIDA DE SUPERVIVENCIA"
+	lbl_sub.text = tr("tut_surv_subtitle")
 	lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_sub.add_theme_font_size_override("font_size", 12)
 	lbl_sub.add_theme_color_override("font_color", Color(0.68, 0.80, 0.94, 0.9))
@@ -146,7 +146,7 @@ func _construir_ui() -> void:
 
 	_btn_anterior = Button.new()
 	_btn_anterior.custom_minimum_size = Vector2(150, 42)
-	_btn_anterior.text = "◀ ANTERIOR"
+	_btn_anterior.text = tr("tut_btn_prev")
 	_aplicar_estilo_btn(_btn_anterior, Color(0.35, 0.68, 0.92, 1.0))
 	_btn_anterior.pressed.connect(func():
 		if _indice > 0:
@@ -187,12 +187,12 @@ func _actualizar_pagina() -> void:
 	var pag: Dictionary = PAGINAS[_indice]
 	var col: Color = pag.get("color", Color(0.28, 0.85, 1.0, 1.0))
 	_estilo_panel.border_color = col
-	_lbl_titulo.text = str(pag.get("titulo", ""))
+	_lbl_titulo.text = tr(str(pag.get("titulo", "")))
 	_lbl_titulo.add_theme_color_override("font_color", col.lightened(0.15))
-	_lbl_cuerpo.text = str(pag.get("cuerpo", ""))
+	_lbl_cuerpo.text = tr(str(pag.get("cuerpo", "")))
 	_tex_icono.texture = _cargar_preview(str(pag.get("icono", "")), int(pag.get("hframes", 1)))
 	_btn_anterior.visible = _indice > 0
-	_btn_siguiente.text = "¡COMENZAR!" if _indice == PAGINAS.size() - 1 else "SIGUIENTE ▶"
+	_btn_siguiente.text = tr("tut_btn_start") if _indice == PAGINAS.size() - 1 else tr("tut_btn_next")
 
 
 func _cargar_preview(ruta: String, hf: int) -> Texture2D:

@@ -370,32 +370,32 @@ func _refrescar_datos_heroe() -> void:
 	var datos_catalogo: Dictionary = gestor.catalogo_heroes.get(heroe_seleccionado_id, {})
 
 	etiqueta_nombre.text = datos_catalogo.get("nombre", heroe_seleccionado_id.capitalize())
-	etiqueta_rol.text = datos_catalogo.get("rol", "Héroe Celular")
+	etiqueta_rol.text = tr(datos_catalogo.get("rol", "Héroe Celular"))
 
 	var nivel: int = int(datos_progreso.get("nivel", 1))
 	var xp: int = int(datos_progreso.get("experiencia", 0))
 	var xp_req: int = gestor.obtener_xp_requerida_para_siguiente_nivel(nivel)
 	var pts_disp: int = int(datos_progreso.get("puntos_habilidad_disponibles", 0))
 
-	etiqueta_nivel.text = "NIVEL %d / 10" % nivel
+	etiqueta_nivel.text = tr("hero_level") % nivel
 	if nivel >= 10:
 		barra_experiencia.max_value = 1
 		barra_experiencia.value = 1
-		etiqueta_xp_texto.text = "¡NIVEL MÁXIMO!"
+		etiqueta_xp_texto.text = tr("hero_max_level")
 	else:
 		barra_experiencia.max_value = xp_req if xp_req > 0 else 100
 		barra_experiencia.value = xp
 		etiqueta_xp_texto.text = "%d / %d XP" % [xp, xp_req]
 
-	etiqueta_puntos_disp.text = "PUNTOS DISPONIBLES: %d" % pts_disp
+	etiqueta_puntos_disp.text = tr("hero_points_avail") % pts_disp
 
 	# Estadísticas escaladas
 	var stats = gestor.obtener_estadisticas_escaladas(heroe_seleccionado_id)
-	etiqueta_hp.text = "❤️ Vida Máx: %d" % int(stats.get("vida_maxima", 100))
-	etiqueta_ataque.text = "⚔️ Poder Ataque: %.1f" % float(stats.get("ataque", 18))
-	etiqueta_defensa.text = "🛡️ Defensa: %d" % int(stats.get("defensa", 5))
+	etiqueta_hp.text = tr("hero_stat_hp") % int(stats.get("vida_maxima", 100))
+	etiqueta_ataque.text = tr("hero_stat_atk") % float(stats.get("ataque", 18))
+	etiqueta_defensa.text = tr("hero_stat_def") % int(stats.get("defensa", 5))
 	var tiempo_atq: float = float(datos_catalogo.get("tiempo_entre_ataques", 1.0)) * float(stats.get("multiplicador_tiempo_ataque", 1.0))
-	etiqueta_cadencia.text = "⚡ Cadencia: %.2fs" % tiempo_atq
+	etiqueta_cadencia.text = tr("hero_stat_cadence") % tiempo_atq
 
 	# Configurar textos y botones según el héroe seleccionado
 	_actualizar_paneles_habilidades(datos_progreso, pts_disp)
@@ -567,37 +567,37 @@ func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) 
 			etiqueta_pasiva2_titulo.text = "Pasiva 2: Escudo de Supervivencia Celular"
 			etiqueta_pasiva2_desc.text = "Al recibir un golpe letal que fuera a derrotar a Lyra, la salva dejándola con 1 PV y despliega un escudo protector morado con rayos que la vuelve completamente inmune al daño durante 3.0s."
 
-			etiqueta_act1_titulo.text = "Activable 1: Desatada (Base Nivel 1) + Mejora"
-			etiqueta_act1_desc.text = "Entra en frenesí bioluminiscente aumentando daño y velocidad.\nMejora (3 pts): Al dar orden de movimiento lejana (> rango a distancia), Lyra se teletransporta instantáneamente al destino."
+			etiqueta_act1_titulo.text = tr("skill_lyra_act1_title")
+			etiqueta_act1_desc.text = tr("skill_lyra_act1_desc")
 
-			etiqueta_act2_titulo.text = "Activable 2: Ráfaga Sucesiva de Flechas"
-			etiqueta_act2_desc.text = "Desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance."
+			etiqueta_act2_titulo.text = tr("skill_lyra_act2_title")
+			etiqueta_act2_desc.text = tr("skill_lyra_act2_desc")
 
 		"macrofago":
-			etiqueta_pasiva1_titulo.text = "Pasiva 1: Regeneración Fagocítica Permanente"
-			etiqueta_pasiva1_desc.text = "Tiene una probabilidad permanente del 22% de restaurar salud al recibir cualquier impacto, sin necesidad de tener el escudo activo."
+			etiqueta_pasiva1_titulo.text = tr("skill_phagos_p1_title")
+			etiqueta_pasiva1_desc.text = tr("skill_phagos_p1_desc")
 
-			etiqueta_pasiva2_titulo.text = "Pasiva 2: Contraataque Ácido con Escudo"
-			etiqueta_pasiva2_desc.text = "Mientras el Escudo Fagocítico esté activo, devuelve un 35% del daño recibido en cuerpo a cuerpo y ralentiza al atacante."
+			etiqueta_pasiva2_titulo.text = tr("skill_phagos_p2_title")
+			etiqueta_pasiva2_desc.text = tr("skill_phagos_p2_desc")
 
-			etiqueta_act1_titulo.text = "Activable 1: Escudo Fagocítico (Base Nivel 1) + Mejora"
-			etiqueta_act1_desc.text = "Crea una bio-burbuja protectora que absorbe daño y mitiga ataques.\nMejora (3 pts): El efecto de repeler y empujar a los enemigos cercanos se activa periódicamente cada 1.6s mientras el escudo esté activo."
+			etiqueta_act1_titulo.text = tr("skill_phagos_act1_title")
+			etiqueta_act1_desc.text = tr("skill_phagos_act1_desc")
 
-			etiqueta_act2_titulo.text = "Activable 2: Provocación Celular (Taunt)"
-			etiqueta_act2_desc.text = "Emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia."
+			etiqueta_act2_titulo.text = tr("skill_phagos_act2_title")
+			etiqueta_act2_desc.text = tr("skill_phagos_act2_desc")
 
 		"dendritica":
-			etiqueta_pasiva1_titulo.text = "Pasiva 1: Expansión de Curación y Ralentización"
-			etiqueta_pasiva1_desc.text = "Aumenta en gran medida el área celular de curación (+150%, radio 2.5x) y ralentiza constantemente un 45% a todos los enemigos dentro de ella."
+			etiqueta_pasiva1_titulo.text = tr("skill_aura_p1_title")
+			etiqueta_pasiva1_desc.text = tr("skill_aura_p1_desc")
 
-			etiqueta_pasiva2_titulo.text = "Pasiva 2: Vulnerabilidad Enzimática"
-			etiqueta_pasiva2_desc.text = "Su ataque básico tiene una probabilidad (20%) de dejar vulnerable al enemigo, aumentando todo el daño que reciba de Aura y sus aliados un 15%."
+			etiqueta_pasiva2_titulo.text = tr("skill_aura_p2_title")
+			etiqueta_pasiva2_desc.text = tr("skill_aura_p2_desc")
 
-			etiqueta_act1_titulo.text = "Activable 1: Aura Regenerativa (Base Nivel 1) + Mejora"
-			etiqueta_act1_desc.text = "Crea un área celular en el suelo que regenera vida a Aura y a todos los aliados dentro.\nMejora (3 pts): Incrementa la eficacia curativa y mantiene la zona activa durante el avance táctico."
+			etiqueta_act1_titulo.text = tr("skill_aura_act1_title")
+			etiqueta_act1_desc.text = tr("skill_aura_act1_desc")
 
-			etiqueta_act2_titulo.text = "Activable 2: Escudo de Resonancia Vital"
-			etiqueta_act2_desc.text = "Proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad."
+			etiqueta_act2_titulo.text = tr("skill_aura_act2_title")
+			etiqueta_act2_desc.text = tr("skill_aura_act2_desc")
 
 	# Asignar iconos correspondientes a la izquierda de cada descripción
 	if ICONOS_HABILIDADES.has(heroe_seleccionado_id):
@@ -622,11 +622,11 @@ func _configurar_boton_habilidad(btn: Button, desbloqueada: bool, costo: int, pt
 	if btn == null:
 		return
 	if desbloqueada:
-		btn.text = "ADQUIRIDA ✓"
+		btn.text = tr("hero_skill_acquired")
 		btn.disabled = true
 		btn.modulate = Color(0.4, 1.4, 0.6, 1.0)
 	else:
-		btn.text = "Desbloquear (%d pts)" % costo
+		btn.text = tr("hero_skill_unlock") % costo
 		if pts_disp >= costo:
 			btn.disabled = false
 			btn.modulate = Color(1.2, 1.0, 0.4, 1.0)

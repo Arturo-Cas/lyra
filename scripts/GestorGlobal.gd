@@ -317,6 +317,8 @@ var _reproductor_musica_menus: AudioStreamPlayer = null
 var _reproductor_musica_batalla: AudioStreamPlayer = null
 var _reproductor_musica_niebla_b: AudioStreamPlayer = null
 const RUTA_AJUSTES_AUDIO: String = "user://ajustes_audio.cfg"
+const RUTA_AJUSTES_GENERALES: String = "user://ajustes_generales.cfg"
+var idioma_actual: String = "es"
 var volumen_musica: float = 1.0
 var volumen_sfx: float = 1.0
 var _niebla_musica_canal_b_activo: bool = false
@@ -1631,10 +1633,28 @@ func reproducir_sfx_phagos_bastion_sinaptico() -> void:
 # Para qué sirve: Asegurar que el Singleton está activo al iniciar el juego.
 # Cómo funciona: Godot invoca `_ready()` en todos los Autoloads antes de cargar la escena principal.
 func _ready() -> void:
+	_cargar_idioma()
 	_inicializar_audio_ui()
 	cargar_progreso_desde_disco()
 	print("[GestorGlobal] Singleton inicializado con éxito.")
 	print("[GestorGlobal] Escuadrón activo predeterminado: ", escuadron_seleccionado)
+
+
+func establecer_idioma(codigo_idioma: String) -> void:
+	idioma_actual = codigo_idioma
+	TranslationServer.set_locale(codigo_idioma)
+	var cfg := ConfigFile.new()
+	cfg.load(RUTA_AJUSTES_GENERALES)
+	cfg.set_value("general", "idioma", codigo_idioma)
+	cfg.save(RUTA_AJUSTES_GENERALES)
+
+
+func _cargar_idioma() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(RUTA_AJUSTES_GENERALES) == OK:
+		var guardado: String = str(cfg.get_value("general", "idioma", "es"))
+		idioma_actual = guardado
+		TranslationServer.set_locale(guardado)
 
 
 # --- FUNCIONES DE GESTIÓN DEL ESCUADRÓN ---

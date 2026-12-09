@@ -42,23 +42,57 @@ func _ready() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
 		GestorGlobal.iniciar_musica_menus()
 
+	_preparar_contenedor_secciones()
 	_crear_controles_volumen()
+	_crear_controles_idioma()
+
+
+var _lbl_audio_titulo: Label = null
+var _lbl_musica: Label = null
+var _lbl_sfx: Label = null
+var _lbl_idioma_titulo: Label = null
+var _lbl_idioma_desc: Label = null
+var _btn_idioma_es: Button = null
+var _btn_idioma_en: Button = null
+var _contenedor_secciones: VBoxContainer = null
+
+
+func _preparar_contenedor_secciones() -> void:
+	var centro := get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/PanelPrincipal/MargenPanel/CentroContenido")
+	if centro == null:
+		return
+	var tarjeta_datos := centro.get_node_or_null("TarjetaDatos")
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "ScrollSecciones"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+
+	var margen_centro := centro.get_parent()
+	margen_centro.add_child(scroll)
+
+	var center_wrapper := CenterContainer.new()
+	center_wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_wrapper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center_wrapper)
+
+	_contenedor_secciones = VBoxContainer.new()
+	_contenedor_secciones.name = "VBoxSecciones"
+	_contenedor_secciones.add_theme_constant_override("separation", 16)
+	center_wrapper.add_child(_contenedor_secciones)
+
+	if tarjeta_datos != null:
+		centro.remove_child(tarjeta_datos)
+		tarjeta_datos.custom_minimum_size = Vector2(760, 0)
+		_contenedor_secciones.add_child(tarjeta_datos)
+	centro.queue_free()
 
 
 func _crear_controles_volumen() -> void:
 	var panel_audio := PanelContainer.new()
 	panel_audio.name = "PanelAudio"
-	panel_audio.custom_minimum_size = Vector2(820, 145)
-	panel_audio.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	panel_audio.offset_left = -410
-	panel_audio.offset_right = 410
-	panel_audio.offset_top = 108
-	panel_audio.offset_bottom = 253
-
-	if boton_borrar_progreso != null:
-		var panel_prog: Control = boton_borrar_progreso.get_parent().get_parent() as Control
-		if panel_prog != null:
-			panel_prog.position.y += 75
+	panel_audio.custom_minimum_size = Vector2(760, 0)
 
 	var estilo_panel := StyleBoxFlat.new()
 	estilo_panel.bg_color = Color(0.05, 0.08, 0.14, 0.92)
@@ -67,33 +101,38 @@ func _crear_controles_volumen() -> void:
 	estilo_panel.set_corner_radius_all(8)
 	estilo_panel.set_content_margin_all(18)
 	panel_audio.add_theme_stylebox_override("panel", estilo_panel)
-	add_child(panel_audio)
+
+	if _contenedor_secciones != null:
+		_contenedor_secciones.add_child(panel_audio)
+		_contenedor_secciones.move_child(panel_audio, 0)
+	else:
+		add_child(panel_audio)
 
 	var caja := VBoxContainer.new()
 	caja.name = "ControlesVolumen"
 	caja.add_theme_constant_override("separation", 10)
 	panel_audio.add_child(caja)
 
-	var lbl_sec := Label.new()
-	lbl_sec.text = "AUDIO"
-	lbl_sec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_sec.add_theme_font_size_override("font_size", 18)
-	lbl_sec.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
-	caja.add_child(lbl_sec)
+	_lbl_audio_titulo = Label.new()
+	_lbl_audio_titulo.text = tr("opt_audio_title")
+	_lbl_audio_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_audio_titulo.add_theme_font_size_override("font_size", 18)
+	_lbl_audio_titulo.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+	caja.add_child(_lbl_audio_titulo)
 
-	_agregar_slider_volumen(caja, "Volumen de Música", GestorGlobal.volumen_musica if GestorGlobal != null else 1.0, func(v: float):
+	_lbl_musica = _agregar_slider_volumen(caja, "opt_audio_music", GestorGlobal.volumen_musica if GestorGlobal != null else 1.0, func(v: float):
 		if GestorGlobal != null and GestorGlobal.has_method("establecer_volumen_musica"):
 			GestorGlobal.establecer_volumen_musica(v)
 	)
-	_agregar_slider_volumen(caja, "Sonidos de Combate", GestorGlobal.volumen_sfx if GestorGlobal != null else 1.0, func(v: float):
+	_lbl_sfx = _agregar_slider_volumen(caja, "opt_audio_sfx", GestorGlobal.volumen_sfx if GestorGlobal != null else 1.0, func(v: float):
 		if GestorGlobal != null and GestorGlobal.has_method("establecer_volumen_sfx"):
 			GestorGlobal.establecer_volumen_sfx(v)
 	)
 
 
-func _agregar_slider_volumen(contenedor: Control, titulo: String, valor_inicial: float, al_cambiar: Callable) -> void:
+func _agregar_slider_volumen(contenedor: Control, clave_titulo: String, valor_inicial: float, al_cambiar: Callable) -> Label:
 	var lbl := Label.new()
-	lbl.text = "%s: %d%%" % [titulo, int(round(valor_inicial * 100.0))]
+	lbl.text = "%s: %d%%" % [tr(clave_titulo), int(round(valor_inicial * 100.0))]
 	lbl.add_theme_font_size_override("font_size", 15)
 	lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
 	contenedor.add_child(lbl)
@@ -121,10 +160,112 @@ func _agregar_slider_volumen(contenedor: Control, titulo: String, valor_inicial:
 	slider.add_theme_stylebox_override("grabber_area_highlight", estilo_fill)
 
 	slider.value_changed.connect(func(nuevo_val: float):
-		lbl.text = "%s: %d%%" % [titulo, int(round(nuevo_val * 100.0))]
+		lbl.text = "%s: %d%%" % [tr(clave_titulo), int(round(nuevo_val * 100.0))]
 		al_cambiar.call(nuevo_val)
 	)
 	contenedor.add_child(slider)
+	return lbl
+
+
+func _crear_controles_idioma() -> void:
+	var panel_idioma := PanelContainer.new()
+	panel_idioma.name = "PanelIdioma"
+	panel_idioma.custom_minimum_size = Vector2(760, 0)
+
+	var estilo_panel := StyleBoxFlat.new()
+	estilo_panel.bg_color = Color(0.05, 0.08, 0.14, 0.92)
+	estilo_panel.border_color = Color(0.24, 0.68, 0.92, 0.75)
+	estilo_panel.set_border_width_all(2)
+	estilo_panel.set_corner_radius_all(8)
+	estilo_panel.set_content_margin_all(16)
+	panel_idioma.add_theme_stylebox_override("panel", estilo_panel)
+
+	if _contenedor_secciones != null:
+		_contenedor_secciones.add_child(panel_idioma)
+		_contenedor_secciones.move_child(panel_idioma, 1)
+	else:
+		add_child(panel_idioma)
+
+	var caja := VBoxContainer.new()
+	caja.name = "ControlesIdioma"
+	caja.add_theme_constant_override("separation", 10)
+	panel_idioma.add_child(caja)
+
+	_lbl_idioma_titulo = Label.new()
+	_lbl_idioma_titulo.text = tr("opt_lang_title")
+	_lbl_idioma_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_idioma_titulo.add_theme_font_size_override("font_size", 18)
+	_lbl_idioma_titulo.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+	caja.add_child(_lbl_idioma_titulo)
+
+	_lbl_idioma_desc = Label.new()
+	_lbl_idioma_desc.text = tr("opt_lang_label")
+	_lbl_idioma_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_idioma_desc.add_theme_font_size_override("font_size", 14)
+	_lbl_idioma_desc.add_theme_color_override("font_color", Color(0.84, 0.88, 0.95))
+	caja.add_child(_lbl_idioma_desc)
+
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 20)
+	caja.add_child(fila)
+
+	_btn_idioma_es = Button.new()
+	_btn_idioma_es.custom_minimum_size = Vector2(190, 42)
+	_btn_idioma_es.text = tr("opt_lang_es")
+	if ResourceLoader.exists("res://sprites/UI/bandera_mx.svg"):
+		_btn_idioma_es.icon = load("res://sprites/UI/bandera_mx.svg")
+	_btn_idioma_es.pressed.connect(func(): _al_seleccionar_idioma("es"))
+	_btn_idioma_es.mouse_entered.connect(_al_hover_sfx)
+	fila.add_child(_btn_idioma_es)
+
+	_btn_idioma_en = Button.new()
+	_btn_idioma_en.custom_minimum_size = Vector2(190, 42)
+	_btn_idioma_en.text = tr("opt_lang_en")
+	if ResourceLoader.exists("res://sprites/UI/bandera_us.svg"):
+		_btn_idioma_en.icon = load("res://sprites/UI/bandera_us.svg")
+	_btn_idioma_en.pressed.connect(func(): _al_seleccionar_idioma("en"))
+	_btn_idioma_en.mouse_entered.connect(_al_hover_sfx)
+	fila.add_child(_btn_idioma_en)
+
+	_actualizar_estilos_botones_idioma()
+
+
+func _al_seleccionar_idioma(codigo_idioma: String) -> void:
+	_al_click_sfx()
+	if GestorGlobal != null and GestorGlobal.has_method("establecer_idioma"):
+		GestorGlobal.establecer_idioma(codigo_idioma)
+	else:
+		TranslationServer.set_locale(codigo_idioma)
+	_actualizar_textos_dinamicos()
+	_actualizar_estilos_botones_idioma()
+
+
+func _actualizar_estilos_botones_idioma() -> void:
+	var es_ingles: bool = TranslationServer.get_locale().begins_with("en")
+	if _btn_idioma_es != null:
+		_aplicar_estilo_boton(_btn_idioma_es, Color(0.25, 0.85, 0.98) if not es_ingles else Color(0.35, 0.45, 0.58))
+	if _btn_idioma_en != null:
+		_aplicar_estilo_boton(_btn_idioma_en, Color(0.25, 0.85, 0.98) if es_ingles else Color(0.35, 0.45, 0.58))
+
+
+func _actualizar_textos_dinamicos() -> void:
+	if _lbl_audio_titulo != null:
+		_lbl_audio_titulo.text = tr("opt_audio_title")
+	if _lbl_musica != null:
+		var vol_m: float = GestorGlobal.volumen_musica if GestorGlobal != null else 1.0
+		_lbl_musica.text = "%s: %d%%" % [tr("opt_audio_music"), int(round(vol_m * 100.0))]
+	if _lbl_sfx != null:
+		var vol_s: float = GestorGlobal.volumen_sfx if GestorGlobal != null else 1.0
+		_lbl_sfx.text = "%s: %d%%" % [tr("opt_audio_sfx"), int(round(vol_s * 100.0))]
+	if _lbl_idioma_titulo != null:
+		_lbl_idioma_titulo.text = tr("opt_lang_title")
+	if _lbl_idioma_desc != null:
+		_lbl_idioma_desc.text = tr("opt_lang_label")
+	if _btn_idioma_es != null:
+		_btn_idioma_es.text = tr("opt_lang_es")
+	if _btn_idioma_en != null:
+		_btn_idioma_en.text = tr("opt_lang_en")
 
 
 func _al_hover_sfx() -> void:

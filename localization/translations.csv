@@ -1,0 +1,148 @@
+keys,es,en
+menu_btn_start_mission,INICIAR MISIÓN,START MISSION
+menu_btn_heroes_gear,HABILIDADES Y EQUIPO,SKILLS & GEAR
+menu_btn_encyclopedia,ENCICLOPEDIA,ENCYCLOPEDIA
+menu_btn_options,OPCIONES,OPTIONS
+menu_btn_exit,SALIR,EXIT
+menu_sub_continue,CONTINUAR (NIVEL %d),CONTINUE (LEVEL %d)
+opt_btn_back,◀ VOLVER,◀ BACK
+opt_title,OPCIONES,OPTIONS
+opt_audio_title,AUDIO,AUDIO
+opt_audio_music,Volumen de Música,Music Volume
+opt_audio_sfx,Sonidos de Combate,Combat SFX
+opt_lang_title,IDIOMA,LANGUAGE
+opt_lang_label,Idioma del juego,Game Language
+opt_lang_es,Español,Spanish
+opt_lang_en,Inglés,English
+opt_progress_title,GESTIÓN DE PROGRESO,PROGRESS MANAGEMENT
+opt_progress_desc,"Restablece toda tu partida desde cero: eliminará niveles de héroes, habilidades desbloqueadas, objetos, monedas ATP, materiales y la campaña guardada.","Reset your entire save from scratch: this will delete hero levels, unlocked skills, items, ATP coins, materials, and the saved campaign."
+opt_progress_btn_reset,BORRAR TODO EL PROGRESO,DELETE ALL PROGRESS
+opt_progress_status_deleted,✓ Todo el progreso ha sido borrado correctamente.,✓ All progress has been deleted successfully.
+opt_modal_title,¿Borrar TODO el progreso?,Delete ALL progress?
+opt_modal_desc,"Se eliminarán permanentemente tus ítems equipados e inventario, monedas ATP, materiales, niveles de héroes, habilidades y campaña actual.
+
+Esta acción no se puede deshacer.","Your equipped items and inventory, ATP coins, materials, hero levels, skills, and current campaign will be permanently deleted.
+
+This action cannot be undone."
+opt_modal_btn_cancel,CANCELAR,CANCEL
+opt_modal_btn_confirm,BORRAR DEFINITIVAMENTE,DELETE PERMANENTLY
+hero_title,GESTIÓN DE HÉROES,HERO MANAGEMENT
+hero_tab_skills,⚡ Habilidades,⚡ Skills
+hero_tab_items,🧬 Objetos,🧬 Items
+hero_btn_reset_lvl,🧪 Resetear a Nivel 1 (Pruebas),🧪 Reset to Level 1 (Test)
+hero_btn_add_lvl,⭐ Subir +1 Nivel (Pruebas),⭐ Level Up +1 (Test)
+hero_btn_reset_pts,🔄 Restablecer Puntos,🔄 Reset Points
+hero_item_select_title,Selecciona un objeto,Select an item
+hero_item_select_desc,Haz clic en cualquier objeto de la cuadrícula superior para ver detalles y equiparlo.,Click any item in the grid above to view details and equip it.
+hero_item_btn_equip,Equipar,Equip
+hero_item_btn_upgrade,Mejorar Nivel,Upgrade Level
+hero_level,NIVEL %d / 10,LEVEL %d / 10
+hero_max_level,¡NIVEL MÁXIMO!,MAX LEVEL!
+hero_points_avail,PUNTOS DISPONIBLES: %d,AVAILABLE POINTS: %d
+hero_stat_hp,❤️ Vida Máx: %d,❤️ Max HP: %d
+hero_stat_atk,⚔️ Poder Ataque: %.1f,⚔️ Attack Power: %.1f
+hero_stat_def,🛡️ Defensa: %d,🛡️ Defense: %d
+hero_stat_cadence,⚡ Cadencia: %.2fs,⚡ Attack Speed: %.2fs
+hero_skill_acquired,ADQUIRIDA ✓,ACQUIRED ✓
+hero_skill_unlock,Desbloquear (%d pts),Unlock (%d pts)
+skill_lyra_act1_title,Activable 1: Desatada (Base Nivel 1) + Mejora,Active 1: Unleashed (Base Level 1) + Upgrade
+skill_lyra_act1_desc,"Entra en frenesí bioluminiscente aumentando daño y velocidad.
+Mejora (3 pts): Al dar orden de movimiento lejana (> rango a distancia), Lyra se teletransporta instantáneamente al destino.","Enters a bioluminescent frenzy increasing damage and speed.
+Upgrade (3 pts): On a long-range move order (> ranged attack range), Lyra teleports instantly to the destination."
+skill_lyra_act2_title,Activable 2: Ráfaga Sucesiva de Flechas,Active 2: Rapid Arrow Barrage
+skill_lyra_act2_desc,Desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance.,Unleashes a rapid succession of 5 high-impact aimed arrows at the target within range.
+skill_phagos_p1_title,Pasiva 1: Regeneración Fagocítica Permanente,Passive 1: Permanent Phagocytic Regeneration
+skill_phagos_p1_desc,"Tiene una probabilidad permanente del 22% de restaurar salud al recibir cualquier impacto, sin necesidad de tener el escudo activo.","Has a permanent 22% chance to restore health upon taking any hit, even without the shield active."
+skill_phagos_p2_title,Pasiva 2: Contraataque Ácido con Escudo,Passive 2: Acid Shield Counterattack
+skill_phagos_p2_desc,Mientras el Escudo Fagocítico esté activo devuelve un 35% del daño recibido en cuerpo a cuerpo y ralentiza al atacante.,While Phagocytic Shield is active it reflects 35% of melee damage taken and slows the attacker.
+skill_phagos_act1_title,Activable 1: Escudo Fagocítico (Base Nivel 1) + Mejora,Active 1: Phagocytic Shield (Base Level 1) + Upgrade
+skill_phagos_act1_desc,"Crea una bio-burbuja protectora que absorbe daño y mitiga ataques.
+Mejora (3 pts): El efecto de repeler y empujar a los enemigos cercanos se activa periódicamente cada 1.6s mientras el escudo esté activo.","Creates a protective bio-bubble that absorbs damage and mitigates attacks.
+Upgrade (3 pts): The knockback pulse against nearby enemies triggers periodically every 1.6s while the shield is active."
+skill_phagos_act2_title,Activable 2: Provocación Celular (Taunt),Active 2: Cellular Taunt
+skill_phagos_act2_desc,"Emite un pulso de alcance global que fuerza a todos los patógenos en el campo de batalla a fijar a Phagos como objetivo de ataque, sin importar la distancia.","Emits a global pulse that forces all pathogens on the battlefield to target Phagos, regardless of distance."
+skill_aura_p1_title,Pasiva 1: Expansión de Curación y Ralentización,Passive 1: Healing & Slow Expansion
+skill_aura_p1_desc,Aumenta en gran medida el área celular de curación (+150% radio 2.5x) y ralentiza constantemente un 45% a todos los enemigos dentro de ella.,Greatly increases the cellular healing area (+150% 2.5x radius) and constantly slows all enemies inside by 45%.
+skill_aura_p2_title,Pasiva 2: Vulnerabilidad Enzimática,Passive 2: Enzymatic Vulnerability
+skill_aura_p2_desc,"Su ataque básico tiene una probabilidad (20%) de dejar vulnerable al enemigo, aumentando todo el daño que reciba de Aura y sus aliados un 15%.","Basic attacks have a 20% chance to make the enemy vulnerable, increasing all damage they take from Aura and allies by 15%."
+skill_aura_act1_title,Activable 1: Aura Regenerativa (Base Nivel 1) + Mejora,Active 1: Regenerative Aura (Base Level 1) + Upgrade
+skill_aura_act1_desc,"Crea un área celular en el suelo que regenera vida a Aura y a todos los aliados dentro.
+Mejora (3 pts): Incrementa la eficacia curativa y mantiene la zona activa durante el avance táctico.","Creates a cellular zone on the ground that regenerates health for Aura and all allies inside.
+Upgrade (3 pts): Increases healing effectiveness and keeps the zone active during tactical advances."
+skill_aura_act2_title,Activable 2: Escudo de Resonancia Vital,Active 2: Vital Resonance Shield
+skill_aura_act2_desc,"Proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad.","Projects an emergency bioenergetic shield over all allies and Aura, granting protection and +20% speed."
+"Inserción completada. Hemos atravesado la pared vascular... ya hay presencia viral en el tejido, aunque por ahora parece contenida.","Inserción completada. Hemos atravesado la pared vascular... ya hay presencia viral en el tejido, aunque por ahora parece contenida.","Insertion complete. We've breached the vascular wall... there is already viral presence in the tissue, though it seems contained for now."
+"Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?","Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?","Fantastic. Nothing like starting the day patrolling among pathogens. Any sign of local defenses?"
+"Muy poca actividad, Phagos. Si dejamos que esto avance hacia las zonas más profundas, la infección podría volverse incontrolable.","Muy poca actividad, Phagos. Si dejamos que esto avance hacia las zonas más profundas, la infección podría volverse incontrolable.","Very little activity, Phagos. If we let this advance into deeper zones, the infection could become uncontrollable."
+"Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.","Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.","Then let's cut it off at the root before it gets worse. Calibrate systems fast... we're not losing this patient today."
+"¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!","¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!","There are too many pathogens! If we keep attacking one by one they'll overwhelm us. It's time to unleash our Cellular Frenzy!"
+"¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.","¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.","Our gauges are fully charged! We can synchronize our attacks into one devastating strike."
+"¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!","¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!","Perfect! Let's wipe out this entire horde at once!"
+"¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.","¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.","Thank you! Without your intervention we wouldn't have survived that ambush."
+"Bueno, yo lo tenía todo bajo control... más o menos. Fuimos enviados para erradicar esta infección antes de que colapse el cuerpo.","Bueno, yo lo tenía todo bajo control... más o menos. Fuimos enviados para erradicar esta infección antes de que colapse el cuerpo.","Well, I had everything under control... more or less. We were sent to eradicate this infection before the body collapses."
+"Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.","Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.","Other reinforcements like you have come through here... and all of them failed."
+"Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.","Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.","We are different: we are advanced biotechnological vaccines. We will not give up."
+"Exacto. Y si conoces el terreno, nos vendría bien una guía hacia la barrera.","Exacto. Y si conoces el terreno, nos vendría bien una guía hacia la barrera.","Exactly. And if you know the terrain, we could use a guide to the barrier."
+"Hmpf... veremos cuánto duran. Síganme, les abriré paso.","Hmpf... veremos cuánto duran. Síganme, les abriré paso.","Hmpf... we'll see how long you last. Follow me, I'll clear the way."
+"El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.","El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.","The tissue here is completely saturated... this is the main source of the infection in the bloodstream."
+"Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.","Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.","And right in front of us is the host of the party. How kind."
+"Si caemos aquí, el patógeno avanzará sin freno hacia las venas principales. No se contengan.","Si caemos aquí, el patógeno avanzará sin freno hacia las venas principales. No se contengan.","If we fall here, the pathogen will advance unchecked toward the main veins. Don't hold back."
+"Bueno... eso sí fue un calentamiento decente. Nada mal para una célula local, Lyra.","Bueno... eso sí fue un calentamiento decente. Nada mal para una célula local, Lyra.","Well... that was a decent warm-up. Not bad for a local cell, Lyra."
+"Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?","Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?","I've never seen a native defense withstand a viral load like that. How long have you been fighting alone?"
+"Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.","Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.","Since day one. I'm a cytotoxic T Lymphocyte... I watched my comrades fall one by one until I was left alone."
+menu_sub_continue_base,CONTINUAR,CONTINUE
+menu_sub_new_game,NUEVA PARTIDA,NEW GAME
+menu_sub_survival,SUPERVIVENCIA,SURVIVAL
+menu_sub_back,VOLVER,BACK
+menu_modal_new_title,Iniciar Nueva Partida,Start New Game
+menu_modal_new_desc,"Se perderá el progreso actual del modo historia (nivel alcanzado, vidas de héroes y tarjetas elegidas).
+
+Tu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades de tus héroes se conservará.","Current story mode progress (level reached, hero lives, and chosen cards) will be lost.
+
+Your equipped items, ATP coins, materials, and hero levels/skills will be kept."
+menu_modal_btn_confirm,CONFIRMAR,CONFIRM
+menu_modal_surv_title,Modo Supervivencia,Survival Mode
+menu_modal_surv_desc,"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.
+
+Cada 2 minutos aparecerán jefes poderosos: al derrotarlos mejorarás habilidades de héroe y los enemigos se volverán más fuertes. Tu progreso del modo historia no se verá afectado.","Survive endless waves of pathogens while exploring a vast map and completing strategic zones to strengthen your squad.
+
+Every 2 minutes powerful bosses will appear: defeating them upgrades hero skills and enemies grow stronger. Your story mode progress will not be affected."
+codex_title,ENCICLOPEDIA DE SUPERVIVENCIA,SURVIVAL ENCYCLOPEDIA
+codex_help,Haz clic o toca cualquier tarjeta para ver sus estadísticas y habilidades,Click or tap any card to view its stats and abilities
+codex_unknown,Desconocido,Unknown
+codex_stats_title,ESTADÍSTICAS Y PARÁMETROS,STATS & PARAMETERS
+codex_skills_title,HABILIDADES Y COMPORTAMIENTO,ABILITIES & BEHAVIOR
+Bacteria Tentáculos,Bacteria Tentáculos,Tentacle Bacterium
+Trombo Vástago,Trombo Vástago,Thrombus Spawn
+Espículo,Espículo,Spicule
+Coraza Hemática,Coraza Hemática,Hematic Shell
+Nexo Ígneo,Nexo Ígneo,Igneous Nexus
+Megacariocito Aberrante,Megacariocito Aberrante,Aberrant Megakaryocyte
+Xeno-Cyst,Xeno-Cyst,Xeno-Cyst
+Nihil-Genome,Nihil-Genome,Nihil-Genome
+Vesícula de Recursos,Vesícula de Recursos,Resource Vesicle
+Zona de Contención,Zona de Contención,Containment Zone
+Pilar Biomecánico,Pilar Biomecánico,Biomechanical Pillar
+Pirámide (Torre Biomecánica),Pirámide (Torre Biomecánica),Pyramid (Biomechanical Tower)
+pause_title,JUEGO PAUSADO,GAME PAUSED
+pause_resume,Reanudar,Resume
+pause_restart,Reiniciar Misión,Restart Mission
+pause_main_menu,Menú Principal,Main Menu
+battle_victory,¡VICTORIA!,VICTORY!
+battle_rewards,RECOMPENSAS OBTENIDAS,REWARDS EARNED
+battle_retry,REINTENTAR NIVEL,RETRY LEVEL
+battle_main_menu,MENÚ PRINCIPAL,MAIN MENU
+tut_surv_subtitle,GUÍA RÁPIDA DE SUPERVIVENCIA,SURVIVAL QUICK GUIDE
+tut_btn_prev,◀ ANTERIOR,◀ PREVIOUS
+tut_btn_next,SIGUIENTE ▶,NEXT ▶
+tut_btn_start,¡COMENZAR!,START!
+"Toca el recuadro de Phagos para seleccionarlo.","Toca el recuadro de Phagos para seleccionarlo.","Tap Phagos's portrait to select him."
+"Haz clic en Phagos o presiona '2' para seleccionarlo.","Haz clic en Phagos o presiona '2' para seleccionarlo.","Click Phagos or press '2' to select him."
+"Toca esta zona del suelo para mover a Phagos.","Toca esta zona del suelo para mover a Phagos.","Tap this area on the ground to move Phagos."
+"Haz clic en esta zona del suelo para mover a Phagos.","Haz clic en esta zona del suelo para mover a Phagos.","Click this area on the ground to move Phagos."
+"Toca una habilidad de Phagos para activarla.","Toca una habilidad de Phagos para activarla.","Tap one of Phagos's skills to activate it."
+"Haz clic en la habilidad de Phagos (o presiona 'W').","Haz clic en la habilidad de Phagos (o presiona 'W').","Click Phagos's skill (or press 'W')."
+"Toca a este enemigo débil para fijarlo como prioridad de ataque.","Toca a este enemigo débil para fijarlo como prioridad de ataque.","Tap this weak enemy to set it as attack priority."
+"Haz clic en este enemigo débil para que los héroes lo ataquen primero.","Haz clic en este enemigo débil para que los héroes lo ataquen primero.","Click this weak enemy so your heroes attack it first."
+"Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!","Cellular Frenzy: each hero charges their bar when attacking. Tap here so those with a full bar launch a joint attack: with all 3 full you deal maximum damage!"
+"Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!","Cellular Frenzy: each hero charges their bar when attacking. Activate it (click here or [R]) so those with a full bar attack together: with all 3 full you deal maximum damage!"

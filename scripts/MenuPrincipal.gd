@@ -162,13 +162,13 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 		var icono_continuar: Texture2D = load("res://sprites/UI/BotonesMenu/icono_continuar.png") as Texture2D
 		if icono_continuar == null:
 			icono_continuar = boton_iniciar_mision.icon
-		_boton_continuar_submenu = _duplicar_boton_principal("CONTINUAR", icono_continuar)
+		_boton_continuar_submenu = _duplicar_boton_principal(tr("menu_sub_continue_base"), icono_continuar)
 		_boton_continuar_submenu.name = "BotonContinuarSubmenu"
 		_boton_continuar_submenu.visible = false
 		_boton_continuar_submenu.pressed.connect(_al_pulsar_continuar_campana)
 		contenedor.add_child(_boton_continuar_submenu)
 
-		_boton_nueva_partida_submenu = _duplicar_boton_principal("NUEVA PARTIDA", boton_iniciar_mision.icon)
+		_boton_nueva_partida_submenu = _duplicar_boton_principal(tr("menu_sub_new_game"), boton_iniciar_mision.icon)
 		_boton_nueva_partida_submenu.name = "BotonNuevaPartidaSubmenu"
 		_boton_nueva_partida_submenu.visible = false
 		_boton_nueva_partida_submenu.pressed.connect(_al_pulsar_nueva_partida)
@@ -177,7 +177,7 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 		var icono_supervivencia: Texture2D = load("res://Supervivencia/icono_supervivencia.png") as Texture2D
 		if icono_supervivencia == null:
 			icono_supervivencia = boton_iniciar_mision.icon
-		_boton_supervivencia_submenu = _duplicar_boton_principal("SUPERVIVENCIA", icono_supervivencia)
+		_boton_supervivencia_submenu = _duplicar_boton_principal(tr("menu_sub_survival"), icono_supervivencia)
 		_boton_supervivencia_submenu.name = "BotonSupervivenciaSubmenu"
 		_boton_supervivencia_submenu.visible = false
 		_boton_supervivencia_submenu.pressed.connect(_al_pulsar_supervivencia)
@@ -186,7 +186,7 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 		var icono_volver: Texture2D = load("res://sprites/UI/BotonesMenu/icono_volver.png") as Texture2D
 		if icono_volver == null and boton_salir != null:
 			icono_volver = boton_salir.icon
-		_boton_volver_submenu = _duplicar_boton_principal("VOLVER", icono_volver)
+		_boton_volver_submenu = _duplicar_boton_principal(tr("menu_sub_back"), icono_volver)
 		_boton_volver_submenu.name = "BotonVolverSubmenu"
 		_boton_volver_submenu.visible = false
 		_boton_volver_submenu.pressed.connect(func(): _alternar_menu_principal_a_submenu(false))
@@ -195,19 +195,19 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 	if _overlay_confirmar_nueva == null:
 		_overlay_confirmar_nueva = _crear_modal_menu(
 			"OverlayConfirmarNuevaPartida",
-			"Iniciar Nueva Partida",
-			"Se perderá el progreso actual del modo historia (nivel alcanzado, vidas de héroes y tarjetas elegidas).\n\nTu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades de tus héroes se conservará.",
-			"CANCELAR",
-			"CONFIRMAR",
+			tr("menu_modal_new_title"),
+			tr("menu_modal_new_desc"),
+			tr("opt_modal_btn_cancel"),
+			tr("menu_modal_btn_confirm"),
 			_confirmar_nueva_partida
 		)
 
 	if _overlay_supervivencia == null:
 		_overlay_supervivencia = _crear_modal_menu(
 			"OverlaySupervivencia",
-			"Modo Supervivencia",
-			"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.\n\nCada 2 minutos aparecerán jefes poderosos: al derrotarlos mejorarás habilidades de héroe y los enemigos se volverán más fuertes. Tu progreso del modo historia no se verá afectado.",
-			"VOLVER",
+			tr("menu_modal_surv_title"),
+			tr("menu_modal_surv_desc"),
+			tr("menu_sub_back"),
 			"INICIAR",
 			_confirmar_supervivencia
 		)
@@ -379,7 +379,7 @@ func _actualizar_visibilidad_continuar(mostrar_si_existe: bool = true) -> void:
 	_boton_continuar_submenu.visible = hay_campana and mostrar_si_existe
 	if hay_campana:
 		var num_lvl: int = int(GestorGlobal.campana_guardada.get("numero_nivel", 1))
-		_boton_continuar_submenu.text = "CONTINUAR (NIVEL %d)" % num_lvl
+		_boton_continuar_submenu.text = tr("menu_sub_continue") % num_lvl
 
 
 func _al_pulsar_continuar_campana() -> void:
