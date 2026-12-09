@@ -12,6 +12,7 @@ const MAPA_ANCHO: float = PANTALLA_ANCHO * MAPA_COLUMNAS # 5760
 const MAPA_ALTO: float = PANTALLA_ALTO * MAPA_FILAS     # 3240
 const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
 const MARGEN_JUGABLE: float = 115.0
+const EXCEDENTE_CAMARA_PX: float = 400.0
 
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
@@ -558,6 +559,92 @@ func _inicializar_niebla() -> void:
 	capa_niebla.position = Vector2.ZERO
 	capa_niebla.scale = Vector2(NIEBLA_ESCALA, NIEBLA_ESCALA)
 	capa_niebla.z_index = 50
+
+	# Shader en capa_niebla: muestra la niebla oscura y nube rojiza del Nivel 14 SOLO donde hay niebla negra sin descubrir
+	var sh_niebla_sup := Shader.new()
+	sh_niebla_sup.code = """shader_type canvas_item;
+uniform vec4 color_abismo_profundo : source_color = vec4(0.005, 0.003, 0.012, 0.99);
+uniform vec4 color_niebla_media : source_color = vec4(0.04, 0.025, 0.08, 0.88);
+uniform vec4 color_nube_roja_frontal : source_color = vec4(0.88, 0.14, 0.20, 0.58);
+uniform vec4 color_nube_roja_fondo : source_color = vec4(0.50, 0.06, 0.12, 0.35);
+uniform float velocidad_niebla = 0.055;
+uniform float velocidad_rojo = 0.050;
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash(i);
+	float b = hash(i + vec2(1.0, 0.0));
+	float c = hash(i + vec2(0.0, 1.0));
+	float d = hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += a * noise(p);
+		p *= 2.02;
+		a *= 0.5;
+	}
+	return v;
+}
+void fragment() {
+	vec4 mask = texture(TEXTURE, UV);
+	if (mask.a <= 0.01) {
+		COLOR = vec4(0.0);
+	} else {
+		vec2 uv_mundo = UV * vec2(16.0, 9.0);
+		float n1 = fbm(uv_mundo + vec2(TIME * velocidad_niebla, TIME * velocidad_niebla * 0.4));
+		float n2 = fbm(uv_mundo * 1.4 - vec2(TIME * velocidad_rojo, -TIME * velocidad_rojo * 0.5));
+		vec3 col = mix(color_abismo_profundo.rgb, color_niebla_media.rgb, smoothstep(0.25, 0.75, n1));
+		float rojo_mask = smoothstep(0.42, 0.82, n2);
+		col = mix(col, color_nube_roja_fondo.rgb, rojo_mask * color_nube_roja_fondo.a);
+		col = mix(col, color_nube_roja_frontal.rgb, smoothstep(0.55, 0.90, n1 * 0.5 + n2 * 0.5) * color_nube_roja_frontal.a);
+		COLOR = vec4(col, mask.a);
+	}
+}"""
+	var mat_niebla_sup := ShaderMaterial.new()
+	mat_niebla_sup.shader = sh_niebla_sup
+	capa_niebla.material = mat_niebla_sup
+
+	# Fondo oscuro exterior + niebla permanente (no descubrible) en el excedente de 400px fuera del 5x5
+	var margen_ext: float = EXCEDENTE_CAMARA_PX + 120.0
+	var fondo_ext := ColorRect.new()
+	fondo_ext.name = "FondoExcedente5x5"
+	fondo_ext.position = Vector2(-margen_ext, -margen_ext)
+	fondo_ext.size = Vector2(MAPA_ANCHO + margen_ext * 2.0, MAPA_ALTO + margen_ext * 2.0)
+	fondo_ext.color = Color(0.02, 0.01, 0.04, 1.0)
+	fondo_ext.z_index = -20
+	fondo_ext.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fondo_ext)
+
+	var sh_roja := load("res://shaders/niebla_oscuridad_jefe.gdshader") as Shader
+	if sh_roja != null:
+		var bordes_ext: Array[Rect2] = [
+			Rect2(-margen_ext, -margen_ext, MAPA_ANCHO + margen_ext * 2.0, margen_ext),
+			Rect2(-margen_ext, MAPA_ALTO, MAPA_ANCHO + margen_ext * 2.0, margen_ext),
+			Rect2(-margen_ext, 0.0, margen_ext, MAPA_ALTO),
+			Rect2(MAPA_ANCHO, 0.0, margen_ext, MAPA_ALTO)
+		]
+		for idx_b in range(bordes_ext.size()):
+			var r_b: Rect2 = bordes_ext[idx_b]
+			var mat_b := ShaderMaterial.new()
+			mat_b.shader = sh_roja
+			mat_b.set_shader_parameter("densidad_niebla", 1.0)
+			var borde_cr := ColorRect.new()
+			borde_cr.name = "NieblaExcedente_%d" % idx_b
+			borde_cr.position = r_b.position
+			borde_cr.size = r_b.size
+			borde_cr.z_index = 50
+			borde_cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			borde_cr.material = mat_b
+			add_child(borde_cr)
 
 func _despejar_niebla_en(pos_mundo: Vector2) -> void:
 	if _imagen_niebla == null:
@@ -3013,8 +3100,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_limitar_camara()
 
 func _limitar_camara() -> void:
-	camara.position.x = clampf(camara.position.x, PANTALLA_ANCHO * 0.5, MAPA_ANCHO - PANTALLA_ANCHO * 0.5)
-	camara.position.y = clampf(camara.position.y, PANTALLA_ALTO * 0.5, MAPA_ALTO - PANTALLA_ALTO * 0.5)
+	camara.position.x = clampf(camara.position.x, PANTALLA_ANCHO * 0.5 - EXCEDENTE_CAMARA_PX, MAPA_ANCHO - PANTALLA_ANCHO * 0.5 + EXCEDENTE_CAMARA_PX)
+	camara.position.y = clampf(camara.position.y, PANTALLA_ALTO * 0.5 - EXCEDENTE_CAMARA_PX, MAPA_ALTO - PANTALLA_ALTO * 0.5 + EXCEDENTE_CAMARA_PX)
 
 func _crear_botones_prueba() -> void:
 	var hud := get_node_or_null("HUDSupervivencia")
