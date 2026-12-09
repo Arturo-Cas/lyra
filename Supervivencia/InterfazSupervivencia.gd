@@ -1264,7 +1264,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_retrato.text = ""
 				if ranura < texturas_avatar.size():
 					boton_retrato.icon = texturas_avatar[ranura]
-				boton_retrato.tooltip_text = "[%d] %s (%s)" % [ranura + 1, nombre, rol]
+				boton_retrato.tooltip_text = "[%d] %s (%s)" % [ranura + 1, nombre, tr(rol)]
 				boton_retrato.disabled = false
 
 			if boton_h1 != null:
@@ -1272,7 +1272,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_h1.text = ""
 				if ranura < texturas_hab_1.size():
 					boton_h1.icon = texturas_hab_1[ranura]
-				boton_h1.tooltip_text = "%s de %s (Atajo: %s)" % [hab1_nombre, nombre, atajo1]
+				boton_h1.tooltip_text = tr("hud_skill_tooltip") % [tr(hab1_nombre), nombre, atajo1]
 				boton_h1.disabled = false
 
 			if boton_h2 != null:
@@ -1280,7 +1280,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_h2.text = ""
 				if ranura < texturas_hab_2.size():
 					boton_h2.icon = texturas_hab_2[ranura]
-				boton_h2.tooltip_text = "%s de %s (Atajo: %s)" % [hab2_nombre, nombre, atajo2]
+				boton_h2.tooltip_text = tr("hud_skill_tooltip") % [tr(hab2_nombre), nombre, atajo2]
 				boton_h2.disabled = false
 
 			fila.visible = true
@@ -1350,7 +1350,7 @@ func _reorganizar_pausa_dos_columnas() -> void:
 	hbox_pausa.add_child(col_der)
 
 	var lbl_titulo_tarjetas := Label.new()
-	lbl_titulo_tarjetas.text = "TARJETAS ELEGIDAS"
+	lbl_titulo_tarjetas.text = tr("surv_cards_chosen_title")
 	lbl_titulo_tarjetas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_titulo_tarjetas.add_theme_font_size_override("font_size", 18)
 	lbl_titulo_tarjetas.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0, 1.0))
@@ -1385,7 +1385,7 @@ func _reorganizar_pausa_dos_columnas() -> void:
 	scroll.add_child(vbox_scroll)
 
 	_lbl_sin_tarjetas_pausa = Label.new()
-	_lbl_sin_tarjetas_pausa.text = "Aún no has elegido tarjetas en esta incursión."
+	_lbl_sin_tarjetas_pausa.text = tr("surv_no_cards_yet")
 	_lbl_sin_tarjetas_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_sin_tarjetas_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_sin_tarjetas_pausa.add_theme_font_size_override("font_size", 13)
@@ -1645,7 +1645,7 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 		return
 	var btn_opciones := boton_reanudar.duplicate() as Button
 	btn_opciones.name = "BotonOpcionesPausa"
-	btn_opciones.text = "Opciones"
+	btn_opciones.text = tr("menu_btn_options")
 	btn_opciones.pressed.connect(func():
 		_mostrar_submenu_opciones_pausa(true)
 	)
@@ -1667,7 +1667,7 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 
 	var btn_tut := boton_reanudar.duplicate() as Button
 	btn_tut.name = "BotonTutorialPausa"
-	btn_tut.text = "Ver Tutorial"
+	btn_tut.text = tr("surv_btn_view_tutorial")
 	btn_tut.mouse_entered.connect(_al_hover_boton)
 	btn_tut.pressed.connect(func():
 		var script_tut := load("res://Supervivencia/TutorialSupervivencia.gd") as GDScript
@@ -1690,7 +1690,7 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 
 	var btn_volver := boton_salir_menu.duplicate() as Button
 	btn_volver.name = "BotonVolverOpcionesPausa"
-	btn_volver.text = "Volver"
+	btn_volver.text = tr("menu_sub_back")
 	btn_volver.mouse_entered.connect(_al_hover_boton)
 	btn_volver.pressed.connect(func():
 		_mostrar_submenu_opciones_pausa(false)
@@ -1723,12 +1723,12 @@ func _agregar_controles_volumen_pausa(padre: Node) -> void:
 	var v_mus: float = gestor.volumen_musica if gestor != null and "volumen_musica" in gestor else 1.0
 	var v_sfx: float = gestor.volumen_sfx if gestor != null and "volumen_sfx" in gestor else 1.0
 
-	_crear_slider_pausa(caja, "Música", v_mus, func(v: float):
+	_crear_slider_pausa(caja, tr("pause_music"), v_mus, func(v: float):
 		var g = get_node_or_null("/root/GestorGlobal")
 		if g != null and g.has_method("establecer_volumen_musica"):
 			g.establecer_volumen_musica(v)
 	)
-	_crear_slider_pausa(caja, "Sonidos de Combate", v_sfx, func(v: float):
+	_crear_slider_pausa(caja, tr("opt_audio_sfx"), v_sfx, func(v: float):
 		var g = get_node_or_null("/root/GestorGlobal")
 		if g != null and g.has_method("establecer_volumen_sfx"):
 			g.establecer_volumen_sfx(v)

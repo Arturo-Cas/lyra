@@ -452,7 +452,7 @@ func _conectar_tooltips_hud() -> void:
 		var texto: String = item[1]
 		ctrl.mouse_entered.connect(func():
 			_tooltip_activo_control = ctrl
-			lbl_tooltip_hud.text = texto
+			lbl_tooltip_hud.text = tr(texto)
 			panel_tooltip_hud.visible = true
 		)
 		ctrl.mouse_exited.connect(func():
@@ -467,7 +467,7 @@ func _conectar_tooltips_hud() -> void:
 					panel_tooltip_hud.visible = false
 				else:
 					_tooltip_activo_control = ctrl
-					lbl_tooltip_hud.text = texto
+					lbl_tooltip_hud.text = tr(texto)
 					panel_tooltip_hud.visible = true
 		)
 
@@ -2474,7 +2474,7 @@ func _actualizar_contencion_critica(delta: float) -> void:
 				_lbl_conteo_cc.text = str(maxi(1, int(ceilf(_timer_cc_inicio))))
 			if _panel_reloj_cc != null and _lbl_reloj_cc != null:
 				_panel_reloj_cc.visible = true
-				_lbl_reloj_cc.text = "⏳ INICIANDO CONTENCIÓN CRÍTICA..."
+				_lbl_reloj_cc.text = tr("surv_cc_starting")
 			if _timer_cc_inicio <= 0.0:
 				_comenzar_desafio_contencion_critica()
 		else:
@@ -2487,7 +2487,7 @@ func _actualizar_contencion_critica(delta: float) -> void:
 			_timer_cc_espera -= delta
 			if _panel_reloj_cc != null and _lbl_reloj_cc != null:
 				_panel_reloj_cc.visible = true
-				_lbl_reloj_cc.text = "⚠ CONTENCIÓN CRÍTICA: %ds — ¡Entra al área!" % maxi(0, int(ceilf(_timer_cc_espera)))
+				_lbl_reloj_cc.text = tr("surv_cc_wait") % maxi(0, int(ceilf(_timer_cc_espera)))
 			if _timer_cc_espera <= 0.0:
 				_cancelar_contencion_sin_iniciar()
 	elif _estado_cc == 3:
@@ -2495,7 +2495,7 @@ func _actualizar_contencion_critica(delta: float) -> void:
 		var transcurrido: float = DURACION_DESAFIO_CONTENCION - _timer_cc_desafio
 		if _panel_reloj_cc != null and _lbl_reloj_cc != null:
 			_panel_reloj_cc.visible = true
-			_lbl_reloj_cc.text = "🔥 CONTENCIÓN CRÍTICA: %ds — ¡Destruye el Quiste!" % maxi(0, int(ceilf(_timer_cc_desafio)))
+			_lbl_reloj_cc.text = tr("surv_cc_active") % maxi(0, int(ceilf(_timer_cc_desafio)))
 		if transcurrido >= 30.0 and not _cc_jefe1_spawneado:
 			_cc_jefe1_spawneado = true
 			_spawnear_jefe_contencion_critica(ESCENA_JEFE_1)

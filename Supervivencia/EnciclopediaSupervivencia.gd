@@ -645,10 +645,10 @@ func _mostrar_detalle(entrada: Dictionary) -> void:
 		_estilo_panel_detalle.border_color = col_tema
 	_tex_detalle.texture = _obtener_frame_preview(str(entrada.get("sprite", "")), int(entrada.get("hframes", 1)))
 	_tex_detalle.modulate = Color.WHITE if desbloqueada else Color(0.03, 0.04, 0.07, 0.96)
-	_lbl_cat_detalle.text = (str(entrada.get("etiqueta", "")).to_upper()) if desbloqueada else "REGISTRO BLOQUEADO"
+	_lbl_cat_detalle.text = (tr(str(entrada.get("etiqueta", ""))).to_upper()) if desbloqueada else tr("codex_locked_entry")
 	_lbl_cat_detalle.add_theme_color_override("font_color", col_tema.lightened(0.2))
-	_lbl_nombre_detalle.text = str(entrada.get("nombre", "")) if desbloqueada else "Desconocido"
-	_lbl_habilidades_detalle.text = str(entrada.get("habilidades", "")) if desbloqueada else "Desconocido. Encuentra a este enemigo en el Modo Historia o Supervivencia para desbloquear su información."
+	_lbl_nombre_detalle.text = tr(str(entrada.get("nombre", ""))) if desbloqueada else tr("codex_unknown")
+	_lbl_habilidades_detalle.text = tr(str(entrada.get("habilidades", ""))) if desbloqueada else tr("codex_locked_desc")
 
 	for h in _grid_stats_detalle.get_children():
 		_grid_stats_detalle.remove_child(h)
@@ -659,7 +659,7 @@ func _mostrar_detalle(entrada: Dictionary) -> void:
 		for par in stats:
 			var lbl_s := Label.new()
 			lbl_s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			lbl_s.text = "• %s: %s" % [str(par[0]), str(par[1])]
+			lbl_s.text = "• %s: %s" % [tr(str(par[0])), tr(str(par[1]))]
 			lbl_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lbl_s.add_theme_font_size_override("font_size", 13)
 			lbl_s.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0, 1.0))
@@ -667,7 +667,7 @@ func _mostrar_detalle(entrada: Dictionary) -> void:
 	else:
 		var lbl_lock := Label.new()
 		lbl_lock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl_lock.text = "• Estadísticas: Desconocido"
+		lbl_lock.text = tr("codex_stats_unknown")
 		lbl_lock.add_theme_font_size_override("font_size", 13)
 		lbl_lock.add_theme_color_override("font_color", Color(0.65, 0.70, 0.80, 0.9))
 		_grid_stats_detalle.add_child(lbl_lock)

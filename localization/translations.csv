@@ -72,24 +72,24 @@ Upgrade (3 pts): Increases healing effectiveness and keeps the zone active durin
 skill_aura_act2_title,Activable 2: Escudo de Resonancia Vital,Active 2: Vital Resonance Shield
 skill_aura_act2_desc,"Proyecta un escudo bioenergético de emergencia sobre todos los aliados y Aura, otorgando protección y +20% de velocidad.","Projects an emergency bioenergetic shield over all allies and Aura, granting protection and +20% speed."
 "Inserción completada. Hemos atravesado la pared vascular... ya hay presencia viral en el tejido, aunque por ahora parece contenida.","Inserción completada. Hemos atravesado la pared vascular... ya hay presencia viral en el tejido, aunque por ahora parece contenida.","Insertion complete. We've breached the vascular wall... there is already viral presence in the tissue, though it seems contained for now."
-"Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?","Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?","Fantastic. Nothing like starting the day patrolling among pathogens. Any sign of local defenses?"
+Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?,Fantástico. Nada como empezar el día patrullando entre patógenos. ¿Alguna señal de las defensas locales?,Fantastic. Nothing like starting the day patrolling among pathogens. Any sign of local defenses?
 "Muy poca actividad, Phagos. Si dejamos que esto avance hacia las zonas más profundas, la infección podría volverse incontrolable.","Muy poca actividad, Phagos. Si dejamos que esto avance hacia las zonas más profundas, la infección podría volverse incontrolable.","Very little activity, Phagos. If we let this advance into deeper zones, the infection could become uncontrollable."
-"Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.","Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.","Then let's cut it off at the root before it gets worse. Calibrate systems fast... we're not losing this patient today."
-"¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!","¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!","There are too many pathogens! If we keep attacking one by one they'll overwhelm us. It's time to unleash our Cellular Frenzy!"
-"¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.","¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.","Our gauges are fully charged! We can synchronize our attacks into one devastating strike."
-"¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!","¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!","Perfect! Let's wipe out this entire horde at once!"
-"¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.","¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.","Thank you! Without your intervention we wouldn't have survived that ambush."
+Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.,Entonces cortémosla de raíz antes de que empeore. Calibremos los sistemas rápido... hoy no vamos a perder a este paciente.,Then let's cut it off at the root before it gets worse. Calibrate systems fast... we're not losing this patient today.
+¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!,¡Son demasiados patógenos! Si seguimos atacando uno por uno nos superarán. ¡Es momento de liberar nuestro Frenesí Celular!,There are too many pathogens! If we keep attacking one by one they'll overwhelm us. It's time to unleash our Cellular Frenzy!
+¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.,¡Nuestros indicadores están cargados al máximo! Podemos sincronizar nuestros ataques en un solo golpe devastador.,Our gauges are fully charged! We can synchronize our attacks into one devastating strike.
+¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!,¡Perfecto! ¡Vamos a barrer con toda esta horda de una vez!,Perfect! Let's wipe out this entire horde at once!
+¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.,¡Gracias! Sin tu intervención no habríamos sobrevivido a esa emboscada.,Thank you! Without your intervention we wouldn't have survived that ambush.
 "Bueno, yo lo tenía todo bajo control... más o menos. Fuimos enviados para erradicar esta infección antes de que colapse el cuerpo.","Bueno, yo lo tenía todo bajo control... más o menos. Fuimos enviados para erradicar esta infección antes de que colapse el cuerpo.","Well, I had everything under control... more or less. We were sent to eradicate this infection before the body collapses."
-"Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.","Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.","Other reinforcements like you have come through here... and all of them failed."
-"Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.","Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.","We are different: we are advanced biotechnological vaccines. We will not give up."
+Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.,Ya han pasado otros refuerzos como ustedes por aquí... y todos fracasaron.,Other reinforcements like you have come through here... and all of them failed.
+Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.,Nosotros somos distintos: somos vacunas biotecnológicas avanzadas. No vamos a rendirnos.,We are different: we are advanced biotechnological vaccines. We will not give up.
 "Exacto. Y si conoces el terreno, nos vendría bien una guía hacia la barrera.","Exacto. Y si conoces el terreno, nos vendría bien una guía hacia la barrera.","Exactly. And if you know the terrain, we could use a guide to the barrier."
 "Hmpf... veremos cuánto duran. Síganme, les abriré paso.","Hmpf... veremos cuánto duran. Síganme, les abriré paso.","Hmpf... we'll see how long you last. Follow me, I'll clear the way."
-"El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.","El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.","The tissue here is completely saturated... this is the main source of the infection in the bloodstream."
-"Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.","Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.","And right in front of us is the host of the party. How kind."
+El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.,El tejido aquí está completamente saturado... esta es la fuente principal de la infección en el sistema sanguíneo.,The tissue here is completely saturated... this is the main source of the infection in the bloodstream.
+Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.,Y justo frente a nosotros está el anfitrión de la fiesta. Qué amable.,And right in front of us is the host of the party. How kind.
 "Si caemos aquí, el patógeno avanzará sin freno hacia las venas principales. No se contengan.","Si caemos aquí, el patógeno avanzará sin freno hacia las venas principales. No se contengan.","If we fall here, the pathogen will advance unchecked toward the main veins. Don't hold back."
 "Bueno... eso sí fue un calentamiento decente. Nada mal para una célula local, Lyra.","Bueno... eso sí fue un calentamiento decente. Nada mal para una célula local, Lyra.","Well... that was a decent warm-up. Not bad for a local cell, Lyra."
-"Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?","Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?","I've never seen a native defense withstand a viral load like that. How long have you been fighting alone?"
-"Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.","Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.","Since day one. I'm a cytotoxic T Lymphocyte... I watched my comrades fall one by one until I was left alone."
+Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?,Nunca había visto a una defensa nativa resistir una carga viral así. ¿Cuánto tiempo llevas peleando sola?,I've never seen a native defense withstand a viral load like that. How long have you been fighting alone?
+Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.,Desde el primer día. Soy un Linfocito T citotóxico... vi caer a mis compañeras una por una hasta quedarme sola.,Since day one. I'm a cytotoxic T Lymphocyte... I watched my comrades fall one by one until I was left alone.
 menu_sub_continue_base,CONTINUAR,CONTINUE
 menu_sub_new_game,NUEVA PARTIDA,NEW GAME
 menu_sub_survival,SUPERVIVENCIA,SURVIVAL
@@ -136,13 +136,367 @@ tut_surv_subtitle,GUÍA RÁPIDA DE SUPERVIVENCIA,SURVIVAL QUICK GUIDE
 tut_btn_prev,◀ ANTERIOR,◀ PREVIOUS
 tut_btn_next,SIGUIENTE ▶,NEXT ▶
 tut_btn_start,¡COMENZAR!,START!
-"Toca el recuadro de Phagos para seleccionarlo.","Toca el recuadro de Phagos para seleccionarlo.","Tap Phagos's portrait to select him."
-"Haz clic en Phagos o presiona '2' para seleccionarlo.","Haz clic en Phagos o presiona '2' para seleccionarlo.","Click Phagos or press '2' to select him."
-"Toca esta zona del suelo para mover a Phagos.","Toca esta zona del suelo para mover a Phagos.","Tap this area on the ground to move Phagos."
-"Haz clic en esta zona del suelo para mover a Phagos.","Haz clic en esta zona del suelo para mover a Phagos.","Click this area on the ground to move Phagos."
-"Toca una habilidad de Phagos para activarla.","Toca una habilidad de Phagos para activarla.","Tap one of Phagos's skills to activate it."
-"Haz clic en la habilidad de Phagos (o presiona 'W').","Haz clic en la habilidad de Phagos (o presiona 'W').","Click Phagos's skill (or press 'W')."
-"Toca a este enemigo débil para fijarlo como prioridad de ataque.","Toca a este enemigo débil para fijarlo como prioridad de ataque.","Tap this weak enemy to set it as attack priority."
-"Haz clic en este enemigo débil para que los héroes lo ataquen primero.","Haz clic en este enemigo débil para que los héroes lo ataquen primero.","Click this weak enemy so your heroes attack it first."
-"Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!","Cellular Frenzy: each hero charges their bar when attacking. Tap here so those with a full bar launch a joint attack: with all 3 full you deal maximum damage!"
-"Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!","Cellular Frenzy: each hero charges their bar when attacking. Activate it (click here or [R]) so those with a full bar attack together: with all 3 full you deal maximum damage!"
+Toca el recuadro de Phagos para seleccionarlo.,Toca el recuadro de Phagos para seleccionarlo.,Tap Phagos's portrait to select him.
+Haz clic en Phagos o presiona '2' para seleccionarlo.,Haz clic en Phagos o presiona '2' para seleccionarlo.,Click Phagos or press '2' to select him.
+Toca esta zona del suelo para mover a Phagos.,Toca esta zona del suelo para mover a Phagos.,Tap this area on the ground to move Phagos.
+Haz clic en esta zona del suelo para mover a Phagos.,Haz clic en esta zona del suelo para mover a Phagos.,Click this area on the ground to move Phagos.
+Toca una habilidad de Phagos para activarla.,Toca una habilidad de Phagos para activarla.,Tap one of Phagos's skills to activate it.
+Haz clic en la habilidad de Phagos (o presiona 'W').,Haz clic en la habilidad de Phagos (o presiona 'W').,Click Phagos's skill (or press 'W').
+Toca a este enemigo débil para fijarlo como prioridad de ataque.,Toca a este enemigo débil para fijarlo como prioridad de ataque.,Tap this weak enemy to set it as attack priority.
+Haz clic en este enemigo débil para que los héroes lo ataquen primero.,Haz clic en este enemigo débil para que los héroes lo ataquen primero.,Click this weak enemy so your heroes attack it first.
+"Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al tocar aquí, los que tengan la barra llena lanzan un ataque conjunto: ¡con los 3 llenos logras el daño máximo!",Cellular Frenzy: each hero charges their bar when attacking. Tap here so those with a full bar launch a joint attack: with all 3 full you deal maximum damage!
+"Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!","Frenesí Celular: cada héroe carga su barra al atacar. Al activarlo (clic aquí o [R]), los que tengan la barra llena atacan juntos: ¡con los 3 llenos logras el daño máximo!",Cellular Frenzy: each hero charges their bar when attacking. Activate it (click here or [R]) so those with a full bar attack together: with all 3 full you deal maximum damage!
+Rango / Asesino,Rango / Asesino,Ranged / Assassin
+Tanque / Vanguardia,Tanque / Vanguardia,Tank / Vanguard
+Soporte / Curación,Soporte / Curación,Support / Healing
+hero_evo_unlocked,  [DESBLOQUEADA],  [UNLOCKED]
+hero_evo_locked,  [BLOQUEADA],  [LOCKED]
+skill_lyra_p1_title,Pasiva 1: Maestría Táctica (Arco & Daga),Passive 1: Tactical Mastery (Bow & Dagger)
+skill_lyra_p1_desc,"Combina ambas armas: cada 3er ataque a distancia hace retroceder e inmoviliza al objetivo por 1.0s, y cada 3er ataque cuerpo a cuerpo lo envenena. En modo Desatada todos los ataques envenenan.","Combines both weapons: every 3rd ranged attack knocks back and immobilizes the target for 1.0s, and every 3rd melee attack poisons it. In Unleashed mode all attacks poison."
+skill_lyra_p2_title,Pasiva 2: Escudo de Supervivencia Celular,Passive 2: Cellular Survival Shield
+skill_lyra_p2_desc,Al recibir un golpe letal que fuera a derrotar a Lyra la salva dejándola con 1 PV y despliega un escudo protector morado con rayos que la vuelve completamente inmune al daño durante 3.0s.,Upon taking a lethal hit that would defeat Lyra it saves her with 1 HP and deploys a purple lightning shield that makes her completely immune to damage for 3.0s.
+1 / 7  •  EL ÚLTIMO BASTIÓN (MAPA 5×5),1 / 7  •  EL ÚLTIMO BASTIÓN (MAPA 5×5),1 / 7  •  THE LAST BASTION (5×5 MAP)
+"• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.
+• Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.
+• Mueve la cámara libremente arrastrando en la pantalla, y usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas.","• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.
+• Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.
+• Mueve la cámara libremente arrastrando en la pantalla, y usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas.","• Survive as long as possible against endless waves of pathogens.
+• Explore the 25 map sectors to clear the fog and find points of interest.
+• Move the camera freely by dragging on screen, and use squad skills or Cellular Frenzy (R) when the bars are charged."
+"2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS","2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS","2 / 7  •  GREEN CELLS, PURPLE ORBS & CARDS"
+"• Recoge Células Verdes de enemigos y vesículas para llenar la barra superior y elegir tarjetas de mejora.
+• Las vesículas también sueltan algunos Orbes Morados que rellenan las barras de Frenesí Celular.
+• Tarjetas de Héroe: tienen máximo 2 copias. En la 2.ª copia, los héroes vivos comparten su efecto aunque el dueño caiga.
+• Tarjetas Exclusivas y de Estadísticas: aparecen sin límite y aumentan su poder en cada copia.","• Recoge Células Verdes de enemigos y vesículas para llenar la barra superior y elegir tarjetas de mejora.
+• Las vesículas también sueltan algunos Orbes Morados que rellenan las barras de Frenesí Celular.
+• Tarjetas de Héroe: tienen máximo 2 copias. En la 2.ª copia, los héroes vivos comparten su efecto aunque el dueño caiga.
+• Tarjetas Exclusivas y de Estadísticas: aparecen sin límite y aumentan su poder en cada copia.","• Collect Green Cells from enemies and vesicles to fill the top bar and choose upgrade cards.
+• Vesicles also drop some Purple Orbs that refill Cellular Frenzy bars.
+• Hero Cards: max 2 copies. On the 2nd copy, living heroes share the effect even if the owner falls.
+• Exclusive & Stat Cards: appear without limit and stack in power with each copy."
+3 / 7  •  ESTRUCTURAS DEL ESCENARIO,3 / 7  •  ESTRUCTURAS DEL ESCENARIO,3 / 7  •  STAGE STRUCTURES
+"• Vesículas: al acercarte liberan Células Verdes y algunos Orbes Morados.
+• Zonas de Contención: quédate dentro del anillo para llenarlo y soltar células y cruces de curación.
+• Pirámides (3 torres): activa las 3 para formar un triángulo eléctrico que cura aliados y aturde enemigos.
+• Pilares Biomecánicos: bloquean el paso y, tras el 1.º jefe, lanzan charcos tóxicos de pus.","• Vesículas: al acercarte liberan Células Verdes y algunos Orbes Morados.
+• Zonas de Contención: quédate dentro del anillo para llenarlo y soltar células y cruces de curación.
+• Pirámides (3 torres): activa las 3 para formar un triángulo eléctrico que cura aliados y aturde enemigos.
+• Pilares Biomecánicos: bloquean el paso y, tras el 1.º jefe, lanzan charcos tóxicos de pus.","• Vesicles: approach them to release Green Cells and some Purple Orbs.
+• Containment Zones: stay inside the ring to fill it and drop cells and healing crosses.
+• Pyramids (3 towers): activate all 3 to form an electric triangle that heals allies and stuns enemies.
+• Biomechanical Pillars: block paths and, after the 1st boss, launch toxic pus pools."
+4 / 7  •  RESURRECCIÓN Y JEFES,4 / 7  •  RESURRECCIÓN Y JEFES,4 / 7  •  RESURRECTION & BOSSES
+"• Si un héroe cae, deja una tumba en el mapa: párate encima con otro héroe para revivirlo (hasta 3 resurrecciones por partida).
+• Cada 2 minutos aparece un Jefe en el mapa. Cualquier jefe que sobreviva puede convivir con el siguiente.
+• Derrotar a un jefe te otorga una tarjeta de héroe para potenciar al escuadrón.","• Si un héroe cae, deja una tumba en el mapa: párate encima con otro héroe para revivirlo (hasta 3 resurrecciones por partida).
+• Cada 2 minutos aparece un Jefe en el mapa. Cualquier jefe que sobreviva puede convivir con el siguiente.
+• Derrotar a un jefe te otorga una tarjeta de héroe para potenciar al escuadrón.","• If a hero falls, they leave a grave on the map: stand on it with another hero to revive them (up to 3 revives per run).
+• Every 2 minutes a Boss spawns on the map. Any surviving boss can coexist with the next one.
+• Defeating a boss grants a hero card to empower your squad."
+5 / 7  •  ENEMIGOS ÉLITE,5 / 7  •  ENEMIGOS ÉLITE,5 / 7  •  ELITE ENEMIES
+"• Los enemigos normales tienen probabilidad de nacer como Enemigos Élite: más grandes, con brillo de color y un modificador especial:
+  - Vampírico: mayor vida, daño y regeneración.
+  - Veloz: se mueve mucho más rápido.
+  - Acorazado: resistencia muy superior.
+  - Explosivo al morir: detona una onda dañina al caer.
+• Al derrotarlos, sueltan varias Células Verdes.","• Los enemigos normales tienen probabilidad de nacer como Enemigos Élite: más grandes, con brillo de color y un modificador especial:
+  - Vampírico: mayor vida, daño y regeneración.
+  - Veloz: se mueve mucho más rápido.
+  - Acorazado: resistencia muy superior.
+  - Explosivo al morir: detona una onda dañina al caer.
+• Al derrotarlos, sueltan varias Células Verdes.","• Normal enemies have a chance to spawn as Elite Enemies: larger, with a colored glow and a special modifier:
+  - Vampiric: higher health, damage, and regeneration.
+  - Swift: moves much faster.
+  - Armored: much higher resistance.
+  - Explosive on death: detonates a damaging wave upon falling.
+• Defeating them drops several Green Cells."
+6 / 7  •  CONTENCIÓN CRÍTICA,6 / 7  •  CONTENCIÓN CRÍTICA,6 / 7  •  CRITICAL CONTAINMENT
+"• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
+• Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.
+• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite.","• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
+• Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.
+• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite.","• Every 3 minutes a giant circular area appears for 45s. Enter with at least one hero and hold inside for 5s to start the challenge.
+• Once started, the outside is covered in fog and pillars, freezing external enemies while you destroy the Giant Cyst in 60s.
+• At 30s and 45s bosses will spawn inside the arena. Winning in time grants orbs, ATP, a rare/legendary item, a revive, and cards; failing unleashes an elite wave."
+7 / 7  •  EVOLUCIONES DE HABILIDAD,7 / 7  •  EVOLUCIONES DE HABILIDAD,7 / 7  •  SKILL EVOLUTIONS
+"• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 25,000 puntos y cumplir su requisito:
+  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.
+  - Phagos: derrotar al menos 1 Jefe en la partida.
+  - Aura: explorar y revelar el 100% del mapa.
+• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 25,000 puntos y cumplir su requisito:
+  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.
+  - Phagos: derrotar al menos 1 Jefe en la partida.
+  - Aura: explorar y revelar el 100% del mapa.
+• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Each hero can unlock a permanent Evolution for their 1st skill (also usable in Story Mode) by finishing a run with at least 25,000 points and meeting their requirement:
+  - Lyra: defeat Nihil Genome at least once in the run.
+  - Phagos: defeat at least 1 Boss in the run.
+  - Aura: explore and reveal 100% of the map.
+• You can view this tutorial again anytime from Pause Menu → Options."
+upg_sub_major,Selecciona 1 MEJORA MAYOR de héroe para potenciar las capacidades de tu escuadrón,Select 1 MAJOR hero UPGRADE to empower your squad's capabilities
+upg_sub_supreme,Selecciona 1 MEJORA SUPREMA de héroe para desbloquear el máximo poder celular,Select 1 SUPREME hero UPGRADE to unlock maximum cellular power
+upg_sub_bio,Selecciona 1 mejora biológica para potenciar a tu escuadrón en este nivel,Select 1 biological upgrade to empower your squad in this level
+upg_btn_equip,EQUIPAR,EQUIP
+upg_btn_mutate,MUTAR,MUTATE
+menu_modal_btn_start,INICIAR,START
+MUTACIÓN CELULAR ADAPTATIVA,MUTACIÓN CELULAR ADAPTATIVA,ADAPTIVE CELLULAR MUTATION
+REGENERACIÓN,REGENERACIÓN,REGENERATION
+Recuperar 20% Vida,Recuperar 20% Vida,Restore 20% HP
+Restaura instantáneamente un 20% de la vida máxima a todo el escuadrón.,Restaura instantáneamente un 20% de la vida máxima a todo el escuadrón.,Instantly restores 20% of max HP to the entire squad.
+MEMBRANA REFORZADA,MEMBRANA REFORZADA,REINFORCED MEMBRANE
++10% Vida Máx.,+10% Vida Máx.,+10% Max HP
+Aumenta la vida máxima un 10% y cura la cantidad añadida.,Aumenta la vida máxima un 10% y cura la cantidad añadida.,Increases max HP by 10% and heals the added amount.
+POTENCIA CELULAR,POTENCIA CELULAR,CELLULAR POWER
++5% Daño,+5% Daño,+5% Damage
+Incrementa el daño de ataque de todos los héroes un 5%.,Incrementa el daño de ataque de todos los héroes un 5%.,Increases attack damage of all heroes by 5%.
+surv_cards_chosen_title,TARJETAS ELEGIDAS,CHOSEN CARDS
+surv_upg_sub_hero,Selecciona 1 MEJORA DE HÉROE para potenciar las capacidades de tu escuadrón,Select 1 HERO UPGRADE to empower your squad's capabilities
+surv_upg_sub_bio,Selecciona 1 mejora biológica para potenciar a tu escuadrón,Select 1 biological upgrade to empower your squad
+TRIBUTO DEL BASTIÓN,TRIBUTO DEL BASTIÓN,BASTION TRIBUTE
+-15% Daño | +45% Vida Máx. & Regeneración,-15% Daño | +45% Vida Máx. & Regeneración,-15% Damage | +45% Max HP & Regen
+"Sacrifica un 15% del daño básico del escuadrón durante la partida. A cambio, aumenta de forma permanente un 45% la vida máxima y otorga regeneración constante de salud.","Sacrifica un 15% del daño básico del escuadrón durante la partida. A cambio, aumenta de forma permanente un 45% la vida máxima y otorga regeneración constante de salud.","Sacrifices 15% of the squad's basic damage for the run. In exchange, permanently increases max HP by 45% and grants constant health regeneration."
+SACRIFICIO DE CONTENCIÓN,SACRIFICIO DE CONTENCIÓN,CONTAINMENT SACRIFICE
+-1 Resurrección | -35% CD Habilidades & +25% Daño,-1 Resurrección | -35% CD Habilidades & +25% Daño,-1 Revive | -35% Skill CD & +25% Damage
+"Reduce en 1 el límite de resurrecciones disponibles en la partida. A cambio, reduce un 35% el tiempo de recarga de todas las habilidades activables y aumenta el daño un 25%.","Reduce en 1 el límite de resurrecciones disponibles en la partida. A cambio, reduce un 35% el tiempo de recarga de todas las habilidades activables y aumenta el daño un 25%.","Reduces available revives in the run by 1. In exchange, reduces all active skill cooldowns by 35% and increases damage by 25%."
+ADRENALINA SINÁPTICA,ADRENALINA SINÁPTICA,SYNAPTIC ADRENALINE
+-40% Defensa | +35% Daño & +20% Vel. Ataque,-40% Defensa | +35% Daño & +20% Vel. Ataque,-40% Defense | +35% Damage & +20% Atk Speed
+"Reduce de forma permanente la defensa del escuadrón durante la partida. A cambio, otorga +35% de daño y +20% de velocidad de ataque a todos los héroes.","Reduce de forma permanente la defensa del escuadrón durante la partida. A cambio, otorga +35% de daño y +20% de velocidad de ataque a todos los héroes.","Permanently reduces the squad's defense for the run. In exchange, grants +35% damage and +20% attack speed to all heroes."
+surv_no_cards_yet,Aún no has elegido tarjetas en esta incursión.,You haven't chosen any cards in this run yet.
+surv_btn_view_tutorial,Ver Tutorial,View Tutorial
+Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 3 veces por partida.,Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 3 veces por partida.,Remaining Revives: You can only revive fallen heroes up to 3 times per run.
+Tiempo Sobrevivido: Duración total de esta incursión en El Último Bastión.,Tiempo Sobrevivido: Duración total de esta incursión en El Último Bastión.,Time Survived: Total duration of this run in The Last Bastion.
+dlg_continue_prompt,Toca o presiona Espacio para continuar...,Tap or press Space to continue...
+pause_music,Música,Music
+pause_restart_world,Reiniciar Mundo,Restart World
+pause_restart_world_title,REINICIAR MUNDO %d,RESTART WORLD %d
+pause_btn_confirm_restart,"Sí, reiniciar","Yes, restart"
+hud_fallen,CAÍDO,FALLEN
+hud_skill_tooltip,%s de %s (Atajo: %s),%s — %s (Shortcut: %s)
+Tanque,Tanque,Tank
+Rango / Sanador,Rango / Sanador,Ranged / Healer
+Daño Explosivo,Daño Explosivo,Explosive Damage
+Desatada,Desatada,Unleashed
+Escudo Fagocítico,Escudo Fagocítico,Phagocytic Shield
+Aura Regenerativa,Aura Regenerativa,Regenerative Aura
+Ráfaga de Flechas,Ráfaga de Flechas,Arrow Barrage
+Provocación Celular,Provocación Celular,Cellular Taunt
+Escudo de Resonancia Vital,Escudo de Resonancia Vital,Vital Resonance Shield
+"Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).
+• 50%: Revela la dirección de las Zonas de Contención.
+• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar.","Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).
+• 50%: Revela la dirección de las Zonas de Contención.
+• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar.","Map Explored: Percentage of fog cleared across all 25 sectors (5×5).
+• 50%: Reveals the direction of Containment Zones.
+• 100%: A glowing purple Vesicle spawns in front of your heroes with 1 random hero card out of 3."
+"Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados.","Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados.","Score: Combines time survived, kills, exploration, and completed points of interest."
+Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora.,Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora.,Green Cells: Fill to 100% by collecting orbs to choose an upgrade card.
+surv_frenzy_tooltip,Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes con barra al 100% (con 3 barras llenas inflige daño masivo a todo el mapa).,Cellular Frenzy (R): Requires 40s cooldown and at least 1 full bar (purple/blue/green). Only heroes with a 100% bar participate (with 3 full bars it deals massive map-wide damage).
+surv_100_explored,100% EXPLORADO,100% EXPLORED
+surv_cc_starting,⏳ INICIANDO CONTENCIÓN CRÍTICA...,⏳ STARTING CRITICAL CONTAINMENT...
+surv_cc_wait,⚠ CONTENCIÓN CRÍTICA: %ds — ¡Entra al área!,⚠ CRITICAL CONTAINMENT: %ds — Enter the zone!
+surv_cc_active,🔥 CONTENCIÓN CRÍTICA: %ds — ¡Destruye el Quiste!,🔥 CRITICAL CONTAINMENT: %ds — Destroy the Cyst!
+¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!,¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!,START OF WORLD 2: BLOOD-BRAIN BARRIER!
+¡INICIO DEL MUNDO 3: EL CEREBRO!,¡INICIO DEL MUNDO 3: EL CEREBRO!,START OF WORLD 3: THE BRAIN!
+surv_upg_title_exclusive,¡TARJETA EXCLUSIVA DE SUPERVIVENCIA!,EXCLUSIVE SURVIVAL CARD!
+surv_upg_sub_exclusive,Elige 1 poder especial único para el modo El Último Bastión,Choose 1 unique special power for The Last Bastion mode
+surv_upg_title_boss,¡JEFE DERROTADO! MEJORA DE HÉROE,BOSS DEFEATED! HERO UPGRADE
+IMPULSO SINÁPTICO,IMPULSO SINÁPTICO,SYNAPTIC BOOST
++18% Vel. Movimiento,+18% Vel. Movimiento,+18% Move Speed
+Aumenta de forma permanente un 18% la velocidad de desplazamiento de todo el escuadrón para esquivar peligros y recorrer el mapa más rápido.,Aumenta de forma permanente un 18% la velocidad de desplazamiento de todo el escuadrón para esquivar peligros y recorrer el mapa más rápido.,Permanently increases the entire squad's movement speed by 18% to dodge hazards and traverse the map faster.
+ARCOS BIOELÉCTRICOS,ARCOS BIOELÉCTRICOS,BIOELECTRIC ARCS
+2 Orbes Eléctricos (3 Rebotes),2 Orbes Eléctricos (3 Rebotes),2 Electric Orbs (3 Bounces)
+Cada héroe libera automáticamente 2 esferas de energía eléctrica que persiguen patógenos cercanos y saltan hasta 3 veces entre objetivos.,Cada héroe libera automáticamente 2 esferas de energía eléctrica que persiguen patógenos cercanos y saltan hasta 3 veces entre objetivos.,Each hero automatically releases 2 electric energy spheres that home in on nearby pathogens and bounce up to 3 times between targets.
+PULSO NEÓN CORROSIVO,PULSO NEÓN CORROSIVO,CORROSIVE NEON PULSE
+Onda Ralentizadora,Onda Ralentizadora,Slowing Wave
+Cada héroe emite periódicamente anillos de energía neón a su alrededor que infligen daño en área y ralentizan el avance enemigo.,Cada héroe emite periódicamente anillos de energía neón a su alrededor que infligen daño en área y ralentizan el avance enemigo.,Each hero periodically emits neon energy rings around them that deal area damage and slow enemy advance.
+CARGA DETONANTE,CARGA DETONANTE,DETONATING CHARGE
+5º Ataque Explosivo,5º Ataque Explosivo,5th Explosive Attack
+"Cada quinto ataque de tus héroes provoca una violenta detonación al impactar, castigando al blanco y a los enemigos agrupados cerca.","Cada quinto ataque de tus héroes provoca una violenta detonación al impactar, castigando al blanco y a los enemigos agrupados cerca.","Every fifth attack from your heroes triggers a violent explosion on impact, damaging the target and nearby grouped enemies."
+CONTENCIÓN ÍGNEA,CONTENCIÓN ÍGNEA,IGNEOUS CONTAINMENT
+Zonas de Fuego Masivo,Zonas de Fuego Masivo,Massive Fire Zones
+Transforma las Zonas de Contención en núcleos ígneos; al completarlas estallan en múltiples oleadas de llamas que incendian la zona.,Transforma las Zonas de Contención en núcleos ígneos; al completarlas estallan en múltiples oleadas de llamas que incendian la zona.,Transforms Containment Zones into igneous cores; upon completion they erupt in multiple waves of flames that scorch the area.
+RESURRECCIÓN CELULAR,RESURRECCIÓN CELULAR,CELLULAR RESURRECTION
+Revive 1 Aliado (Sin Costo),Revive 1 Aliado (Sin Costo),Revive 1 Ally (Free)
+Reanima de inmediato a un compañero caído con el 75% de su salud máxima sin consumir cargas del límite de 3 resurrecciones. Única por partida.,Reanima de inmediato a un compañero caído con el 75% de su salud máxima sin consumir cargas del límite de 3 resurrecciones. Única por partida.,Immediately revives a fallen ally with 75% max HP without consuming a charge from the 3-revive limit. Unique per run.
+DRON DE AURA,DRON DE AURA,AURA DRONE
+Dron Bio-Médico & Ofensivo,Dron Bio-Médico & Ofensivo,Bio-Medic & Offensive Drone
+"Un dron sobrevuela encima del escuadrón. Cura periódicamente al aliado más herido con pulsos restauradores y, cuando no está curando, dispara rayos láser verdes a los patógenos.","Un dron sobrevuela encima del escuadrón. Cura periódicamente al aliado más herido con pulsos restauradores y, cuando no está curando, dispara rayos láser verdes a los patógenos.","A drone hovers above the squad. It periodically heals the most injured ally with restorative pulses and, when not healing, fires green laser beams at pathogens."
+ENLACE DE ESCUDO,ENLACE DE ESCUDO,SHIELD LINK
+Mitigación Grupal +35%,Mitigación Grupal +35%,Group Mitigation +35%
+"Al activar el Escudo Fagocítico, Phagos proyecta un enlace bioeléctrico hacia Lyra y Aura que les otorga un 35% de mitigación de daño mientras dure su barrera defensiva.","Al activar el Escudo Fagocítico, Phagos proyecta un enlace bioeléctrico hacia Lyra y Aura que les otorga un 35% de mitigación de daño mientras dure su barrera defensiva.","When activating Phagocytic Shield, Phagos projects a bioelectric link to Lyra and Aura granting them 35% damage mitigation while the barrier lasts."
+SOBRECARGA INMUNE,SOBRECARGA INMUNE,IMMUNE OVERCHARGE
++1.5 Daño & +0.05 Vel. Ataque (Permanente / 3 Bajas),+1.5 Daño & +0.05 Vel. Ataque (Permanente / 3 Bajas),+1.5 Damage & +0.05 Atk Speed (Permanent / 3 Kills)
+"Cada vez que Lyra elimina a 3 enemigos, ella y sus aliados ganan permanentemente +1.5 puntos de daño de ataque y +0.05 de velocidad de ataque (acumulable).","Cada vez que Lyra elimina a 3 enemigos, ella y sus aliados ganan permanentemente +1.5 puntos de daño de ataque y +0.05 de velocidad de ataque (acumulable).","Every time Lyra defeats 3 enemies, she and her allies permanently gain +1.5 attack damage and +0.05 attack speed (stackable)."
+RESONANCIA EN CADENA,RESONANCIA EN CADENA,CHAIN RESONANCE
+Cura 25% + Anti-Inmovilización,Cura 25% + Anti-Inmovilización,Heal 25% + Anti-Immobilize
+"Al activar el Escudo de Resonancia Vital, Aura restaura instantáneamente un 25% de vida máxima a todos los aliados y les otorga inmunidad total contra aturdimientos, minas e inmovilización por 6s.","Al activar el Escudo de Resonancia Vital, Aura restaura instantáneamente un 25% de vida máxima a todos los aliados y les otorga inmunidad total contra aturdimientos, minas e inmovilización por 6s.","When activating Vital Resonance Shield, Aura instantly restores 25% max HP to all allies and grants full immunity to stuns, mines, and immobilization for 6s."
+SOBRECARGA FINAL,SOBRECARGA FINAL,FINAL OVERDRIVE
++35% Crítico & +30% Velocidad,+35% Crítico & +30% Velocidad,+35% Crit & +30% Speed
+"Al activar el estado Desatada, Lyra propaga su frenesí a todo el escuadrón, otorgando +35% de probabilidad de golpe crítico (1.75x daño) y +30% de velocidad de movimiento mientras dure.","Al activar el estado Desatada, Lyra propaga su frenesí a todo el escuadrón, otorgando +35% de probabilidad de golpe crítico (1.75x daño) y +30% de velocidad de movimiento mientras dure.","When activating Unleashed, Lyra spreads her frenzy to the entire squad, granting +35% critical hit chance (1.75x damage) and +30% movement speed for its duration."
+BASTIÓN SINÁPTICO,BASTIÓN SINÁPTICO,SYNAPTIC BASTION
+5 Pulsos de Choque Aturdidores,5 Pulsos de Choque Aturdidores,5 Stunning Shock Pulses
+"Al activar Provocación Celular, Phagos libera 5 ondas de choque bioeléctricas periódicas que aturden a los patógenos cercanos e infligen daño por descarga en área.","Al activar Provocación Celular, Phagos libera 5 ondas de choque bioeléctricas periódicas que aturden a los patógenos cercanos e infligen daño por descarga en área.","When activating Cellular Taunt, Phagos releases 5 periodic bioelectric shockwaves that stun nearby pathogens and deal area shock damage."
+CINETISMO ACTIVO,CINETISMO ACTIVO,ACTIVE KINETICS
++5% Vel. Ataque,+5% Vel. Ataque,+5% Atk Speed
+Acelera la cadencia de disparo y ataque un 5%.,Acelera la cadencia de disparo y ataque un 5%.,Increases firing and attack rate by 5%.
+FAGOCITOSIS VITAL,FAGOCITOSIS VITAL,VITAL PHAGOCYTOSIS
++5% Robo de Vida,+5% Robo de Vida,+5% Life Steal
+Cada impacto recupera salud proporcional al daño infligido.,Cada impacto recupera salud proporcional al daño infligido.,Each hit restores health proportional to damage dealt.
+PACTO DE FRENESÍ VITAL,PACTO DE FRENESÍ VITAL,VITAL FRENZY PACT
+-20% Vida Máx. | +50% Carga & -30% CD Frenesí,-20% Vida Máx. | +50% Carga & -30% CD Frenesí,-20% Max HP | +50% Charge & -30% Frenzy CD
+"Sacrifica de forma permanente un 20% de la vida máxima del escuadrón durante la partida. A cambio, las barras de Frenesí Celular se llenan un 50% más rápido y su tiempo de recarga se reduce un 30%.","Sacrifica de forma permanente un 20% de la vida máxima del escuadrón durante la partida. A cambio, las barras de Frenesí Celular se llenan un 50% más rápido y su tiempo de recarga se reduce un 30%.","Permanently sacrifices 20% of the squad's max HP for the run. In exchange, Cellular Frenzy bars charge 50% faster and cooldown is reduced by 30%."
+METABOLISMO DESBOCADO,METABOLISMO DESBOCADO,RUNAWAY METABOLISM
+-25% Vel. Mov. | +30% Robo Vida & +25% Crítico,-25% Vel. Mov. | +30% Robo Vida & +25% Crítico,-25% Move Speed | +30% Life Steal & +25% Crit
+"Sacrifica un 25% de la velocidad de movimiento del escuadrón de forma permanente. A cambio, otorga +30% de robo de vida y +25% de probabilidad crítica en todos los ataques.","Sacrifica un 25% de la velocidad de movimiento del escuadrón de forma permanente. A cambio, otorga +30% de robo de vida y +25% de probabilidad crítica en todos los ataques.","Permanently sacrifices 25% of the squad's movement speed. In exchange, grants +30% life steal and +25% critical chance on all attacks."
+SOBRECARGA TÓXICA,SOBRECARGA TÓXICA,TOXIC OVERCHARGE
+-15% Vida Máx. & Cura | Ataques Ígneos +20% Alcance,-15% Vida Máx. & Cura | Ataques Ígneos +20% Alcance,-15% Max HP & Heal | Igneous Attacks +20% Range
+"Sacrifica de forma permanente un 15% de la vida máxima y de la curación recibida. A cambio, todos los ataques aplican quemadura continua y aumentan su alcance un 20%.","Sacrifica de forma permanente un 15% de la vida máxima y de la curación recibida. A cambio, todos los ataques aplican quemadura continua y aumentan su alcance un 20%.","Permanently sacrifices 15% of max HP and healing received. In exchange, all attacks apply continuous burn and gain +20% range."
+Evolución,Evolución,Evolution
+Se desbloquea en el Modo Supervivencia,Se desbloquea en el Modo Supervivencia,Unlocked in Survival Mode
+Todas las Rarezas,Todas las Rarezas,All Rarities
+Común,Común,Common
+Raro,Raro,Rare
+Épico,Épico,Epic
+Legendario,Legendario,Legendary
+Todos los Niveles,Todos los Niveles,All Levels
+Nivel %d,Nivel %d,Level %d
+Todos los Roles,Todos los Roles,All Roles
+Universal,Universal,Universal
+Rango,Rango,Ranged
+Sanador,Sanador,Healer
+hero_atp_space,%s  |  Espacio: %d/%d,%s  |  Space: %d/%d
+hero_item_lvl,%s (Nv. %d/10),%s (Lv. %d/10)
+item_state_avail,DISPONIBLE,AVAILABLE
+item_state_equipped,EQUIPADO,EQUIPPED
+item_state_undiscovered,NO DESCUBIERTO (Obtenible en batalla),UNDISCOVERED (Dropped in battle)
+item_compat_ok,VÁLIDO,COMPATIBLE
+item_compat_bad,INCOMPATIBLE POR ROL,INCOMPATIBLE ROLE
+item_detail_fmt,"%s
+Efecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s
+Compatibilidad con %s: %s | Estado: %s | Copias extra: %d (Requiere %d para Nv.%d) | Venta: +%d ATP","%s
+Effect: %s (+%.1f/lv) | Rarity: %s | Role: %s
+Compatibility with %s: %s | Status: %s | Extra copies: %d (Requires %d for Lv.%d) | Sell: +%d ATP"
+item_not_obtained,No Obtenido,Not Obtained
+item_max_level,Nivel Máximo,Max Level
+item_btn_upgrade_fmt,Mejorar Nv.%d (%d c. / %d ATP),Upgrade Lv.%d (%d c. / %d ATP)
+item_btn_sell_batch,Vender (%d) (+%d ATP),Sell (%d) (+%d ATP)
+item_equipped_unsellable,Equipado (No vendible),Equipped (Cannot sell)
+item_btn_sell_single,Vender (+%d ATP),Sell (+%d ATP)
+item_multi_select,Sel. Múltiple,Multi-Select
+item_multi_select_on,Sel. Múltiple: ON,Multi-Select: ON
++%d Salud Máxima,+%d Salud Máxima,+%d Max Health
++%.1f%% Mitigación,+%.1f%% Mitigación,+%.1f%% Mitigation
++%.1f%% Robo de Vida,+%.1f%% Robo de Vida,+%.1f%% Life Steal
++%.1f%% Vel. Ataque,+%.1f%% Vel. Ataque,+%.1f%% Attack Speed
++%.1f%% Reflejo Daño,+%.1f%% Reflejo Daño,+%.1f%% Damage Reflect
++%d Px Alcance,+%d Px Alcance,+%d Px Range
++%.1f Regeneración/s,+%.1f Regeneración/s,+%.1f Regen/s
++%d Escudo Inicial,+%d Escudo Inicial,+%d Starting Shield
++%.1f%% Prob. Crítico,+%.1f%% Prob. Crítico,+%.1f%% Crit Chance
++%.1f%% Vel. Movimiento,+%.1f%% Vel. Movimiento,+%.1f%% Move Speed
++%.1f%% Penetr. Defensa,+%.1f%% Penetr. Defensa,+%.1f%% Armor Pen.
++%.1f%% Cadencia Rango,+%.1f%% Cadencia Rango,+%.1f%% Ranged Rate
++%d Pulso Sanador Aliados,+%d Pulso Sanador Aliados,+%d Ally Heal Pulse
+%.1f%% Prob. Toxina Celular,%.1f%% Prob. Toxina Celular,%.1f%% Cellular Toxin Chance
++%.1f%% Onda Choque Reactiva,+%.1f%% Onda Choque Reactiva,+%.1f%% Reactive Shockwave
++%.1f%% Impacto Balístico,+%.1f%% Impacto Balístico,+%.1f%% Ballistic Impact
+Brote Vital <30%% HP (+%.1f HP/s),Brote Vital <30%% HP (+%.1f HP/s),Vital Surge <30%% HP (+%.1f HP/s)
++%.1f%% Daño Crítico,+%.1f%% Daño Crítico,+%.1f%% Crit Damage
+Domo Anti-Muerte (%.1fs invul.),Domo Anti-Muerte (%.1fs invul.),Anti-Death Dome (%.1fs invul.)
+%.1f%% Rayo Plasma Encadenado,%.1f%% Rayo Plasma Encadenado,%.1f%% Chain Plasma Beam
+Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s),Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s),Emerald Bubble q/10s (Absorbs %d%% HP for 6s)
+%.1f%% Invisibilidad 2s al matar,%.1f%% Invisibilidad 2s al matar,%.1f%% Invisibility 2s on kill
+Sin efecto especial,Sin efecto especial,No special effect
+Núcleo Mitocondrial Mutado,Núcleo Mitocondrial Mutado,Mutated Mitochondrial Core
+Cúmulo organelar con hiperactividad de ATP que sobrecarga la reserva vital celular.,Cúmulo organelar con hiperactividad de ATP que sobrecarga la reserva vital celular.,Hyperactive ATP organelle cluster that supercharges cellular vital reserves.
+Cápsula de Mielina Reforzada,Cápsula de Mielina Reforzada,Reinforced Myelin Capsule
+"Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores.","Recubrimiento lipídico orgánico que aísla las membranas vitales, mitigando el impacto de agresores.","Organic lipid coating that insulates vital membranes, mitigating incoming hits."
+Membrana Plasmática Densa,Membrana Plasmática Densa,Dense Plasma Membrane
+Bicapa fosfolipídica estabilizadora que provee un escudo biológico al comenzar cada sala de batalla.,Bicapa fosfolipídica estabilizadora que provee un escudo biológico al comenzar cada sala de batalla.,Stabilizing phospholipid bilayer that provides a biological shield at the start of each battle room.
+Ribosoma Sintético Activo,Ribosoma Sintético Activo,Active Synthetic Ribosome
+Factor ribosomal bio-acelerado que sintetiza enzimas regenerativas continuas por segundo.,Factor ribosomal bio-acelerado que sintetiza enzimas regenerativas continuas por segundo.,Bio-accelerated ribosomal factor that synthesizes continuous regenerative enzymes every second.
+Espora Citotóxica,Espora Citotóxica,Cytotoxic Spore
+Concentrado alcaloide que recubre las armas asestando toxinas corrosivas periódicas a los patógenos.,Concentrado alcaloide que recubre las armas asestando toxinas corrosivas periódicas a los patógenos.,Alkaloid concentrate coating weapons to inflict periodic corrosive toxins on pathogens.
+Flagelo Motriz Acelerador,Flagelo Motriz Acelerador,Accelerating Motor Flagellum
+Estructura filamentosa oscilante que agiliza la velocidad de desplazamiento cinemático por el mapa.,Estructura filamentosa oscilante que agiliza la velocidad de desplazamiento cinemático por el mapa.,Oscillating filamentous structure that boosts movement speed across the map.
+Lente Bio-Óptica,Lente Bio-Óptica,Bio-Optical Lens
+Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo.,Dispositivo óptico implantable que afina la puntería celular aumentando el rango de ataque efectivo.,"Implantable optical device that sharpens cellular aim, increasing effective attack range."
+Quitina Endurecida,Quitina Endurecida,Hardened Chitin
+Placa exo-celular mineralizada que devuelve parte de la fuerza de impacto al patógeno agresor.,Placa exo-celular mineralizada que devuelve parte de la fuerza de impacto al patógeno agresor.,Mineralized exocellular plate that reflects part of the impact force back at the attacker.
+Antena Quimiotáctica,Antena Quimiotáctica,Chemotactic Antenna
+Receptor sensorial de rastreo molecular que optimiza la cadencia de tiro de ataques a distancia.,Receptor sensorial de rastreo molecular que optimiza la cadencia de tiro de ataques a distancia.,Molecular tracking sensory receptor that optimizes ranged attack fire rate.
+Glándula Sérica Regenerativa,Glándula Sérica Regenerativa,Regenerative Serum Gland
+Vesícula secretora que emite pulsos sanadores periódicos cada 5 segundos al portador y sus aliados.,Vesícula secretora que emite pulsos sanadores periódicos cada 5 segundos al portador y sus aliados.,Secretory vesicle emitting healing pulses every 5 seconds to the bearer and allies.
+Aguijón Bio-Perforante,Aguijón Bio-Perforante,Bio-Piercing Stinger
+Filamento estilete hipodérmico capaz de perforar y neutralizar las defensas naturales del patógeno.,Filamento estilete hipodérmico capaz de perforar y neutralizar las defensas naturales del patógeno.,Hypodermic stylet filament capable of piercing and neutralizing pathogen natural defenses.
+Coraza Citoplasmática,Coraza Citoplasmática,Cytoplasmic Shell
+Entramado fibroso protector que otorga probabilidad de asestar impactos críticos letales.,Entramado fibroso protector que otorga probabilidad de asestar impactos críticos letales.,Protective fibrous mesh granting a chance to land lethal critical hits.
+Filo Vampírico,Filo Vampírico,Vampiric Edge
+Daga bio-orgánica con canalículos carmesíes que absorbe biomasa enemiga para regenerar salud del portador.,Daga bio-orgánica con canalículos carmesíes que absorbe biomasa enemiga para regenerar salud del portador.,Bio-organic dagger with crimson channels that drains enemy biomass to restore bearer health.
+Espina Osteoclástica,Espina Osteoclástica,Osteoclastic Spine
+"Proyección biomineral reactiva que, al recibir un impacto, detona una onda de choque celular dañina.","Proyección biomineral reactiva que, al recibir un impacto, detona una onda de choque celular dañina.",Reactive biomineral spike that detonates a damaging cellular shockwave upon taking a hit.
+Prisma Focal Reticular,Prisma Focal Reticular,Reticular Focal Prism
+Cristal bio-lumínico que combina aceleración balística de proyectiles con daño incrementado.,Cristal bio-lumínico que combina aceleración balística de proyectiles con daño incrementado.,Bioluminescent crystal combining ballistic projectile acceleration with increased damage.
+Vesícula Fagocítica Vital,Vesícula Fagocítica Vital,Vital Phagocytic Vesicle
+Organelo catalítico que activa un brote masivo de regeneración de salud cuando la vida cae por debajo del 30%.,Organelo catalítico que activa un brote masivo de regeneración de salud cuando la vida cae por debajo del 30%.,Catalytic organelle triggering a massive health regeneration surge when HP drops below 30%.
+Garra Proteolítica,Garra Proteolítica,Proteolytic Claw
+Garras catalíticas hiper-afiladas que potencian descomunalmente el multiplicador de daño en impactos críticos.,Garras catalíticas hiper-afiladas que potencian descomunalmente el multiplicador de daño en impactos críticos.,Razor-sharp catalytic claws that massively boost critical hit damage multiplier.
+Nano-Catalizador de Sinapsis,Nano-Catalizador de Sinapsis,Synapse Nano-Catalyst
+Microchip biónico de aceleración sináptica que desata ráfagas continuas de velocidad de ataque y movimiento.,Microchip biónico de aceleración sináptica que desata ráfagas continuas de velocidad de ataque y movimiento.,Bionic synaptic acceleration microchip unleashing continuous bursts of attack and movement speed.
+Bastión Fagocítico Alfa,Bastión Fagocítico Alfa,Alpha Phagocytic Bastion
+Mega-estructura defensiva que despliega un domo de invulnerabilidad temporal al recibir daño mortal.,Mega-estructura defensiva que despliega un domo de invulnerabilidad temporal al recibir daño mortal.,Defensive mega-structure deploying a temporary invulnerability dome upon taking lethal damage.
+Colimador Cuántico de ADN,Colimador Cuántico de ADN,Quantum DNA Collimator
+Dispositivo cuántico que polariza los proyectiles a distancia permitiendo encadenar rayos de plasma entre patógenos.,Dispositivo cuántico que polariza los proyectiles a distancia permitiendo encadenar rayos de plasma entre patógenos.,"Quantum device that polarizes ranged projectiles, chaining plasma beams between pathogens."
+Flor de Regeneración Primaria,Flor de Regeneración Primaria,Primary Regeneration Flower
+Reliquia botánico-celular: cada 10 segundos genera una Burbuja Esmeralda protectora que dura 6s y absorbe daño igual a un porcentaje de la vida máxima.,Reliquia botánico-celular: cada 10 segundos genera una Burbuja Esmeralda protectora que dura 6s y absorbe daño igual a un porcentaje de la vida máxima.,Botanical-cellular relic: every 10 seconds generates a protective Emerald Bubble lasting 6s that absorbs damage equal to a percentage of max HP.
+Aguijón Quimera Letal,Aguijón Quimera Letal,Lethal Chimera Stinger
+Reliquia de camuflaje biológico para Asesinos: otorga probabilidad al matar un patógeno de volverse invisible e inalcanzable por 2 segundos.,Reliquia de camuflaje biológico para Asesinos: otorga probabilidad al matar un patógeno de volverse invisible e inalcanzable por 2 segundos.,Biological camouflage relic for Assassins: grants a chance on pathogen kill to become invisible and untargetable for 2 seconds.
+Por eso dudé de ustedes al principio. Pero... tal vez esta vez sí tengamos oportunidad de salvar nuestro hogar.,Por eso dudé de ustedes al principio. Pero... tal vez esta vez sí tengamos oportunidad de salvar nuestro hogar.,That's why I doubted you at first. But... maybe this time we really have a chance to save our home.
+"No estás sola ahora, Lyra. Vamos hacia las venas; la infección aún no termina.","No estás sola ahora, Lyra. Vamos hacia las venas; la infección aún no termina.","You're not alone now, Lyra. Let's head into the veins; the infection isn't over yet."
+Entramos a las venas principales. El virus está usando el flujo sanguíneo para acercarse cada vez más a la barrera hematoencefálica.,Entramos a las venas principales. El virus está usando el flujo sanguíneo para acercarse cada vez más a la barrera hematoencefálica.,We've entered the main veins. The virus is using the bloodstream to get closer to the blood-brain barrier.
+"Genial, ahora peleamos contra corriente. Al menos ya tenemos a alguien que conoce el vecindario.","Genial, ahora peleamos contra corriente. Al menos ya tenemos a alguien que conoce el vecindario.","Great, now we're fighting against the current. At least we have someone who knows the neighborhood."
+"No bajen la guardia. Si cruzan este tramo, estarán a las puertas del sistema nervioso. ¡Avancemos!","No bajen la guardia. Si cruzan este tramo, estarán a las puertas del sistema nervioso. ¡Avancemos!","Don't let your guard down. If they cross this stretch, they'll be at the gates of the nervous system. Move forward!"
+Llegamos... esta es la barrera hematoencefálica. Es la última línea que separa el torrente sanguíneo del sistema nervioso.,Llegamos... esta es la barrera hematoencefálica. Es la última línea que separa el torrente sanguíneo del sistema nervioso.,We're here... this is the blood-brain barrier. It's the final line separating the bloodstream from the nervous system.
+Perfecto. Nada de presión... solo tenemos que evitar que derrumben un muro entero.,Perfecto. Nada de presión... solo tenemos que evitar que derrumben un muro entero.,Perfect. No pressure... we just have to stop them from tearing down an entire wall.
+"Si la infección atraviesa esta barrera, el cerebro colapsará. ¡Formen línea y defiéndanla a toda costa!","Si la infección atraviesa esta barrera, el cerebro colapsará. ¡Formen línea y defiéndanla a toda costa!","If the infection breaches this barrier, the brain will collapse. Form a line and defend it at all costs!"
+"Bueno, la barrera sigue en pie. ¿Eso significa que ya podemos tomarnos el día libre?","Bueno, la barrera sigue en pie. ¿Eso significa que ya podemos tomarnos el día libre?","Well, the barrier is still standing. Does that mean we can take the day off now?"
+"Las lecturas se están estabilizando... creo que lo logramos, equipo.","Las lecturas se están estabilizando... creo que lo logramos, equipo.","Readings are stabilizing... I think we did it, team."
+¿De verdad creen que esto terminó... simples defensas?,¿De verdad creen que esto terminó... simples defensas?,Do you really think this is over... mere defenses?
+"Esta barrera caerá hoy, y nadie detendrá el colapso del sistema nervioso.","Esta barrera caerá hoy, y nadie detendrá el colapso del sistema nervioso.","This barrier falls today, and nothing will stop the collapse of the nervous system."
+¡Prepárense! ¡Ese no es un patógeno común!,¡Prepárense! ¡Ese no es un patógeno común!,Get ready! That's no ordinary pathogen!
+Perdóname... no pude... derribar la barrera...,Perdóname... no pude... derribar la barrera...,Forgive me... I couldn't... bring down the barrier...
+¿Perdóname? ¿A quién le estaba hablando?,¿Perdóname? ¿A quién le estaba hablando?,Forgive me? Who was it talking to?
+No me gusta cómo suena eso. Si él solo era la vanguardia...,No me gusta cómo suena eso. Si él solo era la vanguardia...,I don't like the sound of that. If it was only the vanguard...
+"Algo mucho peor nos espera al otro lado, en el sistema nervioso. No podemos detenernos ahora.","Algo mucho peor nos espera al otro lado, en el sistema nervioso. No podemos detenernos ahora.","Something far worse awaits us on the other side, in the nervous system. We can't stop now."
+Atravesamos la barrera... estamos dentro del sistema nervioso central. La actividad eléctrica aquí es altísima.,Atravesamos la barrera... estamos dentro del sistema nervioso central. La actividad eléctrica aquí es altísima.,We've crossed the barrier... we're inside the central nervous system. Electrical activity here is off the charts.
+Fantástico. De nadar en sangre pasamos a caminar sobre cables vivos. ¿Alguna señal de quien mandaba a Xeno Cyst?,Fantástico. De nadar en sangre pasamos a caminar sobre cables vivos. ¿Alguna señal de quien mandaba a Xeno Cyst?,Fantastic. From swimming in blood to walking on live wires. Any sign of who commanded Xeno Cyst?
+"No lo sé, pero se dirige directo al cerebro. Si llega ahí, todo habrá terminado. ¡No nos detengamos!","No lo sé, pero se dirige directo al cerebro. Si llega ahí, todo habrá terminado. ¡No nos detengamos!","I don't know, but it's heading straight for the brain. If it reaches there, everything is over. Don't stop!"
+Esta niebla neuronal bloquea casi toda la visibilidad... pero detecto una presencia colosal vigilándonos desde las sombras.,Esta niebla neuronal bloquea casi toda la visibilidad... pero detecto una presencia colosal vigilándonos desde las sombras.,This neural fog blocks almost all visibility... but I detect a colossal presence watching us from the shadows.
+"Genial, un ojo gigante observándonos en la oscuridad. Nada espeluznante.","Genial, un ojo gigante observándonos en la oscuridad. Nada espeluznante.","Great, a giant eye watching us in the dark. Not creepy at all."
+Manténganse alerta. Despejemos a los patógenos del camino antes de que salga a la luz.,Manténganse alerta. Despejemos a los patógenos del camino antes de que salga a la luz.,Stay alert. Clear the pathogens out of the way before it steps into the light.
+¡Ese organismo es la mente detrás de toda la infección! ¡Está protegido por sus extremidades!,¡Ese organismo es la mente detrás de toda la infección! ¡Está protegido por sus extremidades!,That organism is the mastermind behind the entire infection! It's shielded by its limbs!
+"Llegaron demasiado tarde, defensas. Pronto el sistema nervioso colapsará y este cuerpo será mío.","Llegaron demasiado tarde, defensas. Pronto el sistema nervioso colapsará y este cuerpo será mío.","You arrived too late, defenses. Soon the nervous system will collapse and this body will be mine."
+¡Ataquen sus extremidades primero para debilitarlo! ¡Por nuestro hogar!,¡Ataquen sus extremidades primero para debilitarlo! ¡Por nuestro hogar!,Attack its limbs first to weaken it! For our home!
+Imposible... cómo pudieron... detenerme...,Imposible... cómo pudieron... detenerme...,Impossible... how could you... stop me...
+La carga viral está cayendo a cero... ¡el cerebro está a salvo! ¡Lo logramos!,La carga viral está cayendo a cero... ¡el cerebro está a salvo! ¡Lo logramos!,The viral load is dropping to zero... the brain is safe! We did it!
+"Vaya, y pensar que casi nos quedamos sin trabajo. Nada mal, equipo.","Vaya, y pensar que casi nos quedamos sin trabajo. Nada mal, equipo.","Well, to think we almost went out of a job. Not bad, team."
+"Gracias, Phagos... gracias, Aura. Por primera vez en mucho tiempo, nuestro hogar está en paz.","Gracias, Phagos... gracias, Aura. Por primera vez en mucho tiempo, nuestro hogar está en paz.","Thank you, Phagos... thank you, Aura. For the first time in a long while, our home is at peace."
+Todos,Todos,All
+Enemigos,Enemigos,Enemies
+Jefes,Jefes,Bosses
+Estructuras,Estructuras,Structures
+Enemigo Común,Enemigo Común,Common Enemy
+Enemigo Especial,Enemigo Especial,Special Enemy
+Jefe,Jefe,Boss
+Jefe Final,Jefe Final,Final Boss
+Estructura,Estructura,Structure
+codex_locked_entry,REGISTRO BLOQUEADO,LOCKED ENTRY
+codex_locked_desc,Desconocido. Encuentra a este enemigo en el Modo Historia o Supervivencia para desbloquear su información.,Unknown. Encounter this enemy in Story or Survival Mode to unlock its entry.
+codex_stats_unknown,• Estadísticas: Desconocido,• Stats: Unknown
+Vida Base,Vida Base,Base Health
+Daño,Daño,Damage
+Velocidad,Velocidad,Speed
+Alcance,Alcance,Range
+Cadencia,Cadencia,Fire Rate
+Recompensa,Recompensa,Reward
+Aparición,Aparición,Spawn
+Duración,Duración,Duration

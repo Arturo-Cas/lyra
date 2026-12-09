@@ -248,51 +248,51 @@ func obtener_texto_roles_permitidos() -> String:
 func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
 	match tipo:
 		TipoEfecto.VIDA_MAXIMA:
-			return "+%d Salud Máxima" % int(val)
+			return tr("+%d Salud Máxima") % int(val)
 		TipoEfecto.MITIGACION:
-			return "+%.1f%% Mitigación" % val
+			return tr("+%.1f%% Mitigación") % val
 		TipoEfecto.ROBO_DE_VIDA:
-			return "+%.1f%% Robo de Vida" % val
+			return tr("+%.1f%% Robo de Vida") % val
 		TipoEfecto.VELOCIDAD_ATAQUE:
-			return "+%.1f%% Vel. Ataque" % val
+			return tr("+%.1f%% Vel. Ataque") % val
 		TipoEfecto.REFLEJO_DANO:
-			return "+%.1f%% Reflejo Daño" % val
+			return tr("+%.1f%% Reflejo Daño") % val
 		TipoEfecto.ALCANCE_EXTRA:
-			return "+%d Px Alcance" % int(val)
+			return tr("+%d Px Alcance") % int(val)
 		TipoEfecto.REGENERACION_VIDA:
-			return "+%.1f Regeneración/s" % val
+			return tr("+%.1f Regeneración/s") % val
 		TipoEfecto.ESCUDO_INICIO_SALA:
-			return "+%d Escudo Inicial" % int(val)
+			return tr("+%d Escudo Inicial") % int(val)
 		TipoEfecto.PROB_CRITICO:
-			return "+%.1f%% Prob. Crítico" % val
+			return tr("+%.1f%% Prob. Crítico") % val
 		TipoEfecto.VELOCIDAD_MOVIMIENTO:
-			return "+%.1f%% Vel. Movimiento" % val
+			return tr("+%.1f%% Vel. Movimiento") % val
 		TipoEfecto.PENETRACION_DEFENSA:
-			return "+%.1f%% Penetr. Defensa" % val
+			return tr("+%.1f%% Penetr. Defensa") % val
 		TipoEfecto.CADENCIA_TIRO_RANGO:
-			return "+%.1f%% Cadencia Rango" % val
+			return tr("+%.1f%% Cadencia Rango") % val
 		TipoEfecto.AURA_CURACION_PERIODICA:
-			return "+%d Pulso Sanador Aliados" % int(val)
+			return tr("+%d Pulso Sanador Aliados") % int(val)
 		TipoEfecto.VENENO_AL_GOLPEAR:
-			return "%.1f%% Prob. Toxina Celular" % val
+			return tr("%.1f%% Prob. Toxina Celular") % val
 		TipoEfecto.ESPINA_CONTRAGOLPE:
-			return "+%.1f%% Onda Choque Reactiva" % val
+			return tr("+%.1f%% Onda Choque Reactiva") % val
 		TipoEfecto.CADENCIA_Y_DANO_RANGO:
-			return "+%.1f%% Impacto Balístico" % val
+			return tr("+%.1f%% Impacto Balístico") % val
 		TipoEfecto.CAMPO_REGENERATIVO_CRITICO:
-			return "Brote Vital <30%% HP (+%.1f HP/s)" % val
+			return tr("Brote Vital <30%% HP (+%.1f HP/s)") % val
 		TipoEfecto.DANOS_CRITICOS_AUMENTADOS:
-			return "+%.1f%% Daño Crítico" % val
+			return tr("+%.1f%% Daño Crítico") % val
 		TipoEfecto.INVULNERABILIDAD_TEMPORAL:
-			return "Domo Anti-Muerte (%.1fs invul.)" % val
+			return tr("Domo Anti-Muerte (%.1fs invul.)") % val
 		TipoEfecto.RAYO_CONDUCTOR_PLASMA:
-			return "%.1f%% Rayo Plasma Encadenado" % val
+			return tr("%.1f%% Rayo Plasma Encadenado") % val
 		TipoEfecto.BURBUJA_SALVAVIDAS:
-			return "Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s)" % int(val)
+			return tr("Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s)") % int(val)
 		TipoEfecto.INVISIBILIDAD_AL_MATAR:
-			return "%.1f%% Invisibilidad 2s al matar" % val
+			return tr("%.1f%% Invisibilidad 2s al matar") % val
 		_:
-			return "Sin efecto especial"
+			return tr("Sin efecto especial")
 
 
 func obtener_descripcion_efecto() -> String:

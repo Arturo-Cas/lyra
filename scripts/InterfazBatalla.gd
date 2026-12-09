@@ -335,7 +335,7 @@ func _ready() -> void:
 		if padre_botones != null:
 			var boton_reiniciar_mundo: Button = boton_reiniciar.duplicate() as Button
 			boton_reiniciar_mundo.name = "BotonReiniciarMundo"
-			boton_reiniciar_mundo.text = "Reiniciar Mundo"
+			boton_reiniciar_mundo.text = tr("pause_restart_world")
 			padre_botones.add_child(boton_reiniciar_mundo)
 			padre_botones.move_child(boton_reiniciar_mundo, boton_reiniciar.get_index() + 1)
 			boton_reiniciar_mundo.pressed.connect(_al_pulsar_reiniciar_mundo)
@@ -1232,7 +1232,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_retrato.text = ""
 				if ranura < texturas_avatar.size():
 					boton_retrato.icon = texturas_avatar[ranura]
-				boton_retrato.tooltip_text = "[%d] %s (%s)" % [ranura + 1, nombre, rol]
+				boton_retrato.tooltip_text = "[%d] %s (%s)" % [ranura + 1, nombre, tr(rol)]
 				boton_retrato.disabled = false
 
 			if boton_h1 != null:
@@ -1240,7 +1240,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_h1.text = ""
 				if ranura < texturas_hab_1.size():
 					boton_h1.icon = texturas_hab_1[ranura]
-				boton_h1.tooltip_text = "%s de %s (Atajo: %s)" % [hab1_nombre, nombre, atajo1]
+				boton_h1.tooltip_text = tr("hud_skill_tooltip") % [tr(hab1_nombre), nombre, atajo1]
 				boton_h1.disabled = false
 
 			if boton_h2 != null:
@@ -1248,7 +1248,7 @@ func configurar_retratos(datos_escuadron: Array[Dictionary]) -> void:
 				boton_h2.text = ""
 				if ranura < texturas_hab_2.size():
 					boton_h2.icon = texturas_hab_2[ranura]
-				boton_h2.tooltip_text = "%s de %s (Atajo: %s)" % [hab2_nombre, nombre, atajo2]
+				boton_h2.tooltip_text = tr("hud_skill_tooltip") % [tr(hab2_nombre), nombre, atajo2]
 				boton_h2.disabled = false
 
 			fila.visible = true
@@ -1384,7 +1384,7 @@ func _al_pulsar_reiniciar_mundo() -> void:
 	panel.add_child(vbox)
 
 	var lbl_titulo := Label.new()
-	lbl_titulo.text = "REINICIAR MUNDO %d" % mundo
+	lbl_titulo.text = tr("pause_restart_world_title") % mundo
 	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_titulo.add_theme_font_size_override("font_size", 22)
 	lbl_titulo.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
@@ -1404,7 +1404,7 @@ func _al_pulsar_reiniciar_mundo() -> void:
 	vbox.add_child(hbox)
 
 	var btn_confirmar := boton_reiniciar.duplicate() as Button
-	btn_confirmar.text = "Sí, reiniciar"
+	btn_confirmar.text = tr("pause_btn_confirm_restart")
 	btn_confirmar.custom_minimum_size = Vector2(160, 42)
 	var r_norm := StyleBoxFlat.new()
 	r_norm.bg_color = Color(0.28, 0.08, 0.10, 0.90)
@@ -1423,7 +1423,7 @@ func _al_pulsar_reiniciar_mundo() -> void:
 	hbox.add_child(btn_confirmar)
 
 	var btn_cancelar := boton_reiniciar.duplicate() as Button
-	btn_cancelar.text = "Cancelar"
+	btn_cancelar.text = tr("opt_modal_btn_cancel")
 	btn_cancelar.custom_minimum_size = Vector2(140, 42)
 	var a_norm := StyleBoxFlat.new()
 	a_norm.bg_color = Color(0.22, 0.16, 0.06, 0.90)

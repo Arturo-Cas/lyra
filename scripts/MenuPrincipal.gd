@@ -208,7 +208,7 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			tr("menu_modal_surv_title"),
 			tr("menu_modal_surv_desc"),
 			tr("menu_sub_back"),
-			"INICIAR",
+			tr("menu_modal_btn_start"),
 			_confirmar_supervivencia
 		)
 

@@ -428,7 +428,7 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		_btn_toggle_evo_hab1.custom_minimum_size = Vector2(92, 26)
 		_btn_toggle_evo_hab1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_btn_toggle_evo_hab1.focus_mode = Control.FOCUS_NONE
-		_btn_toggle_evo_hab1.text = "Evolución"
+		_btn_toggle_evo_hab1.text = tr("Evolución")
 		var st_btn := StyleBoxFlat.new()
 		st_btn.bg_color = Color(0.14, 0.10, 0.28, 0.96)
 		st_btn.set_corner_radius_all(6)
@@ -518,7 +518,7 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		st_p.set_content_margin_all(8)
 		_popup_evo_bloqueada.add_theme_stylebox_override("panel", st_p)
 		var lbl_p := Label.new()
-		lbl_p.text = "Se desbloquea en el Modo Supervivencia"
+		lbl_p.text = tr("Se desbloquea en el Modo Supervivencia")
 		lbl_p.add_theme_font_size_override("font_size", 12)
 		lbl_p.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 		_popup_evo_bloqueada.add_child(lbl_p)
@@ -552,20 +552,20 @@ func _actualizar_panel_evolucion_hab1() -> void:
 	var datos_e: Array = info_evo.get(heroe_seleccionado_id, ["EVOLUCIÓN 1.ª HAB.", "Evolución especial de primera habilidad."])
 	var g := get_node_or_null("/root/GestorGlobal")
 	var desbloqueada: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
-	_lbl_evo_titulo.text = str(datos_e[0]) + ("  [DESBLOQUEADA]" if desbloqueada else "  [BLOQUEADA]")
+	_lbl_evo_titulo.text = tr(str(datos_e[0])) + (tr("hero_evo_unlocked") if desbloqueada else tr("hero_evo_locked"))
 	_lbl_evo_titulo.add_theme_color_override("font_color", Color(1.0, 0.90, 0.32) if desbloqueada else Color(0.68, 0.72, 0.80))
-	_lbl_evo_desc.text = str(datos_e[1])
+	_lbl_evo_desc.text = tr(str(datos_e[1]))
 	_panel_evolucion_hab1.modulate = Color.WHITE if desbloqueada else Color(0.70, 0.72, 0.78, 0.55)
 
 
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:
 	match heroe_seleccionado_id:
 		"lyra":
-			etiqueta_pasiva1_titulo.text = "Pasiva 1: Maestría Táctica (Arco & Daga)"
-			etiqueta_pasiva1_desc.text = "Combina ambas armas: cada 3er ataque a distancia hace retroceder e inmoviliza al objetivo por 1.0s, y cada 3er ataque cuerpo a cuerpo lo envenena. En modo Desatada todos los ataques envenenan."
+			etiqueta_pasiva1_titulo.text = tr("skill_lyra_p1_title")
+			etiqueta_pasiva1_desc.text = tr("skill_lyra_p1_desc")
 
-			etiqueta_pasiva2_titulo.text = "Pasiva 2: Escudo de Supervivencia Celular"
-			etiqueta_pasiva2_desc.text = "Al recibir un golpe letal que fuera a derrotar a Lyra, la salva dejándola con 1 PV y despliega un escudo protector morado con rayos que la vuelve completamente inmune al daño durante 3.0s."
+			etiqueta_pasiva2_titulo.text = tr("skill_lyra_p2_title")
+			etiqueta_pasiva2_desc.text = tr("skill_lyra_p2_desc")
 
 			etiqueta_act1_titulo.text = tr("skill_lyra_act1_title")
 			etiqueta_act1_desc.text = tr("skill_lyra_act1_desc")
@@ -726,25 +726,25 @@ func cambiar_seccion(nueva_seccion: String) -> void:
 
 func _poblar_filtro_rareza() -> void:
 	filtro_rareza_obj.clear()
-	filtro_rareza_obj.add_item("Todas las Rarezas", 0)
+	filtro_rareza_obj.add_item(tr("Todas las Rarezas"), 0)
 	filtro_rareza_obj.set_item_metadata(0, -1)
-	filtro_rareza_obj.add_item("Común", 1)
+	filtro_rareza_obj.add_item(tr("Común"), 1)
 	filtro_rareza_obj.set_item_metadata(1, Item.Rareza.COMUN)
-	filtro_rareza_obj.add_item("Raro", 2)
+	filtro_rareza_obj.add_item(tr("Raro"), 2)
 	filtro_rareza_obj.set_item_metadata(2, Item.Rareza.RARO)
-	filtro_rareza_obj.add_item("Épico", 3)
+	filtro_rareza_obj.add_item(tr("Épico"), 3)
 	filtro_rareza_obj.set_item_metadata(3, Item.Rareza.EPICO)
-	filtro_rareza_obj.add_item("Legendario", 4)
+	filtro_rareza_obj.add_item(tr("Legendario"), 4)
 	filtro_rareza_obj.set_item_metadata(4, Item.Rareza.LEGENDARIO)
 	filtro_rareza_obj.select(0)
 
 
 func _poblar_filtro_nivel() -> void:
 	filtro_nivel_obj.clear()
-	filtro_nivel_obj.add_item("Todos los Niveles", 0)
+	filtro_nivel_obj.add_item(tr("Todos los Niveles"), 0)
 	filtro_nivel_obj.set_item_metadata(0, 0)
 	for n in range(1, 11):
-		filtro_nivel_obj.add_item("Nivel %d" % n, n)
+		filtro_nivel_obj.add_item(tr("Nivel %d") % n, n)
 		filtro_nivel_obj.set_item_metadata(n, n)
 	filtro_nivel_obj.select(0)
 
@@ -753,15 +753,15 @@ func _poblar_filtro_rol() -> void:
 	if filtro_rol_obj == null:
 		return
 	filtro_rol_obj.clear()
-	filtro_rol_obj.add_item("Todos los Roles", 0)
+	filtro_rol_obj.add_item(tr("Todos los Roles"), 0)
 	filtro_rol_obj.set_item_metadata(0, -1)
-	filtro_rol_obj.add_item("Universal", 1)
+	filtro_rol_obj.add_item(tr("Universal"), 1)
 	filtro_rol_obj.set_item_metadata(1, Item.RolCelular.TODOS)
-	filtro_rol_obj.add_item("Rango", 2)
+	filtro_rol_obj.add_item(tr("Rango"), 2)
 	filtro_rol_obj.set_item_metadata(2, Item.RolCelular.RANGO)
-	filtro_rol_obj.add_item("Tanque", 3)
+	filtro_rol_obj.add_item(tr("Tanque"), 3)
 	filtro_rol_obj.set_item_metadata(3, Item.RolCelular.TANQUE)
-	filtro_rol_obj.add_item("Sanador", 4)
+	filtro_rol_obj.add_item(tr("Sanador"), 4)
 	filtro_rol_obj.set_item_metadata(4, Item.RolCelular.SANADOR)
 	filtro_rol_obj.add_item("Asesino", 5)
 	filtro_rol_obj.set_item_metadata(5, Item.RolCelular.ASESINO)
@@ -804,7 +804,7 @@ func _actualizar_indicador_monedas() -> void:
 		var texto_atp: String = "%d ATP" % GlobalInventory.monedas_atp
 		var cant_items: int = GlobalInventory.lista_items_inventario.size()
 		var max_items: int = GlobalInventory.CAPACIDAD_MAXIMA_INVENTARIO
-		etiqueta_cantidad_atp.text = "%s  |  Espacio: %d/%d" % [texto_atp, cant_items, max_items]
+		etiqueta_cantidad_atp.text = tr("hero_atp_space") % [texto_atp, cant_items, max_items]
 	if icono_moneda_atp != null and icono_moneda_atp.texture == null:
 		var ruta = "res://sprites/Items/Moneda/chispa_atp.png"
 		if ResourceLoader.exists(ruta):
@@ -1092,10 +1092,10 @@ func _refrescar_panel_detalles_obj() -> void:
 
 	if etiqueta_detalle_nombre_obj != null:
 		if descubierto:
-			etiqueta_detalle_nombre_obj.text = "%s (Nv. %d/10)" % [it.nombre, it.nivel]
+			etiqueta_detalle_nombre_obj.text = tr("hero_item_lvl") % [tr(it.nombre), it.nivel]
 			etiqueta_detalle_nombre_obj.modulate = it.obtener_color_rareza()
 		else:
-			etiqueta_detalle_nombre_obj.text = "%s [BLOQUEADO]" % it.nombre
+			etiqueta_detalle_nombre_obj.text = "%s %s" % [tr(it.nombre), tr("hero_evo_locked").strip_edges()]
 			etiqueta_detalle_nombre_obj.modulate = Color(0.65, 0.65, 0.7)
 
 	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_seleccionado_id)
@@ -1106,16 +1106,16 @@ func _refrescar_panel_detalles_obj() -> void:
 	var precio_venta: int = GlobalInventory.calcular_precio_venta(it)
 
 	if etiqueta_detalle_desc_obj != null:
-		var texto_rol_permitido: String = it.obtener_texto_roles_permitidos()
-		var estado_posesion: String = "DISPONIBLE" if esta_en_inventario else ("EQUIPADO" if descubierto else "NO DESCUBIERTO (Obtenible en batalla)")
-		var txt: String = "%s\nEfecto: %s (+%.1f/nv) | Rareza: %s | Rol: %s\nCompatibilidad con %s: %s | Estado: %s | Copias extra: %d (Requiere %d para Nv.%d) | Venta: +%d ATP" % [
-			it.descripcion,
-			it.obtener_descripcion_efecto(),
+		var texto_rol_permitido: String = tr(it.obtener_texto_roles_permitidos())
+		var estado_posesion: String = tr("item_state_avail") if esta_en_inventario else (tr("item_state_equipped") if descubierto else tr("item_state_undiscovered"))
+		var txt: String = tr("item_detail_fmt") % [
+			tr(it.descripcion),
+			tr(it.obtener_descripcion_efecto()),
 			it.incremento_por_nivel,
-			it.obtener_texto_rareza(),
+			tr(it.obtener_texto_rareza()),
 			texto_rol_permitido,
 			etiqueta_nombre.text if etiqueta_nombre != null else "Héroe",
-			"VÁLIDO" if compatible else "INCOMPATIBLE POR ROL",
+			tr("item_compat_ok") if compatible else tr("item_compat_bad"),
 			estado_posesion,
 			copias_disp,
 			copias_req,
@@ -1138,12 +1138,12 @@ func _refrescar_panel_detalles_obj() -> void:
 	if boton_mejorar_obj != null:
 		if not descubierto:
 			boton_mejorar_obj.disabled = true
-			boton_mejorar_obj.text = "No Obtenido"
+			boton_mejorar_obj.text = tr("item_not_obtained")
 		elif it.nivel >= 10:
 			boton_mejorar_obj.disabled = true
-			boton_mejorar_obj.text = "Nivel Máximo"
+			boton_mejorar_obj.text = tr("item_max_level")
 		else:
-			boton_mejorar_obj.text = "Mejorar Nv.%d (%d c. / %d ATP)" % [it.nivel + 1, copias_req, costo_monedas]
+			boton_mejorar_obj.text = tr("item_btn_upgrade_fmt") % [it.nivel + 1, copias_req, costo_monedas]
 			var puede_pagar: bool = (copias_disp >= copias_req) and (GlobalInventory.monedas_atp >= costo_monedas)
 			boton_mejorar_obj.disabled = not puede_pagar
 
@@ -1151,13 +1151,13 @@ func _refrescar_panel_detalles_obj() -> void:
 		if items_seleccionados_venta.size() > 0:
 			var total_atp_lote: int = _calcular_total_atp_seleccionados()
 			boton_vender_obj.disabled = false
-			boton_vender_obj.text = "Vender (%d) (+%d ATP)" % [items_seleccionados_venta.size(), total_atp_lote]
+			boton_vender_obj.text = tr("item_btn_sell_batch") % [items_seleccionados_venta.size(), total_atp_lote]
 		elif not esta_en_inventario:
 			boton_vender_obj.disabled = true
-			boton_vender_obj.text = "Equipado (No vendible)" if descubierto else "No Obtenido"
+			boton_vender_obj.text = tr("item_equipped_unsellable") if descubierto else tr("item_not_obtained")
 		else:
 			boton_vender_obj.disabled = false
-			boton_vender_obj.text = "Vender (+%d ATP)" % precio_venta
+			boton_vender_obj.text = tr("item_btn_sell_single") % precio_venta
 
 
 func _aplicar_estilo_boton_accion(btn: Button, color_acento: Color) -> void:
@@ -1262,7 +1262,7 @@ func _crear_boton_seleccion_multiple() -> void:
 	boton_sel_multiple_obj = Button.new()
 	boton_sel_multiple_obj.name = "BotonSelMultipleObj"
 	boton_sel_multiple_obj.toggle_mode = true
-	boton_sel_multiple_obj.text = "Sel. Múltiple"
+	boton_sel_multiple_obj.text = tr("item_multi_select")
 	boton_sel_multiple_obj.tooltip_text = "Activa para marcar varios objetos y venderlos juntos (también funciona con Ctrl+Clic o Clic derecho)."
 	_aplicar_estilo_boton_accion(boton_sel_multiple_obj, Color(0.32, 0.78, 0.98, 1.0))
 	boton_sel_multiple_obj.mouse_entered.connect(_al_hover_sfx)
@@ -1276,7 +1276,7 @@ func _al_alternar_modo_seleccion_multiple(activo: bool) -> void:
 		GestorGlobal.reproducir_sfx_click()
 	modo_seleccion_multiple_obj = activo
 	if boton_sel_multiple_obj != null:
-		boton_sel_multiple_obj.text = "Sel. Múltiple: ON" if activo else "Sel. Múltiple"
+		boton_sel_multiple_obj.text = tr("item_multi_select_on") if activo else tr("item_multi_select")
 	if not activo and items_seleccionados_venta.size() > 0:
 		items_seleccionados_venta.clear()
 		_refrescar_cuadricula_items()

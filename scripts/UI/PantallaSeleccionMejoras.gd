@@ -229,16 +229,16 @@ func _construir_interfaz_visual() -> void:
 
 	# Textos adaptativos según el nivel
 	if numero_nivel == 6:
-		titulo_pantalla.text = "¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!"
+		titulo_pantalla.text = tr("¡INICIO DEL MUNDO 2: BARRERA HEMATOENCEFÁLICA!")
 		titulo_pantalla.add_theme_color_override("font_color", Color(1.35, 1.15, 0.35, 1.0))
-		subtitulo_pantalla.text = "Selecciona 1 MEJORA MAYOR de héroe para potenciar las capacidades de tu escuadrón"
+		subtitulo_pantalla.text = tr("upg_sub_major")
 	elif numero_nivel == 11:
-		titulo_pantalla.text = "¡INICIO DEL MUNDO 3: EL CEREBRO!"
+		titulo_pantalla.text = tr("¡INICIO DEL MUNDO 3: EL CEREBRO!")
 		titulo_pantalla.add_theme_color_override("font_color", Color(0.95, 0.55, 1.45, 1.0))
-		subtitulo_pantalla.text = "Selecciona 1 MEJORA SUPREMA de héroe para desbloquear el máximo poder celular"
+		subtitulo_pantalla.text = tr("upg_sub_supreme")
 	else:
-		titulo_pantalla.text = "MUTACIÓN CELULAR ADAPTATIVA"
-		subtitulo_pantalla.text = "Selecciona 1 mejora biológica para potenciar a tu escuadrón en este nivel"
+		titulo_pantalla.text = tr("MUTACIÓN CELULAR ADAPTATIVA")
+		subtitulo_pantalla.text = tr("upg_sub_bio")
 
 	contenedor_cartas = HBoxContainer.new()
 	contenedor_cartas.name = "ContenedorCartas"
@@ -345,7 +345,7 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 
 	# Título de la tarjeta
 	var lbl_titulo = Label.new()
-	lbl_titulo.text = datos.get("titulo", "MEJORA")
+	lbl_titulo.text = tr(datos.get("titulo", "MEJORA"))
 	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_titulo.add_theme_font_size_override("font_size", 13)
@@ -368,7 +368,7 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 	panel_badge.add_theme_stylebox_override("panel", style_badge)
 
 	var lbl_valor = Label.new()
-	lbl_valor.text = datos.get("valor", "+10%")
+	lbl_valor.text = tr(datos.get("valor", "+10%"))
 	lbl_valor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_valor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_valor.add_theme_font_size_override("font_size", 12)
@@ -378,7 +378,7 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 
 	# Descripción explicativa
 	var lbl_desc = Label.new()
-	lbl_desc.text = datos.get("descripcion", "")
+	lbl_desc.text = tr(datos.get("descripcion", ""))
 	lbl_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -388,7 +388,7 @@ func _crear_carta_vertical(datos: Dictionary, indice: int) -> Control:
 
 	# Botón interactivo de selección
 	var btn_seleccionar = Button.new()
-	btn_seleccionar.text = "EQUIPAR" if datos.has("heroe") else "MUTAR"
+	btn_seleccionar.text = tr("upg_btn_equip") if datos.has("heroe") else tr("upg_btn_mutate")
 	btn_seleccionar.custom_minimum_size = Vector2(0, 34)
 	btn_seleccionar.focus_mode = Control.FOCUS_NONE
 
