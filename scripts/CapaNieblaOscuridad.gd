@@ -14,12 +14,6 @@ func _ready() -> void:
 	if material is ShaderMaterial:
 		(material as ShaderMaterial).set_shader_parameter("densidad_niebla", 1.0)
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.is_pressed() and not event.is_echo():
-		if event.keycode == KEY_O:
-			alternar_niebla()
-			get_viewport().set_input_as_handled()
-
 func alternar_niebla() -> void:
 	disipar_niebla(niebla_activa)
 

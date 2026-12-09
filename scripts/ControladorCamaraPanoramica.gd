@@ -19,12 +19,6 @@ func _ready() -> void:
 	position = posicion_normal
 	zoom = zoom_normal
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.is_pressed() and not event.is_echo():
-		if event.keycode == KEY_P:
-			alternar_camara()
-			get_viewport().set_input_as_handled()
-
 func alternar_camara() -> void:
 	fijar_vista_panoramica(not es_vista_panoramica)
 

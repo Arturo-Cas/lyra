@@ -104,8 +104,7 @@ var lotes_materiales_soltados_partida: int = 0
 # Para qué sirve: Evitar arrancar con un inventario vacío durante el desarrollo y evaluación del juego.
 # Cómo funciona: Genera objetos programáticamente con distintas rarezas, niveles y efectos pasivos.
 func _ready() -> void:
-	if not cargar_inventario_desde_disco():
-		_inicializar_items_iniciales_prueba()
+	cargar_inventario_desde_disco()
 	print("[GlobalInventory] Gestor de inventario y equipamiento inicializado.")
 
 

@@ -155,11 +155,9 @@ func _ready() -> void:
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
 	boton_resetear_puntos.mouse_entered.connect(_al_hover_sfx)
 	if boton_resetear_nivel != null:
-		boton_resetear_nivel.pressed.connect(_al_pulsar_resetear_nivel)
-		boton_resetear_nivel.mouse_entered.connect(_al_hover_sfx)
+		boton_resetear_nivel.visible = false
 	if boton_subir_nivel_prueba != null:
-		boton_subir_nivel_prueba.pressed.connect(_al_pulsar_subir_nivel_prueba)
-		boton_subir_nivel_prueba.mouse_entered.connect(_al_hover_sfx)
+		boton_subir_nivel_prueba.visible = false
 
 	boton_comprar_pasiva1.pressed.connect(func(): _intentar_compra("pasiva_1"))
 	boton_comprar_pasiva1.mouse_entered.connect(_al_hover_sfx)
@@ -490,7 +488,7 @@ func _actualizar_panel_evolucion_hab1() -> void:
 
 		_contenedor_evo_hab1.add_child(_panel_evolucion_hab1)
 
-		if boton_subir_nivel_prueba != null and boton_subir_nivel_prueba.get_parent() != null:
+		if false and boton_subir_nivel_prueba != null and boton_subir_nivel_prueba.get_parent() != null:
 			var padre_pruebas := boton_subir_nivel_prueba.get_parent()
 			if padre_pruebas.get_node_or_null("BotonPruebaEvolucion") == null:
 				var btn_pr_evo := boton_subir_nivel_prueba.duplicate() as Button

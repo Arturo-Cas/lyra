@@ -431,7 +431,6 @@ func _conectar_hud() -> void:
 				get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
 		)
 	_conectar_tooltips_hud()
-	_crear_botones_prueba()
 	if interfaz_supervivencia != null:
 		if interfaz_supervivencia.has_signal("heroe_seleccionado_por_interfaz"):
 			interfaz_supervivencia.heroe_seleccionado_por_interfaz.connect(_seleccionar_heroe_indice)
@@ -1181,7 +1180,7 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
-	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 12000:
+	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 25000:
 		if _nihil_derrotados_sup >= 1:
 			gestor.call("desbloquear_evolucion_heroe", "lyra")
 		if _topes_rotos_jefe >= 1:
@@ -3037,14 +3036,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_seleccionar_heroe_indice(2)
 		elif ke.keycode == KEY_4:
 			_seleccionar_todos()
-		elif ke.keycode == KEY_L:
-			_mapa_explorado.fill(1)
-			_celdas_exploradas = _total_celdas_niebla
-			if _imagen_niebla != null:
-				_imagen_niebla.fill(Color(0.03, 0.01, 0.05, 0.0))
-				if _textura_niebla != null:
-					_textura_niebla.update(_imagen_niebla)
-			_actualizar_hud()
 		elif ke.keycode == KEY_R:
 			_activar_habilidad_conjunta()
 		elif ke.keycode == KEY_Q:
@@ -3059,10 +3050,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_activar_habilidad_heroe(2, false)
 		elif ke.keycode == KEY_D:
 			_activar_habilidad_heroe(2, true)
-		elif ke.keycode == KEY_T:
-			_prueba_adelantar_tiempo_jefe()
-		elif ke.keycode == KEY_K:
-			_prueba_danar_todos_enemigos()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:

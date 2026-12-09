@@ -50,7 +50,7 @@ const PAGINAS: Array[Dictionary] = [
 		"color": Color(1.0, 0.86, 0.25, 1.0),
 		"icono": "res://Supervivencia/icono_supervivencia.png",
 		"hframes": 1,
-		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:\n  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: explorar y revelar el 100% del mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
+		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 25,000 puntos y cumplir su requisito:\n  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: explorar y revelar el 100% del mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
 	}
 ]
 

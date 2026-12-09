@@ -253,11 +253,9 @@ func recibir_dano_extremidad(nombre_parte: String, _cantidad: float, vida_restan
 			
 	_actualizar_ui()
 
-# --- CONTROL POR TECLADO PARA PRUEBAS (Tecla 'I') ---
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_I:
-			_aplicar_dano_depuracion()
+# --- CONTROL POR TECLADO PARA PRUEBAS DESACTIVADO ---
+func _unhandled_input(_event: InputEvent) -> void:
+	pass
 
 func _aplicar_dano_depuracion() -> void:
 	print("[JefeFinal] Tecla 'I' presionada: aplicando daño de prueba...")
@@ -1226,7 +1224,7 @@ func _actualizar_ui() -> void:
 			FaseJefe.FASE_0_ACECHO_NIEBLA:
 				label_estado.text = "FASE 0: ACECHANDO EN LA NIEBLA (Presiona 'O' para iniciar combate)"
 			FaseJefe.FASE_1_EXTREMIDADES:
-				label_estado.text = "FASE 1: DESTRUYE LAS EXTREMIDADES (Haz clic en ellas o presiona 'I')"
+				label_estado.text = "FASE 1: DESTRUYE LAS EXTREMIDADES"
 			FaseJefe.FASE_2_VORTICE_CERCANO:
 				match subfase_final:
 					SubfaseFinal.NIEBLA_JEFE1:
