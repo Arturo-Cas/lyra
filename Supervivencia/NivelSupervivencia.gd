@@ -330,6 +330,8 @@ func _verificar_flecha_rafaga_lyra(proyectil: Node) -> void:
 func _configurar_musica() -> void:
 	_reproductor_musica = AudioStreamPlayer.new()
 	_reproductor_musica.volume_db = -6.0
+	if AudioServer.get_bus_index("Musica") != -1:
+		_reproductor_musica.bus = "Musica"
 	add_child(_reproductor_musica)
 	_reproductor_musica.finished.connect(func():
 		if _reproductor_musica.stream != null:
