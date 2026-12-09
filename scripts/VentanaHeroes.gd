@@ -1060,22 +1060,22 @@ func _refrescar_panel_detalles_obj() -> void:
 	if item_seleccionado_obj == null:
 		if icono_detalle_grande != null: icono_detalle_grande.texture = null
 		if etiqueta_detalle_nombre_obj != null:
-			etiqueta_detalle_nombre_obj.text = "Selecciona un objeto"
+			etiqueta_detalle_nombre_obj.text = tr("hero_item_select_title")
 			etiqueta_detalle_nombre_obj.modulate = Color(0.8, 0.8, 0.8)
 		if etiqueta_detalle_desc_obj != null:
-			etiqueta_detalle_desc_obj.text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles, equiparlo, mejorarlo o venderlo."
+			etiqueta_detalle_desc_obj.text = tr("hero_item_select_desc_full")
 		if boton_equipar_obj != null: boton_equipar_obj.disabled = true
 		if boton_mejorar_obj != null:
 			boton_mejorar_obj.disabled = true
-			boton_mejorar_obj.text = "Mejorar Nivel"
+			boton_mejorar_obj.text = tr("hero_item_btn_upgrade")
 		if boton_vender_obj != null:
 			if items_seleccionados_venta.size() > 0:
 				var total_atp_vacio: int = _calcular_total_atp_seleccionados()
 				boton_vender_obj.disabled = false
-				boton_vender_obj.text = "Vender (%d) (+%d ATP)" % [items_seleccionados_venta.size(), total_atp_vacio]
+				boton_vender_obj.text = tr("item_btn_sell_batch") % [items_seleccionados_venta.size(), total_atp_vacio]
 			else:
 				boton_vender_obj.disabled = true
-				boton_vender_obj.text = "Vender"
+				boton_vender_obj.text = tr("hero_item_btn_sell")
 		return
 
 	var it: Item = item_seleccionado_obj

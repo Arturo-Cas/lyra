@@ -1645,7 +1645,7 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 		return
 	var btn_opciones := boton_reanudar.duplicate() as Button
 	btn_opciones.name = "BotonOpcionesPausa"
-	btn_opciones.text = tr("menu_btn_options")
+	btn_opciones.text = tr("pause_options")
 	btn_opciones.pressed.connect(func():
 		_mostrar_submenu_opciones_pausa(true)
 	)
@@ -1917,7 +1917,7 @@ func pausar_juego() -> void:
 ## Configura el texto que se muestra en el menú de pausa identificando el nivel actual
 func establecer_texto_nivel(texto: String) -> void:
 	if etiqueta_nivel_pausa != null:
-		etiqueta_nivel_pausa.text = texto
+		etiqueta_nivel_pausa.text = tr(texto)
 
 
 func _actualizar_texto_nivel_pausa() -> void:
@@ -1926,11 +1926,11 @@ func _actualizar_texto_nivel_pausa() -> void:
 	var padre = get_parent()
 	if padre != null and "numero_nivel_actual" in padre:
 		var num: int = int(padre.numero_nivel_actual)
-		etiqueta_nivel_pausa.text = "NIVEL %d" % num
+		etiqueta_nivel_pausa.text = tr("pause_level_fmt") % num
 	elif padre != null:
 		var nombre_escena: String = padre.name
 		if "Nivel" in nombre_escena:
-			etiqueta_nivel_pausa.text = nombre_escena.to_upper()
+			etiqueta_nivel_pausa.text = tr(nombre_escena.to_upper())
 
 
 # Qué hace: Crea el círculo rojo palpitante en la esquina del botón de pausa y el aviso en el menú pausa.
@@ -1973,7 +1973,7 @@ func _configurar_notificacion_inventario_pausa() -> void:
 		var cont_v := etiqueta_nivel_pausa.get_parent()
 		_etiqueta_aviso_inventario_pausa = Label.new()
 		_etiqueta_aviso_inventario_pausa.name = "AvisoInventarioLlenoPausa"
-		_etiqueta_aviso_inventario_pausa.text = "⚠ Tu inventario está lleno.\nNo podrás recoger más objetos hasta hacer espacio.\n(Las monedas ATP sí se recogen)"
+		_etiqueta_aviso_inventario_pausa.text = tr("pause_inventory_full")
 		_etiqueta_aviso_inventario_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_etiqueta_aviso_inventario_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_etiqueta_aviso_inventario_pausa.custom_minimum_size = Vector2(260, 0)

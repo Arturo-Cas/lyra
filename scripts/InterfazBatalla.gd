@@ -1284,12 +1284,12 @@ func _agregar_controles_volumen_pausa(padre: Node) -> void:
 	var v_mus: float = gestor.volumen_musica if gestor != null and "volumen_musica" in gestor else 1.0
 	var v_sfx: float = gestor.volumen_sfx if gestor != null and "volumen_sfx" in gestor else 1.0
 
-	_crear_slider_pausa(caja, "Música", v_mus, func(v: float):
+	_crear_slider_pausa(caja, tr("pause_music"), v_mus, func(v: float):
 		var g = get_node_or_null("/root/GestorGlobal")
 		if g != null and g.has_method("establecer_volumen_musica"):
 			g.establecer_volumen_musica(v)
 	)
-	_crear_slider_pausa(caja, "Sonidos de Combate", v_sfx, func(v: float):
+	_crear_slider_pausa(caja, tr("opt_audio_sfx"), v_sfx, func(v: float):
 		var g = get_node_or_null("/root/GestorGlobal")
 		if g != null and g.has_method("establecer_volumen_sfx"):
 			g.establecer_volumen_sfx(v)
@@ -1486,7 +1486,7 @@ func _actualizar_texto_nivel_pausa() -> void:
 	var padre = get_parent()
 	if padre != null and "numero_nivel_actual" in padre:
 		var num: int = int(padre.numero_nivel_actual)
-		etiqueta_nivel_pausa.text = "NIVEL %d" % num
+		etiqueta_nivel_pausa.text = tr("pause_level_fmt") % num
 	elif padre != null:
 		var nombre_escena: String = padre.name
 		if "Nivel" in nombre_escena:
@@ -1533,7 +1533,7 @@ func _configurar_notificacion_inventario_pausa() -> void:
 		var cont_v := etiqueta_nivel_pausa.get_parent()
 		_etiqueta_aviso_inventario_pausa = Label.new()
 		_etiqueta_aviso_inventario_pausa.name = "AvisoInventarioLlenoPausa"
-		_etiqueta_aviso_inventario_pausa.text = "⚠ Tu inventario está lleno.\nNo podrás recoger más objetos hasta hacer espacio.\n(Las monedas ATP sí se recogen)"
+		_etiqueta_aviso_inventario_pausa.text = tr("pause_inventory_full")
 		_etiqueta_aviso_inventario_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_etiqueta_aviso_inventario_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_etiqueta_aviso_inventario_pausa.custom_minimum_size = Vector2(260, 0)
@@ -1850,7 +1850,7 @@ func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartad
 		if items_descartados_por_lleno > 0:
 			var lbl_aviso_lleno: Label = Label.new()
 			lbl_aviso_lleno.name = "AvisoInventarioLleno"
-			lbl_aviso_lleno.text = "¡Inventario lleno! (%d descartados. Libera espacio)" % items_descartados_por_lleno
+			lbl_aviso_lleno.text = tr("battle_inventory_full_discarded") % items_descartados_por_lleno
 			lbl_aviso_lleno.add_theme_font_size_override("font_size", 11)
 			lbl_aviso_lleno.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 			lbl_aviso_lleno.add_theme_constant_override("outline_size", 2)

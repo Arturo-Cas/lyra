@@ -409,48 +409,48 @@ func _obtener_datos_para_copia(datos: Dictionary, copia_num: int) -> Dictionary:
 	var id_m: String = str(copia.get("id", ""))
 	match id_m:
 		"dron_aura":
-			copia["valor"] = "2º Dron Bio-Médico (Activo sin Aura)"
-			copia["descripcion"] = "Despliega un SEGUNDO dron autónomo junto al primero. Ambos siguen curando aliados y disparando rayos láser verdes aunque Aura caiga."
+			copia["valor"] = tr("surv_c2_dron_val")
+			copia["descripcion"] = tr("surv_c2_dron_desc")
 		"enlace_escudo_compartido":
-			copia["valor"] = "Mitigación +60% (Compartida al Escuadrón)"
-			copia["descripcion"] = "Potencia el Enlace de Escudo (60% mitigación, +2.0s). Además, aunque Phagos esté muerto, cuando otro héroe use su 1.ª habilidad aplicará este escudo al grupo."
+			copia["valor"] = tr("surv_c2_escudo_val")
+			copia["descripcion"] = tr("surv_c2_escudo_desc")
 		"sobrecarga_respuesta_inmune":
-			copia["valor"] = "+3.0 Daño & +0.10 Vel. (Bajas de Cualquier Héroe)"
-			copia["descripcion"] = "Cada 2 bajas otorga +3.0 de daño y +0.10 de velocidad de ataque permanente al escuadrón. Contabiliza bajas de cualquier héroe vivo aunque Lyra esté muerta."
+			copia["valor"] = tr("surv_c2_letal_val")
+			copia["descripcion"] = tr("surv_c2_letal_desc")
 		"resonancia_pulso_curativo":
-			copia["valor"] = "Cura 45% + Escudo (Compartida al Escuadrón)"
-			copia["descripcion"] = "Restaura 45% de vida máxima al grupo (+35% vel. y 10s anti-inmovilización). Aunque Aura esté muerta, cualquier héroe que use su 2.ª habilidad activa esta curación."
+			copia["valor"] = tr("surv_c2_res_val")
+			copia["descripcion"] = tr("surv_c2_res_desc")
 		"sobrecarga_final":
-			copia["valor"] = "+65% Crítico & +50% Vel. (Compartida)"
-			copia["descripcion"] = "Otorga +65% de probabilidad crítica y +50% de velocidad al grupo. Aunque Lyra esté muerta, usar cualquier 1.ª habilidad activa este efecto en los héroes vivos."
+			copia["valor"] = tr("surv_c2_fren_val")
+			copia["descripcion"] = tr("surv_c2_fren_desc")
 		"bastion_acero_sinaptico":
-			copia["valor"] = "8 Pulsos + Onda Compartida"
-			copia["descripcion"] = "Phagos libera 8 pulsos bioeléctricos. Además, aunque Phagos esté muerto, cuando otro héroe use su 2.ª habilidad emitirá una onda que aturde y daña enemigos."
+			copia["valor"] = tr("surv_c2_bast_val")
+			copia["descripcion"] = tr("surv_c2_bast_desc")
 		"arcos_electricos":
 			var num_orbes: int = 1 + copia_num
 			var num_rebotes: int = 2 + copia_num
 			var pct_dano: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
-			copia["valor"] = "%d Orbes (%d Rebotes, %d%% Daño)" % [num_orbes, num_rebotes, pct_dano]
-			copia["descripcion"] = "Potencia la descarga: cada héroe lanza %d esferas bioeléctricas que rebotan hasta %d veces infligiendo un %d%% del daño eléctrico base." % [num_orbes, num_rebotes, pct_dano]
+			copia["valor"] = tr("surv_cn_orbes_val") % [num_orbes, num_rebotes, pct_dano]
+			copia["descripcion"] = tr("surv_cn_orbes_desc") % [num_orbes, num_rebotes, pct_dano]
 		"onda_morada":
 			var cd: float = maxf(2.6, 5.5 - 0.5 * float(copia_num - 1))
 			var radio_px: int = int(round(225.0 + 35.0 * float(copia_num - 1)))
 			var pct_onda: int = int(round((1.0 + 0.40 * float(copia_num - 1)) * 100.0))
 			var ralent_pct: int = int(round((1.0 - maxf(0.30, 0.55 - 0.05 * float(copia_num - 1))) * 100.0))
-			copia["valor"] = "Onda %dpx (-%d%% Vel, %d%% Daño)" % [radio_px, ralent_pct, pct_onda]
-			copia["descripcion"] = "Aumenta la frecuencia a %.1fs y expande los anillos neón hasta %d px, aplicando %d%% de daño y un %d%% de ralentización." % [cd, radio_px, pct_onda, ralent_pct]
+			copia["valor"] = tr("surv_cn_onda_val") % [radio_px, ralent_pct, pct_onda]
+			copia["descripcion"] = tr("surv_cn_onda_desc") % [cd, radio_px, pct_onda, ralent_pct]
 		"quinto_explosivo":
 			var cada_n: int = maxi(3, 5 - maxi(0, copia_num - 2))
 			var pct_exp: int = int(round((1.0 + 0.45 * float(copia_num - 1)) * 100.0))
 			var radio_exp: int = int(round(135.0 + 25.0 * float(copia_num - 1)))
-			copia["valor"] = "%dº Ataque Explosivo (%d%% Daño)" % [cada_n, pct_exp]
-			copia["descripcion"] = "Reduce el conteo a cada %d ataques y amplía la detonación a %d px de radio con un %d%% de poder explosivo." % [cada_n, radio_exp, pct_exp]
+			copia["valor"] = tr("surv_cn_exp_val") % [cada_n, pct_exp]
+			copia["descripcion"] = tr("surv_cn_exp_desc") % [cada_n, radio_exp, pct_exp]
 		"contencion_ignea":
 			var ondas: int = 3 + copia_num
 			var radio_fuego: int = int(round(360.0 + 45.0 * float(copia_num - 1)))
 			var pct_fuego: int = int(round((1.0 + 0.35 * float(copia_num - 1)) * 100.0))
-			copia["valor"] = "%d Ondas Ígneas (%d%% Daño)" % [ondas, pct_fuego]
-			copia["descripcion"] = "Intensifica las Zonas de Contención: liberan %d oleadas de llamas de %d px de alcance con %d%% de daño ígneo y quemadura." % [ondas, radio_fuego, pct_fuego]
+			copia["valor"] = tr("surv_cn_ign_val") % [ondas, pct_fuego]
+			copia["descripcion"] = tr("surv_cn_ign_desc") % [ondas, radio_fuego, pct_fuego]
 	return copia
 
 

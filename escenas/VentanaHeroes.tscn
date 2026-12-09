@@ -606,7 +606,7 @@ text = "hero_item_select_title"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Haz clic en cualquier objeto de la cuadrícula superior para ver detalles y equiparlo."
+text = "hero_item_select_desc"
 autowrap_mode = 2
 
 [node name="HBoxBotonesAccionObj" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj"]
@@ -633,4 +633,4 @@ text = "hero_item_btn_upgrade"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
-text = "Vender (+0 ATP)"
+text = "hero_item_btn_sell_zero"

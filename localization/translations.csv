@@ -500,3 +500,35 @@ Cadencia,Cadencia,Fire Rate
 Recompensa,Recompensa,Reward
 Aparición,Aparición,Spawn
 Duración,Duración,Duration
+hero_item_select_desc_full,"Haz clic en cualquier objeto de la cuadrícula superior para ver detalles, equiparlo, mejorarlo o venderlo.","Click any item in the grid above to view details, equip, upgrade, or sell it."
+hero_item_btn_sell,Vender,Sell
+hero_item_btn_sell_zero,Vender (+0 ATP),Sell (+0 ATP)
+pause_level_fmt,NIVEL %d,LEVEL %d
+NIVELSUPERVIVENCIA,NIVEL SUPERVIVENCIA,SURVIVAL LEVEL
+pause_inventory_full,"⚠ Tu inventario está lleno.
+No podrás recoger más objetos hasta hacer espacio.
+(Las monedas ATP sí se recogen)","⚠ Your inventory is full.
+You cannot pick up more items until you make space.
+(ATP coins are still collected)"
+surv_c2_dron_val,2º Dron Bio-Médico (Activo sin Aura),2nd Bio-Medic Drone (Active without Aura)
+surv_c2_dron_desc,Despliega un SEGUNDO dron autónomo junto al primero. Ambos siguen curando aliados y disparando rayos láser verdes aunque Aura caiga.,Deploys a SECOND autonomous drone alongside the first. Both keep healing allies and firing green laser beams even if Aura falls.
+surv_c2_escudo_val,Mitigación +60% (Compartida al Escuadrón),Mitigation +60% (Shared with Squad)
+surv_c2_escudo_desc,"Potencia el Enlace de Escudo (60% mitigación, +2.0s). Además, aunque Phagos esté muerto, cuando otro héroe use su 1.ª habilidad aplicará este escudo al grupo.","Empowers Shield Link (60% mitigation, +2.0s). Also, even if Phagos is dead, whenever another hero uses their 1st skill this shield applies to the group."
+surv_c2_letal_val,+3.0 Daño & +0.10 Vel. (Bajas de Cualquier Héroe),+3.0 Damage & +0.10 Speed (Any Hero Kills)
+surv_c2_letal_desc,Cada 2 bajas otorga +3.0 de daño y +0.10 de velocidad de ataque permanente al escuadrón. Contabiliza bajas de cualquier héroe vivo aunque Lyra esté muerta.,Every 2 kills permanently grants +3.0 damage and +0.10 attack speed to the squad. Counts kills by any living hero even if Lyra is dead.
+surv_c2_res_val,Cura 45% + Escudo (Compartida al Escuadrón),Heal 45% + Shield (Shared with Squad)
+surv_c2_res_desc,"Restaura 45% de vida máxima al grupo (+35% vel. y 10s anti-inmovilización). Aunque Aura esté muerta, cualquier héroe que use su 2.ª habilidad activa esta curación.","Restores 45% max HP to the group (+35% speed and 10s anti-immobilize). Even if Aura is dead, any hero using their 2nd skill triggers this heal."
+surv_c2_fren_val,+65% Crítico & +50% Vel. (Compartida),+65% Crit & +50% Speed (Shared)
+surv_c2_fren_desc,"Otorga +65% de probabilidad crítica y +50% de velocidad al grupo. Aunque Lyra esté muerta, usar cualquier 1.ª habilidad activa este efecto en los héroes vivos.","Grants +65% crit chance and +50% speed to the group. Even if Lyra is dead, using any 1st skill activates this effect on living heroes."
+surv_c2_bast_val,8 Pulsos + Onda Compartida,8 Pulses + Shared Wave
+surv_c2_bast_desc,"Phagos libera 8 pulsos bioeléctricos. Además, aunque Phagos esté muerto, cuando otro héroe use su 2.ª habilidad emitirá una onda que aturde y daña enemigos.","Phagos releases 8 bioelectric pulses. Also, even if Phagos is dead, whenever another hero uses their 2nd skill it emits a wave that stuns and damages enemies."
+surv_cn_orbes_val,"%d Orbes (%d Rebotes, %d%% Daño)","%d Orbs (%d Bounces, %d%% Damage)"
+surv_cn_orbes_desc,Potencia la descarga: cada héroe lanza %d esferas bioeléctricas que rebotan hasta %d veces infligiendo un %d%% del daño eléctrico base.,Empowers the discharge: each hero launches %d bioelectric spheres that bounce up to %d times dealing %d%% of base electric damage.
+surv_cn_onda_val,"Onda %dpx (-%d%% Vel, %d%% Daño)","Wave %dpx (-%d%% Speed, %d%% Damage)"
+surv_cn_onda_desc,"Aumenta la frecuencia a %.1fs y expande los anillos neón hasta %d px, aplicando %d%% de daño y un %d%% de ralentización.","Increases frequency to %.1fs and expands neon rings to %d px, applying %d%% damage and %d%% slow."
+surv_cn_exp_val,%dº Ataque Explosivo (%d%% Daño),%dth Explosive Attack (%d%% Damage)
+surv_cn_exp_desc,Reduce el conteo a cada %d ataques y amplía la detonación a %d px de radio con un %d%% de poder explosivo.,Reduces count to every %d attacks and widens the blast to %d px radius with %d%% explosive power.
+surv_cn_ign_val,%d Ondas Ígneas (%d%% Daño),%d Igneous Waves (%d%% Damage)
+surv_cn_ign_desc,Intensifica las Zonas de Contención: liberan %d oleadas de llamas de %d px de alcance con %d%% de daño ígneo y quemadura.,Intensifies Containment Zones: they release %d flame waves with %d px reach dealing %d%% fire damage and burn.
+pause_options,Opciones,Options
+battle_inventory_full_discarded,¡Inventario lleno! (%d descartados. Libera espacio),Inventory full! (%d discarded. Free up space)
