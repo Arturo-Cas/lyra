@@ -68,6 +68,7 @@ const ESCENA_TENTACULOS = preload("res://escenas/Enemigos/EnemigoTentaculos.tscn
 const ESCENA_TROMBO = preload("res://escenas/Enemigos/TromboVastago.tscn")
 const ESCENA_ESPICULO = preload("res://escenas/Enemigos/Espiculo.tscn")
 const ESCENA_CORAZA = preload("res://escenas/Enemigos/CorazaHematica.tscn")
+const ESCENA_NEXO_IGNEO = preload("res://escenas/Enemigos/NexoIgneo.tscn")
 
 # --- NODOS HIJOS ---
 @onready var nodo_vortice: CharacterBody2D = $VorticeOcular
@@ -1018,8 +1019,22 @@ func _invocar_oleada_vulnerable() -> void:
 	if entidades == null:
 		return
 	var nivel_padre = get_parent()
-	var spawns_vol: Array[Vector2] = [Vector2(680, 900), Vector2(1024, 910), Vector2(1360, 900)]
-	var escenas_vol: Array = [ESCENA_TENTACULOS, ESCENA_TROMBO, ESCENA_TENTACULOS]
+	var spawns_vol: Array[Vector2] = [
+		Vector2(650, 890),
+		Vector2(790, 900),
+		Vector2(930, 910),
+		Vector2(1080, 915),
+		Vector2(1220, 900),
+		Vector2(1360, 910)
+	]
+	var escenas_vol: Array[PackedScene] = [
+		ESCENA_TENTACULOS,
+		ESCENA_TROMBO,
+		ESCENA_TENTACULOS,
+		ESCENA_ESPICULO,
+		ESCENA_CORAZA,
+		ESCENA_NEXO_IGNEO
+	]
 	for idx_v in range(escenas_vol.size()):
 		var esc = escenas_vol[idx_v]
 		if esc != null:

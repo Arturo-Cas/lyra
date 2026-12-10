@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="Lyra"
-run/main_scene="res://escenas/MenuPrincipal.tscn"
+run/main_scene="res://escenas/Inicio.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/image="res://sprites/UI/LogoCoatl/coatl_games_boot_bg.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=false
+boot_splash/bg_color=Color(0, 0, 0, 1)
 
 [autoload]
 

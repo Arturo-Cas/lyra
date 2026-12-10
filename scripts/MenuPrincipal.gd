@@ -19,6 +19,7 @@ const RUTA_ENCICLOPEDIA_SUPERVIVENCIA: String = "res://Supervivencia/Enciclopedi
 
 # --- REFERENCIA AL CONTENEDOR DEL LOGO Y CÉLULAS ---
 @onready var contenedor_logo: Control = $ContenedorLogo
+@onready var sprite_logo_inmunis: TextureRect = $ContenedorLogo/SpriteLogoInmunis
 
 # --- REFERENCIAS A HÉROES EN EL PEDESTAL ---
 @onready var sprite_lyra: AnimatedSprite2D = $PedestalHeroe/SpriteLyra
@@ -46,6 +47,8 @@ var _overlay_supervivencia: ColorRect = null
 
 # --- CICLO DE VIDA ---
 func _ready() -> void:
+	_actualizar_logo_idioma()
+
 	# Conectar botones y sonido de click táctil
 	var botones: Array[Button] = [boton_iniciar_mision, boton_enciclopedia, boton_seleccion_heroes, boton_opciones, boton_salir]
 	for btn in botones:
@@ -72,6 +75,18 @@ func _ready() -> void:
 		GestorGlobal.iniciar_musica_menus()
 
 	_crear_submenu_mision_y_confirmacion()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_actualizar_logo_idioma()
+
+
+func _actualizar_logo_idioma() -> void:
+	if TranslationServer.get_locale().begins_with("en"):
+		sprite_logo_inmunis.texture = preload("res://sprites/UI/LogoInmunis/logo_inmunis_ingles_calibrado.png")
+	else:
+		sprite_logo_inmunis.texture = preload("res://sprites/UI/LogoInmunis/logo_inmunis_calibrado.png")
 
 
 func _al_presionar_boton_menu() -> void:

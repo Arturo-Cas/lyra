@@ -319,6 +319,7 @@ var _reproductor_musica_niebla_b: AudioStreamPlayer = null
 const RUTA_AJUSTES_AUDIO: String = "user://ajustes_audio.cfg"
 const RUTA_AJUSTES_GENERALES: String = "user://ajustes_generales.cfg"
 var idioma_actual: String = "es"
+var selector_idioma_inicial_completado: bool = false
 var volumen_musica: float = 1.0
 var volumen_sfx: float = 1.0
 var _niebla_musica_canal_b_activo: bool = false
@@ -1646,7 +1647,9 @@ func establecer_idioma(codigo_idioma: String) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(RUTA_AJUSTES_GENERALES)
 	cfg.set_value("general", "idioma", codigo_idioma)
+	cfg.set_value("general", "selector_idioma_inicial_completado", true)
 	cfg.save(RUTA_AJUSTES_GENERALES)
+	selector_idioma_inicial_completado = true
 
 
 func _cargar_idioma() -> void:
@@ -1654,6 +1657,7 @@ func _cargar_idioma() -> void:
 	if cfg.load(RUTA_AJUSTES_GENERALES) == OK:
 		var guardado: String = str(cfg.get_value("general", "idioma", "es"))
 		idioma_actual = guardado
+		selector_idioma_inicial_completado = bool(cfg.get_value("general", "selector_idioma_inicial_completado", false))
 		TranslationServer.set_locale(guardado)
 
 
