@@ -306,7 +306,7 @@ func _al_confirmar_borrado_definitivo() -> void:
 	if overlay_confirmar != null:
 		overlay_confirmar.visible = false
 	if etiqueta_estado_borrado != null:
-		etiqueta_estado_borrado.text = "✓ Todo el progreso ha sido borrado correctamente."
+		etiqueta_estado_borrado.text = tr("opt_progress_status_deleted")
 		etiqueta_estado_borrado.visible = true
 
 

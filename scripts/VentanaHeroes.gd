@@ -766,7 +766,7 @@ func _poblar_filtro_rol() -> void:
 	filtro_rol_obj.set_item_metadata(3, Item.RolCelular.TANQUE)
 	filtro_rol_obj.add_item(tr("Sanador"), 4)
 	filtro_rol_obj.set_item_metadata(4, Item.RolCelular.SANADOR)
-	filtro_rol_obj.add_item("Asesino", 5)
+	filtro_rol_obj.add_item(tr("Asesino"), 5)
 	filtro_rol_obj.set_item_metadata(5, Item.RolCelular.ASESINO)
 	filtro_rol_obj.select(0)
 

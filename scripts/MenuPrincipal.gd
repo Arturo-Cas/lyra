@@ -43,6 +43,9 @@ var _boton_supervivencia_submenu: Button = null
 var _boton_volver_submenu: Button = null
 var _overlay_confirmar_nueva: ColorRect = null
 var _overlay_supervivencia: ColorRect = null
+var _lista_records_supervivencia: Node = null
+
+const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaRecordsSupervivencia.gd")
 
 
 # --- CICLO DE VIDA ---
@@ -226,6 +229,14 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			tr("menu_modal_btn_start"),
 			_confirmar_supervivencia
 		)
+		var contenedor_modal := _overlay_supervivencia.get_node_or_null("Centro/Panel/VBox")
+		if contenedor_modal is VBoxContainer:
+			_lista_records_supervivencia = SCRIPT_LISTA_RECORDS_SUPERVIVENCIA.new()
+			_lista_records_supervivencia.name = "ListaRecordsSupervivencia"
+			contenedor_modal.add_child(_lista_records_supervivencia)
+			var botones_modal := contenedor_modal.get_node_or_null("Botones")
+			if botones_modal != null:
+				contenedor_modal.move_child(_lista_records_supervivencia, botones_modal.get_index())
 
 	_actualizar_visibilidad_continuar(false)
 
@@ -240,10 +251,12 @@ func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String,
 	add_child(overlay)
 
 	var centro := CenterContainer.new()
+	centro.name = "Centro"
 	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(centro)
 
 	var panel_conf := PanelContainer.new()
+	panel_conf.name = "Panel"
 	panel_conf.custom_minimum_size = Vector2(580 if texto_extra != "" else 460, 0)
 	var st_conf := StyleBoxFlat.new()
 	st_conf.bg_color = Color(0.07, 0.10, 0.18, 0.98)
@@ -258,6 +271,7 @@ func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String,
 	centro.add_child(panel_conf)
 
 	var vbox_c := VBoxContainer.new()
+	vbox_c.name = "VBox"
 	vbox_c.add_theme_constant_override("separation", 14)
 	panel_conf.add_child(vbox_c)
 
@@ -277,6 +291,7 @@ func _crear_modal_menu(nombre_nodo: String, titulo: String, descripcion: String,
 	vbox_c.add_child(lbl_desc)
 
 	var hbox_btns := HBoxContainer.new()
+	hbox_btns.name = "Botones"
 	hbox_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	hbox_btns.add_theme_constant_override("separation", 14)
 	vbox_c.add_child(hbox_btns)
@@ -416,6 +431,8 @@ func _al_pulsar_nueva_partida() -> void:
 
 func _al_pulsar_supervivencia() -> void:
 	if _overlay_supervivencia != null:
+		if _lista_records_supervivencia != null and _lista_records_supervivencia.has_method("actualizar"):
+			_lista_records_supervivencia.call("actualizar")
 		_overlay_supervivencia.visible = true
 
 

@@ -109,6 +109,7 @@ var progreso_jugador: Dictionary = {
 # Diccionario que guarda el nivel, experiencia, puntos de habilidad y habilidades desbloqueadas por héroe.
 # Estructura escalable: cualquier héroe en 'catalogo_heroes' tiene su entrada aquí.
 const RUTA_GUARDADO_PROGRESO: String = "user://progreso_heroes_celular.json"
+const RUTA_GUARDADO_RECORDS_SUPERVIVENCIA: String = "user://records_supervivencia.json"
 
 var progreso_heroes: Dictionary = {
 	"lyra": {
@@ -341,6 +342,7 @@ var _veneno_lyra_activo: bool = false
 var _tween_veneno_lyra: Tween = null
 var _enemigos_envenenados_sfx: Dictionary = {}
 const VOLUMEN_SFX_VENENO_DB: float = -12.0
+const CANTIDAD_MEJORES_PUNTAJES_SUPERVIVENCIA: int = 5
 var _reproductor_sfx_quemadura_nexo: AudioStreamPlayer = null
 var _quemadura_nexo_activa: bool = false
 var _tween_quemadura_nexo: Tween = null
@@ -1642,6 +1644,7 @@ func _ready() -> void:
 	_cargar_idioma()
 	_inicializar_audio_ui()
 	cargar_progreso_desde_disco()
+	cargar_records_supervivencia()
 	if OS.get_name() == "Android":
 		get_tree().auto_accept_quit = false
 		get_tree().quit_on_go_back = false
@@ -2276,9 +2279,9 @@ func limpiar_campana_guardada() -> void:
 	guardar_progreso_en_disco()
 
 
-## Qué hace: Restablece por completo el progreso del jugador, héroes y campaña en memoria y disco.
+## Qué hace: Restablece el progreso, las evoluciones de héroes y la campaña en memoria y disco.
 ## Para qué sirve: Permitir reiniciar el juego desde cero desde la pantalla de Opciones.
-## Cómo funciona: Reinicia progreso_jugador, progreso_heroes, escuadron_seleccionado, campana_guardada y guarda en JSON.
+## Cómo funciona: Reinicia el progreso del juego, conserva los récords locales de Supervivencia y guarda en JSON.
 func borrar_todo_el_progreso() -> void:
 	progreso_jugador = {
 		"nivel_maximo_desbloqueado": 1,
@@ -2298,12 +2301,17 @@ func borrar_todo_el_progreso() -> void:
 		}
 		habilidades_heroe_actualizadas.emit(id_h)
 		heroe_experiencia_actualizada.emit(id_h, 0, obtener_xp_requerida_para_siguiente_nivel(1))
+	evoluciones_habilidad_desbloqueadas = {
+		"lyra": false,
+		"macrofago": false,
+		"dendritica": false
+	}
 	escuadron_seleccionado = ["lyra", "macrofago", "dendritica"]
 	escuadron_actualizado.emit(escuadron_seleccionado)
 	reiniciar_estado_partida()
 	campana_guardada.clear()
 	guardar_progreso_en_disco()
-	print("[GestorGlobal] Todo el progreso de héroes y campaña fue borrado.")
+	print("[GestorGlobal] Progreso y evoluciones reiniciados; se conservaron los récords de Supervivencia.")
 
 
 # ==============================================================================
@@ -2312,6 +2320,7 @@ func borrar_todo_el_progreso() -> void:
 
 var enciclopedia_descubierta: Dictionary = {}
 var tutorial_supervivencia_visto: bool = false
+var mejores_puntajes_supervivencia: Array[int] = []
 var crono_desatada_activa: bool = false
 const FACTOR_CRONO_DESATADA: float = 0.22
 
@@ -2367,6 +2376,7 @@ func guardar_progreso_en_disco() -> void:
 		"campana_guardada": campana_guardada,
 		"enciclopedia_descubierta": enciclopedia_descubierta,
 		"tutorial_supervivencia_visto": tutorial_supervivencia_visto,
+		"mejores_puntajes_supervivencia": mejores_puntajes_supervivencia,
 		"evoluciones_habilidad_desbloqueadas": evoluciones_habilidad_desbloqueadas
 	}
 
@@ -2374,7 +2384,11 @@ func guardar_progreso_en_disco() -> void:
 	var archivo = FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.WRITE)
 	if archivo != null:
 		archivo.store_string(json_str)
+		archivo.flush()
+		var error_escritura: Error = archivo.get_error()
 		archivo.close()
+		if error_escritura != OK:
+			push_error("[GestorGlobal] No se pudo escribir el progreso en disco: %s" % error_string(error_escritura))
 	else:
 		push_warning("[GestorGlobal] No se pudo abrir archivo para guardar progreso.")
 
@@ -2411,6 +2425,93 @@ func cargar_progreso_desde_disco() -> void:
 			enciclopedia_descubierta = datos_guardados["enciclopedia_descubierta"].duplicate(true)
 		if datos_guardados.has("tutorial_supervivencia_visto"):
 			tutorial_supervivencia_visto = bool(datos_guardados["tutorial_supervivencia_visto"])
+		if datos_guardados.has("mejores_puntajes_supervivencia"):
+			var puntajes_guardados: Variant = datos_guardados["mejores_puntajes_supervivencia"]
+			mejores_puntajes_supervivencia = _normalizar_puntajes_supervivencia(puntajes_guardados, "archivo de progreso")
 		if datos_guardados.has("evoluciones_habilidad_desbloqueadas") and datos_guardados["evoluciones_habilidad_desbloqueadas"] is Dictionary:
 			evoluciones_habilidad_desbloqueadas.merge(datos_guardados["evoluciones_habilidad_desbloqueadas"], true)
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")
+
+
+func registrar_puntaje_supervivencia(puntos: int) -> void:
+	if puntos < 0:
+		push_error("[GestorGlobal] No se puede registrar una puntuación negativa de Supervivencia.")
+		return
+
+	mejores_puntajes_supervivencia.append(puntos)
+	mejores_puntajes_supervivencia.sort()
+	mejores_puntajes_supervivencia.reverse()
+	if mejores_puntajes_supervivencia.size() > CANTIDAD_MEJORES_PUNTAJES_SUPERVIVENCIA:
+		mejores_puntajes_supervivencia.resize(CANTIDAD_MEJORES_PUNTAJES_SUPERVIVENCIA)
+	guardar_records_supervivencia()
+	guardar_progreso_en_disco()
+
+
+func _normalizar_puntajes_supervivencia(datos: Variant, fuente: String) -> Array[int]:
+	if not datos is Array:
+		push_warning("[GestorGlobal] Los puntajes de Supervivencia en %s no tienen un formato válido." % fuente)
+		return []
+
+	var puntajes_validos: Array[int] = []
+	var hay_puntaje_invalido: bool = false
+	for valor in datos:
+		if typeof(valor) == TYPE_INT and int(valor) >= 0:
+			puntajes_validos.append(int(valor))
+		elif typeof(valor) == TYPE_FLOAT:
+			var puntaje_float: float = float(valor)
+			if not is_nan(puntaje_float) and not is_inf(puntaje_float) and puntaje_float >= 0.0 and puntaje_float <= 9007199254740991.0 and puntaje_float == floorf(puntaje_float):
+				puntajes_validos.append(int(puntaje_float))
+			else:
+				hay_puntaje_invalido = true
+		else:
+			hay_puntaje_invalido = true
+
+	puntajes_validos.sort()
+	puntajes_validos.reverse()
+	if puntajes_validos.size() > CANTIDAD_MEJORES_PUNTAJES_SUPERVIVENCIA:
+		puntajes_validos.resize(CANTIDAD_MEJORES_PUNTAJES_SUPERVIVENCIA)
+	if hay_puntaje_invalido:
+		push_warning("[GestorGlobal] Se ignoraron puntajes inválidos en %s." % fuente)
+	return puntajes_validos
+
+
+func guardar_records_supervivencia() -> void:
+	var datos: Dictionary = {"mejores_puntajes": mejores_puntajes_supervivencia}
+	var archivo := FileAccess.open(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA, FileAccess.WRITE)
+	if archivo == null:
+		push_error("[GestorGlobal] No se pudo abrir el archivo de récords de Supervivencia para guardar.")
+		return
+
+	archivo.store_string(JSON.stringify(datos, "\t"))
+	archivo.flush()
+	var error_escritura: Error = archivo.get_error()
+	archivo.close()
+	if error_escritura != OK:
+		push_error("[GestorGlobal] No se pudieron guardar los récords de Supervivencia: %s" % error_string(error_escritura))
+
+
+func cargar_records_supervivencia() -> void:
+	if not FileAccess.file_exists(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA):
+		if not mejores_puntajes_supervivencia.is_empty():
+			guardar_records_supervivencia()
+		return
+
+	var archivo := FileAccess.open(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA, FileAccess.READ)
+	if archivo == null:
+		push_error("[GestorGlobal] No se pudo abrir el archivo de récords de Supervivencia.")
+		return
+
+	var contenido: String = archivo.get_as_text()
+	archivo.close()
+	var json := JSON.new()
+	var error_parseo: Error = json.parse(contenido)
+	if error_parseo != OK or not json.data is Dictionary:
+		push_error("[GestorGlobal] El archivo de récords de Supervivencia contiene JSON inválido.")
+		return
+
+	var puntajes_guardados: Variant = json.data.get("mejores_puntajes", null)
+	if not puntajes_guardados is Array:
+		push_error("[GestorGlobal] El archivo de récords de Supervivencia tiene un formato inválido.")
+		return
+
+	mejores_puntajes_supervivencia = _normalizar_puntajes_supervivencia(puntajes_guardados, "archivo de récords")

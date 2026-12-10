@@ -86,9 +86,12 @@ const TEX_ICONO_CONJUNTA: Texture2D = preload("res://Supervivencia/icono_conjunt
 @onready var indicador_jefe: PanelContainer = $HUDSupervivencia/IndicadorJefeFuera
 @onready var lbl_indicador_jefe: Label = $HUDSupervivencia/IndicadorJefeFuera/LblIndicadorJefe
 @onready var panel_fin: PanelContainer = $HUDSupervivencia/PanelFinSupervivencia
+@onready var lbl_titulo_fin: Label = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/LblTituloFin
 @onready var lbl_resumen_fin: Label = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/LblResumenFin
 @onready var btn_reintentar: Button = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/BtnReintentar
 @onready var btn_menu_principal: Button = $HUDSupervivencia/PanelFinSupervivencia/VBoxFin/BtnMenuPrincipal
+
+const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaRecordsSupervivencia.gd")
 
 # Estado de cámara libre
 var _arrastrando_camara: bool = false
@@ -202,6 +205,8 @@ const MUSICA_JEFE_3: String = "res://audio/Musica de fondo jefe final.wav"
 
 func _ready() -> void:
 	# Traducir los textos definidos directamente en la escena al idioma activo.
+	if lbl_titulo_fin != null:
+		lbl_titulo_fin.text = tr("survival_end_title")
 	if btn_reintentar != null:
 		btn_reintentar.text = tr("battle_retry")
 	if btn_menu_principal != null:
@@ -1155,8 +1160,22 @@ func _mostrar_fin_supervivencia() -> void:
 	var pct := int(obtener_porcentaje_explorado())
 	var puntos := int(tiempo_sobrevivido * 10.0) + (enemigos_eliminados * 25) + int(pct * 50.0) + (pois_completados * 200)
 
+	GestorGlobal.registrar_puntaje_supervivencia(puntos)
 	var datos_rec: Dictionary = _otorgar_recompensas_supervivencia(puntos)
-	lbl_resumen_fin.text = "Tiempo sobrevivido: %02d:%02d   •   Enemigos eliminados: %d\nMapa explorado: %d%%   •   Puntos de interés: %d\n\nPUNTUACIÓN TOTAL: %d" % [mins, segs, enemigos_eliminados, pct, pois_completados, puntos]
+	lbl_resumen_fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var texto_tiempo: String = tr("survival_end_time") % ["%02d:%02d" % [mins, segs]]
+	var texto_enemigos: String = tr("survival_end_enemies") % [enemigos_eliminados]
+	var texto_explorado: String = tr("survival_end_explored") % [pct]
+	var texto_puntos_interes: String = tr("survival_end_poi") % [pois_completados]
+	var texto_puntuacion: String = tr("survival_end_total") % [puntos]
+	lbl_resumen_fin.text = "%s   •   %s\n%s   •   %s\n\n%s" % [
+		texto_tiempo,
+		texto_enemigos,
+		texto_explorado,
+		texto_puntos_interes,
+		texto_puntuacion
+	]
+	_actualizar_lista_records_supervivencia()
 	_construir_recompensas_visuales_fin(datos_rec)
 
 	var hud_sup := panel_fin.get_parent()
@@ -1179,6 +1198,21 @@ func _mostrar_fin_supervivencia() -> void:
 		tw_f.tween_property(panel_fin, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	else:
 		panel_fin.modulate.a = 1.0
+
+
+func _actualizar_lista_records_supervivencia() -> void:
+	var vbox_fin := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
+	if vbox_fin == null:
+		return
+	var lista := vbox_fin.get_node_or_null("ListaRecordsSupervivencia")
+	if lista == null:
+		lista = SCRIPT_LISTA_RECORDS_SUPERVIVENCIA.new()
+		lista.name = "ListaRecordsSupervivencia"
+		vbox_fin.add_child(lista)
+	if lista.has_method("actualizar"):
+		lista.call("actualizar")
+	if btn_reintentar != null and btn_reintentar.get_parent() == vbox_fin:
+		vbox_fin.move_child(lista, btn_reintentar.get_index())
 
 
 func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
@@ -1286,7 +1320,7 @@ func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
 		marco.add_child(tr_it)
 
 		var lbl_it := Label.new()
-		lbl_it.text = "%s\n(%s)" % [it.nombre, it.obtener_texto_rareza()]
+		lbl_it.text = "%s\n(%s)" % [tr(it.nombre), tr(it.obtener_texto_rareza())]
 		lbl_it.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl_it.add_theme_font_size_override("font_size", 11)
 		lbl_it.add_theme_color_override("font_color", it.obtener_color_rareza().lightened(0.2))

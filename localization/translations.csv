@@ -16,9 +16,9 @@ opt_lang_label,Idioma del juego,Game Language
 opt_lang_es,Español,Spanish
 opt_lang_en,Inglés,English
 opt_progress_title,GESTIÓN DE PROGRESO,PROGRESS MANAGEMENT
-opt_progress_desc,"Restablece toda tu partida desde cero: eliminará niveles de héroes, habilidades desbloqueadas, objetos, monedas ATP, materiales y la campaña guardada.","Reset your entire save from scratch: this will delete hero levels, unlocked skills, items, ATP coins, materials, and the saved campaign."
+opt_progress_desc,"Restablece toda tu partida desde cero: eliminará niveles de héroes, habilidades desbloqueadas, objetos, monedas ATP, materiales y la campaña guardada. Los mejores puntajes de Supervivencia se conservarán.","Reset your entire save from scratch: this will delete hero levels, unlocked skills, items, ATP coins, materials, and the saved campaign. Your best Survival scores will be kept."
 opt_progress_btn_reset,BORRAR TODO EL PROGRESO,DELETE ALL PROGRESS
-opt_progress_status_deleted,✓ Todo el progreso ha sido borrado correctamente.,✓ All progress has been deleted successfully.
+opt_progress_status_deleted,✓ El progreso de la partida se restableció correctamente. Se conservaron los récords de Supervivencia.,✓ Game progress was reset successfully. Survival records were kept.
 opt_modal_title,¿Borrar TODO el progreso?,Delete ALL progress?
 opt_modal_desc,"Se eliminarán permanentemente tus ítems equipados e inventario, monedas ATP, materiales, niveles de héroes, habilidades y campaña actual.
 
@@ -102,6 +102,16 @@ Tu progreso de ítems equipados, monedas ATP, materiales y niveles/habilidades d
 
 Your equipped items, ATP coins, materials, and hero levels/skills will be kept."
 menu_modal_btn_confirm,CONFIRMAR,CONFIRM
+survival_records_title,MEJORES 5 PUNTAJES,TOP 5 SCORES
+survival_records_empty,Sin partidas registradas.,No scores recorded yet.
+survival_records_score,%d puntos,%d points
+survival_records_empty_row,Sin registro,Empty
+survival_end_title,INCURSIÓN FINALIZADA,SURVIVAL RUN ENDED
+survival_end_time,Tiempo sobrevivido: %s,Time survived: %s
+survival_end_enemies,Enemigos eliminados: %d,Enemies defeated: %d
+survival_end_explored,Mapa explorado: %d%%,Map explored: %d%%
+survival_end_poi,Puntos de interés: %d,Points of interest: %d
+survival_end_total,PUNTUACIÓN TOTAL: %d,TOTAL SCORE: %d
 menu_modal_surv_title,Modo Supervivencia,Survival Mode
 menu_modal_surv_desc,"Resiste oleadas infinitas de patógenos mientras exploras un extenso mapa y completas zonas estratégicas para fortalecer a tu escuadrón.
 
@@ -476,6 +486,7 @@ Todos los Niveles,Todos los Niveles,All Levels
 Nivel %d,Nivel %d,Level %d
 Todos los Roles,Todos los Roles,All Roles
 Universal,Universal,Universal
+Asesino,Asesino,Assassin
 Rango,Rango,Ranged
 Sanador,Sanador,Healer
 hero_atp_space,%s  |  Espacio: %d/%d,%s  |  Space: %d/%d
