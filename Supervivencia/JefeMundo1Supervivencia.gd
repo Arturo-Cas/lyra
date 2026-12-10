@@ -59,6 +59,7 @@ var embestidas_restantes: int = 0
 var vector_direccion_embestida: Vector2 = Vector2.ZERO
 var velocidad_embestida_actual: float = 780.0
 var escala_dano_sup: float = 1.0
+var multiplicador_cadencia_sup: float = 1.0
 var temporizador_vibracion_embestida: float = 0.0
 var heroes_golpeados_embestida: Array[Node] = []
 var tiempo_embestida_transcurrido: float = 0.0
@@ -323,7 +324,7 @@ func _activar_fase_vuelo_hoyo() -> void:
 		estado_actual = EstadoJefe.BOMBARDEO_HOYO
 		# Aleatorio entre 5 y 7 ataques a distancia
 		ataques_bombardeo_restantes = randi_range(5, 7)
-		temporizador_cadencia_bombardeo = 0.5
+		temporizador_cadencia_bombardeo = 0.5 / multiplicador_cadencia_sup
 		# Invocar oleada de soporte: 4 tentáculos y 1 trombo
 		_invocar_oleada_soporte(4, 1)
 	)
@@ -335,7 +336,7 @@ func _procesar_bombardeo_hoyo(delta: float) -> void:
 	if temporizador_cadencia_bombardeo <= 0.0:
 		if ataques_bombardeo_restantes > 0:
 			ataques_bombardeo_restantes -= 1
-			temporizador_cadencia_bombardeo = 1.3
+			temporizador_cadencia_bombardeo = 1.3 / multiplicador_cadencia_sup
 			es_ataque_distancia_activo = true
 			if reproductor_animacion != null and reproductor_animacion.has_animation("ataque_distancia"):
 				reproductor_animacion.play("ataque_distancia")
@@ -377,7 +378,7 @@ func _activar_fase_embestidas() -> void:
 	
 	_preparar_siguiente_embestida()
 
-func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float) -> void:
+func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float, mult_cadencia: float = 1.0) -> void:
 	vida_maxima = snapped(vida_maxima * mult_vida, 1.0)
 	vida_actual = vida_maxima
 	poder_ataque = snapped(poder_ataque * mult_dano, 0.5)
@@ -385,6 +386,7 @@ func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float
 	defensa = snapped(defensa + bono_defensa, 0.5)
 	velocidad_movimiento = snapped(velocidad_movimiento * mult_vel, 1.0)
 	velocidad_embestida_actual = snapped(velocidad_embestida_actual * minf(1.45, mult_vel), 1.0)
+	multiplicador_cadencia_sup = clampf(mult_cadencia, 1.0, 1.0 / 0.65)
 	if barra_vida != null:
 		barra_vida.max_value = vida_maxima
 		barra_vida.value = vida_actual

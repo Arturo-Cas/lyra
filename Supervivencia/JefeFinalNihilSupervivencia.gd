@@ -79,6 +79,7 @@ const SECUENCIA_MIRADA_LENTA: Array[int] = [
 
 var tiempo_entre_ataques: float = 3.6
 var timer_accion: float = 2.0
+var multiplicador_cadencia_sup: float = 1.0
 var ejecutando_ataque: bool = false
 
 var _golpeados_ataque_actual: Array[Node2D] = []
@@ -179,7 +180,7 @@ func _process(delta: float) -> void:
 	if not ejecutando_ataque:
 		timer_accion -= delta
 		if timer_accion <= 0.0:
-			timer_accion = tiempo_entre_ataques if (garra_viva or tentaculo_vivo) else 3.2
+			timer_accion = tiempo_entre_ataques if (garra_viva or tentaculo_vivo) else 3.2 / multiplicador_cadencia_sup
 			_ejecutar_siguiente_ataque()
 
 func _obtener_heroes_vivos() -> Array[Node2D]:
@@ -229,7 +230,7 @@ func _actualizar_transparencia_heroes_detras(delta: float) -> void:
 		sprite_tentaculo.modulate.a = 1.0
 
 
-func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, _bono_defensa: float) -> void:
+func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, _bono_defensa: float, mult_cadencia: float = 1.0) -> void:
 	vida_max_vortice = snapped(vida_max_vortice * mult_vida, 1.0)
 	vida_vortice = vida_max_vortice
 	vida_actual = vida_vortice
@@ -238,6 +239,7 @@ func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float
 	vida_tentaculo = vida_max_extremidad
 	escala_dano_sup = mult_dano
 	velocidad_persecucion = snapped(velocidad_persecucion * mult_vel, 1.0)
+	multiplicador_cadencia_sup = clampf(mult_cadencia, 1.0, 1.0 / 0.65)
 	for parte in [nodo_vortice, nodo_cuerpo, nodo_garra, nodo_tentaculo]:
 		if parte != null and is_instance_valid(parte):
 			var v_m: float = vida_max_vortice if (parte == nodo_vortice or parte == nodo_cuerpo) else vida_max_extremidad

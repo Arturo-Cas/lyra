@@ -292,7 +292,8 @@ func _engendrar_mina_suelo() -> void:
 	print("[Espiculo] Soltó una mina espinada en el suelo en %s (Total activas: %d)" % [global_position, minas_vivas + 1])
 
 func _esperar_tiempo_enemigo(duracion: float) -> void:
-	var rest: float = duracion
+	var multiplicador_cadencia: float = maxf(1.0, float(get_meta("multiplicador_cadencia_escalado_sup", 1.0)))
+	var rest: float = duracion / multiplicador_cadencia
 	while rest > 0.0 and is_instance_valid(self) and is_inside_tree() and vida_actual > 0.0:
 		await get_tree().physics_frame
 		rest -= get_physics_process_delta_time() * _obtener_factor_tiempo_crono()

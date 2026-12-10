@@ -16,6 +16,7 @@ const EXCEDENTE_CAMARA_PX: float = 400.0
 const MULTIPLICADOR_RADIO_EXPLOSION_ELITE: float = 1.5
 const DANO_BASE_EXPLOSION_ELITE: float = 18.0
 const QUEMADURA_BASE_EXPLOSION_ELITE: float = 16.0
+const PORCENTAJE_BONO_DANO_FRENESI_SUP: float = 0.30
 
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
@@ -255,7 +256,7 @@ func _al_entrar_entidad_supervivencia(nodo: Node) -> void:
 	# Detectar flechas de Ráfaga de Flechas de Lyra para contarlas como ataques básicos en Supervivencia
 	if nodo is Area2D and ("Proyectil" in nodo.name or (nodo.get_script() != null and "Proyectil" in str(nodo.get_script().resource_path))):
 		call_deferred("_verificar_flecha_rafaga_lyra", nodo)
-	if (nodo is CharacterBody2D or nodo.has_method("aplicar_escalado_tiempo")) and not nodo.is_in_group("heroes"):
+	if (nodo is CharacterBody2D or nodo.has_method("aplicar_escalado_tiempo") or nodo.is_in_group("enemigos")) and not nodo.is_in_group("heroes"):
 		call_deferred("_escalar_enemigo_por_tiempo", nodo)
 
 
@@ -297,12 +298,15 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 	var mult_dano: float = minf(tope_dano, 1.0 + minutos * (0.055 + 0.045 * bono_nihil)) * mult_quiste
 	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil)) * mult_ritmo_quiste
 	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil)) * mult_ritmo_quiste
+	var mult_cad_aplicado: float = minf(1.0 / 0.65, mult_cad)
 	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)) * mult_quiste)
 	nodo.set_meta("multiplicador_vida_escalado_sup", mult_vida)
 	nodo.set_meta("multiplicador_dano_escalado_sup", mult_dano)
 	nodo.set_meta("multiplicador_vel_escalado_sup", mult_vel)
+	nodo.set_meta("multiplicador_cadencia_escalado_sup", mult_cad_aplicado)
+	_escalar_enfriamientos_enemigo(nodo, mult_cad_aplicado)
 	if es_jefe_root:
-		nodo.call("aplicar_escalado_tiempo", mult_vida, mult_dano, mult_vel, bono_defensa)
+		nodo.call("aplicar_escalado_tiempo", mult_vida, mult_dano, mult_vel, bono_defensa, mult_cad_aplicado)
 		return
 	var es_split_trombo: bool = ("nivel_division" in nodo and int(nodo.get("nivel_division")) > 1)
 	if not es_split_trombo:
@@ -331,9 +335,46 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 			nodo.set("velocidad_movimiento", snapped(vel_actual * mult_vel, 1.0))
 	if "velocidad_embestida" in nodo:
 		nodo.set("velocidad_embestida", snapped(float(nodo.get("velocidad_embestida")) * minf(1.35, mult_vel), 1.0))
-	if "tiempo_entre_ataques" in nodo:
-		var tea: float = float(nodo.get("tiempo_entre_ataques"))
-		nodo.set("tiempo_entre_ataques", maxf(tea * 0.65, tea / mult_cad))
+	if "velocidad_salto" in nodo:
+		nodo.set("velocidad_salto", snapped(float(nodo.get("velocidad_salto")) * mult_vel, 1.0))
+	if "velocidad_vuelo" in nodo:
+		nodo.set("velocidad_vuelo", snapped(float(nodo.get("velocidad_vuelo")) * mult_vel, 1.0))
+
+
+func _escalar_enfriamientos_enemigo(nodo: Node, mult_cadencia: float) -> void:
+	# La pausa mínima del 65% evita que habilidades muy rápidas pierdan su ventana de respuesta.
+	# Al reducir también el temporizador activo en la misma proporción, el beneficio empieza sin reiniciar la habilidad.
+	var escalados: Array = [
+		["tiempo_entre_ataques", ["temporizador_ataque", "timer_accion"]],
+		["tiempo_espera_entre_saltos", ["temporizador_espera_salto"]],
+		["tiempo_carga_ataque", ["temporizador_estado"]],
+		["tiempo_fatiga", []],
+		["intervalo_poner_huevo", ["temporizador_huevo"]],
+		["duracion_puesta_huevo", ["temporizador_estado_puesta"]],
+		["tiempo_recarga_cura", ["cooldown_cura"]],
+		["tiempo_recarga_desplazamiento", ["cooldown_desplazamiento"]],
+		["tiempo_recarga_ataque", ["cooldown_ataque"]],
+		["cadencia_ataque", ["temporizador_disparo"]],
+		["intervalo_eclosion", ["temporizador_eclosion"]],
+		["intervalo_ataque_distancia", ["temporizador_ataque_distancia"]],
+		["intervalo_recarga_embestidas", ["temporizador_recarga_embestidas"]]
+	]
+	for datos in escalados:
+		var propiedad_tiempo: String = datos[0]
+		if propiedad_tiempo not in nodo:
+			continue
+		var tiempo_anterior: float = float(nodo.get(propiedad_tiempo))
+		if tiempo_anterior <= 0.0:
+			continue
+		var tiempo_nuevo: float = maxf(tiempo_anterior * 0.65, tiempo_anterior / mult_cadencia)
+		nodo.set(propiedad_tiempo, tiempo_nuevo)
+		var factor_tiempo: float = tiempo_nuevo / tiempo_anterior
+		for propiedad_temporizador in datos[1]:
+			if propiedad_temporizador in nodo:
+				var restante: float = float(nodo.get(propiedad_temporizador))
+				if restante > 0.0:
+					nodo.set(propiedad_temporizador, restante * factor_tiempo)
+
 
 func _verificar_flecha_rafaga_lyra(proyectil: Node) -> void:
 	if not is_instance_valid(proyectil) or heroes_supervivencia.is_empty():
@@ -945,6 +986,10 @@ func _crear_heroe_en_ranura(idx: int, pos: Vector2) -> CharacterBody2D:
 	var datos: Dictionary = _datos_escuadron_cache[idx]
 	if h.has_method("configurar_con_datos"):
 		h.configurar_con_datos(datos)
+	if "poder_ataque" in h:
+		# Guardar el ataque inicial antes de que las tarjetas de la partida acumulen mejoras sobre el héroe.
+		var poder_base_frenesi: float = float(h.get("poder_ataque_base")) if "poder_ataque_base" in h else float(h.get("poder_ataque"))
+		h.set_meta("poder_ataque_base_frenesi_sup", poder_base_frenesi)
 	if h.has_method("establecer_seleccionado"):
 		h.establecer_seleccionado(false)
 	if _mult_curacion_sacrificio_sup < 0.999:
@@ -3239,7 +3284,15 @@ func _activar_habilidad_conjunta() -> void:
 		_cargas_conjuntas[idx_p] = 0.0
 		var raw_hp = heroes_supervivencia[idx_p] if idx_p < heroes_supervivencia.size() else null
 		if is_instance_valid(raw_hp) and not raw_hp.is_queued_for_deletion() and "poder_ataque" in raw_hp:
-			dano_frenesi += maxf(10.0, float(raw_hp.get("poder_ataque"))) * 9.0
+			var poder_actual: float = float(raw_hp.get("poder_ataque"))
+			var poder_base: float = poder_actual
+			if "poder_ataque_base" in raw_hp:
+				poder_base = float(raw_hp.get("poder_ataque_base"))
+			poder_base = float(raw_hp.get_meta("poder_ataque_base_frenesi_sup", poder_base))
+			var bono_ataque: float = maxf(0.0, poder_actual - poder_base)
+			var poder_base_aplicado: float = minf(poder_actual, poder_base)
+			# Frenesí conserva el ataque inicial y solo incorpora el 30% del daño positivo acumulado o temporal.
+			dano_frenesi += maxf(10.0, poder_base_aplicado + bono_ataque * PORCENTAJE_BONO_DANO_FRENESI_SUP) * 9.0
 		else:
 			dano_frenesi += 135.0
 	_cooldown_conjunta = 40.0 * _mult_cooldown_frenesi_sup

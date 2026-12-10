@@ -47,6 +47,7 @@ var heroe_objetivo_rayo: Node = null
 var punto_impacto_suelo_rayo: Vector2 = Vector2.ZERO
 var velocidad_persecucion_rayo: float = 145.0 # Ligeramente menor a la velocidad de héroes como Aura (200.0)
 var escala_dano_sup: float = 1.0
+var multiplicador_cadencia_sup: float = 1.0
 var tiempo_entre_tics_rayo: float = 0.0
 var tiempo_busqueda_objetivo_rayo: float = 0.0
 
@@ -341,18 +342,18 @@ func _procesar_fase_1(delta: float) -> void:
 
 	temporizador_reubicacion_fase1 -= delta
 	if temporizador_reubicacion_fase1 <= 0.0:
-		temporizador_reubicacion_fase1 = randf_range(15.0, 20.0)
+		temporizador_reubicacion_fase1 = randf_range(15.0, 20.0) / multiplicador_cadencia_sup
 		_iniciar_reubicacion_fase1()
 		return
 
 	temporizador_orden_ataque -= delta
 	if temporizador_orden_ataque <= 0.0:
-		temporizador_orden_ataque = randf_range(22.0, 28.0)
+		temporizador_orden_ataque = randf_range(22.0, 28.0) / multiplicador_cadencia_sup
 		_ejecutar_llamada_u_orden()
 
 	temporizador_ataque_heroe_ojo -= delta
 	if temporizador_ataque_heroe_ojo <= 0.0:
-		temporizador_ataque_heroe_ojo = randf_range(9.0, 13.0)
+		temporizador_ataque_heroe_ojo = randf_range(9.0, 13.0) / multiplicador_cadencia_sup
 		_ordenar_ojo_atacar_heroe_cercano()
 
 
@@ -530,7 +531,7 @@ func _iniciar_transicion_forma_libre() -> void:
 		position = pos_original
 		sprite_enraizado.visible = false
 		fase_actual = FaseJefe.FASE_2_FORMA_LIBRE
-		tiempo_patron_fase2 = 2.0
+		tiempo_patron_fase2 = 2.0 / multiplicador_cadencia_sup
 		print("[Xeno-Cyst] ¡Forma libre desatada! Ahora vuela libremente.")
 	)
 
@@ -585,14 +586,14 @@ func _movimiento_1_llamada_fondo() -> void:
 		ref_pos = heroe_cercano.global_position
 	var ang := randf() * TAU
 	var pos_retorno := (ref_pos + Vector2(cos(ang), sin(ang)) * randf_range(220.0, 320.0)).clamp(Vector2(180.0, 180.0), Vector2(5580.0, 3060.0))
-	tw.tween_property(self, "global_position", pos_retorno, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "global_position", pos_retorno, 1.2 / multiplicador_cadencia_sup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		_ejecutar_llamada_u_orden()
 	)
-	tw.tween_interval(1.5)
+	tw.tween_interval(1.5 / multiplicador_cadencia_sup)
 	tw.tween_callback(func():
 		en_movimiento_especial = false
-		tiempo_patron_fase2 = randf_range(3.5, 5.0)
+		tiempo_patron_fase2 = randf_range(3.5, 5.0) / multiplicador_cadencia_sup
 	)
 
 # MOVIMIENTO 2: Caída precipitada cerca de los héroes en parábola
@@ -610,15 +611,15 @@ func _movimiento_2_caida_precipitada() -> void:
 	var tw = create_tween()
 	_tween_fase2_actual = tw
 	# Elevarse y caer en arco parabólico
-	tw.tween_property(self, "global_position", pos_cumbre, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "global_position", pos_destino, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "global_position", pos_cumbre, 0.7 / multiplicador_cadencia_sup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", pos_destino, 0.45 / multiplicador_cadencia_sup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		_impactar_suelo_y_crear_onda(pos_destino)
 	)
-	tw.tween_interval(1.2)
+	tw.tween_interval(1.2 / multiplicador_cadencia_sup)
 	tw.tween_callback(func():
 		en_movimiento_especial = false
-		tiempo_patron_fase2 = randf_range(3.5, 5.0)
+		tiempo_patron_fase2 = randf_range(3.5, 5.0) / multiplicador_cadencia_sup
 	)
 
 func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
@@ -739,7 +740,7 @@ func _movimiento_3_rayo_persecutor() -> void:
 	heroe_objetivo_rayo = _buscar_heroe_mas_cercano()
 	if heroe_objetivo_rayo == null:
 		en_movimiento_especial = false
-		tiempo_patron_fase2 = 2.0
+		tiempo_patron_fase2 = 2.0 / multiplicador_cadencia_sup
 		return
 
 	duracion_rayo_restante = 6.0
@@ -782,7 +783,7 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 	# Re-evaluar continuamente el héroe vivo más cercano cada 0.5s para cambiar de objetivo si se aleja
 	tiempo_busqueda_objetivo_rayo -= delta
 	if tiempo_busqueda_objetivo_rayo <= 0.0:
-		tiempo_busqueda_objetivo_rayo = 0.5
+		tiempo_busqueda_objetivo_rayo = 0.5 / multiplicador_cadencia_sup
 		heroe_objetivo_rayo = _buscar_heroe_mas_cercano_a_posicion(punto_impacto_suelo_rayo)
 
 	# El punto de impacto en el suelo viaja hacia el héroe objetivo con velocidad fija (145 px/s, más lento que los 200 px/s de Aura)
@@ -822,7 +823,7 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 	# Daño y destrucción de suelo periódica
 	tiempo_entre_tics_rayo -= delta
 	if tiempo_entre_tics_rayo <= 0.0:
-		tiempo_entre_tics_rayo = 0.25
+		tiempo_entre_tics_rayo = 0.25 / multiplicador_cadencia_sup
 		# Destruir el suelo en el punto de contacto
 		_dejar_marca_suelo_destruido(punto_impacto_suelo_rayo)
 
@@ -837,13 +838,22 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 	if duracion_rayo_restante <= 0.0:
 		_finalizar_rayo_persecutor()
 
-func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float) -> void:
+func aplicar_escalado_tiempo(mult_vida: float, mult_dano: float, mult_vel: float, bono_defensa: float, mult_cadencia: float = 1.0) -> void:
 	vida_maxima = snapped(vida_maxima * mult_vida, 1.0)
 	vida_actual = vida_maxima
 	poder_ataque = snapped(poder_ataque * mult_dano, 0.5)
 	escala_dano_sup = mult_dano
 	defensa = snapped(defensa + bono_defensa, 0.5)
 	velocidad_persecucion_rayo = snapped(velocidad_persecucion_rayo * minf(1.5, mult_vel), 1.0)
+	# Reduce los temporizadores actuales y conserva el factor para los próximos ciclos de sus patrones.
+	multiplicador_cadencia_sup = clampf(mult_cadencia, 1.0, 1.0 / 0.65)
+	var factor_tiempo: float = 1.0 / multiplicador_cadencia_sup
+	temporizador_orden_ataque *= factor_tiempo
+	temporizador_ataque_heroe_ojo *= factor_tiempo
+	temporizador_reubicacion_fase1 *= factor_tiempo
+	tiempo_patron_fase2 *= factor_tiempo
+	tiempo_entre_tics_rayo *= factor_tiempo
+	tiempo_busqueda_objetivo_rayo *= factor_tiempo
 	if barra_vida != null:
 		barra_vida.max_value = vida_maxima
 		barra_vida.value = vida_actual
@@ -876,7 +886,7 @@ func _finalizar_rayo_persecutor() -> void:
 		anim_bola.play("flotando")
 
 	en_movimiento_especial = false
-	tiempo_patron_fase2 = randf_range(3.5, 5.0)
+	tiempo_patron_fase2 = randf_range(3.5, 5.0) / multiplicador_cadencia_sup
 
 
 func _exit_tree() -> void:
