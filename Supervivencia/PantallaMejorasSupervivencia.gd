@@ -565,7 +565,7 @@ func _crear_carta_vertical(datos: Dictionary, indice: int, copia_num: int = 1) -
 		pnl_heroe.add_theme_stylebox_override("panel", st_heroe)
 
 		var lbl_heroe = Label.new()
-		lbl_heroe.text = "★ HÉROE: %s ★" % str(datos.get("heroe", "")).to_upper()
+		lbl_heroe.text = tr("upg_card_hero_badge") % str(datos.get("heroe", "")).to_upper()
 		lbl_heroe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl_heroe.add_theme_font_size_override("font_size", 11)
 		lbl_heroe.add_theme_color_override("font_color", col_h)

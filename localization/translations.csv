@@ -112,6 +112,107 @@ codex_help,Haz clic o toca cualquier tarjeta para ver sus estadísticas y habili
 codex_unknown,Desconocido,Unknown
 codex_stats_title,ESTADÍSTICAS Y PARÁMETROS,STATS & PARAMETERS
 codex_skills_title,HABILIDADES Y COMPORTAMIENTO,ABILITIES & BEHAVIOR
+codex_close,CERRAR,CLOSE
+TODOS (12),TODOS (12),ALL (12)
+ENEMIGOS (5),ENEMIGOS (5),ENEMIES (5)
+JEFES (3),JEFES (3),BOSSES (3)
+ESTRUCTURAS (4),ESTRUCTURAS (4),STRUCTURES (4)
+Enemigo Tanque,Enemigo Tanque,Tank Enemy
+Soporte / Artillero,Soporte / Artillero,Support / Artillery
+Jefe — Ciclo 1,Jefe — Ciclo 1,Boss — Cycle 1
+Jefe — Ciclo 2,Jefe — Ciclo 2,Boss — Cycle 2
+Jefe Final — Ciclo 3,Jefe Final — Ciclo 3,Final Boss — Cycle 3
+Estructura de Suministro,Estructura de Suministro,Supply Structure
+Estructura Táctica,Estructura Táctica,Tactical Structure
+Estructura Peligrosa,Estructura Peligrosa,Hazardous Structure
+Estructura Sinérgica,Estructura Sinérgica,Synergy Structure
+Daño Ataque,Daño Ataque,Attack Damage
+Defensa,Defensa,Defense
+Alcance / Cadencia,Alcance / Cadencia,Range / Rate
+Escalado,Escalado,Scaling
+Vel. Embestida,Vel. Embestida,Charge Speed
+Divisiones,Divisiones,Splits
+Aplastamiento,Aplastamiento,Crush Damage
+Espina / Contacto,Espina / Contacto,Spike / Contact
+Minas,Minas,Mines
+Daño Embestida,Daño Embestida,Charge Damage
+Vel. Base / Carga,Vel. Base / Carga,Base / Charge Speed
+Rol,Rol,Role
+Bola de Fuego,Bola de Fuego,Fireball
+Curación Aliada,Curación Aliada,Ally Healing
+Daño Base / Furia,Daño Base / Furia,Base / Rage Damage
+Velocidad / Carga,Velocidad / Carga,Speed / Charge
+Ondas / Rayo,Ondas / Rayo,Waves / Beam
+Vel. Rayo Persecutor,Vel. Rayo Persecutor,Pursuit Beam Speed
+Vida Vórtice / Ojo,Vida Vórtice / Ojo,Vortex / Eye Health
+Garra / Tentáculo,Garra / Tentáculo,Claw / Tentacle
+Daño Barrido / Rayo,Daño Barrido / Rayo,Sweep / Beam Damage
+Vel. Persecución,Vel. Persecución,Pursuit Speed
+Daño Recibido,Daño Recibido,Damage Taken
+Tipo,Tipo,Type
+Radio Activación,Radio Activación,Activation Radius
+Reaparición,Reaparición,Respawn
+Requiere Espera,Requiere Espera,Requires Wait
+Radio de Carga,Radio de Carga,Charge Radius
+Tiempo de Carga,Tiempo de Carga,Charge Time
+Con Contención Ígnea,Con Contención Ígnea,With Igneous Containment
+Alcance Disparo,Alcance Disparo,Firing Range
+Cadencia Lava,Cadencia Lava,Lava Fire Rate
+Daño Impacto,Daño Impacto,Impact Damage
+Charco Residual,Charco Residual,Lingering Pool
+Carga por Torre,Carga por Torre,Charge per Tower
+Duración / Recarga,Duración / Recarga,Duration / Cooldown
+Efectos,Efectos,Effects
+Progresivo (tope por jefe),Progresivo (tope por jefe),Gradual (boss scaling cap)
+24 / 18 / 14 por gen.,24 / 18 / 14 por gen.,24 / 18 / 14 per generation
+Desde 35s de incursión,Desde 35s de incursión,From 35s into the run
+Hasta 4 copias finales,Hasta 4 copias finales,Up to 4 final copies
+Desde 65s de incursión,Desde 65s de incursión,From 65s into the run
+2 golpes para destruir,2 golpes para destruir,2 hits to destroy
+8 (Armadura alta),8 (Armadura alta),8 (High armor)
+Desde 135s de incursión,Desde 135s de incursión,From 135s into the run
+Vanguardia blindada,Vanguardia blindada,Armored vanguard
+20 (+ quemadura 6/s),20 (+ quemadura 6/s),20 (+6/s burn)
+50 HP (cada 6.0s),50 HP (cada 6.0s),50 HP (every 6.0s)
+0 px/s (Teletransporte c/9s),0 px/s (Teletransporte c/9s),0 px/s (teleports every 9s)
+Desde 180s (máx. 1 activo),Desde 180s (máx. 1 activo),From 180s (max. 1 active)
+6.0s (baja -0.45/s al salir),6.0s (baja -0.45/s al salir),6.0s (meter drains by 0.45/s when heroes leave)
+32 / 42 (1.25× embestida),32 / 42 (1.25× embestida),32 / 42 (1.25× charge)
+Escala con el tiempo,Escala con el tiempo,Scales over time
+Ciclo 1 (2:00) y rotaciones,Ciclo 1 (2:00) y rotaciones,Cycle 1 (2:00) and rotations
+Tarjeta de Héroe + Rompe tope,Tarjeta de Héroe + Rompe tope,Hero Card + Raises Enemy Cap
+28 por onda / 26 por tick,28 por onda / 26 por tick,28 per wave / 26 per tick
+Ciclo 2 (4:00) y rotaciones,Ciclo 2 (4:00) y rotaciones,Cycle 2 (4:00) and rotations
+1200 cada brazo,1200 cada brazo,1200 per arm
+52 / 48 global,52 / 48 global,52 / 48 (global)
+Ojo/Brazos 100% | Cuerpo 40%,Ojo/Brazos 100% | Cuerpo 40%,Eye/Arms 100% | Body 40%
+Punto de Interés Dinámico,Punto de Interés Dinámico,Dynamic Point of Interest
+3 Células Verdes,3 Células Verdes,3 Green Cells
+Cada 20s en el mapa,Cada 20s en el mapa,Every 20s on the map
+No (recolección instantánea),No (recolección instantánea),No (instant pickup)
+Zona de Control / Carga,Zona de Control / Carga,Control / Charge Zone
+4 Células Verdes + 2 Cruces (55 HP),4 Células Verdes + 2 Cruces (55 HP),4 Green Cells + 2 Healing Crosses (55 HP)
+Ondas expansivas de fuego en área,Ondas expansivas de fuego en área,Expanding area fire waves
+Obstáculo y Peligro Ambiental,Obstáculo y Peligro Ambiental,Obstacle and Environmental Hazard
+7.0s – 12.5s (desde Jefe 1),7.0s – 12.5s (desde Jefe 1),7.0s–12.5s (from Boss 1)
+18 a héroes / 22 a enemigos,18 a héroes / 22 a enemigos,18 to heroes / 22 to enemies
+6.5s (+ ralentización y quemadura),6.5s (+ ralentización y quemadura),6.5s (+ slow and burn)
+Triángulo Energético (3 torres),Triángulo Energético (3 torres),Energy Triangle (3 towers)
+"2.0s inicial (+1.5s c/uso, máx. 12.5s)","2.0s inicial (+1.5s c/uso, máx. 12.5s)","2.0s initial (+1.5s per use, max. 12.5s)"
+18.0s activa / 60.0s recarga,18.0s activa / 60.0s recarga,18.0s active / 60.0s cooldown
+Cura 16 HP/s | Rayo 22/s + Stun 1.6s,Cura 16 HP/s | Rayo 22/s + Stun 1.6s,Heals 16 HP/s | Beam 22/s + 1.6s stun
+codex_abilities_tentacle_bacterium,"• Persecución directa: Avanza continuamente hacia el héroe más cercano para atacar cuerpo a cuerpo.\n• Presión en enjambre: Aparece desde los primeros segundos de la partida y también surge al activar un Quiste de Emboscada.\n• Su vida, daño, defensa y velocidad aumentan suavemente con el tiempo dentro del límite del tope actual.","• Direct Pursuit: Continuously advances toward the nearest hero to attack in melee.\n• Swarm Pressure: Spawns in the first few seconds of the run and can also appear when an Ambush Cyst is activated.\n• Its health, damage, defense, and speed gradually increase over time, up to the current scaling cap."
+codex_abilities_thrombus_spawn,"• Embestida rápida: Carga a gran velocidad hacia el objetivo para impactar en línea recta.\n• Inercia Hemática (División): Al morir en su forma original o primera división se divide en 2 copias más pequeñas hasta formar 4 vástagos finales.","• Quick Charge: Charges at high speed toward its target, striking in a straight line.\n• Hematic Inertia (Splitting): When killed in its original form or after its first split, it divides into 2 smaller copies, eventually producing 4 final offspring."
+codex_abilities_spicule,"• Lluvia de Espinas: Dispara proyectiles de espinas a distancia contra el escuadrón.\n• Caída de Aplastamiento: Se lanza desde el aire sobre un héroe infligiendo daño elevado.\n• Contacto pasivo y Minas: Daña al roce cercano y siembra minas biológicas temporales que inmunizan/dañan si no se limpian.","• Spine Barrage: Fires spine projectiles at the squad from range.\n• Crushing Dive: Leaps from the air onto a hero, dealing heavy damage.\n• Contact and Mines: Deals contact damage and plants temporary biological mines that grant immunity or deal damage if not cleared."
+codex_abilities_hematic_shell,"• Caparazón Reforzado: Posee la defensa base más alta entre los enemigos comunes, absorbiendo gran parte de golpes débiles.\n• Carga Frontal: Tras avanzar lentamente hacia los héroes, ejecuta una embestida recta a 240 px/s para romper la formación.","• Reinforced Shell: Has the highest base defense among common enemies, absorbing much of the damage from weak attacks.\n• Head-On Charge: After slowly advancing toward the heroes, it charges in a straight line at 240 px/s to break their formation."
+codex_abilities_igneous_nexus,"• Enraizado e Inamovible: No camina ni sufre retroceso; se reposiciona excavando bajo tierra cada 9 segundos.\n• Soporte Global: Cura 50 de vida al enemigo vivo con menor porcentaje de salud sin importar la distancia.\n• Artillería Ígnea: Lanza bolas de fuego parabólicas de alcance global que aplican quemadura continua.","• Rooted and Unmovable: It does not walk or suffer knockback; it repositions by burrowing underground every 9 seconds.\n• Global Support: Heals the living enemy with the lowest health percentage for 50 HP, regardless of distance.\n• Fire Artillery: Launches arcing fireballs across the entire map that apply a burning effect over time."
+codex_abilities_aberrant_megakaryocyte,"• Fuerza Bruta: Presiona cuerpo a cuerpo y desata ataques pesados en área.\n• Fase Crítica (<25% Vida): Entra en furia rojiza y ejecuta 3 embestidas extremas consecutivas a 780 px/s.\n• Su derrota activa los pilares de lava del mapa, otorga una tarjeta de héroe y rompe un nivel el tope de escalado enemigo.","• Brute Force: Pressures heroes in melee and unleashes heavy area attacks.\n• Critical Phase (<25% HP): Enters a crimson rage and performs 3 extreme consecutive charges at 780 px/s.\n• Defeating it activates the map's lava pillars, grants a Hero Card, and raises the enemy scaling cap by one level."
+codex_abilities_xeno_cyst,"• Cambio de Fase (50% Vida): Comienza enraizado e invoca estrellas orbitales protectoras que interceptan ataques; al bajar de la mitad de vida asciende flotando.\n• Ondas Expansivas Elípticas: Emite pulsos destructivos de gran alcance.\n• Rayo Persecutor: Dispara un láser rojo continuo que sigue al héroe elegido quemando el suelo a su paso.","• Phase Shift (50% HP): Starts rooted and summons protective orbiting stars that intercept attacks; when its health falls below half, it rises and floats.\n• Expanding Elliptical Waves: Emits long-range destructive pulses.\n• Pursuit Beam: Fires a continuous red laser that tracks its chosen hero, scorching the ground along its path."
+codex_abilities_nihil_genome,"• Entrada desde el Norte: Persigue activamente al escuadrón por todo el mapa; su cuerpo se vuelve translúcido si cubre a un héroe (sus brazos permanecen visibles).\n• Barrido de Extremidades: Tanto la Garra como la Tenaza barren el suelo hacia el héroe más cercano dañando en área.\n• Rayo Cataclísmico: Carga un rayo hacia el suelo que crece hasta detonar una explosión en todo el mapa, dañando a héroes y demás enemigos por igual.","• Northern Entry: Actively pursues the squad across the map; its body turns translucent when it overlaps a hero (its arms remain visible).\n• Limb Sweep: Both the Claw and the Pincer sweep across the ground toward the nearest hero, dealing area damage.\n• Cataclysmic Beam: Charges a beam into the ground that grows until it detonates in a map-wide explosion, damaging heroes and other enemies alike."
+codex_abilities_resource_vesicle,"• Depósito Biológico: Se genera por todo el mapa 5×5 tanto al inicio como de forma periódica cada 20 segundos.\n• Recolección Inmediata: Al acercarse cualquier héroe vivo dentro de 95 px, estalla al instante liberando 3 Células Verdes para llenar más rápido la barra de tarjetas de mejora.","• Biological Cache: Spawns throughout the 5×5 map at the start and periodically every 20 seconds.\n• Instant Pickup: When any living hero comes within 95 px, it bursts immediately, releasing 3 Green Cells to fill the upgrade-card meter faster."
+codex_abilities_containment_zone,"• Anillo de Estabilización: Un héroe vivo debe permanecer dentro del círculo durante 6 segundos para completarla; si los héroes salen, la barra desciende gradualmente.\n• Botín Táctico: Al completarse suelta 4 Células Verdes y 2 Cruces de Cura para todo el escuadrón.\n• Sinergia Ígnea: Con la tarjeta Contención Ígnea se torna roja y desata múltiples ondas de fuego que queman masivamente a los enemigos.","• Stabilization Ring: A living hero must stay inside the circle for 6 seconds to complete it; if the heroes leave, the meter gradually drains.\n• Tactical Loot: Completion grants the squad 4 Green Cells and 2 Healing Crosses.\n• Fire Synergy: With the Igneous Containment card, it turns red and unleashes multiple waves of fire that heavily burn enemies."
+codex_abilities_biomechanical_pillar,"• Cobertura Sólida: Bloquea el paso y se vuelve translúcido cuando un héroe o enemigo camina detrás de su columna.\n• Erupción de Magma: A partir de la aparición del primer jefe, dispara proyectiles parabólicos de lava alrededor cuando hay héroes cerca.\n• Fuego Neutral: Tanto el impacto de la bola de lava como el charco ardiente dañan, ralentizan y queman tanto a héroes como a enemigos.","• Solid Cover: Blocks movement and turns translucent when a hero or enemy walks behind its column.\n• Magma Eruption: Starting with the first boss, it fires arcing lava projectiles nearby when heroes are close.\n• Neutral Fire: Both the lava projectile impact and the burning pool damage, slow, and burn heroes and enemies alike."
+codex_abilities_biomechanical_pyramid,"• Triángulo de Poder: Siempre aparecen 3 pirámides conectables formando un triángulo en zonas avanzadas del mapa.\n• Carga Acumulativa: Un héroe debe pararse sobre cada una de las 3 torres para activarlas (si sale antes, su progreso decae poco a poco). Cada vez que el triángulo se completa, el tiempo requerido la siguiente vez aumenta (+1.5s).\n• Campo Protector: Mientras está activo, los héroes dentro del triángulo regeneran salud y los rayos laterales aturden y electrocutan a los enemigos que intenten cruzar.","• Power Triangle: Three connectable pyramids always appear in advanced areas of the map, forming a triangle.\n• Cumulative Charge: A hero must stand on each of the 3 towers to activate them (leaving early causes progress to slowly decay). Each time the triangle is completed, the time required for the next activation increases by 1.5s.\n• Protective Field: While active, heroes inside the triangle regenerate health, and the side beams stun and electrocute enemies that try to cross."
 Bacteria Tentáculos,Bacteria Tentáculos,Tentacle Bacterium
 Trombo Vástago,Trombo Vástago,Thrombus Spawn
 Espículo,Espículo,Spicule
@@ -151,6 +252,14 @@ Tanque / Vanguardia,Tanque / Vanguardia,Tank / Vanguard
 Soporte / Curación,Soporte / Curación,Support / Healing
 hero_evo_unlocked,  [DESBLOQUEADA],  [UNLOCKED]
 hero_evo_locked,  [BLOQUEADA],  [LOCKED]
+hero_evo_lyra_title,EVOLUCIÓN 1.ª HAB.: Crono-Desatada,1st Skill Evolution: Chrono-Unleashed
+hero_evo_lyra_desc,"Extiende la duración de Desatada (+3.5s) y ralentiza el tiempo de todos los enemigos, jefes, sus ataques y proyectiles mientras Lyra y sus aliados se mueven normal, otorgando un aumento brutal de daño a Lyra.","Extends Unleashed's duration (+3.5s) and slows time for all enemies, bosses, their attacks, and projectiles while Lyra and her allies move at normal speed, greatly increasing Lyra's damage."
+hero_evo_phagos_title,EVOLUCIÓN 1.ª HAB.: Titán Inamovible,1st Skill Evolution: Unyielding Titan
+hero_evo_phagos_desc,"Extiende la duración del Escudo (+3.0s). Phagos crece mucho más de tamaño, aumenta su daño (+35%), obtiene inmunidad a ralentizaciones/empuje, ralentiza a los enemigos en un área grande y sus ataques básicos golpean en área aturdiendo brevemente.","Extends Shield duration (+3.0s). Phagos grows significantly larger, gains +35% damage and immunity to slows and knockback, slows enemies in a large area, and briefly stuns enemies with area-effect basic attacks."
+hero_evo_aura_title,EVOLUCIÓN 1.ª HAB.: Santuario Inmune,1st Skill Evolution: Sanctuary of Immunity
+hero_evo_aura_desc,"Extiende la duración de la curación (+2.5s), vuelve a Aura y a todos sus compañeros inmunes al daño mientras dure activa su habilidad de curación y aplica Vulnerabilidad Enzimática (+daño recibido) a todos los enemigos en pantalla.","Extends the healing duration (+2.5s), making Aura and all allies immune to damage while her healing skill is active, and applies Enzymatic Vulnerability (increased damage taken) to all enemies on screen."
+hero_evo_default_title,EVOLUCIÓN 1.ª HAB.,1st Skill Evolution
+hero_evo_default_desc,Evolución especial de primera habilidad.,Special first-skill evolution.
 skill_lyra_p1_title,Pasiva 1: Maestría Táctica (Arco & Daga),Passive 1: Tactical Mastery (Bow & Dagger)
 skill_lyra_p1_desc,"Combina ambas armas: cada 3er ataque a distancia hace retroceder e inmoviliza al objetivo por 1.0s, y cada 3er ataque cuerpo a cuerpo lo envenena. En modo Desatada todos los ataques envenenan.","Combines both weapons: every 3rd ranged attack knocks back and immobilizes the target for 1.0s, and every 3rd melee attack poisons it. In Unleashed mode all attacks poison."
 skill_lyra_p2_title,Pasiva 2: Escudo de Supervivencia Celular,Passive 2: Cellular Survival Shield
@@ -237,6 +346,7 @@ upg_sub_supreme,Selecciona 1 MEJORA SUPREMA de héroe para desbloquear el máxim
 upg_sub_bio,Selecciona 1 mejora biológica para potenciar a tu escuadrón en este nivel,Select 1 biological upgrade to empower your squad in this level
 upg_btn_equip,EQUIPAR,EQUIP
 upg_btn_mutate,MUTAR,MUTATE
+upg_card_hero_badge,★ HÉROE: %s ★,★ HERO: %s ★
 menu_modal_btn_start,INICIAR,START
 MUTACIÓN CELULAR ADAPTATIVA,MUTACIÓN CELULAR ADAPTATIVA,ADAPTIVE CELLULAR MUTATION
 REGENERACIÓN,REGENERACIÓN,REGENERATION

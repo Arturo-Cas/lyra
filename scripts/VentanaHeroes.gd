@@ -545,11 +545,11 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		)
 
 	var info_evo := {
-		"lyra": ["EVOLUCIÓN 1.ª HAB.: Crono-Desatada", "Extiende la duración de Desatada (+3.5s) y ralentiza el tiempo de todos los enemigos, jefes, sus ataques y proyectiles mientras Lyra y sus aliados se mueven normal, otorgando un aumento brutal de daño a Lyra."],
-		"macrofago": ["EVOLUCIÓN 1.ª HAB.: Titán Inamovible", "Extiende la duración del Escudo (+3.0s). Phagos crece mucho más de tamaño, aumenta su daño (+35%), obtiene inmunidad a ralentizaciones/empuje, ralentiza a los enemigos en un área grande y sus ataques básicos golpean en área aturdiendo brevemente."],
-		"dendritica": ["EVOLUCIÓN 1.ª HAB.: Santuario Inmune", "Extiende la duración de la curación (+2.5s), vuelve a Aura y a todos sus compañeros inmunes al daño mientras dure activa su habilidad de curación y aplica Vulnerabilidad Enzimática (+daño recibido) a todos los enemigos en pantalla."]
+		"lyra": ["hero_evo_lyra_title", "hero_evo_lyra_desc"],
+		"macrofago": ["hero_evo_phagos_title", "hero_evo_phagos_desc"],
+		"dendritica": ["hero_evo_aura_title", "hero_evo_aura_desc"]
 	}
-	var datos_e: Array = info_evo.get(heroe_seleccionado_id, ["EVOLUCIÓN 1.ª HAB.", "Evolución especial de primera habilidad."])
+	var datos_e: Array = info_evo.get(heroe_seleccionado_id, ["hero_evo_default_title", "hero_evo_default_desc"])
 	var g := get_node_or_null("/root/GestorGlobal")
 	var desbloqueada: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
 	_lbl_evo_titulo.text = tr(str(datos_e[0])) + (tr("hero_evo_unlocked") if desbloqueada else tr("hero_evo_locked"))

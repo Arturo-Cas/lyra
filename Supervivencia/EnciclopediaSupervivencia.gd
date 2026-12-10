@@ -30,7 +30,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Alcance / Cadencia", "38 px / 1.2s"],
 			["Escalado", "Progresivo (tope por jefe)"]
 		],
-		"habilidades": "• Persecución directa: Avanza continuamente hacia el héroe más cercano para atacar cuerpo a cuerpo.\n• Presión en enjambre: Aparece desde los primeros segundos de la partida y también surge al activar un Quiste de Emboscada.\n• Su vida, daño, defensa y velocidad aumentan suavemente con el tiempo dentro del límite del tope actual."
+		"habilidades": "codex_abilities_tentacle_bacterium"
 	},
 	{
 		"id": "trombo_vastago",
@@ -48,7 +48,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Aparición", "Desde 35s de incursión"],
 			["Divisiones", "Hasta 4 copias finales"]
 		],
-		"habilidades": "• Embestida rápida: Carga a gran velocidad hacia el objetivo para impactar en línea recta.\n• Inercia Hemática (División): Al morir en su forma original o primera división se divide en 2 copias más pequeñas hasta formar 4 vástagos finales."
+		"habilidades": "codex_abilities_thrombus_spawn"
 	},
 	{
 		"id": "espiculo",
@@ -66,7 +66,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Aparición", "Desde 65s de incursión"],
 			["Minas", "2 golpes para destruir"]
 		],
-		"habilidades": "• Lluvia de Espinas: Dispara proyectiles de espinas a distancia contra el escuadrón.\n• Caída de Aplastamiento: Se lanza desde el aire sobre un héroe infligiendo daño elevado.\n• Contacto pasivo y Minas: Daña al roce cercano y siembra minas biológicas temporales que inmunizan/dañan si no se limpian."
+		"habilidades": "codex_abilities_spicule"
 	},
 	{
 		"id": "coraza_hematica",
@@ -84,7 +84,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Aparición", "Desde 135s de incursión"],
 			["Rol", "Vanguardia blindada"]
 		],
-		"habilidades": "• Caparazón Reforzado: Posee la defensa base más alta entre los enemigos comunes, absorbiendo gran parte de golpes débiles.\n• Carga Frontal: Tras avanzar lentamente hacia los héroes, ejecuta una embestida recta a 240 px/s para romper la formación."
+		"habilidades": "codex_abilities_hematic_shell"
 	},
 	{
 		"id": "nexo_igneo",
@@ -102,7 +102,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Velocidad", "0 px/s (Teletransporte c/9s)"],
 			["Aparición", "Desde 180s (máx. 1 activo)"]
 		],
-		"habilidades": "• Enraizado e Inamovible: No camina ni sufre retroceso; se reposiciona excavando bajo tierra cada 9 segundos.\n• Soporte Global: Cura 50 de vida al enemigo vivo con menor porcentaje de salud sin importar la distancia.\n• Artillería Ígnea: Lanza bolas de fuego parabólicas de alcance global que aplican quemadura continua."
+		"habilidades": "codex_abilities_igneous_nexus"
 	},
 	# --- JEFES ---
 	{
@@ -121,7 +121,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Aparición", "Ciclo 1 (2:00) y rotaciones"],
 			["Recompensa", "Tarjeta de Héroe + Rompe tope"]
 		],
-		"habilidades": "• Fuerza Bruta: Presiona cuerpo a cuerpo y desata ataques pesados en área.\n• Fase Crítica (<25% Vida): Entra en furia rojiza y ejecuta 3 embestidas extremas consecutivas a 780 px/s.\n• Su derrota activa los pilares de lava del mapa, otorga una tarjeta de héroe y rompe un nivel el tope de escalado enemigo."
+		"habilidades": "codex_abilities_aberrant_megakaryocyte"
 	},
 	{
 		"id": "xeno_cyst",
@@ -139,7 +139,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Aparición", "Ciclo 2 (4:00) y rotaciones"],
 			["Recompensa", "Tarjeta de Héroe + Rompe tope"]
 		],
-		"habilidades": "• Cambio de Fase (50% Vida): Comienza enraizado e invoca estrellas orbitales protectoras que interceptan ataques; al bajar de la mitad de vida asciende flotando.\n• Ondas Expansivas Elípticas: Emite pulsos destructivos de gran alcance.\n• Rayo Persecutor: Dispara un láser rojo continuo que sigue al héroe elegido quemando el suelo a su paso."
+		"habilidades": "codex_abilities_xeno_cyst"
 	},
 	{
 		"id": "nihil_genome",
@@ -157,7 +157,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Daño Recibido", "Ojo/Brazos 100% | Cuerpo 40%"],
 			["Recompensa", "Tarjeta de Héroe + Rompe tope"]
 		],
-		"habilidades": "• Entrada desde el Norte: Persigue activamente al escuadrón por todo el mapa; su cuerpo se vuelve translúcido si cubre a un héroe (sus brazos permanecen visibles).\n• Barrido de Extremidades: Tanto la Garra como la Tenaza barren el suelo hacia el héroe más cercano dañando en área.\n• Rayo Cataclísmico: Carga un rayo hacia el suelo que crece hasta detonar una explosión en todo el mapa, dañando a héroes y demás enemigos por igual."
+		"habilidades": "codex_abilities_nihil_genome"
 	},
 	# --- ESTRUCTURAS ---
 	{
@@ -175,7 +175,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Reaparición", "Cada 20s en el mapa"],
 			["Requiere Espera", "No (recolección instantánea)"]
 		],
-		"habilidades": "• Depósito Biológico: Se genera por todo el mapa 5×5 tanto al inicio como de forma periódica cada 20 segundos.\n• Recolección Inmediata: Al acercarse cualquier héroe vivo dentro de 95 px, estalla al instante liberando 3 Células Verdes para llenar más rápido la barra de tarjetas de mejora."
+		"habilidades": "codex_abilities_resource_vesicle"
 	},
 	{
 		"id": "zona_contencion",
@@ -192,7 +192,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Recompensa", "4 Células Verdes + 2 Cruces (55 HP)"],
 			["Con Contención Ígnea", "Ondas expansivas de fuego en área"]
 		],
-		"habilidades": "• Anillo de Estabilización: Un héroe vivo debe permanecer dentro del círculo durante 6 segundos para completarla; si los héroes salen, la barra desciende gradualmente.\n• Botín Táctico: Al completarse suelta 4 Células Verdes y 2 Cruces de Cura para todo el escuadrón.\n• Sinergia Ígnea: Con la tarjeta Contención Ígnea se torna roja y desata múltiples ondas de fuego que queman masivamente a los enemigos."
+		"habilidades": "codex_abilities_containment_zone"
 	},
 	{
 		"id": "pilar_lava",
@@ -209,7 +209,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Daño Impacto", "18 a héroes / 22 a enemigos"],
 			["Charco Residual", "6.5s (+ ralentización y quemadura)"]
 		],
-		"habilidades": "• Cobertura Sólida: Bloquea el paso y se vuelve translúcido cuando un héroe o enemigo camina detrás de su columna.\n• Erupción de Magma: A partir de la aparición del primer jefe, dispara proyectiles parabólicos de lava alrededor cuando hay héroes cerca.\n• Fuego Neutral: Tanto el impacto de la bola de lava como el charco ardiente dañan, ralentizan y queman tanto a héroes como a enemigos."
+		"habilidades": "codex_abilities_biomechanical_pillar"
 	},
 	{
 		"id": "piramide_torre",
@@ -226,7 +226,7 @@ const ENTRADAS_ENCICLOPEDIA: Array[Dictionary] = [
 			["Duración / Recarga", "18.0s activa / 60.0s recarga"],
 			["Efectos", "Cura 16 HP/s | Rayo 22/s + Stun 1.6s"]
 		],
-		"habilidades": "• Triángulo de Poder: Siempre aparecen 3 pirámides conectables formando un triángulo en zonas avanzadas del mapa.\n• Carga Acumulativa: Un héroe debe pararse sobre cada una de las 3 torres para activarlas (si sale antes, su progreso decae poco a poco). Cada vez que el triángulo se completa, el tiempo requerido la siguiente vez aumenta (+1.5s).\n• Campo Protector: Mientras está activo, los héroes dentro del triángulo regeneran salud y los rayos laterales aturden y electrocutan a los enemigos que intenten cruzar."
+		"habilidades": "codex_abilities_biomechanical_pyramid"
 	}
 ]
 
@@ -622,7 +622,7 @@ func _construir_modal_detalle() -> void:
 
 	var btn_cerrar := Button.new()
 	btn_cerrar.name = "BotonCerrarDetalle"
-	btn_cerrar.text = "CERRAR"
+	btn_cerrar.text = tr("codex_close")
 	btn_cerrar.custom_minimum_size = Vector2(170, 40)
 	_aplicar_estilo_boton(btn_cerrar, Color(0.38, 0.72, 0.90, 1.0))
 	btn_cerrar.pressed.connect(func():
