@@ -39,6 +39,18 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel_filtros"]
+bg_color = Color(0.035, 0.07, 0.12, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.72, 0.95, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="Equipamiento" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -180,28 +192,32 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "2. Inventario de Artefactos Disponibles"
 
-[node name="BarraFiltros" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha"]
+[node name="PanelFiltros" type="PanelContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel_filtros")
 
-[node name="FiltroRareza" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
-custom_minimum_size = Vector2(100, 32)
+[node name="BarraFiltros" type="HBoxContainer" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="FiltroNivel" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
-custom_minimum_size = Vector2(85, 32)
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="FiltroRol" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
-custom_minimum_size = Vector2(115, 32)
+[node name="FiltroRareza" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros"]
+custom_minimum_size = Vector2(100, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BotonLimpiarFiltros" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros"]
-custom_minimum_size = Vector2(34, 32)
+[node name="FiltroNivel" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros"]
+custom_minimum_size = Vector2(85, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FiltroRol" type="OptionButton" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros"]
+custom_minimum_size = Vector2(115, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BotonLimpiarFiltros" type="Button" parent="ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros"]
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 text = "↺"
 

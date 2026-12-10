@@ -203,6 +203,9 @@ func _ready() -> void:
 	if filtro_rol_obj != null:
 		_poblar_filtro_rol()
 		filtro_rol_obj.item_selected.connect(_al_cambiar_filtro_rol_obj)
+	_estilizar_popup_filtro_objetos(filtro_rareza_obj)
+	_estilizar_popup_filtro_objetos(filtro_nivel_obj)
+	_estilizar_popup_filtro_objetos(filtro_rol_obj)
 	if boton_limpiar_filtros_obj != null:
 		boton_limpiar_filtros_obj.pressed.connect(_al_limpiar_filtros_obj)
 
@@ -766,6 +769,48 @@ func _poblar_filtro_rol() -> void:
 	filtro_rol_obj.add_item("Asesino", 5)
 	filtro_rol_obj.set_item_metadata(5, Item.RolCelular.ASESINO)
 	filtro_rol_obj.select(0)
+
+
+func _estilizar_popup_filtro_objetos(filtro: OptionButton) -> void:
+	if filtro == null:
+		return
+
+	var popup: PopupMenu = filtro.get_popup()
+	var estilo_panel := StyleBoxFlat.new()
+	estilo_panel.bg_color = Color(0.035, 0.045, 0.08, 0.98)
+	estilo_panel.border_width_left = 1
+	estilo_panel.border_width_top = 1
+	estilo_panel.border_width_right = 1
+	estilo_panel.border_width_bottom = 1
+	estilo_panel.border_color = Color(0.22, 0.68, 0.9, 0.9)
+	estilo_panel.corner_radius_top_left = 8
+	estilo_panel.corner_radius_top_right = 8
+	estilo_panel.corner_radius_bottom_right = 8
+	estilo_panel.corner_radius_bottom_left = 8
+	estilo_panel.content_margin_left = 6
+	estilo_panel.content_margin_top = 6
+	estilo_panel.content_margin_right = 6
+	estilo_panel.content_margin_bottom = 6
+	estilo_panel.shadow_color = Color(0, 0, 0, 0.5)
+	estilo_panel.shadow_size = 6
+	popup.add_theme_stylebox_override("panel", estilo_panel)
+
+	var estilo_opcion := StyleBoxFlat.new()
+	estilo_opcion.bg_color = Color(0.07, 0.28, 0.38, 1)
+	estilo_opcion.corner_radius_top_left = 5
+	estilo_opcion.corner_radius_top_right = 5
+	estilo_opcion.corner_radius_bottom_right = 5
+	estilo_opcion.corner_radius_bottom_left = 5
+	estilo_opcion.content_margin_left = 6
+	estilo_opcion.content_margin_top = 2
+	estilo_opcion.content_margin_right = 6
+	estilo_opcion.content_margin_bottom = 2
+	popup.add_theme_stylebox_override("hover", estilo_opcion)
+	popup.add_theme_color_override("font_color", Color(0.88, 0.93, 1))
+	popup.add_theme_color_override("font_hover_color", Color(0.55, 0.95, 1))
+	popup.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
+	popup.add_theme_font_size_override("font_size", 14)
+	popup.add_theme_constant_override("v_separation", 5)
 
 
 func _al_cambiar_filtro_rareza_obj(idx: int) -> void:

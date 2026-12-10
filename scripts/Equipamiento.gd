@@ -21,10 +21,10 @@ const RUTA_MENU_PRINCIPAL: String = "res://escenas/MenuPrincipal.tscn"
 @onready var contenedor_ranuras: VBoxContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelIzquierdo/MargenIzq/DesplazamientoIzquierda/ColumnaIzquierda/ContenedorRanuras
 
 @onready var desplazamiento_derecha: ScrollContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha
-@onready var filtro_rareza: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRareza
-@onready var filtro_nivel: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroNivel
-@onready var filtro_rol: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/FiltroRol
-@onready var boton_limpiar_filtros: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/BarraFiltros/BotonLimpiarFiltros
+@onready var filtro_rareza: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros/FiltroRareza
+@onready var filtro_nivel: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros/FiltroNivel
+@onready var filtro_rol: OptionButton = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros/FiltroRol
+@onready var boton_limpiar_filtros: Button = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelFiltros/BarraFiltros/BotonLimpiarFiltros
 @onready var lista_items_ui: ItemList = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/ListaItems
 @onready var panel_detalles: PanelContainer = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles
 @onready var etiqueta_detalle_nombre: Label = $ContenedorMargen/ContenedorPrincipal/ContenedorCuerpo/PanelDerecho/MargenDer/DesplazamientoDerecha/ColumnaDerecha/PanelDetalles/MargenDetalle/ContenedorDetalle/EtiquetaNombre
@@ -84,6 +84,7 @@ func _ready() -> void:
 
 	# 6. Inicializamos las opciones de los 3 criterios de filtrado:
 	_inicializar_opciones_filtros()
+	_estilizar_filtros_inventario()
 
 	# 7. Primera renderización completa:
 	_actualizar_todo()
@@ -181,6 +182,87 @@ func _refrescar_opciones_filtro_rol() -> void:
 	filtro_rol_activo = -1
 
 
+func _estilizar_filtros_inventario() -> void:
+	for filtro: OptionButton in [filtro_rareza, filtro_nivel, filtro_rol]:
+		var popup: PopupMenu = filtro.get_popup()
+		var estilo_popup := StyleBoxFlat.new()
+		estilo_popup.bg_color = Color(0.035, 0.07, 0.12, 0.98)
+		estilo_popup.border_width_left = 1
+		estilo_popup.border_width_top = 1
+		estilo_popup.border_width_right = 1
+		estilo_popup.border_width_bottom = 1
+		estilo_popup.border_color = Color(0.3, 0.72, 0.95, 0.8)
+		estilo_popup.corner_radius_top_left = 8
+		estilo_popup.corner_radius_top_right = 8
+		estilo_popup.corner_radius_bottom_right = 8
+		estilo_popup.corner_radius_bottom_left = 8
+		popup.add_theme_stylebox_override("panel", estilo_popup)
+		popup.add_theme_color_override("font_color", Color(0.88, 0.94, 1))
+		popup.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+		popup.add_theme_constant_override("v_separation", 5)
+
+	_actualizar_estilo_visual_filtros()
+
+	boton_limpiar_filtros.add_theme_stylebox_override("normal", _crear_estilo_boton_limpiar(false))
+	boton_limpiar_filtros.add_theme_stylebox_override("hover", _crear_estilo_boton_limpiar(true))
+	boton_limpiar_filtros.add_theme_stylebox_override("pressed", _crear_estilo_boton_limpiar(true))
+	boton_limpiar_filtros.add_theme_color_override("font_color", Color(1, 0.82, 0.47))
+	boton_limpiar_filtros.add_theme_color_override("font_hover_color", Color(1, 0.94, 0.72))
+	boton_limpiar_filtros.add_theme_font_size_override("font_size", 20)
+
+
+func _actualizar_estilo_visual_filtros() -> void:
+	_aplicar_estilo_filtro(filtro_rareza, filtro_rareza_activa != -1)
+	_aplicar_estilo_filtro(filtro_nivel, filtro_nivel_activo != 0)
+	_aplicar_estilo_filtro(filtro_rol, filtro_rol_activo != -1)
+
+
+func _aplicar_estilo_filtro(filtro: OptionButton, activo: bool) -> void:
+	filtro.add_theme_stylebox_override("normal", _crear_estilo_boton_filtro(activo, false))
+	filtro.add_theme_stylebox_override("hover", _crear_estilo_boton_filtro(activo, true))
+	filtro.add_theme_stylebox_override("pressed", _crear_estilo_boton_filtro(activo, true))
+	filtro.add_theme_stylebox_override("focus", _crear_estilo_boton_filtro(activo, true))
+	filtro.add_theme_color_override("font_color", Color(0.86, 0.94, 1))
+	filtro.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	filtro.add_theme_font_size_override("font_size", 13)
+
+
+func _crear_estilo_boton_filtro(activo: bool, resaltado: bool) -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.09, 0.22, 0.3, 1) if activo else Color(0.06, 0.11, 0.17, 1)
+	if resaltado:
+		estilo.bg_color = Color(0.13, 0.31, 0.41, 1) if activo else Color(0.1, 0.19, 0.27, 1)
+	estilo.border_width_left = 1
+	estilo.border_width_top = 1
+	estilo.border_width_right = 1
+	estilo.border_width_bottom = 1
+	estilo.border_color = Color(0.3, 0.78, 0.98, 0.95) if activo else Color(0.3, 0.55, 0.68, 0.75)
+	estilo.corner_radius_top_left = 7
+	estilo.corner_radius_top_right = 7
+	estilo.corner_radius_bottom_right = 7
+	estilo.corner_radius_bottom_left = 7
+	estilo.content_margin_left = 8
+	estilo.content_margin_top = 5
+	estilo.content_margin_right = 8
+	estilo.content_margin_bottom = 5
+	return estilo
+
+
+func _crear_estilo_boton_limpiar(resaltado: bool) -> StyleBoxFlat:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.25, 0.17, 0.07, 0.85) if resaltado else Color(0.13, 0.1, 0.07, 0.9)
+	estilo.border_width_left = 1
+	estilo.border_width_top = 1
+	estilo.border_width_right = 1
+	estilo.border_width_bottom = 1
+	estilo.border_color = Color(0.92, 0.68, 0.3, 0.9)
+	estilo.corner_radius_top_left = 7
+	estilo.corner_radius_top_right = 7
+	estilo.corner_radius_bottom_right = 7
+	estilo.corner_radius_bottom_left = 7
+	return estilo
+
+
 # Restaura los tres filtros a su estado predeterminado mostrando todo el catálogo.
 func limpiar_filtros() -> void:
 	filtro_rareza_activa = -1
@@ -194,6 +276,7 @@ func limpiar_filtros() -> void:
 	if filtro_rol != null:
 		filtro_rol.select(0)
 
+	_actualizar_estilo_visual_filtros()
 	_actualizar_lista_inventario()
 	print("[Equipamiento] Filtros de inventario restablecidos a 'Mostrar Todos'.")
 
@@ -414,21 +497,25 @@ func _actualizar_panel_detalles() -> void:
 func _al_cambiar_filtro_rareza(indice: int) -> void:
 	if filtro_rareza != null:
 		filtro_rareza_activa = int(filtro_rareza.get_item_metadata(indice))
+		_actualizar_estilo_visual_filtros()
 		_actualizar_lista_inventario()
 
 func _al_cambiar_filtro_nivel(indice: int) -> void:
 	if filtro_nivel != null:
 		filtro_nivel_activo = int(filtro_nivel.get_item_metadata(indice))
+		_actualizar_estilo_visual_filtros()
 		_actualizar_lista_inventario()
 
 func _al_cambiar_filtro_rol(indice: int) -> void:
 	if filtro_rol != null:
 		filtro_rol_activo = int(filtro_rol.get_item_metadata(indice))
+		_actualizar_estilo_visual_filtros()
 		_actualizar_lista_inventario()
 
 func _al_cambiar_heroe_seleccionado(indice: int) -> void:
 	heroe_actual_id = str(selector_heroe.get_item_metadata(indice))
 	_refrescar_opciones_filtro_rol()
+	_actualizar_estilo_visual_filtros()
 	_actualizar_ranuras_heroe()
 	_actualizar_lista_inventario()
 	_actualizar_panel_detalles()

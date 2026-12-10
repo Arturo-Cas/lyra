@@ -17,6 +17,11 @@ signal inventario_actualizado(nuevos_artefactos: Array)
 # Señal emitida cuando cambia el estado de la notificación de inventario lleno en el botón/menú pausa.
 signal notificacion_inventario_lleno_cambiada(activa: bool)
 
+const VENTANA_CONFIRMACION_ATRAS_MS: int = 2000
+var _ultimo_atras_android_msec: int = -1
+var _version_aviso_atras_android: int = 0
+var _aviso_atras_android: CanvasLayer
+
 
 # --- DATOS PERSISTENTES DEL JUGADOR ---
 
@@ -1637,8 +1642,92 @@ func _ready() -> void:
 	_cargar_idioma()
 	_inicializar_audio_ui()
 	cargar_progreso_desde_disco()
+	if OS.get_name() == "Android":
+		get_tree().auto_accept_quit = false
+		get_tree().quit_on_go_back = false
 	print("[GestorGlobal] Singleton inicializado con éxito.")
 	print("[GestorGlobal] Escuadrón activo predeterminado: ", escuadron_seleccionado)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and OS.get_name() == "Android":
+		_manejar_solicitud_atras_android()
+
+
+func _manejar_solicitud_atras_android() -> void:
+	var ahora_msec: int = Time.get_ticks_msec()
+	if _ultimo_atras_android_msec >= 0 and ahora_msec - _ultimo_atras_android_msec <= VENTANA_CONFIRMACION_ATRAS_MS:
+		_ultimo_atras_android_msec = -1
+		_ocultar_aviso_atras_android()
+		get_tree().quit()
+		return
+
+	_ultimo_atras_android_msec = ahora_msec
+	_version_aviso_atras_android += 1
+	var version_aviso: int = _version_aviso_atras_android
+	_mostrar_aviso_atras_android()
+	get_tree().create_timer(float(VENTANA_CONFIRMACION_ATRAS_MS) / 1000.0).timeout.connect(
+		_al_terminar_ventana_confirmacion_atras.bind(version_aviso)
+	)
+
+
+func _mostrar_aviso_atras_android() -> void:
+	if _aviso_atras_android == null:
+		_aviso_atras_android = CanvasLayer.new()
+		_aviso_atras_android.layer = 100
+
+		var centro := CenterContainer.new()
+		centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_aviso_atras_android.add_child(centro)
+
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(300, 0)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.025, 0.07, 0.11, 0.96)
+		estilo.border_width_left = 2
+		estilo.border_width_top = 2
+		estilo.border_width_right = 2
+		estilo.border_width_bottom = 2
+		estilo.border_color = Color(0.3, 0.77, 0.94, 0.95)
+		estilo.corner_radius_top_left = 12
+		estilo.corner_radius_top_right = 12
+		estilo.corner_radius_bottom_right = 12
+		estilo.corner_radius_bottom_left = 12
+		estilo.shadow_color = Color(0, 0, 0, 0.5)
+		estilo.shadow_size = 8
+		panel.add_theme_stylebox_override("panel", estilo)
+		centro.add_child(panel)
+
+		var margen := MarginContainer.new()
+		margen.add_theme_constant_override("margin_left", 20)
+		margen.add_theme_constant_override("margin_top", 14)
+		margen.add_theme_constant_override("margin_right", 20)
+		margen.add_theme_constant_override("margin_bottom", 14)
+		panel.add_child(margen)
+
+		var etiqueta := Label.new()
+		etiqueta.text = tr("mobile_exit_back_prompt")
+		etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		etiqueta.add_theme_color_override("font_color", Color(0.9, 0.97, 1))
+		etiqueta.add_theme_font_size_override("font_size", 17)
+		margen.add_child(etiqueta)
+
+		add_child(_aviso_atras_android)
+
+	_aviso_atras_android.visible = true
+
+
+func _ocultar_aviso_atras_android() -> void:
+	if is_instance_valid(_aviso_atras_android):
+		_aviso_atras_android.visible = false
+
+
+func _al_terminar_ventana_confirmacion_atras(version_aviso: int) -> void:
+	if version_aviso != _version_aviso_atras_android:
+		return
+	_ultimo_atras_android_msec = -1
+	_ocultar_aviso_atras_android()
 
 
 func establecer_idioma(codigo_idioma: String) -> void:

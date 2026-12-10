@@ -20,4 +20,5 @@ texture = ExtResource("3_fondo_arranque")
 
 [node name="ImagenArranque" type="Sprite2D" parent="."]
 position = Vector2(576, 324)
+scale = Vector2(0.72, 0.72)
 texture = ExtResource("2_logo_coatl")
