@@ -9,9 +9,12 @@ extends Node
 var tiempo_acumulado: float = 0.0
 var tiempo_animacion: float = 0.0
 var heroe_padre: Node2D = null
+var visual_heroe: CanvasItem = null
+var _modulate_visual_original: Color = Color.WHITE
 var contenedor_llamas: Node2D = null
 var particulas_llamas: CPUParticles2D = null
 var lenguas_fuego: Array[Dictionary] = []
+var llamas_rojas: bool = false
 var _finalizado: bool = false
 
 func _ready() -> void:
@@ -19,6 +22,13 @@ func _ready() -> void:
 	if heroe_padre == null:
 		queue_free()
 		return
+	llamas_rojas = bool(get_meta("llamas_rojas", false))
+	for ruta_visual in ["Visual/AnimatedSprite2D", "Visual/Sprite2D", "SpritePersonaje"]:
+		var candidato_visual := heroe_padre.get_node_or_null(ruta_visual)
+		if candidato_visual is CanvasItem:
+			visual_heroe = candidato_visual
+			_modulate_visual_original = visual_heroe.modulate
+			break
 
 	# Qué hace: Registra al héroe quemado en el gestor global de audio.
 	# Para qué sirve: Activar el sonido 'Quemadura Nexo igneo.ogg' mientras dure el efecto sobre el héroe.
@@ -30,6 +40,29 @@ func _ready() -> void:
 	# Para qué sirve: Hacer claramente visible que el héroe está ardiendo por la quemadura del Nexo Ígneo.
 	# Cómo funciona: Instancia un Node2D con z_index elevado, partículas de fuego con textura suave y lenguas animadas.
 	_crear_animacion_llamas()
+
+func activar_llamas_rojas() -> void:
+	llamas_rojas = true
+	if particulas_llamas != null:
+		var gradiente := Gradient.new()
+		gradiente.offsets = PackedFloat32Array([0.0, 0.25, 0.65, 1.0])
+		gradiente.colors = PackedColorArray([
+			Color(1.0, 0.92, 0.96, 0.98),
+			Color(1.0, 0.12, 0.22, 0.94),
+			Color(0.72, 0.015, 0.06, 0.72),
+			Color(0.20, 0.0, 0.02, 0.0)
+		])
+		particulas_llamas.color_ramp = gradiente
+	for item in lenguas_fuego:
+		var pivote: Node2D = item.get("nodo")
+		if not is_instance_valid(pivote):
+			continue
+		var exterior := pivote.get_node_or_null("FlamaExterior") as Polygon2D
+		var nucleo := pivote.get_node_or_null("FlamaNucleo") as Polygon2D
+		if exterior != null:
+			exterior.color = Color(1.0, 0.04, 0.12, 0.9)
+		if nucleo != null:
+			nucleo.color = Color(1.0, 0.66, 0.75, 0.96)
 
 func _crear_animacion_llamas() -> void:
 	contenedor_llamas = Node2D.new()
@@ -57,12 +90,20 @@ func _crear_animacion_llamas() -> void:
 
 	var gradiente_fuego := Gradient.new()
 	gradiente_fuego.offsets = PackedFloat32Array([0.0, 0.25, 0.65, 1.0])
-	gradiente_fuego.colors = PackedColorArray([
-		Color(1.0, 0.95, 0.55, 0.95),
-		Color(1.0, 0.5, 0.08, 0.9),
-		Color(0.85, 0.15, 0.03, 0.6),
-		Color(0.25, 0.05, 0.02, 0.0)
-	])
+	if llamas_rojas:
+		gradiente_fuego.colors = PackedColorArray([
+			Color(1.0, 0.92, 0.96, 0.98),
+			Color(1.0, 0.12, 0.22, 0.94),
+			Color(0.72, 0.015, 0.06, 0.72),
+			Color(0.20, 0.0, 0.02, 0.0)
+		])
+	else:
+		gradiente_fuego.colors = PackedColorArray([
+			Color(1.0, 0.95, 0.55, 0.95),
+			Color(1.0, 0.5, 0.08, 0.9),
+			Color(0.85, 0.15, 0.03, 0.6),
+			Color(0.25, 0.05, 0.02, 0.0)
+		])
 	particulas_llamas.color_ramp = gradiente_fuego
 	contenedor_llamas.add_child(particulas_llamas)
 
@@ -85,7 +126,7 @@ func _crear_animacion_llamas() -> void:
 			Vector2(8.0, -h * 0.42),
 			Vector2(6.5, 0.0)
 		])
-		flama_exterior.color = Color(1.0, 0.38, 0.05, 0.82)
+		flama_exterior.color = Color(1.0, 0.04, 0.12, 0.9) if llamas_rojas else Color(1.0, 0.38, 0.05, 0.82)
 		pivote.add_child(flama_exterior)
 
 		var flama_nucleo := Polygon2D.new()
@@ -97,7 +138,7 @@ func _crear_animacion_llamas() -> void:
 			Vector2(4.2, -h * 0.35),
 			Vector2(3.5, 0.0)
 		])
-		flama_nucleo.color = Color(1.0, 0.92, 0.42, 0.92)
+		flama_nucleo.color = Color(1.0, 0.66, 0.75, 0.96) if llamas_rojas else Color(1.0, 0.92, 0.42, 0.92)
 		pivote.add_child(flama_nucleo)
 
 		lenguas_fuego.append({
@@ -143,9 +184,10 @@ func _process(delta: float) -> void:
 			nodo.scale = Vector2(0.88 + 0.18 * cos(t * 1.15), 0.78 + 0.34 * sin(t))
 			nodo.position.x = item["base_x"] + sin(t * 0.9) * 2.0
 
-	if "modulate" in heroe_padre:
+	if is_instance_valid(visual_heroe):
 		var pulso: float = 0.5 + 0.5 * sin(tiempo_animacion * 12.0)
-		heroe_padre.modulate = Color(1.35 + 0.2 * pulso, 0.65 + 0.15 * pulso, 0.5, 1.0)
+		var tinte_quemadura: Color = Color(1.35 + 0.2 * pulso, 0.24 + 0.12 * pulso, 0.32 + 0.12 * pulso, 1.0) if llamas_rojas else Color(1.35 + 0.2 * pulso, 0.65 + 0.15 * pulso, 0.5, 1.0)
+		visual_heroe.modulate = _modulate_visual_original * tinte_quemadura
 
 	var tiempo_restante: float = get_meta("tiempo_restante", 0.0) - delta
 	set_meta("tiempo_restante", tiempo_restante)
@@ -168,9 +210,8 @@ func _limpiar_estado() -> void:
 	_finalizado = true
 	if GestorGlobal != null and GestorGlobal.has_method("desregistrar_heroe_quemado_nexo"):
 		GestorGlobal.desregistrar_heroe_quemado_nexo(heroe_padre)
-	if heroe_padre != null and is_instance_valid(heroe_padre):
-		if "modulate" in heroe_padre:
-			heroe_padre.modulate = Color(1, 1, 1, 1)
+	if is_instance_valid(visual_heroe):
+		visual_heroe.modulate = _modulate_visual_original
 	if contenedor_llamas != null and is_instance_valid(contenedor_llamas):
 		contenedor_llamas.queue_free()
 

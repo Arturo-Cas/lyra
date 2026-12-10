@@ -222,6 +222,7 @@ var acciones_desactivadas: bool = false
 # --- SISTEMA DE INMOVILIZACIÓN / ATRAPAMIENTO (MINA DE ESPÍCULO) ---
 var esta_inmovilizado: bool = false
 var temporizador_inmovilizacion: float = 0.0
+var temporizador_aturdimiento_elite: float = 0.0
 var efecto_visual_trampa: Node2D = null
 ## Inmunidad temporal post-inmovilización contra nuevas trampas/minas
 var temporizador_inmunidad_inmovilizacion: float = 0.0
@@ -580,8 +581,14 @@ func _input_event(_viewport: Viewport, event: InputEvent, _shape_idx: int) -> vo
 # BUCLE DE FÍSICA: _physics_process(delta)
 # ==============================================================================
 func _physics_process(delta: float) -> void:
-	# Paso 1: Procesar desplazamiento físico con move_and_slide().
-	procesar_movimiento_fisico()
+	var aturdido_por_elite: bool = temporizador_aturdimiento_elite > 0.0
+	if aturdido_por_elite:
+		temporizador_aturdimiento_elite = maxf(0.0, temporizador_aturdimiento_elite - delta)
+		velocity = Vector2.ZERO
+		move_and_slide()
+	else:
+		# Paso 1: Procesar desplazamiento físico con move_and_slide().
+		procesar_movimiento_fisico()
 	
 	# Paso 1.5: Procesar inmovilización e inmunidad a trampas
 	if esta_inmovilizado:
@@ -598,7 +605,8 @@ func _physics_process(delta: float) -> void:
 		actualizar_enemigo_en_rango()
 
 	# Paso 3: Procesar la condición de inmovilidad estricta y combate.
-	procesar_estado_combate(delta)
+	if not aturdido_por_elite:
+		procesar_estado_combate(delta)
 
 	# Paso 4: Procesar el enfriamiento de la habilidad activa del héroe.
 	procesar_enfriamiento_habilidad(delta)
@@ -1302,6 +1310,19 @@ func inmovilizar(duracion: float) -> void:
 	print("[Heroe] ¡%s ha sido ATRAPADO e INMOVILIZADO por %.1fs!" % [name, duracion])
 
 
+func aplicar_aturdimiento(duracion: float) -> void:
+	if duracion <= 0.0 or vida_actual <= 0.0:
+		return
+	if temporizador_inmunidad_cadena > 0.0 or temporizador_inmunidad_inmovilizacion > 0.0:
+		return
+	temporizador_aturdimiento_elite = maxf(temporizador_aturdimiento_elite, duracion)
+	velocity = Vector2.ZERO
+	esta_moviendose = false
+	if "atacando" in self:
+		set("atacando", false)
+	listo_para_atacar = false
+
+
 ## Libera al héroe del estado de inmovilización y le otorga unos segundos de inmunidad a trampas
 func liberar_inmovilizacion() -> void:
 	esta_inmovilizado = false
@@ -1506,8 +1527,8 @@ func configurar_con_datos(datos: Dictionary) -> void:
 #    actualice internamente el grafo de navegación poligonal.
 # 4. Activa 'esta_moviendose = true' para que _physics_process ejecute la traslación.
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
-	if esta_inmovilizado:
-		print("[Heroe] ", name, " ¡está INMOVILIZADO por una trampa de espinas y no puede moverse!")
+	if esta_inmovilizado or temporizador_aturdimiento_elite > 0.0:
+		print("[Heroe] ", name, " está incapacitado y no puede moverse.")
 		return
 	print("[Heroe] Héroe ", name, " recibiendo orden de moverse a: ", nuevo_destino)
 	posicion_objetivo = nuevo_destino
@@ -1872,7 +1893,7 @@ func procesar_enfriamiento_habilidad(delta: float) -> void:
 #    por cada héroe (Lyra, Phagos, Aura) en las siguientes tareas.
 # 6. Devuelve 'true' confirmando que la habilidad fue disparada con éxito.
 func activar_habilidad() -> bool:
-	if acciones_desactivadas or modo_marcha_victoria:
+	if acciones_desactivadas or modo_marcha_victoria or temporizador_aturdimiento_elite > 0.0:
 		return false
 
 	# Verificamos que el héroe esté con vida y la habilidad esté lista para usarse:

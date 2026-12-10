@@ -122,6 +122,7 @@ func _escupir_lote_enemigos(cantidad: int, como_elite: bool, aplicar_elite_cb: C
 		var destino: Vector2 = _centro_arena + Vector2(cos(ang), sin(ang)) * dist
 		var enemigo: Node2D = escena.instantiate()
 		enemigo.position = origen
+		enemigo.set_meta("elite_probabilidad_evaluada_sup", true)
 		var escala_final: Vector2 = enemigo.scale
 		enemigo.scale = escala_final * 0.25
 		_contenedor_entidades.add_child(enemigo)

@@ -26,6 +26,7 @@ const ESCENA_ENEMIGO_MEDIO: PackedScene = preload("res://escenas/Enemigos/Trombo
 const ESCENA_ENEMIGO_ESPICULO: PackedScene = preload("res://Supervivencia/EspiculoSupervivencia.tscn")
 const ESCENA_ENEMIGO_FUERTE: PackedScene = preload("res://escenas/Enemigos/CorazaHematica.tscn")
 const ESCENA_ENEMIGO_NEXO: PackedScene = preload("res://escenas/Enemigos/NexoIgneo.tscn")
+const ESCENA_BOLA_FUEGO_ELITE: PackedScene = preload("res://escenas/Enemigos/BolaFuegoNexo.tscn")
 const ESCENA_JEFE_1: PackedScene = preload("res://Supervivencia/JefeMundo1Supervivencia.tscn")
 const ESCENA_JEFE_2: PackedScene = preload("res://Supervivencia/XenoCystSupervivencia.tscn")
 const ESCENA_JEFE_3: PackedScene = preload("res://Supervivencia/JefeFinalNihilSupervivencia.tscn")
@@ -119,6 +120,8 @@ var celulas_verdes: float = 0.0
 var _timer_oleada: float = 8.0
 var _timer_jefe: float = 120.0
 var _indice_jefe: int = 0
+var _contador_oleadas_nexo: int = 0
+var _apariciones_por_tipo_jefe: Array[int] = [0, 0, 0]
 var _jefes_activos: Array[Node2D] = []
 var _topes_rotos_jefe: int = 0
 var _cola_tarjetas_heroe: Array[int] = []
@@ -259,6 +262,21 @@ func _al_entrar_entidad_supervivencia(nodo: Node) -> void:
 		call_deferred("_verificar_flecha_rafaga_lyra", nodo)
 	if (nodo is CharacterBody2D or nodo.has_method("aplicar_escalado_tiempo") or nodo.is_in_group("enemigos")) and not nodo.is_in_group("heroes"):
 		call_deferred("_escalar_enemigo_por_tiempo", nodo)
+	if (nodo is CharacterBody2D or nodo.is_in_group("enemigos")) and not nodo.get_meta("elite_probabilidad_evaluada_sup", false):
+		nodo.set_meta("elite_probabilidad_evaluada_sup", true)
+		call_deferred("_intentar_aplicar_elite_automatico", nodo)
+
+
+func _intentar_aplicar_elite_automatico(nodo: Node) -> void:
+	if not is_instance_valid(nodo) or nodo.is_queued_for_deletion() or nodo.is_in_group("heroes") or not nodo.is_in_group("enemigos"):
+		return
+	if nodo.get_meta("es_elite_supervivencia", false) or randf() >= _obtener_probabilidad_elite_enemigo():
+		return
+	var elite: Node2D = nodo as Node2D
+	if elite == null:
+		return
+	var modificador: String = _aplicar_modificador_elite_supervivencia(elite)
+	_conectar_explosion_elite(elite, modificador)
 
 
 func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
@@ -1700,6 +1718,17 @@ func _actualizar_pilares_lava(delta: float) -> void:
 		else:
 			p.set_meta("timer_lava", t_lava)
 
+func _registrar_aparicion_jefe(tipo_jefe: int) -> bool:
+	if tipo_jefe < 0 or tipo_jefe >= _apariciones_por_tipo_jefe.size():
+		return false
+	_apariciones_por_tipo_jefe[tipo_jefe] += 1
+	var aparicion: int = _apariciones_por_tipo_jefe[tipo_jefe]
+	if aparicion <= 1:
+		return false
+	var probabilidad_elite: float = minf(0.80, 0.20 + float(aparicion - 2) * 0.15) * 0.75
+	return randf() < probabilidad_elite
+
+
 func _actualizar_jefe(delta: float) -> void:
 	# Mantener lista limpia de jefes activos y seleccionar el principal para el indicador
 	var activos_limpios: Array[Node2D] = []
@@ -1719,6 +1748,7 @@ func _actualizar_jefe(delta: float) -> void:
 		var ref := vivos[0]
 		var ciclo := _indice_jefe % 3
 		_indice_jefe += 1
+		var es_elite_jefe: bool = _registrar_aparicion_jefe(ciclo)
 		if ciclo == 0:
 			_pilares_activos_lava = true # Activa ataques de lava de los pilares desde el Jefe 1 en adelante
 		var escenas_jefes := [ESCENA_JEFE_1, ESCENA_JEFE_2, ESCENA_JEFE_3]
@@ -1728,6 +1758,7 @@ func _actualizar_jefe(delta: float) -> void:
 
 		_cambiar_musica(musicas_jefes[ciclo])
 		var jefe: Node2D = escenas_jefes[ciclo].instantiate()
+		jefe.set_meta("elite_probabilidad_evaluada_sup", true)
 		if ciclo == 2:
 			# Nihil Genome siempre aparece desde la parte superior del mapa
 			var x_nihil: float = clampf(ref.position.x + randf_range(-240.0, 240.0), 380.0, MAPA_ANCHO - 380.0)
@@ -1765,6 +1796,9 @@ func _actualizar_jefe(delta: float) -> void:
 					_cola_tarjetas_heroe.append(nivel_tarjeta)
 		)
 		contenedor_entidades.add_child(jefe)
+		if es_elite_jefe:
+			var modificador_jefe: String = _aplicar_modificador_elite_supervivencia(jefe)
+			_conectar_explosion_elite(jefe, modificador_jefe)
 		if interfaz_supervivencia != null and interfaz_supervivencia.has_method("registrar_barra_jefe"):
 			interfaz_supervivencia.registrar_barra_jefe(jefe)
 
@@ -1773,7 +1807,34 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 		if not is_instance_valid(nodo) or not (nodo is Node2D):
 			continue
 		var pos_n := (nodo as Node2D).global_position
-		if nodo.is_in_group("zonas_contencion"):
+		if nodo.get_meta("es_elite_supervivencia", false):
+			var armadura_actual: float = float(nodo.get_meta("bono_armadura_elite_sup", 0.0))
+			var armadura_escalada: float = 12.0 * _obtener_escala_eficacia_elite()
+			if armadura_escalada > armadura_actual:
+				if "defensa" in nodo:
+					nodo.set("defensa", float(nodo.get("defensa")) + armadura_escalada - armadura_actual)
+				nodo.set_meta("bono_armadura_elite_sup", armadura_escalada)
+		if nodo.is_in_group("ondas_impacto_elite"):
+			var radio_anterior: float = float(nodo.get_meta("radio_actual", 24.0))
+			var radio: float = radio_anterior + delta * float(nodo.get_meta("velocidad_expansion", 380.0))
+			var radio_max: float = float(nodo.get_meta("radio_max", 220.0))
+			nodo.set_meta("radio_actual", radio)
+			var anillo_elite = nodo.get_meta("anillo_visual", null)
+			if is_instance_valid(anillo_elite):
+				anillo_elite.set("radio", minf(radio, radio_max))
+			var golpeados_elite: Array = nodo.get_meta("golpeados", [])
+			for heroe in _obtener_heroes_vivos():
+				if not golpeados_elite.has(heroe) and heroe.global_position.distance_to(pos_n) <= radio:
+					golpeados_elite.append(heroe)
+					if heroe.has_method("recibir_dano"):
+						heroe.recibir_dano(float(nodo.get_meta("dano", 16.0)), nodo.get_meta("propietario_elite", null))
+					if heroe.has_method("aplicar_aturdimiento"):
+						heroe.call("aplicar_aturdimiento", float(nodo.get_meta("duracion_aturdimiento", 0.75)))
+			nodo.set_meta("golpeados", golpeados_elite)
+			if radio >= radio_max:
+				nodo.queue_free()
+			continue
+		elif nodo.is_in_group("zonas_contencion"):
 			var ya_activada: bool = nodo.get_meta("activada_fuego", false) == true
 			if not ya_activada:
 				var heroe_dentro := false
@@ -2430,10 +2491,18 @@ func _actualizar_oleadas(delta: float) -> void:
 		_timer_oleada = intervalo
 		_generar_oleada()
 
+func _obtener_probabilidad_elite_enemigo() -> float:
+	var minutos: float = tiempo_sobrevivido / 60.0
+	var probabilidad_actual: float = clampf(0.14 + minutos * 0.04, 0.14, 0.70)
+	var factor_probabilidad_temprana: float = lerpf(0.5, 1.0, clampf(tiempo_sobrevivido / 120.0, 0.0, 1.0))
+	return probabilidad_actual * factor_probabilidad_temprana * 0.75
+
 func _generar_oleada() -> void:
 	var vivos := _obtener_heroes_vivos()
 	if vivos.is_empty():
 		return
+	_contador_oleadas_nexo += 1
+	var cantidad_nexos: int = 1 if _indice_jefe >= 2 or _contador_oleadas_nexo % 2 == 0 else 0
 	var objetivo: CharacterBody2D = vivos[randi() % vivos.size()]
 	var cantidad := 1 + int(tiempo_sobrevivido / 105.0) + int(obtener_porcentaje_explorado() / 35.0)
 	cantidad = mini(cantidad, 5)
@@ -2458,10 +2527,10 @@ func _generar_oleada() -> void:
 			escena_enemigo = ESCENA_ENEMIGO_MEDIO
 		var enemigo: Node2D = escena_enemigo.instantiate()
 		enemigo.position = pos_spawn
-		var es_elite: bool = (escena_enemigo != ESCENA_ENEMIGO_NEXO) and (randf() < 0.14)
-		var mod_elite: String = ""
-		if es_elite:
-			mod_elite = _aplicar_modificador_elite_supervivencia(enemigo)
+		var es_elite: bool = randf() < _obtener_probabilidad_elite_enemigo()
+		enemigo.set_meta("elite_probabilidad_evaluada_sup", true)
+		contenedor_entidades.add_child(enemigo)
+		var mod_elite: String = _aplicar_modificador_elite_supervivencia(enemigo) if es_elite else ""
 		enemigo.tree_exited.connect(func():
 			if is_inside_tree():
 				_verificar_baja_lyra_supervivencia(enemigo)
@@ -2475,9 +2544,7 @@ func _generar_oleada() -> void:
 				else:
 					_soltar_celula_verde(enemigo.position)
 		)
-		contenedor_entidades.add_child(enemigo)
 
-	var cantidad_nexos: int = mini(4, 1 + int(tiempo_sobrevivido / 240.0))
 	for _i in range(cantidad_nexos):
 		var nexo: Node2D = ESCENA_ENEMIGO_NEXO.instantiate() as Node2D
 		nexo.position = obtener_posicion_nexo_supervivencia()
@@ -2495,10 +2562,12 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 	var elegido: String = mods[randi() % mods.size()]
 	var color_elite := Color.WHITE
 	var escala_elite: float = 1.55
+	var multiplicador_vida_modificador: float = 1.0
 
 	match elegido:
 		"Vampírico":
 			color_elite = Color(1.0, 0.30, 0.70, 1.0)
+			multiplicador_vida_modificador = 1.45
 			if "vida_maxima" in enemigo:
 				enemigo.vida_maxima *= 1.45
 				enemigo.vida_actual = enemigo.vida_maxima
@@ -2517,14 +2586,18 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 		"Veloz":
 			color_elite = Color(0.25, 0.95, 1.0, 1.0)
 			escala_elite = 1.45
+			multiplicador_vida_modificador = 1.20
 			if "velocidad_movimiento" in enemigo:
 				enemigo.velocidad_movimiento *= 1.55
+			if "velocidad_persecucion" in enemigo:
+				enemigo.velocidad_persecucion *= 1.55
 			if "vida_maxima" in enemigo:
 				enemigo.vida_maxima *= 1.20
 				enemigo.vida_actual = enemigo.vida_maxima
 		"Acorazado":
 			color_elite = Color(1.0, 0.82, 0.22, 1.0)
 			escala_elite = 1.70
+			multiplicador_vida_modificador = 2.20
 			if "vida_maxima" in enemigo:
 				enemigo.vida_maxima *= 2.20
 				enemigo.vida_actual = enemigo.vida_maxima
@@ -2532,11 +2605,24 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 				enemigo.velocidad_movimiento *= 0.88
 		"Explosivo al morir":
 			color_elite = Color(1.0, 0.45, 0.12, 1.0)
+			multiplicador_vida_modificador = 1.35
 			if "vida_maxima" in enemigo:
 				enemigo.vida_maxima *= 1.35
 				enemigo.vida_actual = enemigo.vida_maxima
 
-	enemigo.scale *= escala_elite
+	if "vida_max_vortice" in enemigo and "vida_vortice" in enemigo:
+		var vida_jefe: float = float(enemigo.get("vida_max_vortice")) * multiplicador_vida_modificador
+		enemigo.set("vida_max_vortice", vida_jefe)
+		enemigo.set("vida_vortice", vida_jefe)
+		enemigo.set("vida_actual", vida_jefe)
+		for parte in [enemigo.get_node_or_null("VorticeOcular"), enemigo.get_node_or_null("CuerpoVortice")]:
+			if is_instance_valid(parte):
+				parte.set("vida_maxima", vida_jefe)
+				parte.set("vida_actual", vida_jefe)
+		if enemigo.has_method("_actualizar_ui"):
+			enemigo.call("_actualizar_ui")
+
+	enemigo.scale *= escala_elite * 1.2
 	enemigo.modulate = color_elite
 
 	var lbl := Label.new()
@@ -2549,7 +2635,108 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
 	lbl.add_theme_constant_override("outline_size", 3)
 	enemigo.add_child(lbl)
+	_configurar_caracteristicas_elite(enemigo)
 	return elegido
+
+
+func _obtener_escala_eficacia_elite() -> float:
+	return 1.0 + minf(tiempo_sobrevivido / 600.0, 1.5)
+
+
+func _configurar_caracteristicas_elite(enemigo: Node2D) -> void:
+	if enemigo.has_meta("caracteristicas_elite_sup_configuradas"):
+		return
+	enemigo.set_meta("caracteristicas_elite_sup_configuradas", true)
+	enemigo.set_meta("es_elite_supervivencia", true)
+
+	var escala_eficacia: float = _obtener_escala_eficacia_elite()
+	var bono_armadura: float = 12.0 * escala_eficacia
+	enemigo.set_meta("bono_armadura_elite_sup", bono_armadura)
+	if "defensa" in enemigo:
+		enemigo.set("defensa", float(enemigo.get("defensa")) + bono_armadura)
+
+	var timer_fuego := Timer.new()
+	timer_fuego.name = "TimerRafagaElite"
+	timer_fuego.one_shot = false
+	timer_fuego.wait_time = clampf(8.0 / escala_eficacia, 3.8, 8.0)
+	timer_fuego.timeout.connect(func():
+		if is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion() and _enemigo_elite_sigue_vivo(enemigo):
+			_lanzar_rafaga_fuego_elite(enemigo)
+			timer_fuego.wait_time = clampf(8.0 / _obtener_escala_eficacia_elite(), 3.8, 8.0)
+	)
+	enemigo.add_child(timer_fuego)
+	timer_fuego.start(randf_range(1.8, timer_fuego.wait_time))
+
+	var timer_onda := Timer.new()
+	timer_onda.name = "TimerOndaElite"
+	timer_onda.one_shot = false
+	timer_onda.wait_time = clampf(13.0 / escala_eficacia, 6.0, 13.0)
+	timer_onda.timeout.connect(func():
+		if is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion() and _enemigo_elite_sigue_vivo(enemigo):
+			_crear_onda_impacto_elite(enemigo)
+			timer_onda.wait_time = clampf(13.0 / _obtener_escala_eficacia_elite(), 6.0, 13.0)
+	)
+	enemigo.add_child(timer_onda)
+	timer_onda.start(randf_range(3.0, timer_onda.wait_time))
+
+
+func _enemigo_elite_sigue_vivo(enemigo: Node) -> bool:
+	return not ("vida_actual" in enemigo) or float(enemigo.get("vida_actual")) > 0.0
+
+
+func _lanzar_rafaga_fuego_elite(enemigo: Node2D) -> void:
+	var escala_eficacia: float = _obtener_escala_eficacia_elite()
+	var multiplicador_dano: float = maxf(1.0, float(enemigo.get_meta("multiplicador_dano_escalado_sup", 1.0))) * escala_eficacia
+	var origen: Vector2 = enemigo.global_position
+	var angulo_base: float = randf() * TAU
+	var distancia: float = 900.0 * escala_eficacia
+	for i in range(10):
+		var direccion := Vector2.RIGHT.rotated(angulo_base + TAU * float(i) / 10.0)
+		var proyectil := ESCENA_BOLA_FUEGO_ELITE.instantiate() as Node2D
+		proyectil.set("dano_quemadura_por_segundo", 9.0 * multiplicador_dano)
+		proyectil.set("llamas_rojas", true)
+		proyectil.set("modulate", Color(1.8, 0.12, 0.18, 1.0))
+		contenedor_entidades.add_child(proyectil)
+		proyectil.call("lanzar", origen, origen + direccion * distancia, 22.0 * multiplicador_dano, enemigo)
+
+
+func _crear_onda_impacto_elite(enemigo: Node2D) -> void:
+	var escala_eficacia: float = _obtener_escala_eficacia_elite()
+	var multiplicador_dano: float = maxf(1.0, float(enemigo.get_meta("multiplicador_dano_escalado_sup", 1.0))) * escala_eficacia
+	var onda := Node2D.new()
+	onda.name = "OndaElite"
+	onda.position = enemigo.global_position
+	onda.z_index = 2
+	onda.add_to_group("ondas_impacto_elite")
+	onda.set_meta("radio_actual", 24.0)
+	onda.set_meta("radio_max", 220.0 * escala_eficacia)
+	onda.set_meta("velocidad_expansion", 380.0 * escala_eficacia)
+	onda.set_meta("dano", 16.0 * multiplicador_dano)
+	onda.set_meta("duracion_aturdimiento", clampf(0.18 * escala_eficacia, 0.18, 0.35))
+	onda.set_meta("propietario_elite", enemigo)
+	onda.set_meta("golpeados", [])
+
+	var anillo := Node2D.new()
+	anillo.set_script(SCRIPT_BARRA_CIRCULAR)
+	anillo.set("max_value", 1.0)
+	anillo.set("value", 1.0)
+	anillo.set("radio", 24.0)
+	anillo.set("grosor", 15.0)
+	anillo.set("color_fondo", Color(1.0, 0.84, 0.08, 0.04))
+	anillo.set("color_relleno", Color(1.0, 0.82, 0.05, 0.46))
+	onda.add_child(anillo)
+	onda.set_meta("anillo_visual", anillo)
+	contenedor_entidades.add_child(onda)
+
+
+func _conectar_explosion_elite(enemigo: Node2D, modificador: String) -> void:
+	if modificador != "Explosivo al morir":
+		return
+	enemigo.tree_exited.connect(func():
+		if is_inside_tree() and is_instance_valid(enemigo):
+			var multiplicador_dano: float = float(enemigo.get_meta("multiplicador_dano_escalado_sup", 1.0))
+			_detonar_elite_explosivo(enemigo.global_position, multiplicador_dano)
+	)
 
 
 func _detonar_elite_explosivo(pos: Vector2, multiplicador_dano: float = 1.0) -> void:
@@ -2713,10 +2900,10 @@ func _actualizar_contencion_critica(delta: float) -> void:
 			_lbl_reloj_cc.text = tr("surv_cc_active") % maxi(0, int(ceilf(_timer_cc_desafio)))
 		if transcurrido >= 30.0 and not _cc_jefe1_spawneado:
 			_cc_jefe1_spawneado = true
-			_spawnear_jefe_contencion_critica(ESCENA_JEFE_1)
+			_spawnear_jefe_contencion_critica(ESCENA_JEFE_1, 0)
 		if transcurrido >= 45.0 and not _cc_jefe2_spawneado:
 			_cc_jefe2_spawneado = true
-			_spawnear_jefe_contencion_critica(ESCENA_JEFE_2)
+			_spawnear_jefe_contencion_critica(ESCENA_JEFE_2, 1)
 		if _timer_cc_desafio <= 0.0:
 			_finalizar_contencion_critica_derrota()
 
@@ -2968,7 +3155,7 @@ func _spawnear_quiste_gigante_cc() -> void:
 	var multiplicador_estadisticas: float = 1.0 + 0.2 * float(escalones_dificultad)
 	var cantidad_enemigos_lote: int = 3 + escalones_dificultad
 	var intervalo_generacion: float = maxf(4.5, 7.5 - 0.5 * float(escalones_dificultad))
-	var probabilidad_elite: float = minf(0.70, 0.12 * float(escalones_dificultad))
+	var probabilidad_elite: float = maxf(minf(0.70, 0.12 * float(escalones_dificultad)), _obtener_probabilidad_elite_enemigo())
 	var cantidad_elites_derrota: int = 5 + escalones_dificultad * 2
 	var escalones_ondas: int = maxi(0, _nivel_aparicion_quiste_cc - 2)
 	_intervalo_onda_quiste_cc = maxf(3.0, 12.0 - 3.0 * float(escalones_ondas))
@@ -2978,6 +3165,7 @@ func _spawnear_quiste_gigante_cc() -> void:
 	var quiste := CharacterBody2D.new()
 	quiste.set_script(SCRIPT_QUISTE_GIGANTE)
 	quiste.position = _centro_cc
+	quiste.set_meta("elite_probabilidad_evaluada_sup", true)
 
 	var col := CollisionShape2D.new()
 	var sh := CircleShape2D.new()
@@ -3039,14 +3227,19 @@ func _spawnear_quiste_gigante_cc() -> void:
 	)
 
 
-func _spawnear_jefe_contencion_critica(escena_jefe: PackedScene) -> void:
+func _spawnear_jefe_contencion_critica(escena_jefe: PackedScene, tipo_jefe: int) -> void:
 	if escena_jefe == null:
 		return
 	var jefe: Node2D = escena_jefe.instantiate()
 	var ang: float = randf() * TAU
 	jefe.position = _centro_cc + Vector2(cos(ang), sin(ang)) * 185.0
 	jefe.set_meta("jefe_evento_contencion", true)
+	jefe.set_meta("elite_probabilidad_evaluada_sup", true)
+	var es_elite_jefe: bool = _registrar_aparicion_jefe(tipo_jefe)
 	contenedor_entidades.add_child(jefe)
+	if es_elite_jefe:
+		var modificador_jefe: String = _aplicar_modificador_elite_supervivencia(jefe)
+		_conectar_explosion_elite(jefe, modificador_jefe)
 	_enemigos_internos_cc.append(jefe)
 
 

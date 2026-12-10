@@ -48,6 +48,7 @@ var _estado_triangulo: String = "inactivo" # inactivo, activo, recarga
 var _timer_triangulo: float = 0.0
 var _tiempo_carga_triangulo: float = 2.0
 var _lineas_triangulo: Array[Line2D] = []
+var _rayos_enemigos_triangulo: Dictionary = {}
 var _player_piramides_loop: AudioStreamPlayer = null
 var _player_barra_carga: AudioStreamPlayer = null
 var _cooldown_sfx_barra_carga: float = 0.0
@@ -160,6 +161,7 @@ func _actualizar_sfx_piramides_bucle(activo: bool, centro_triangulo: Vector2) ->
 func _exit_tree() -> void:
 	if _player_piramides_loop != null and is_instance_valid(_player_piramides_loop):
 		_player_piramides_loop.stop()
+	_limpiar_rayos_enemigos_triangulo()
 
 func inicializar(p_contenedor: Node2D, p_heroes: Array[CharacterBody2D]) -> void:
 	contenedor_entidades = p_contenedor
@@ -698,6 +700,19 @@ func desplegar_triangulo_torres_mapa() -> void:
 		anim.modulate = Color.WHITE
 		torre.add_child(anim)
 		torre.set_meta("anim", anim)
+		torre.set_meta("color_base_animacion", anim.modulate)
+
+		var cuerpo_torre := StaticBody2D.new()
+		cuerpo_torre.name = "ColisionPiramide"
+		cuerpo_torre.collision_layer = 1
+		cuerpo_torre.collision_mask = 0
+		var colision_torre := CollisionShape2D.new()
+		var forma_torre := RectangleShape2D.new()
+		forma_torre.size = Vector2(210.0, 94.0)
+		colision_torre.shape = forma_torre
+		colision_torre.position = Vector2(0.0, 86.0)
+		cuerpo_torre.add_child(colision_torre)
+		torre.add_child(cuerpo_torre)
 
 		var bc := Node2D.new()
 		bc.set_script(SCRIPT_BARRA_CIRCULAR)
@@ -736,6 +751,51 @@ func _actualizar_rayos_electricos_triangulo() -> void:
 		l.add_point(p_b)
 		l.width = randf_range(7.5, 12.5)
 
+func _actualizar_rayo_enemigo_triangulo(enemigo: Node2D, origen: Vector2) -> void:
+	var id_enemigo: int = enemigo.get_instance_id()
+	var lineas: Array = _rayos_enemigos_triangulo.get(id_enemigo, [])
+	if lineas.size() < 2 or not is_instance_valid(lineas[0]) or not is_instance_valid(lineas[1]):
+		for linea_existente in lineas:
+			if is_instance_valid(linea_existente):
+				linea_existente.queue_free()
+		var resplandor := Line2D.new()
+		resplandor.name = "ResplandorRayoPiramide"
+		resplandor.width = 8.0
+		resplandor.default_color = Color(0.18, 0.82, 1.0, 0.48)
+		resplandor.z_index = 9
+		resplandor.antialiased = true
+		contenedor_entidades.add_child(resplandor)
+		var nucleo := Line2D.new()
+		nucleo.name = "NucleoRayoPiramide"
+		nucleo.width = 2.5
+		nucleo.default_color = Color(0.9, 0.98, 1.0, 0.98)
+		nucleo.z_index = 10
+		nucleo.antialiased = true
+		contenedor_entidades.add_child(nucleo)
+		lineas = [resplandor, nucleo]
+		_rayos_enemigos_triangulo[id_enemigo] = lineas
+
+	var inicio: Vector2 = contenedor_entidades.to_local(origen)
+	var fin: Vector2 = contenedor_entidades.to_local(enemigo.global_position)
+	var perpendicular := (fin - inicio).orthogonal().normalized()
+	var puntos := PackedVector2Array([inicio])
+	for paso in range(1, 5):
+		var progreso: float = float(paso) / 5.0
+		puntos.append(inicio.lerp(fin, progreso) + perpendicular * randf_range(-8.0, 8.0))
+	puntos.append(fin)
+	for linea in lineas:
+		linea.points = puntos
+
+
+func _limpiar_rayos_enemigos_triangulo(ids_activos: Dictionary = {}) -> void:
+	for id_enemigo in _rayos_enemigos_triangulo.keys():
+		if ids_activos.has(id_enemigo):
+			continue
+		for linea in _rayos_enemigos_triangulo[id_enemigo]:
+			if is_instance_valid(linea):
+				linea.queue_free()
+		_rayos_enemigos_triangulo.erase(id_enemigo)
+
 func _reubicar_triangulo_aleatorio() -> void:
 	var posiciones := _buscar_posiciones_triangulo_mapa()
 	for i in range(3):
@@ -752,12 +812,37 @@ func _reubicar_triangulo_aleatorio() -> void:
 			var a := raw_anim as AnimatedSprite2D
 			a.pause()
 			a.frame = 0
-			a.modulate = Color(0.5, 0.55, 0.65, 0.45) # Opacas y sin animación en recarga
+			var color_recarga := Color(0.5, 0.55, 0.65, 0.45)
+			t.set_meta("color_base_animacion", color_recarga)
+			a.modulate = color_recarga
+
+func _actualizar_translucidez_piramides() -> void:
+	for torre in _torres_triangulo:
+		if not is_instance_valid(torre):
+			continue
+		var raw_anim = torre.get_meta("anim", null)
+		if not is_instance_valid(raw_anim) or not raw_anim is AnimatedSprite2D:
+			continue
+		var color_base: Color = torre.get_meta("color_base_animacion", Color.WHITE)
+		var detras: bool = false
+		for heroe in _obtener_vivos():
+			var posicion_local: Vector2 = torre.to_local(heroe.global_position)
+			if absf(posicion_local.x) <= 170.0 and posicion_local.y >= -160.0 and posicion_local.y <= 45.0:
+				detras = true
+				break
+		var alpha: float = 0.42 if detras else 1.0
+		var color_final: Color = color_base
+		color_final.a *= alpha
+		raw_anim.modulate = color_final
 
 func _procesar_triangulo_torres(delta: float) -> void:
 	if _torres_triangulo.size() < 3:
+		_limpiar_rayos_enemigos_triangulo()
 		return
+	if _estado_triangulo != "activo":
+		_limpiar_rayos_enemigos_triangulo()
 	var vivos := _obtener_vivos()
+	_actualizar_translucidez_piramides()
 	if _estado_triangulo == "inactivo":
 		var activadas: int = 0
 		for t in _torres_triangulo:
@@ -768,7 +853,7 @@ func _procesar_triangulo_torres(delta: float) -> void:
 				continue
 			var heroe_en_torre := false
 			for h in vivos:
-				if h.global_position.distance_to(t.global_position) <= 105.0:
+				if h.global_position.distance_to(t.global_position) <= 145.0:
 					heroe_en_torre = true
 					var p: float = float(t.get_meta("progreso", 0.0)) + delta
 					t.set_meta("progreso", p)
@@ -783,7 +868,9 @@ func _procesar_triangulo_torres(delta: float) -> void:
 						var raw_anim = t.get_meta("anim")
 						if is_instance_valid(raw_anim) and raw_anim is AnimatedSprite2D:
 							var anim := raw_anim as AnimatedSprite2D
-							anim.modulate = Color(1.1, 1.3, 1.2, 1.0)
+							var color_activa := Color(1.1, 1.3, 1.2, 1.0)
+							t.set_meta("color_base_animacion", color_activa)
+							anim.modulate = color_activa
 							anim.play("default")
 					break
 			if not heroe_en_torre:
@@ -813,20 +900,36 @@ func _procesar_triangulo_torres(delta: float) -> void:
 			if Geometry2D.point_is_inside_triangle(h.global_position, a, b, c) and h.has_method("curar_vida"):
 				h.curar_vida(16.0 * delta)
 		var pts := [a, b, c]
+		var enemigos_con_rayo: Dictionary = {}
 		for e in _obtener_enemigos_vivos():
+			var dentro_triangulo: bool = Geometry2D.point_is_inside_triangle(e.global_position, a, b, c)
+			var recibir_dano_triangulo: bool = dentro_triangulo
+			if dentro_triangulo:
+				var origen_rayo: Vector2 = a
+				var distancia_rayo: float = e.global_position.distance_squared_to(a)
+				for punto_torre in [b, c]:
+					var distancia_punto: float = e.global_position.distance_squared_to(punto_torre)
+					if distancia_punto < distancia_rayo:
+						distancia_rayo = distancia_punto
+						origen_rayo = punto_torre
+				_actualizar_rayo_enemigo_triangulo(e, origen_rayo)
+				enemigos_con_rayo[e.get_instance_id()] = true
 			for i in range(3):
 				var seg_a: Vector2 = pts[i]
 				var seg_b: Vector2 = pts[(i + 1) % 3]
 				var cercano := Geometry2D.get_closest_point_to_segment(e.global_position, seg_a, seg_b)
 				if e.global_position.distance_to(cercano) <= 30.0:
 					_aplicar_stun(e, 1.6)
-					if e.has_method("recibir_dano"):
-						e.recibir_dano(22.0 * delta, null)
+					recibir_dano_triangulo = true
+			if recibir_dano_triangulo and e.has_method("recibir_dano"):
+				e.recibir_dano(22.0 * delta, null)
+		_limpiar_rayos_enemigos_triangulo(enemigos_con_rayo)
 		if _timer_triangulo <= 0.0:
 			_estado_triangulo = "recarga"
 			_timer_triangulo = 60.0
 			_tiempo_carga_triangulo = minf(12.5, _tiempo_carga_triangulo + 1.5)
 			_actualizar_sfx_piramides_bucle(false, Vector2.ZERO)
+			_limpiar_rayos_enemigos_triangulo()
 			for l in _lineas_triangulo:
 				l.visible = false
 			_reubicar_triangulo_aleatorio()
@@ -838,7 +941,8 @@ func _procesar_triangulo_torres(delta: float) -> void:
 				var raw_anim3 = t.get_meta("anim")
 				if is_instance_valid(raw_anim3) and raw_anim3 is AnimatedSprite2D:
 					var a3 := raw_anim3 as AnimatedSprite2D
-					a3.modulate = Color.WHITE # No opacas al quedar listas
+					t.set_meta("color_base_animacion", Color.WHITE)
+					a3.modulate = Color.WHITE
 					a3.pause()
 					a3.frame = 0
 

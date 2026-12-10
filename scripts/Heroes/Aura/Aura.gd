@@ -228,7 +228,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 # HABILIDAD ACTIVA: AURA REGENERATIVA
 # ==============================================================================
 func activar_habilidad() -> bool:
-	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0 or temporizador_aturdimiento_elite > 0.0:
 		return false
 	if not habilidad_lista:
 		return false
@@ -240,7 +240,7 @@ func activar_habilidad() -> bool:
 
 
 func activar_segunda_habilidad() -> bool:
-	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0 or temporizador_aturdimiento_elite > 0.0:
 		return false
 	if not _tiene_mejora("segunda_activable"):
 		print("[Aura] Segunda activable (Escudo de Resonancia Vital) no desbloqueada aún.")
@@ -553,6 +553,8 @@ func _encadenar_rayo_plasma_desde(enemigo_impactado: Node2D) -> void:
 # GESTIÓN DE ANIMACIONES CON ANIMATEDSPRITE2D
 # ==============================================================================
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	if temporizador_aturdimiento_elite > 0.0:
+		return
 	if ejecutando_cast_curar:
 		tiene_movimiento_pendiente = true
 		destino_movimiento_pendiente = nuevo_destino

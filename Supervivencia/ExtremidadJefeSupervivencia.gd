@@ -31,6 +31,9 @@ func recibir_dano(cantidad: float, atacante = null) -> void:
 		return
 	if jefe_padre != null and "fase_actual" in jefe_padre and jefe_padre.fase_actual == 3:
 		return
+	if jefe_padre != null and jefe_padre.get_meta("es_elite_supervivencia", false):
+		var bono_armadura: float = float(jefe_padre.get_meta("bono_armadura_elite_sup", 0.0))
+		cantidad = maxf(1.0, cantidad - bono_armadura)
 
 	var dano_efectivo: float = cantidad
 	if nombre_extremidad == "Cuerpo":

@@ -12,6 +12,7 @@ extends Area2D
 @export var dano_quemadura_por_segundo: float = 6.0
 @export var duracion_quemadura: float = 4.0
 @export var altura_arco: float = 90.0
+var llamas_rojas: bool = false
 
 var pos_origen: Vector2 = Vector2.ZERO
 var pos_destino: Vector2 = Vector2.ZERO
@@ -79,20 +80,26 @@ func _aplicar_quemadura_heroe(heroe: Node2D) -> void:
 	# Si el héroe ya tiene un componente de quemadura de Nexo Ígneo, renovarlo; de lo contrario crearlo
 	var quemadura_existente = heroe.get_node_or_null("EfectoQuemaduraNexo")
 	if quemadura_existente != null:
-		quemadura_existente.set_meta("tiempo_restante", duracion_quemadura)
+		quemadura_existente.set_meta("tiempo_restante", maxf(float(quemadura_existente.get_meta("tiempo_restante", 0.0)), duracion_quemadura))
+		quemadura_existente.set_meta("dano_seg", maxf(float(quemadura_existente.get_meta("dano_seg", 0.0)), dano_quemadura_por_segundo))
+		if llamas_rojas:
+			quemadura_existente.set_meta("llamas_rojas", true)
+			if quemadura_existente.has_method("activar_llamas_rojas"):
+				quemadura_existente.call("activar_llamas_rojas")
 		return
 	
 	var quemador = Node.new()
 	quemador.name = "EfectoQuemaduraNexo"
 	quemador.set_meta("tiempo_restante", duracion_quemadura)
 	quemador.set_meta("dano_seg", dano_quemadura_por_segundo)
+	quemador.set_meta("llamas_rojas", llamas_rojas)
 	quemador.set_script(preload("res://scripts/Enemigos/EfectoQuemadura.gd"))
 	heroe.add_child(quemador)
 
 func _efecto_explosion() -> void:
 	var flash = Polygon2D.new()
 	flash.polygon = PackedVector2Array([Vector2(-12, -12), Vector2(12, -12), Vector2(12, 12), Vector2(-12, 12)])
-	flash.color = Color(1.8, 0.4, 0.1, 0.95)
+	flash.color = Color(1.8, 0.12, 0.18, 0.95) if llamas_rojas else Color(1.8, 0.4, 0.1, 0.95)
 	flash.global_position = global_position
 	if get_parent() != null:
 		get_parent().add_child(flash)

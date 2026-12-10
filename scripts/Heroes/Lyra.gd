@@ -221,7 +221,7 @@ func _disparar_proyectil_hacia(objetivo: Node2D, dano: float, es_tercero: bool, 
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_arco"):
 		GestorGlobal.reproducir_sfx_lyra_arco()
 func activar_habilidad() -> bool:
-	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0 or temporizador_aturdimiento_elite > 0.0:
 		return false
 	if desatada_activa or not habilidad_lista:
 		return false
@@ -231,7 +231,7 @@ func activar_habilidad() -> bool:
 	habilidad_activada.emit("Desatada", duracion_desatada)
 	return true
 func activar_segunda_habilidad() -> bool:
-	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0:
+	if acciones_desactivadas or modo_marcha_victoria or vida_actual <= 0.0 or temporizador_aturdimiento_elite > 0.0:
 		return false
 	if not _tiene_mejora("segunda_activable"):
 		print("[Lyra] La segunda activable (Ráfaga de Flechas) no está desbloqueada aún.")
@@ -469,7 +469,7 @@ func _tiene_mejora(clave: String) -> bool:
 			return bool(datos.get("segunda_activable_desbloqueada", false))
 	return false
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
-	if teletransportando:
+	if teletransportando or temporizador_aturdimiento_elite > 0.0:
 		return
 	if ejecutando_rafaga:
 		ejecutando_rafaga = false
