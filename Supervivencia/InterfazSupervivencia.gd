@@ -2069,6 +2069,14 @@ func salir_al_menu_principal() -> void:
 	get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
 
 
+func _actualizar_banners_idioma() -> void:
+	if TranslationServer.get_locale().begins_with("en"):
+		banner_victoria.texture = preload("res://sprites/UI/Banners/texto_victory.png")
+		banner_derrota.texture = preload("res://sprites/UI/Banners/texto_defeat.png")
+	else:
+		banner_victoria.texture = preload("res://sprites/UI/Banners/texto_victoria.png")
+		banner_derrota.texture = preload("res://sprites/UI/Banners/texto_derrota.png")
+
 # ==============================================================================
 # SECUENCIA DE VICTORIA VISUAL: mostrar_victoria_y_fundido(...)
 # ==============================================================================
@@ -2084,6 +2092,7 @@ func mostrar_victoria_y_fundido(
 	monedas_ganadas: int = 0,
 	items_descartados_por_lleno: int = 0
 ) -> void:
+	_actualizar_banners_idioma()
 	victoria_activa = true
 	_callback_transicion_nivel = callback_al_terminar
 
@@ -2160,6 +2169,7 @@ func mostrar_victoria_y_fundido(
 # 1. "REINTENTAR NIVEL" (reiniciar_partida)
 # 2. "MENÚ PRINCIPAL" (salir_al_menu_principal)
 func mostrar_derrota_y_fundido(duracion_fade: float = 1.0) -> void:
+	_actualizar_banners_idioma()
 	derrota_activa = true
 
 	var gestor = get_node_or_null("/root/GestorGlobal")
