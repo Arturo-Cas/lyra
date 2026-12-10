@@ -292,6 +292,13 @@ func _iniciar_desplazamiento_bajo_tierra() -> void:
 	)
 
 func _calcular_nuevo_punto_suelo() -> Vector2:
+	var nivel_supervivencia: Node = get_parent()
+	while nivel_supervivencia != null:
+		if nivel_supervivencia.has_method("obtener_posicion_nexo_supervivencia"):
+			var posicion_supervivencia: Vector2 = nivel_supervivencia.call("obtener_posicion_nexo_supervivencia", global_position)
+			return posicion_supervivencia
+		nivel_supervivencia = nivel_supervivencia.get_parent()
+
 	var nivel = get_parent()
 	while nivel != null and not ("puntos_spawn_personalizados" in nivel):
 		nivel = nivel.get_parent()

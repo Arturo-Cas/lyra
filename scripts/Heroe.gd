@@ -1237,6 +1237,8 @@ func caer_al_vacio() -> void:
 		return
 	
 	print("[Heroe] ¡%s cae al abismo! Muerte definitiva sin escudo salvavidas." % name)
+	vida_actual = 0.0
+	actualizar_interfaz_visual()
 	
 	# Desactivamos control de movimiento y colisiones
 	set_process(false)
@@ -1269,7 +1271,6 @@ func caer_al_vacio() -> void:
 	
 	await tw.finished
 	
-	vida_actual = 0.0
 	if has_method("_cancelar_escudos_emergencia_en_aliados"):
 		call("_cancelar_escudos_emergencia_en_aliados")
 	remover_escudo_emergencia()

@@ -325,6 +325,8 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 				barra_v.set("value", nueva_vida)
 	if "poder_ataque" in nodo:
 		nodo.set("poder_ataque", snapped(float(nodo.get("poder_ataque")) * mult_dano, 0.5))
+	if "dano_bola_fuego" in nodo:
+		nodo.set("dano_bola_fuego", snapped(float(nodo.get("dano_bola_fuego")) * mult_dano, 0.5))
 	for prop_dano in ["dano_contacto_pasivo", "dano_espina", "dano_impacto_aumentado"]:
 		if prop_dano in nodo:
 			nodo.set(prop_dano, snapped(float(nodo.get(prop_dano)) * mult_dano, 0.5))
@@ -765,6 +767,45 @@ func _obtener_posicion_segura_sin_pilar(pos_deseada: Vector2, min_dist: float = 
 			if _posicion_lejos_de_pilares(cand, min_dist):
 				return cand
 	return pos_clamped
+
+func obtener_posicion_nexo_supervivencia(pos_actual: Vector2 = Vector2.ZERO) -> Vector2:
+	var heroes := _obtener_heroes_vivos()
+	var limites_min := Vector2(500.0, 500.0)
+	var limites_max := Vector2(MAPA_ANCHO - 500.0, MAPA_ALTO - 500.0)
+	var mejor_posicion: Vector2 = CENTRO_MAPA
+	var mejor_puntuacion: float = -1.0
+
+	for _intento in range(64):
+		var origen: Vector2 = CENTRO_MAPA
+		if not heroes.is_empty():
+			origen = heroes[randi() % heroes.size()].global_position
+		var candidato: Vector2 = (origen + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(900.0, 1450.0)).clamp(limites_min, limites_max)
+		if pos_actual != Vector2.ZERO and candidato.distance_to(pos_actual) < 450.0:
+			continue
+		if not _posicion_lejos_de_pilares(candidato, 235.0) or not _es_posicion_libre(candidato, 220.0):
+			continue
+
+		var distancia_heroe: float = INF
+		for heroe in heroes:
+			distancia_heroe = minf(distancia_heroe, candidato.distance_to(heroe.global_position))
+
+		var distancia_nexo: float = INF
+		for nodo in contenedor_entidades.get_children():
+			if not is_instance_valid(nodo) or not (nodo is Node2D) or not ("id_enemigo" in nodo):
+				continue
+			if str(nodo.get("id_enemigo")) == "nexo_igneo" and float(nodo.get("vida_actual")) > 0.0:
+				distancia_nexo = minf(distancia_nexo, candidato.distance_to((nodo as Node2D).global_position))
+
+		var puntuacion := minf(distancia_heroe, distancia_nexo)
+		if puntuacion > mejor_puntuacion:
+			mejor_puntuacion = puntuacion
+			mejor_posicion = candidato
+		if distancia_heroe >= 850.0 and distancia_nexo >= 500.0:
+			return candidato
+
+	if mejor_puntuacion >= 0.0:
+		return mejor_posicion
+	return _obtener_posicion_segura_sin_pilar(CENTRO_MAPA, 235.0)
 
 func _generar_pilares_iniciales() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -2389,13 +2430,6 @@ func _actualizar_oleadas(delta: float) -> void:
 		_timer_oleada = intervalo
 		_generar_oleada()
 
-func _contar_nexos_activos() -> int:
-	var c := 0
-	for n in contenedor_entidades.get_children():
-		if is_instance_valid(n) and "Nexo" in n.name:
-			c += 1
-	return c
-
 func _generar_oleada() -> void:
 	var vivos := _obtener_heroes_vivos()
 	if vivos.is_empty():
@@ -2416,9 +2450,7 @@ func _generar_oleada() -> void:
 			pos_spawn = _obtener_posicion_segura_sin_pilar(objetivo.position + Vector2(cos(angulo_res), sin(angulo_res)) * 410.0, 155.0)
 		var escena_enemigo := ESCENA_ENEMIGO_BASE
 		var roll := randf()
-		if tiempo_sobrevivido > 180.0 and roll < 0.10 and _contar_nexos_activos() < 1:
-			escena_enemigo = ESCENA_ENEMIGO_NEXO
-		elif tiempo_sobrevivido > 135.0 and roll < 0.28:
+		if tiempo_sobrevivido > 135.0 and roll < 0.28:
 			escena_enemigo = ESCENA_ENEMIGO_FUERTE
 		elif tiempo_sobrevivido > 65.0 and roll < 0.50:
 			escena_enemigo = ESCENA_ENEMIGO_ESPICULO
@@ -2444,6 +2476,18 @@ func _generar_oleada() -> void:
 					_soltar_celula_verde(enemigo.position)
 		)
 		contenedor_entidades.add_child(enemigo)
+
+	var cantidad_nexos: int = mini(4, 1 + int(tiempo_sobrevivido / 240.0))
+	for _i in range(cantidad_nexos):
+		var nexo: Node2D = ESCENA_ENEMIGO_NEXO.instantiate() as Node2D
+		nexo.position = obtener_posicion_nexo_supervivencia()
+		nexo.tree_exited.connect(func():
+			if is_inside_tree():
+				_verificar_baja_lyra_supervivencia(nexo)
+				enemigos_eliminados += 1
+				_soltar_celula_verde(nexo.position)
+		)
+		contenedor_entidades.add_child(nexo)
 
 
 func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
@@ -3043,9 +3087,8 @@ func _finalizar_contencion_critica_victoria() -> void:
 	_limpiar_estructura_contencion_critica()
 	_descongelar_enemigos_externos_cc()
 
-	# Encolar 2 tarjetas comunes (1) y 1 tarjeta de héroe (6 u 11) automáticamente tras ver caer el botín
+	# Encolar 1 tarjeta común y 1 tarjeta de héroe (6 u 11) tras ver caer el botín.
 	var tier_heroe: int = 6 if randf() < 0.5 else 11
-	_cola_tarjetas_heroe.append(1)
 	_cola_tarjetas_heroe.append(1)
 	_cola_tarjetas_heroe.append(tier_heroe)
 	get_tree().create_timer(1.05).timeout.connect(func():
