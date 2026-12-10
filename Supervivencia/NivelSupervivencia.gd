@@ -146,16 +146,22 @@ var _regen_pasiva_sacrificio_sup: float = 0.0
 
 # --- EVENTO DE CONTENCIÓN CRÍTICA (CON RELOJ) ---
 const RADIO_CONTENCION_CRITICA: float = 820.0
-const INTERVALO_CONTENCION_CRITICA: float = 180.0
+const INTERVALO_CONTENCION_CRITICA: float = 150.0
 const DURACION_ESPERA_CONTENCION: float = 45.0
 const DURACION_DESAFIO_CONTENCION: float = 60.0
 
-var _timer_contencion_critica: float = 180.0
+var _timer_contencion_critica: float = INTERVALO_CONTENCION_CRITICA
 var _estado_cc: int = 0 # 0: Inactivo, 1: Esperando entrada (45s), 2: Cuenta atrás 5s, 3: Activo (60s)
 var _centro_cc: Vector2 = Vector2.ZERO
 var _timer_cc_espera: float = 45.0
 var _timer_cc_inicio: float = 5.0
 var _timer_cc_desafio: float = 60.0
+var _apariciones_quiste_gigante_cc: int = 0
+var _nivel_aparicion_quiste_cc: int = 0
+var _timer_onda_quiste_cc: float = 0.0
+var _intervalo_onda_quiste_cc: float = 0.0
+var _dano_onda_quiste_cc: float = 0.0
+var _dps_quemadura_onda_quiste_cc: float = 0.0
 var _cc_jefe1_spawneado: bool = false
 var _cc_jefe2_spawneado: bool = false
 var _nodo_area_cc: Node2D = null
@@ -284,11 +290,14 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 	var tope_cad: float = minf(1.55, 1.08 + 0.04 * nivel_tope + 0.06 * bono_nihil)
 	var tope_def: float = 1.0 + nivel_tope + 2.0 * bono_nihil
 
-	var mult_vida: float = minf(tope_vida, 1.0 + minutos * (0.08 + 0.07 * bono_nihil))
-	var mult_dano: float = minf(tope_dano, 1.0 + minutos * (0.055 + 0.045 * bono_nihil))
-	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil))
-	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil))
-	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)))
+	# Solo los enemigos generados por el Quiste reciben este factor extra, combinado aquí con el escalado normal por tiempo.
+	var mult_quiste: float = maxf(1.0, float(nodo.get_meta("multiplicador_estadisticas_quiste_cc", 1.0)))
+	var mult_ritmo_quiste: float = 1.0 + (mult_quiste - 1.0) * 0.5
+	var mult_vida: float = minf(tope_vida, 1.0 + minutos * (0.08 + 0.07 * bono_nihil)) * mult_quiste
+	var mult_dano: float = minf(tope_dano, 1.0 + minutos * (0.055 + 0.045 * bono_nihil)) * mult_quiste
+	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil)) * mult_ritmo_quiste
+	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil)) * mult_ritmo_quiste
+	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)) * mult_quiste)
 	nodo.set_meta("multiplicador_vida_escalado_sup", mult_vida)
 	nodo.set_meta("multiplicador_dano_escalado_sup", mult_dano)
 	nodo.set_meta("multiplicador_vel_escalado_sup", mult_vel)
@@ -315,7 +324,7 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 		if prop_dano in nodo:
 			nodo.set(prop_dano, snapped(float(nodo.get(prop_dano)) * mult_dano, 0.5))
 	if "defensa" in nodo:
-		nodo.set("defensa", snapped(float(nodo.get("defensa")) + bono_defensa, 0.5))
+		nodo.set("defensa", snapped((float(nodo.get("defensa")) + bono_defensa) * mult_quiste, 0.5))
 	if "velocidad_movimiento" in nodo:
 		var vel_actual: float = float(nodo.get("velocidad_movimiento"))
 		if vel_actual > 0.0:
@@ -2556,6 +2565,7 @@ func _asegurar_ui_contencion_critica() -> void:
 
 func _actualizar_contencion_critica(delta: float) -> void:
 	_asegurar_ui_contencion_critica()
+	_actualizar_ondas_fuego_quiste_cc(delta)
 	if _estado_cc == 0:
 		_timer_contencion_critica -= delta
 		if _timer_contencion_critica <= 0.0:
@@ -2601,6 +2611,12 @@ func _actualizar_contencion_critica(delta: float) -> void:
 	elif _estado_cc == 3:
 		_timer_cc_desafio -= delta
 		var transcurrido: float = DURACION_DESAFIO_CONTENCION - _timer_cc_desafio
+		# Desde la segunda aparición, el temporizador lanza ondas durante el desafío y reduce su pausa en cada nivel.
+		if _nivel_aparicion_quiste_cc >= 2 and _timer_cc_desafio > 0.0:
+			_timer_onda_quiste_cc -= delta
+			if _timer_onda_quiste_cc <= 0.0:
+				_crear_onda_fuego_quiste_cc()
+				_timer_onda_quiste_cc = _intervalo_onda_quiste_cc
 		if _panel_reloj_cc != null and _lbl_reloj_cc != null:
 			_panel_reloj_cc.visible = true
 			_lbl_reloj_cc.text = tr("surv_cc_active") % maxi(0, int(ceilf(_timer_cc_desafio)))
@@ -2612,6 +2628,63 @@ func _actualizar_contencion_critica(delta: float) -> void:
 			_spawnear_jefe_contencion_critica(ESCENA_JEFE_2)
 		if _timer_cc_desafio <= 0.0:
 			_finalizar_contencion_critica_derrota()
+
+
+func _crear_onda_fuego_quiste_cc() -> void:
+	# Crea un anillo de fuego con su daño y quemadura propios para que cada onda conserve los valores de su aparición.
+	var onda := Node2D.new()
+	onda.name = "OndaFuegoQuisteGigante"
+	onda.position = _centro_cc
+	onda.z_index = 2
+	onda.add_to_group("ondas_fuego_quiste_cc")
+	onda.set_meta("radio_actual", 24.0)
+	onda.set_meta("radio_max", RADIO_CONTENCION_CRITICA)
+	onda.set_meta("dano", _dano_onda_quiste_cc)
+	onda.set_meta("dps_quemadura", _dps_quemadura_onda_quiste_cc)
+	onda.set_meta("golpeados", [])
+
+	var anillo := Node2D.new()
+	anillo.set_script(SCRIPT_BARRA_CIRCULAR)
+	anillo.set("max_value", 1.0)
+	anillo.set("value", 1.0)
+	anillo.set("radio", 24.0)
+	anillo.set("grosor", 16.0)
+	anillo.set("color_fondo", Color(1.0, 0.18, 0.02, 0.0))
+	anillo.set("color_relleno", Color(1.0, 0.28, 0.04, 0.9))
+	onda.add_child(anillo)
+	onda.set_meta("anillo_visual", anillo)
+	contenedor_entidades.add_child(onda)
+
+
+func _actualizar_ondas_fuego_quiste_cc(delta: float) -> void:
+	if contenedor_entidades == null:
+		return
+	for onda in contenedor_entidades.get_children():
+		if not is_instance_valid(onda) or not onda.is_in_group("ondas_fuego_quiste_cc"):
+			continue
+		var radio_anterior: float = float(onda.get_meta("radio_actual", 24.0))
+		var radio: float = radio_anterior + delta * 300.0
+		var radio_max: float = float(onda.get_meta("radio_max", RADIO_CONTENCION_CRITICA))
+		onda.set_meta("radio_actual", radio)
+		var anillo: Node2D = onda.get_meta("anillo_visual", null)
+		if is_instance_valid(anillo):
+			anillo.set("radio", minf(radio, radio_max))
+
+		var golpeados: Array = onda.get_meta("golpeados", [])
+		var dano: float = float(onda.get_meta("dano", 18.0))
+		var dps_quemadura: float = float(onda.get_meta("dps_quemadura", 16.0))
+		for heroe in _obtener_heroes_vivos():
+			var distancia: float = heroe.global_position.distance_to(onda.global_position)
+			# Solo golpea al cruzar el borde del anillo; el margen cubre el grosor visual sin volver a impactar dentro.
+			var cruzo_onda: bool = distancia <= radio and (distancia > radio_anterior - 24.0 or radio_anterior <= 24.0)
+			if not golpeados.has(heroe) and cruzo_onda:
+				golpeados.append(heroe)
+				if heroe.has_method("recibir_dano"):
+					heroe.recibir_dano(dano)
+					_aplicar_quemadura_a_enemigo(heroe, dps_quemadura)
+		onda.set_meta("golpeados", golpeados)
+		if radio >= radio_max:
+			onda.queue_free()
 
 
 func _iniciar_aparicion_contencion_critica() -> void:
@@ -2670,6 +2743,7 @@ func _cancelar_contencion_sin_iniciar() -> void:
 func _comenzar_desafio_contencion_critica() -> void:
 	_estado_cc = 3
 	_timer_cc_desafio = DURACION_DESAFIO_CONTENCION
+	_timer_onda_quiste_cc = _intervalo_onda_quiste_cc
 	if _lbl_conteo_cc != null:
 		_lbl_conteo_cc.visible = false
 	if is_instance_valid(_nodo_area_cc):
@@ -2795,6 +2869,21 @@ func _descongelar_enemigos_externos_cc() -> void:
 
 
 func _spawnear_quiste_gigante_cc() -> void:
+	_apariciones_quiste_gigante_cc += 1
+	_nivel_aparicion_quiste_cc = _apariciones_quiste_gigante_cc
+	# La primera llegada conserva los valores originales; cada llegada posterior aumenta vida, fuerza y volumen de la oleada.
+	var escalones_dificultad: int = _nivel_aparicion_quiste_cc - 1
+	var multiplicador_vida_quiste: float = 1.0 + 0.5 * float(escalones_dificultad)
+	var multiplicador_estadisticas: float = 1.0 + 0.2 * float(escalones_dificultad)
+	var cantidad_enemigos_lote: int = 3 + escalones_dificultad
+	var intervalo_generacion: float = maxf(4.5, 7.5 - 0.5 * float(escalones_dificultad))
+	var probabilidad_elite: float = minf(0.70, 0.12 * float(escalones_dificultad))
+	var cantidad_elites_derrota: int = 5 + escalones_dificultad * 2
+	var escalones_ondas: int = maxi(0, _nivel_aparicion_quiste_cc - 2)
+	_intervalo_onda_quiste_cc = maxf(3.0, 12.0 - 3.0 * float(escalones_ondas))
+	_dano_onda_quiste_cc = 18.0 + 8.0 * float(escalones_ondas)
+	_dps_quemadura_onda_quiste_cc = 16.0 + 4.0 * float(escalones_ondas)
+
 	var quiste := CharacterBody2D.new()
 	quiste.set_script(SCRIPT_QUISTE_GIGANTE)
 	quiste.position = _centro_cc
@@ -2814,7 +2903,8 @@ func _spawnear_quiste_gigante_cc() -> void:
 	quiste.add_child(anim)
 
 	var barra := ProgressBar.new()
-	var vida_quiste: float = 2800.0 + tiempo_sobrevivido * 5.0
+	barra.name = "BarraVida"
+	var vida_quiste: float = (2800.0 + tiempo_sobrevivido * 5.0) * multiplicador_vida_quiste
 	barra.max_value = vida_quiste
 	barra.value = vida_quiste
 	barra.show_percentage = false
@@ -2845,6 +2935,15 @@ func _spawnear_quiste_gigante_cc() -> void:
 		func(enem_generado: Node2D):
 			if is_instance_valid(enem_generado):
 				_enemigos_internos_cc.append(enem_generado)
+				enem_generado.set_meta("multiplicador_estadisticas_quiste_cc", multiplicador_estadisticas)
+	)
+	quiste.call("configurar_progresion",
+		cantidad_enemigos_lote,
+		intervalo_generacion,
+		probabilidad_elite,
+		cantidad_elites_derrota,
+		func(enemigo_elite: Node2D):
+			_configurar_elite_quiste_cc(enemigo_elite)
 	)
 
 
@@ -2885,6 +2984,8 @@ func _finalizar_contencion_critica_victoria() -> void:
 	_soltar_recompensas_contencion_critica(origen_recompensas)
 	for ei in _enemigos_internos_cc:
 		if is_instance_valid(ei) and not ei.is_queued_for_deletion():
+			# La limpieza al ganar no debe activar el modificador «Explosivo al morir».
+			ei.set_meta("suprimir_explosion_quiste_cc", true)
 			if ei.is_in_group("enemigos"):
 				ei.remove_from_group("enemigos")
 			var tw_e := create_tween()
@@ -2914,14 +3015,11 @@ func _finalizar_contencion_critica_derrota() -> void:
 	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("escupir_oleada_elite_y_desaparecer"):
 		_quiste_cc.call("escupir_oleada_elite_y_desaparecer", func(enem_elite: Node2D):
 			if is_instance_valid(enem_elite):
-				var mod_elite: String = _aplicar_modificador_elite_supervivencia(enem_elite)
+				_configurar_elite_quiste_cc(enem_elite)
 				enem_elite.tree_exited.connect(func():
 					if is_inside_tree():
 						_verificar_baja_lyra_supervivencia(enem_elite)
 						enemigos_eliminados += 1
-						if mod_elite == "Explosivo al morir":
-							var mult_dano_elite: float = float(enem_elite.get_meta("multiplicador_dano_escalado_sup", 1.0))
-							_detonar_elite_explosivo(enem_elite.position, mult_dano_elite)
 						for _c in range(randi_range(3, 5)):
 							_soltar_celula_verde(enem_elite.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
 				)
@@ -2929,6 +3027,18 @@ func _finalizar_contencion_critica_derrota() -> void:
 	_enemigos_internos_cc.clear()
 	_limpiar_estructura_contencion_critica()
 	_descongelar_enemigos_externos_cc()
+
+
+func _configurar_elite_quiste_cc(enemigo_elite: Node2D) -> void:
+	if not is_instance_valid(enemigo_elite):
+		return
+	# Reutiliza el modificador élite habitual y conecta su explosión al morir para élites aleatorias y de fracaso.
+	var modificador_elite: String = _aplicar_modificador_elite_supervivencia(enemigo_elite)
+	enemigo_elite.tree_exited.connect(func():
+		if is_inside_tree() and modificador_elite == "Explosivo al morir" and not enemigo_elite.get_meta("suprimir_explosion_quiste_cc", false):
+			var multiplicador_dano: float = float(enemigo_elite.get_meta("multiplicador_dano_escalado_sup", 1.0))
+			_detonar_elite_explosivo(enemigo_elite.position, multiplicador_dano)
+	)
 
 
 func _soltar_recompensas_contencion_critica(origen: Vector2) -> void:

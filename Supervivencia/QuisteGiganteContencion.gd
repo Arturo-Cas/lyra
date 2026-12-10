@@ -19,6 +19,11 @@ var _al_destruirse: Callable
 var _al_generar_enemigo: Callable
 var _centro_arena: Vector2 = Vector2.ZERO
 var _radio_arena: float = 420.0
+var _cantidad_enemigos_por_lote: int = 3
+var _intervalo_generacion: float = 7.5
+var _probabilidad_elite: float = 0.0
+var _cantidad_elites_derrota: int = 5
+var _aplicar_modificador_elite: Callable = Callable()
 
 
 func _ready() -> void:
@@ -60,6 +65,21 @@ func configurar(
 	_iniciar_pulso()
 
 
+func configurar_progresion(
+	p_cantidad_enemigos_por_lote: int,
+	p_intervalo_generacion: float,
+	p_probabilidad_elite: float,
+	p_cantidad_elites_derrota: int,
+	p_aplicar_modificador_elite: Callable
+) -> void:
+	# Guarda los parámetros de esta aparición; los valores iniciales mantienen intacta la primera oleada.
+	_cantidad_enemigos_por_lote = maxi(1, p_cantidad_enemigos_por_lote)
+	_intervalo_generacion = maxf(0.1, p_intervalo_generacion)
+	_probabilidad_elite = clampf(p_probabilidad_elite, 0.0, 1.0)
+	_cantidad_elites_derrota = maxi(1, p_cantidad_elites_derrota)
+	_aplicar_modificador_elite = p_aplicar_modificador_elite
+
+
 func _iniciar_pulso() -> void:
 	if _anim_sprite == null:
 		return
@@ -78,8 +98,8 @@ func _process(delta: float) -> void:
 		delta *= 0.22
 	_timer_spawn -= delta
 	if _timer_spawn <= 0.0:
-		_timer_spawn = 7.5
-		_escupir_lote_enemigos(3, false, Callable())
+		_timer_spawn = _intervalo_generacion
+		_escupir_lote_enemigos(_cantidad_enemigos_por_lote, false, _aplicar_modificador_elite)
 
 
 func _escupir_lote_enemigos(cantidad: int, como_elite: bool, aplicar_elite_cb: Callable) -> void:
@@ -106,8 +126,11 @@ func _escupir_lote_enemigos(cantidad: int, como_elite: bool, aplicar_elite_cb: C
 		enemigo.scale = escala_final * 0.25
 		_contenedor_entidades.add_child(enemigo)
 
-		if como_elite and aplicar_elite_cb.is_valid():
-			aplicar_elite_cb.call(enemigo)
+		# La oleada de fracaso siempre es élite; los lotes normales usan la probabilidad configurada para esta llegada.
+		var es_elite: bool = como_elite or randf() < _probabilidad_elite
+		var callback_elite: Callable = aplicar_elite_cb if aplicar_elite_cb.is_valid() else _aplicar_modificador_elite
+		if es_elite and callback_elite.is_valid():
+			callback_elite.call(enemigo)
 			escala_final = enemigo.scale
 			enemigo.scale = escala_final * 0.25
 
@@ -188,7 +211,8 @@ func escupir_oleada_elite_y_desaparecer(aplicar_elite_cb: Callable) -> void:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor != null and "objetivo_enemigo_marcado" in gestor and gestor.objetivo_enemigo_marcado == self:
 		gestor.limpiar_objetivo_marcado()
-	_escupir_lote_enemigos(5, true, aplicar_elite_cb)
+	var callback_elite: Callable = aplicar_elite_cb if aplicar_elite_cb.is_valid() else _aplicar_modificador_elite
+	_escupir_lote_enemigos(_cantidad_elites_derrota, true, callback_elite)
 	var tw := create_tween()
 	tw.tween_interval(0.95)
 	tw.tween_property(self, "modulate:a", 0.0, 0.45)
