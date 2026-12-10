@@ -13,6 +13,7 @@ const MAPA_ALTO: float = PANTALLA_ALTO * MAPA_FILAS     # 3240
 const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
 const MARGEN_JUGABLE: float = 115.0
 const EXCEDENTE_CAMARA_PX: float = 400.0
+const MULTIPLICADOR_RADIO_EXPLOSION_ELITE: float = 1.5
 
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
@@ -2335,7 +2336,7 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 	enemigo.modulate = color_elite
 
 	var lbl := Label.new()
-	lbl.text = "★ " + elegido
+	lbl.text = "★ " + tr(elegido)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.position = Vector2(-65.0, -58.0)
 	lbl.size = Vector2(130.0, 22.0)
@@ -2348,9 +2349,9 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 
 
 func _detonar_elite_explosivo(pos: Vector2) -> void:
-	_lanzar_onda_fuego_solo_visual(pos, 135.0)
+	_lanzar_onda_fuego_solo_visual(pos, 135.0 * MULTIPLICADOR_RADIO_EXPLOSION_ELITE)
 	for h in _obtener_heroes_vivos():
-		if h.position.distance_to(pos) <= 130.0 and h.has_method("recibir_dano"):
+		if h.position.distance_to(pos) <= 130.0 * MULTIPLICADOR_RADIO_EXPLOSION_ELITE and h.has_method("recibir_dano"):
 			h.recibir_dano(18.0)
 
 

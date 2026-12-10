@@ -113,6 +113,10 @@ codex_unknown,Desconocido,Unknown
 codex_stats_title,ESTADÍSTICAS Y PARÁMETROS,STATS & PARAMETERS
 codex_skills_title,HABILIDADES Y COMPORTAMIENTO,ABILITIES & BEHAVIOR
 codex_close,CERRAR,CLOSE
+Vampírico,Vampírico,Vampiric
+Veloz,Veloz,Swift
+Acorazado,Acorazado,Armored
+Explosivo al morir,Explosivo al morir,Explosive on Death
 TODOS (12),TODOS (12),ALL (12)
 ENEMIGOS (5),ENEMIGOS (5),ENEMIES (5)
 JEFES (3),JEFES (3),BOSSES (3)
