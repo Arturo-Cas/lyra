@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/Enemigos/Espiculo.gd" id="1_script_espiculo"]
 [ext_resource type="Texture2D" uid="uid://dwnrldsvmqh2t" path="res://sprites/Enemigos/Espiculo/espiculo_spritesheet.png" id="2_sheet_espiculo"]
 [ext_resource type="Texture2D" uid="uid://c12ej0shypfbv" path="res://sprites/Escenarios/Mundo2/textura_luz_radial.png" id="3_textura_luz"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_espiculo"]
 radius = 18.0
@@ -126,6 +127,7 @@ target_desired_distance = 28.0
 radius = 16.0
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=987334007]
+script = ExtResource("health_bar_enemy")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

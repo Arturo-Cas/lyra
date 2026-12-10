@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/Enemigos/OjoFlotanteXenoCyst.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/XenoCyst/ojo_clean.png" id="2_textura"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ojo"]
 radius = 18.0
@@ -28,6 +29,7 @@ texture_filter = 1
 texture = ExtResource("2_textura")
 
 [node name="BarraVida" type="ProgressBar" parent="."]
+script = ExtResource("health_bar_enemy")
 offset_left = -14.0
 offset_top = -24.0
 offset_right = 14.0

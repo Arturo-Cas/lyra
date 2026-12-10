@@ -32,6 +32,7 @@ const ESCENA_JEFE_3: PackedScene = preload("res://Supervivencia/JefeFinalNihilSu
 const SCRIPT_PANTALLA_MEJORAS: GDScript = preload("res://Supervivencia/PantallaMejorasSupervivencia.gd")
 const SCRIPT_TUTORIAL_SUP: GDScript = preload("res://Supervivencia/TutorialSupervivencia.gd")
 const SCRIPT_BARRA_CIRCULAR: GDScript = preload("res://Supervivencia/BarraCircular.gd")
+const SCRIPT_BARRA_VIDA_ENEMIGO: GDScript = preload("res://scripts/Enemigos/BarraVidaEnemigo.gd")
 const SCRIPT_QUEMADURA_ENEMIGO: GDScript = preload("res://Supervivencia/EfectoQuemaduraEnemigo.gd")
 const SCRIPT_PODERES: GDScript = preload("res://Supervivencia/PoderesSupervivencia.gd")
 
@@ -936,6 +937,7 @@ func _crear_quiste_emboscada(pos: Vector2) -> void:
 	quiste_body.add_child(quiste)
 	
 	var barra := ProgressBar.new()
+	barra.set_script(SCRIPT_BARRA_VIDA_ENEMIGO)
 	barra.max_value = 150.0
 	barra.value = 150.0
 	barra.show_percentage = false
@@ -2948,6 +2950,7 @@ func _spawnear_quiste_gigante_cc() -> void:
 	quiste.add_child(anim)
 
 	var barra := ProgressBar.new()
+	barra.set_script(SCRIPT_BARRA_VIDA_ENEMIGO)
 	barra.name = "BarraVida"
 	var vida_quiste: float = (2800.0 + tiempo_sobrevivido * 5.0) * multiplicador_vida_quiste
 	barra.max_value = vida_quiste

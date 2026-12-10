@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet.png" id="2_sheet_jefe"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/JefeMundo1/spritesheet_ataque.png" id="3_sheet_ataque"]
 [ext_resource type="Texture2D" path="res://sprites/Efectos/sombra_jefe_72x32.png" id="4_sombra_jefe"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_jefe"]
 radius = 56.0
@@ -161,6 +162,7 @@ libraries = {
 autoplay = "caminar"
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=910000005]
+script = ExtResource("health_bar_enemy")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

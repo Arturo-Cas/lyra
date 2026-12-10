@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/Enemigos/CorazaHematica.gd" id="1_script_coraza"]
 [ext_resource type="Texture2D" uid="uid://b1234567cam" path="res://sprites/Enemigos/CorazaHematica/coraza_caminar_sheet.png" id="2_sheet_caminar"]
 [ext_resource type="Texture2D" uid="uid://b1234567atq" path="res://sprites/Enemigos/CorazaHematica/coraza_ataque_sheet.png" id="3_sheet_ataque"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_coraza"]
 radius = 28.0
@@ -180,6 +181,7 @@ libraries = {
 autoplay = "caminar"
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=987822005]
+script = ExtResource("health_bar_enemy")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

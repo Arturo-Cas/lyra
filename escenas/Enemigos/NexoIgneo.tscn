@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/NexoIgneo/cura_sheet.png" id="4_cura_sheet"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/NexoIgneo/bajo_tierra_sheet.png" id="5_bajo_tierra_sheet"]
 [ext_resource type="Texture2D" path="res://sprites/Efectos/sombra_suelo_44x22.png" id="6_sombra"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_colision"]
 radius = 24.0
@@ -265,6 +266,7 @@ libraries = {
 autoplay = "idle"
 
 [node name="BarraVida" type="ProgressBar" parent="."]
+script = ExtResource("health_bar_enemy")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

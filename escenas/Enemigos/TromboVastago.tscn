@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dwvtdno3nu15n" path="res://scripts/Enemigos/TromboVastago.gd" id="1_script_trombo"]
 [ext_resource type="Texture2D" uid="uid://ci6vv4rk15njo" path="res://Assets/Enemigos/TromboVastago/spritesheet.png" id="2_sheet_trombo"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_trombo"]
 radius = 16.0
@@ -74,6 +75,7 @@ libraries = {
 autoplay = "caminar"
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=1779652229]
+script = ExtResource("health_bar_enemy")
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

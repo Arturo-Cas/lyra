@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/Enemigos/HuevoCoraza.gd" id="1_script_huevo"]
 [ext_resource type="Texture2D" uid="uid://c6s789123eclo" path="res://sprites/Enemigos/CorazaHematica/huevo_eclosion_sheet.png" id="2_sheet_eclosion"]
 [ext_resource type="Texture2D" uid="uid://c6s789123dest" path="res://sprites/Enemigos/CorazaHematica/huevo_destruido_sheet.png" id="3_sheet_destruido"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_huevo"]
 radius = 13.0
@@ -176,6 +177,7 @@ libraries = {
 autoplay = "idle"
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=987711005]
+script = ExtResource("health_bar_enemy")
 visible = false
 anchors_preset = 7
 anchor_left = 0.5

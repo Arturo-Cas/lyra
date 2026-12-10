@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/Enemigos/EstrellaXenoCyst.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://sprites/Enemigos/XenoCyst/estrella_clean.png" id="2_textura"]
 [ext_resource type="Texture2D" path="res://sprites/Escenarios/Mundo2/textura_luz_radial.png" id="3_textura_luz"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_estrella"]
 radius = 24.0
@@ -35,6 +36,7 @@ texture = ExtResource("3_textura_luz")
 texture_scale = 0.25
 
 [node name="BarraVida" type="ProgressBar" parent="."]
+script = ExtResource("health_bar_enemy")
 offset_left = -16.0
 offset_top = -30.0
 offset_right = 16.0

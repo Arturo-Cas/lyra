@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/Enemigos/MinaEspiculo.gd" id="1_script_mina"]
 [ext_resource type="Texture2D" uid="uid://cpcrp0lbh5j0i" path="res://sprites/Enemigos/Espiculo/mina_espiculo.png" id="2_textura_mina"]
+[ext_resource type="Script" path="res://scripts/Enemigos/BarraVidaEnemigo.gd" id="health_bar_enemy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mina"]
 radius = 24.0
@@ -33,6 +34,7 @@ texture = ExtResource("2_textura_mina")
 shape = SubResource("CircleShape2D_mina")
 
 [node name="BarraVida" type="ProgressBar" parent="." unique_id=987223004]
+script = ExtResource("health_bar_enemy")
 visible = false
 anchors_preset = 7
 anchor_left = 0.5
