@@ -645,4 +645,5 @@ surv_cn_exp_desc,Reduce el conteo a cada %d ataques y amplía la detonación a %
 surv_cn_ign_val,%d Ondas Ígneas (%d%% Daño),%d Igneous Waves (%d%% Damage)
 surv_cn_ign_desc,Intensifica las Zonas de Contención: liberan %d oleadas de llamas de %d px de alcance con %d%% de daño ígneo y quemadura.,Intensifies Containment Zones: they release %d flame waves with %d px reach dealing %d%% fire damage and burn.
 pause_options,Opciones,Options
+surv_evo_unlocked_title,¡EVOLUCIONES DESBLOQUEADAS!,SKILL EVOLUTIONS UNLOCKED!
 battle_inventory_full_discarded,¡Inventario lleno! (%d descartados. Libera espacio),Inventory full! (%d discarded. Free up space)

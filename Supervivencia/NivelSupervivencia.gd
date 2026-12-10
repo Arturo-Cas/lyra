@@ -14,6 +14,8 @@ const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
 const MARGEN_JUGABLE: float = 115.0
 const EXCEDENTE_CAMARA_PX: float = 400.0
 const MULTIPLICADOR_RADIO_EXPLOSION_ELITE: float = 1.5
+const DANO_BASE_EXPLOSION_ELITE: float = 18.0
+const QUEMADURA_BASE_EXPLOSION_ELITE: float = 16.0
 
 const ESCENA_HEROE_LYRA: PackedScene = preload("res://Supervivencia/LyraSupervivencia.tscn")
 const ESCENA_HEROE_PHAGOS: PackedScene = preload("res://Supervivencia/PhagosSupervivencia.tscn")
@@ -188,6 +190,11 @@ const MUSICA_MUNDO_3: String = "res://audio/Musica de fondo niveles 11 al 13.wav
 const MUSICA_JEFE_3: String = "res://audio/Musica de fondo jefe final.wav"
 
 func _ready() -> void:
+	# Traducir los textos definidos directamente en la escena al idioma activo.
+	if btn_reintentar != null:
+		btn_reintentar.text = tr("battle_retry")
+	if btn_menu_principal != null:
+		btn_menu_principal.text = tr("battle_main_menu")
 	var gestor_evo := get_node_or_null("/root/GestorGlobal")
 	if gestor_evo != null and "crono_desatada_activa" in gestor_evo:
 		gestor_evo.set("crono_desatada_activa", false)
@@ -282,6 +289,9 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil))
 	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil))
 	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)))
+	nodo.set_meta("multiplicador_vida_escalado_sup", mult_vida)
+	nodo.set_meta("multiplicador_dano_escalado_sup", mult_dano)
+	nodo.set_meta("multiplicador_vel_escalado_sup", mult_vel)
 	if es_jefe_root:
 		nodo.call("aplicar_escalado_tiempo", mult_vida, mult_dano, mult_vel, bono_defensa)
 		return
@@ -1167,6 +1177,86 @@ func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
 		lbl_it.add_theme_color_override("font_color", it.obtener_color_rareza().lightened(0.2))
 		vb_it.add_child(lbl_it)
 
+	var evoluciones_nuevas: Array = datos_rec.get("evoluciones", [])
+	if not evoluciones_nuevas.is_empty():
+		_agregar_evoluciones_desbloqueadas_fin(vb, evoluciones_nuevas)
+
+
+func _agregar_evoluciones_desbloqueadas_fin(contenedor: VBoxContainer, evoluciones: Array) -> void:
+	var datos_por_heroe: Dictionary = {
+		"lyra": {"nombre": "Lyra", "icono": TEX_HAB_LYRA_1, "color": Color(1.0, 0.38, 0.82, 1.0)},
+		"macrofago": {"nombre": "Phagos", "icono": TEX_HAB_PHAGOS_1, "color": Color(0.30, 0.90, 1.0, 1.0)},
+		"dendritica": {"nombre": "Aura", "icono": TEX_HAB_AURA_1, "color": Color(0.42, 1.0, 0.58, 1.0)}
+	}
+	var evoluciones_validas: Array[String] = []
+	for id_raw in evoluciones:
+		var id_heroe: String = str(id_raw)
+		if not datos_por_heroe.has(id_heroe):
+			push_warning("No hay icono de evolución configurado para el héroe: %s" % id_heroe)
+			continue
+		evoluciones_validas.append(id_heroe)
+	if evoluciones_validas.is_empty():
+		return
+
+	panel_fin.offset_top = -230.0
+	panel_fin.offset_bottom = 230.0
+
+	var fila_evoluciones := VBoxContainer.new()
+	fila_evoluciones.name = "EvolucionesDesbloqueadasFin"
+	fila_evoluciones.add_theme_constant_override("separation", 6)
+	contenedor.add_child(fila_evoluciones)
+
+	var titulo := Label.new()
+	titulo.text = tr("surv_evo_unlocked_title")
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 14)
+	titulo.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30, 1.0))
+	fila_evoluciones.add_child(titulo)
+
+	var fila_iconos := HBoxContainer.new()
+	fila_iconos.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila_iconos.add_theme_constant_override("separation", 14)
+	fila_evoluciones.add_child(fila_iconos)
+
+	for id_heroe in evoluciones_validas:
+		var datos: Dictionary = datos_por_heroe[id_heroe]
+		var elemento := VBoxContainer.new()
+		elemento.alignment = BoxContainer.ALIGNMENT_CENTER
+		elemento.add_theme_constant_override("separation", 3)
+		fila_iconos.add_child(elemento)
+
+		var marco_icono := PanelContainer.new()
+		marco_icono.custom_minimum_size = Vector2(54, 54)
+		marco_icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var estilo_icono := StyleBoxFlat.new()
+		estilo_icono.bg_color = Color(0.05, 0.08, 0.14, 1.0)
+		estilo_icono.border_color = datos["color"]
+		estilo_icono.set_border_width_all(3)
+		estilo_icono.set_corner_radius_all(8)
+		estilo_icono.set_content_margin_all(5)
+		estilo_icono.shadow_color = Color(datos["color"].r, datos["color"].g, datos["color"].b, 0.85)
+		estilo_icono.shadow_size = 8
+		marco_icono.add_theme_stylebox_override("panel", estilo_icono)
+		elemento.add_child(marco_icono)
+
+		var icono_habilidad := TextureRect.new()
+		icono_habilidad.custom_minimum_size = Vector2(40, 40)
+		icono_habilidad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono_habilidad.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icono_habilidad.texture = datos["icono"]
+		marco_icono.add_child(icono_habilidad)
+
+		var etiqueta_heroe := Label.new()
+		etiqueta_heroe.text = str(datos["nombre"])
+		etiqueta_heroe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta_heroe.add_theme_font_size_override("font_size", 11)
+		etiqueta_heroe.add_theme_color_override("font_color", datos["color"])
+		elemento.add_child(etiqueta_heroe)
+
+		var pulso_borde := marco_icono.create_tween().set_loops()
+		pulso_borde.tween_property(estilo_icono, "shadow_size", 14, 0.65).set_trans(Tween.TRANS_SINE)
+		pulso_borde.tween_property(estilo_icono, "shadow_size", 8, 0.65).set_trans(Tween.TRANS_SINE)
+
 
 func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	if _recompensas_otorgadas:
@@ -1183,13 +1273,14 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	var gestor := get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
+	var evoluciones_nuevas: Array[String] = []
 	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 25000:
-		if _nihil_derrotados_sup >= 1:
-			gestor.call("desbloquear_evolucion_heroe", "lyra")
-		if _topes_rotos_jefe >= 1:
-			gestor.call("desbloquear_evolucion_heroe", "macrofago")
-		if obtener_porcentaje_explorado() >= 100:
-			gestor.call("desbloquear_evolucion_heroe", "dendritica")
+		if _nihil_derrotados_sup >= 1 and _desbloquear_evolucion_si_nueva(gestor, "lyra"):
+			evoluciones_nuevas.append("lyra")
+		if _topes_rotos_jefe >= 1 and _desbloquear_evolucion_si_nueva(gestor, "macrofago"):
+			evoluciones_nuevas.append("macrofago")
+		if obtener_porcentaje_explorado() >= 100 and _desbloquear_evolucion_si_nueva(gestor, "dendritica"):
+			evoluciones_nuevas.append("dendritica")
 
 	var rarezas_a_dar: Array[Item.Rareza] = []
 	if puntos < 2500:
@@ -1215,7 +1306,13 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 				inv.call("agregar_artefacto", item_gen)
 			items_gen.append(item_gen)
 
-	return {"monedas": monedas_atp, "xp": xp_escuadron, "items": items_gen}
+	return {"monedas": monedas_atp, "xp": xp_escuadron, "items": items_gen, "evoluciones": evoluciones_nuevas}
+
+
+func _desbloquear_evolucion_si_nueva(gestor: Node, id_heroe: String) -> bool:
+	var ya_desbloqueada: bool = gestor.has_method("esta_evolucion_desbloqueada") and bool(gestor.call("esta_evolucion_desbloqueada", id_heroe))
+	gestor.call("desbloquear_evolucion_heroe", id_heroe)
+	return not ya_desbloqueada
 
 func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 	if GestorGlobal != null and GestorGlobal.has_method("obtener_datos_heroe"):
@@ -1336,6 +1433,7 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 			ind = pool[usados]
 		else:
 			ind = PanelContainer.new()
+			ind.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = col_fondo
 			sb.border_color = col_borde
@@ -1347,9 +1445,11 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 			sb.content_margin_bottom = 4
 			ind.add_theme_stylebox_override("panel", sb)
 			var hbox := HBoxContainer.new()
+			hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			hbox.add_theme_constant_override("separation", 4)
 			if tipo_icono == "tumba":
 				var tex_rect := TextureRect.new()
+				tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				tex_rect.texture = TEX_TUMBA
 				tex_rect.custom_minimum_size = Vector2(20, 20)
 				tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1357,6 +1457,7 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 				hbox.add_child(tex_rect)
 			elif tipo_icono == "contencion":
 				var tex_rect := TextureRect.new()
+				tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				var atlas := AtlasTexture.new()
 				atlas.atlas = TEX_CONTENCION_CIAN_SHEET
 				atlas.region = Rect2(0, 0, TEX_CONTENCION_CIAN_SHEET.get_width() / 15.0, TEX_CONTENCION_CIAN_SHEET.get_height())
@@ -1368,6 +1469,7 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 			if not etiqueta.is_empty():
 				var lbl := Label.new()
 				lbl.name = "LblInd"
+				lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				lbl.add_theme_font_size_override("font_size", 13)
 				lbl.add_theme_color_override("font_color", col_borde)
 				hbox.add_child(lbl)
@@ -2278,7 +2380,8 @@ func _generar_oleada() -> void:
 				enemigos_eliminados += 1
 				if es_elite:
 					if mod_elite == "Explosivo al morir":
-						_detonar_elite_explosivo(enemigo.position)
+						var mult_dano_elite: float = float(enemigo.get_meta("multiplicador_dano_escalado_sup", 1.0))
+						_detonar_elite_explosivo(enemigo.position, mult_dano_elite)
 					for _c in range(randi_range(3, 5)):
 						_soltar_celula_verde(enemigo.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
 				else:
@@ -2299,15 +2402,16 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 			if "vida_maxima" in enemigo:
 				enemigo.vida_maxima *= 1.45
 				enemigo.vida_actual = enemigo.vida_maxima
-			if "dano_ataque" in enemigo:
-				enemigo.dano_ataque *= 1.20
+			if "poder_ataque" in enemigo:
+				enemigo.poder_ataque *= 1.20
 			var timer_vamp := Timer.new()
 			timer_vamp.wait_time = 1.0
 			timer_vamp.autostart = true
 			timer_vamp.timeout.connect(func():
 				if is_instance_valid(enemigo) and "vida_actual" in enemigo and "vida_maxima" in enemigo:
 					if enemigo.vida_actual > 0.0 and enemigo.vida_actual < enemigo.vida_maxima:
-						enemigo.vida_actual = minf(enemigo.vida_maxima, enemigo.vida_actual + 4.0)
+						var mult_vida_elite: float = float(enemigo.get_meta("multiplicador_vida_escalado_sup", 1.0))
+						enemigo.vida_actual = minf(enemigo.vida_maxima, enemigo.vida_actual + 4.0 * mult_vida_elite)
 			)
 			enemigo.add_child(timer_vamp)
 		"Veloz":
@@ -2348,11 +2452,12 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 	return elegido
 
 
-func _detonar_elite_explosivo(pos: Vector2) -> void:
+func _detonar_elite_explosivo(pos: Vector2, multiplicador_dano: float = 1.0) -> void:
 	_lanzar_onda_fuego_solo_visual(pos, 135.0 * MULTIPLICADOR_RADIO_EXPLOSION_ELITE)
 	for h in _obtener_heroes_vivos():
 		if h.position.distance_to(pos) <= 130.0 * MULTIPLICADOR_RADIO_EXPLOSION_ELITE and h.has_method("recibir_dano"):
-			h.recibir_dano(18.0)
+			h.recibir_dano(DANO_BASE_EXPLOSION_ELITE * multiplicador_dano)
+			_aplicar_quemadura_a_enemigo(h, QUEMADURA_BASE_EXPLOSION_ELITE * multiplicador_dano)
 
 
 func _lanzar_onda_fuego_solo_visual(pos: Vector2, radio_max: float = 140.0) -> void:
@@ -2809,11 +2914,14 @@ func _finalizar_contencion_critica_derrota() -> void:
 	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("escupir_oleada_elite_y_desaparecer"):
 		_quiste_cc.call("escupir_oleada_elite_y_desaparecer", func(enem_elite: Node2D):
 			if is_instance_valid(enem_elite):
-				_aplicar_modificador_elite_supervivencia(enem_elite)
+				var mod_elite: String = _aplicar_modificador_elite_supervivencia(enem_elite)
 				enem_elite.tree_exited.connect(func():
 					if is_inside_tree():
 						_verificar_baja_lyra_supervivencia(enem_elite)
 						enemigos_eliminados += 1
+						if mod_elite == "Explosivo al morir":
+							var mult_dano_elite: float = float(enem_elite.get_meta("multiplicador_dano_escalado_sup", 1.0))
+							_detonar_elite_explosivo(enem_elite.position, mult_dano_elite)
 						for _c in range(randi_range(3, 5)):
 							_soltar_celula_verde(enem_elite.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
 				)
@@ -2946,17 +3054,19 @@ func _mostrar_texto_flotante_cc(pos: Vector2, texto: String, color: Color) -> vo
 	tw.tween_property(lbl, "modulate:a", 0.0, 1.1)
 	tw.chain().tween_callback(lbl.queue_free)
 
-func _aplicar_quemadura_a_enemigo(enemigo: Node2D) -> void:
+func _aplicar_quemadura_a_enemigo(enemigo: Node2D, dps_custom: float = 16.0) -> void:
 	if not is_instance_valid(enemigo):
 		return
 	var existente: Node = enemigo.get_node_or_null("EfectoQuemaduraEnemigo")
 	if existente != null:
 		existente.set_meta("tiempo_restante", 5.0)
+		if dps_custom > float(existente.get_meta("dano_seg", 16.0)):
+			existente.set_meta("dano_seg", dps_custom)
 		return
 	var q := Node.new()
 	q.name = "EfectoQuemaduraEnemigo"
 	q.set_meta("tiempo_restante", 5.0)
-	q.set_meta("dano_seg", 16.0)
+	q.set_meta("dano_seg", dps_custom)
 	q.set_script(SCRIPT_QUEMADURA_ENEMIGO)
 	enemigo.add_child(q)
 
