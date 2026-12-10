@@ -38,6 +38,33 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 2 # Detecta héroes (capa 2)
 	body_entered.connect(_on_body_entered)
+	if llamas_rojas:
+		_configurar_apariencia_llama_roja()
+
+func _configurar_apariencia_llama_roja() -> void:
+	if sprite != null:
+		var halo := Sprite2D.new()
+		halo.name = "HaloLlamaElite"
+		halo.texture = sprite.texture
+		halo.scale = Vector2(1.4, 1.4)
+		halo.modulate = Color(1.0, 0.08, 0.2, 0.7)
+		halo.z_index = -1
+		var material := CanvasItemMaterial.new()
+		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		halo.material = material
+		add_child(halo)
+		sprite.modulate = Color(1.0, 0.65, 0.85, 1.0)
+
+	if particulas != null:
+		var gradiente := Gradient.new()
+		gradiente.colors = PackedColorArray([
+			Color(1.0, 0.72, 0.82, 0.98),
+			Color(1.0, 0.08, 0.2, 0.88),
+			Color(0.45, 0.0, 0.08, 0.0)
+		])
+		particulas.color_ramp = gradiente
+		particulas.amount = 22
+		particulas.lifetime = 0.45
 
 func _physics_process(delta: float) -> void:
 	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):

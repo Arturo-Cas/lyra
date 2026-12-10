@@ -1389,7 +1389,7 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
 	var evoluciones_nuevas: Array[String] = []
-	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 25000:
+	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 15000:
 		if _nihil_derrotados_sup >= 1 and _desbloquear_evolucion_si_nueva(gestor, "lyra"):
 			evoluciones_nuevas.append("lyra")
 		if _topes_rotos_jefe >= 1 and _desbloquear_evolucion_si_nueva(gestor, "macrofago"):
