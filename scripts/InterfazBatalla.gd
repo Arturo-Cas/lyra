@@ -1817,7 +1817,7 @@ func _mostrar_consejo_derrota() -> void:
 	panel.add_theme_stylebox_override("panel", estilo)
 
 	var lbl := Label.new()
-	lbl.text = "Consejo táctico: Puedes volver al Menú de Inicio para gastar tus puntos de habilidad disponibles, mejorar tus objetos y equiparlos. Tu progreso se conservará para que regreses a este mismo nivel más preparado."
+	lbl.text = tr("defeat_tactical_advice")
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

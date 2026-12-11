@@ -248,6 +248,7 @@ battle_victory,¡VICTORIA!,VICTORY!
 battle_rewards,RECOMPENSAS OBTENIDAS,REWARDS EARNED
 battle_retry,REINTENTAR NIVEL,RETRY LEVEL
 battle_main_menu,MENÚ PRINCIPAL,MAIN MENU
+defeat_tactical_advice,"Consejo táctico: Puedes volver al Menú de Inicio para gastar tus puntos de habilidad disponibles, mejorar tus objetos y equiparlos. Tu progreso se conservará para que regreses a este mismo nivel más preparado.","Tactical Tip: You can return to the Main Menu to spend your available skill points, upgrade your items, and equip them. Your progress will be saved so you can return to this level better prepared."
 tut_surv_subtitle,GUÍA RÁPIDA DE SUPERVIVENCIA,SURVIVAL QUICK GUIDE
 tut_btn_prev,◀ ANTERIOR,◀ PREVIOUS
 tut_btn_next,SIGUIENTE ▶,NEXT ▶

@@ -1641,13 +1641,14 @@ func reproducir_sfx_phagos_bastion_sinaptico() -> void:
 # Para qué sirve: Asegurar que el Singleton está activo al iniciar el juego.
 # Cómo funciona: Godot invoca `_ready()` en todos los Autoloads antes de cargar la escena principal.
 func _ready() -> void:
+	if OS.get_name() == "Android":
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+		get_tree().quit_on_go_back = false
+		get_tree().auto_accept_quit = false
 	_cargar_idioma()
 	_inicializar_audio_ui()
 	cargar_progreso_desde_disco()
 	cargar_records_supervivencia()
-	if OS.get_name() == "Android":
-		get_tree().auto_accept_quit = false
-		get_tree().quit_on_go_back = false
 	print("[GestorGlobal] Singleton inicializado con éxito.")
 	print("[GestorGlobal] Escuadrón activo predeterminado: ", escuadron_seleccionado)
 
