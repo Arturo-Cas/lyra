@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Lyra"
+config/name="Inmunis"
 run/main_scene="res://escenas/Inicio.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://Assets/AppIcon/lyra_icon_1024.png"
