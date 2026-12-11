@@ -499,6 +499,8 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 	else:
 		super.ordenar_movimiento_a(nuevo_destino)
 func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	teletransportando = true
 	esta_moviendose = false
 	velocity = Vector2.ZERO
@@ -518,25 +520,40 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 			var t: float = float(i) / float(num_sombras)
 			var pos_sombra: Vector2 = origen.lerp(destino_final, t)
 			_crear_espejismo_residual(pos_sombra, t, direccion_norm)
-	var tween_dash = create_tween()
+	var tween_dash: Tween = create_tween()
+	if tween_dash == null:
+		push_error("[Lyra] No se pudo crear el tween de teletransportación.")
+		global_position = destino_final
+		posicion_objetivo = destino_final
+		teletransportando = false
+		reproducir_idle()
+		return
+	tween_dash.set_parallel(true)
+	tween_dash.tween_property(self, "global_position", destino_final, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if visual != null:
 		var escala_base_x: float = visual.scale.x
-		tween_dash.set_parallel(true)
-		tween_dash.tween_property(self, "global_position", destino_final, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tween_dash.tween_property(visual, "scale", Vector2(escala_base_x * 1.35, escala_base_visual.y * 0.77), 0.04)
 		tween_dash.tween_property(visual, "modulate", Color(0.4, 0.8, 1.5, 0.6), 0.04)
 	await tween_dash.finished
+	if not is_inside_tree() or is_queued_for_deletion():
+		teletransportando = false
+		return
 	global_position = destino_final
 	posicion_objetivo = destino_final
 	if agente_navegacion != null:
 		agente_navegacion.target_position = destino_final
-	var tween_frenada = create_tween()
 	if visual != null:
+		var tween_frenada: Tween = create_tween()
 		var escala_final_x: float = -abs(escala_base_visual.x) if (visual.scale.x < 0.0) else abs(escala_base_visual.x)
-		tween_frenada.set_parallel(true)
-		tween_frenada.tween_property(visual, "scale", Vector2(escala_final_x, escala_base_visual.y), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tween_frenada.tween_property(visual, "modulate", Color.WHITE, 0.09)
-	await tween_frenada.finished
+		if tween_frenada != null:
+			tween_frenada.set_parallel(true)
+			tween_frenada.tween_property(visual, "scale", Vector2(escala_final_x, escala_base_visual.y), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tween_frenada.tween_property(visual, "modulate", Color.WHITE, 0.09)
+			await tween_frenada.finished
+		else:
+			push_error("[Lyra] No se pudo crear el tween de frenado.")
+			visual.scale = Vector2(escala_final_x, escala_base_visual.y)
+			visual.modulate = Color.WHITE
 	teletransportando = false
 	reproducir_idle()
 	print("[Lyra] ¡Ghost Dash completado con espejismos residuales a: ", destino_final)
@@ -544,7 +561,7 @@ func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance:
 	if animated_sprite_2d == null or animated_sprite_2d.sprite_frames == null:
 		return
 	var parent_escena: Node = get_parent()
-	if parent_escena == null:
+	if parent_escena == null or not parent_escena.is_inside_tree():
 		return
 	var sombra: Sprite2D = Sprite2D.new()
 	if animated_sprite_2d.sprite_frames.has_animation(animated_sprite_2d.animation):
@@ -560,7 +577,11 @@ func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance:
 	sombra.modulate = color_espectral
 	parent_escena.add_child(sombra)
 	var duracion_desvanecer: float = 0.22 + factor_progreso * 0.08
-	var tween_sombra = sombra.create_tween()
+	var tween_sombra: Tween = sombra.create_tween()
+	if tween_sombra == null:
+		push_error("[Lyra] No se pudo crear el tween del espejismo residual.")
+		sombra.queue_free()
+		return
 	tween_sombra.set_parallel(true)
 	tween_sombra.tween_property(sombra, "global_position", sombra.global_position - dir_avance * 6.0, duracion_desvanecer).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween_sombra.tween_property(sombra, "modulate:a", 0.0, duracion_desvanecer).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -595,8 +616,12 @@ func activar_evolucion_habilidad_1() -> void:
 	tint.color = Color(0.08, 0.14, 0.34, 0.0)
 	capa_fx.add_child(tint)
 	get_tree().root.add_child(capa_fx)
-	var tw_fx := capa_fx.create_tween()
-	tw_fx.tween_property(tint, "color:a", 0.38, 0.22)
+	var tw_fx: Tween = capa_fx.create_tween()
+	if tw_fx != null:
+		tw_fx.tween_property(tint, "color:a", 0.38, 0.22)
+	else:
+		push_error("[Lyra] No se pudo crear el tween de entrada del efecto crono.")
+		tint.color.a = 0.38
 	var tw := create_tween()
 	tw.tween_interval(dur_evo)
 	tw.tween_callback(func():
@@ -608,7 +633,14 @@ func activar_evolucion_habilidad_1() -> void:
 			poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_crono_activo)
 			_bono_dano_crono_activo = 0.0
 		if is_instance_valid(capa_fx):
-			var tw_out := capa_fx.create_tween()
-			tw_out.tween_property(tint, "color:a", 0.0, 0.3)
-			tw_out.tween_callback(capa_fx.queue_free)
+			if capa_fx.is_inside_tree() and not capa_fx.is_queued_for_deletion():
+				var tw_out: Tween = capa_fx.create_tween()
+				if tw_out != null:
+					tw_out.tween_property(tint, "color:a", 0.0, 0.3)
+					tw_out.tween_callback(capa_fx.queue_free)
+				else:
+					push_error("[Lyra] No se pudo crear el tween de salida del efecto crono.")
+					capa_fx.queue_free()
+			else:
+				capa_fx.queue_free()
 	)

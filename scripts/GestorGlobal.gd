@@ -298,6 +298,7 @@ const SFX_NIHIL_ISLA_CAIDA: AudioStream = preload("res://audio/Isla caida.wav")
 const SFX_NIHIL_RAYO: AudioStream = preload("res://audio/Rayo Nihil Genome.mp3")
 
 const MUSICA_MENUS: AudioStream = preload("res://audio/MenuInicio/Menu inicio.wav")
+const MUSICA_MENUS_ALTERNATIVA: AudioStream = preload("res://audio/Musica menu inicio 2.mp3")
 const MUSICA_BATALLA_MUNDO_1: AudioStream = preload("res://audio/Batalla mundo 1.wav")
 const MUSICA_JEFE_MUNDO_1: AudioStream = preload("res://audio/Jefe mundo1.wav")
 const MUSICA_BATALLA_MUNDO_2: AudioStream = preload("res://audio/Musica de fondo mundo 2.wav")
@@ -320,6 +321,8 @@ var _reproductor_sfx_ui: AudioStreamPlayer = null
 var _pool_sfx_gameplay: Array[AudioStreamPlayer] = []
 var _indice_pool_sfx: int = 0
 var _reproductor_musica_menus: AudioStreamPlayer = null
+var _tween_musica_menus: Tween = null
+var _seleccion_pista_menu_pendiente: bool = true
 var _reproductor_musica_batalla: AudioStreamPlayer = null
 var _reproductor_musica_niebla_b: AudioStreamPlayer = null
 const RUTA_AJUSTES_AUDIO: String = "user://ajustes_audio.cfg"
@@ -575,28 +578,65 @@ func _process(_delta: float) -> void:
 	if dur > inicio_sostenido + 0.25 and _reproductor_sfx_xeno_cyst_rayo.get_playback_position() >= fin_sostenido:
 		_reproductor_sfx_xeno_cyst_rayo.seek(inicio_sostenido)
 
-## Inicia la música de menús si no está sonando ya. Al estar en el Singleton, continúa sonando
-## sin interrumpirse ni reiniciarse al cambiar entre Menú Inicio, Ventana Héroes, Opciones, etc.
-func iniciar_musica_menus() -> void:
+## Conserva la música en submenús y permite elegir una pista nueva al entrar al menú principal.
+func iniciar_musica_menus(elegir_pista_aleatoria: bool = false) -> void:
 	detener_musica_batalla(false)
-	if _reproductor_musica_menus != null and not _reproductor_musica_menus.playing:
-		_reproductor_musica_menus.volume_db = VOLUMEN_MUSICA_MENUS_DB
+	if _reproductor_musica_menus == null:
+		return
+	var seleccionar_pista_nueva: bool = elegir_pista_aleatoria and _seleccion_pista_menu_pendiente
+	if _reproductor_musica_menus.playing and not seleccionar_pista_nueva:
+		if _tween_musica_menus == null or not _tween_musica_menus.is_valid():
+			_reproductor_musica_menus.volume_db = VOLUMEN_MUSICA_MENUS_DB
+		return
+	if _tween_musica_menus != null and _tween_musica_menus.is_valid():
+		_tween_musica_menus.kill()
+
+	var musica_objetivo: AudioStream = _reproductor_musica_menus.stream
+	if seleccionar_pista_nueva:
+		var opciones: Array[AudioStream] = [MUSICA_MENUS, MUSICA_MENUS_ALTERNATIVA]
+		musica_objetivo = opciones[randi_range(0, opciones.size() - 1)]
+		_seleccion_pista_menu_pendiente = false
+
+	if musica_objetivo == null:
+		push_warning("[GestorGlobal] No hay una pista de música de menú disponible.")
+		return
+
+	if _reproductor_musica_menus.playing:
+		_tween_musica_menus = create_tween()
+		_tween_musica_menus.tween_property(_reproductor_musica_menus, "volume_db", -40.0, 0.5)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_tween_musica_menus.tween_callback(func():
+			if is_instance_valid(_reproductor_musica_menus):
+				_reproductor_musica_menus.stream = musica_objetivo
+				_reproductor_musica_menus.play()
+		)
+	else:
+		_reproductor_musica_menus.stream = musica_objetivo
+		_reproductor_musica_menus.volume_db = -40.0
 		_reproductor_musica_menus.play()
+		_tween_musica_menus = create_tween()
+
+	_tween_musica_menus.tween_property(_reproductor_musica_menus, "volume_db", VOLUMEN_MUSICA_MENUS_DB, 0.7)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Detiene la música de menús con un desvanecimiento suave (fade-out) cuando comienza la partida
 func detener_musica_menus(desvanecer: bool = true) -> void:
+	_seleccion_pista_menu_pendiente = true
+	if _tween_musica_menus != null and _tween_musica_menus.is_valid():
+		_tween_musica_menus.kill()
 	if _reproductor_musica_menus == null or not _reproductor_musica_menus.playing:
 		return
 	if desvanecer:
-		var tw = create_tween()
-		tw.tween_property(_reproductor_musica_menus, "volume_db", -40.0, 0.6)
-		tw.finished.connect(func():
-			if _reproductor_musica_menus != null:
+		_tween_musica_menus = create_tween()
+		_tween_musica_menus.tween_property(_reproductor_musica_menus, "volume_db", -40.0, 0.6)
+		_tween_musica_menus.tween_callback(func():
+			if is_instance_valid(_reproductor_musica_menus):
 				_reproductor_musica_menus.stop()
 				_reproductor_musica_menus.volume_db = VOLUMEN_MUSICA_MENUS_DB
 		)
 	else:
 		_reproductor_musica_menus.stop()
+		_reproductor_musica_menus.volume_db = VOLUMEN_MUSICA_MENUS_DB
 
 ## Qué hace: Actualiza la música de fondo correspondiente al nivel actual (1-4 -> Mundo 1, 5 -> Jefe 1, 6-9 -> Mundo 2, 10 -> Jefe 2, 11-13 -> Mundo 3).
 ## Para qué sirve: Reproducir la pista ambiental de cada mundo con continuidad entre niveles y transiciones suaves.

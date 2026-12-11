@@ -132,6 +132,11 @@ var _ultimo_tap_boton: Dictionary = {}
 var _cooldowns_hab1: Array[float] = [0.0, 0.0, 0.0]
 var _cooldowns_hab2: Array[float] = [0.0, 0.0, 0.0]
 var _reproductor_musica: AudioStreamPlayer = null
+var _tween_cambio_musica: Tween = null
+var _ruta_musica_actual: String = ""
+var _jefes_aparecidos_para_musica: int = 0
+var _musica_qui_activa: bool = false
+var _ruta_musica_previa_quiste: String = ""
 var _poderes: Node2D = null
 var _tarjetas_comunes_elegidas: int = 0
 var _ids_exclusivas_elegidas: Array[String] = []
@@ -202,6 +207,16 @@ const MUSICA_MUNDO_2: String = "res://audio/Musica de fondo mundo 2.wav"
 const MUSICA_JEFE_2: String = "res://audio/Jefe Xeno Cyst.wav"
 const MUSICA_MUNDO_3: String = "res://audio/Musica de fondo niveles 11 al 13.wav"
 const MUSICA_JEFE_3: String = "res://audio/Musica de fondo jefe final.wav"
+const MUSICA_SUPERVIVENCIA: String = "res://audio/Musica supervivencia.mp3"
+const MUSICA_QUISTE_GIGANTE: String = "res://audio/Musica de quiste gigante.mp3"
+const MUSICAS_COMBATE_SUPERVIVENCIA: Array[String] = [
+	MUSICA_MUNDO_1,
+	MUSICA_JEFE_1,
+	MUSICA_MUNDO_2,
+	MUSICA_JEFE_2,
+	MUSICA_MUNDO_3,
+	MUSICA_JEFE_3
+]
 
 func _ready() -> void:
 	# Traducir los textos definidos directamente en la escena al idioma activo.
@@ -282,6 +297,17 @@ func _intentar_aplicar_elite_automatico(nodo: Node) -> void:
 		return
 	var modificador: String = _aplicar_modificador_elite_supervivencia(elite)
 	_conectar_explosion_elite(elite, modificador)
+
+
+func _cambiar_musica_por_aparicion_jefe() -> void:
+	_jefes_aparecidos_para_musica += 1
+	var opciones: Array[String] = MUSICAS_COMBATE_SUPERVIVENCIA.duplicate()
+	if _jefes_aparecidos_para_musica >= 2:
+		opciones.append(MUSICA_SUPERVIVENCIA)
+	if opciones.size() > 1 and opciones.has(_ruta_musica_actual):
+		opciones.erase(_ruta_musica_actual)
+	var ruta: String = opciones[randi_range(0, opciones.size() - 1)]
+	_cambiar_musica(ruta)
 
 
 func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
@@ -424,15 +450,56 @@ func _configurar_musica() -> void:
 		if _reproductor_musica.stream != null:
 			_reproductor_musica.play()
 	)
-	_cambiar_musica(MUSICA_MUNDO_1)
+	_cambiar_musica(MUSICA_SUPERVIVENCIA)
 
 func _cambiar_musica(ruta: String) -> void:
-	if _reproductor_musica == null or not ResourceLoader.exists(ruta):
+	if _musica_qui_activa and ruta != MUSICA_QUISTE_GIGANTE:
+		_ruta_musica_previa_quiste = ruta
+		return
+	if _reproductor_musica == null:
+		return
+	if not ResourceLoader.exists(ruta):
+		push_warning("[Supervivencia] No se encontró la pista de música: %s" % ruta)
 		return
 	var stream := load(ruta) as AudioStream
-	if stream != null and _reproductor_musica.stream != stream:
+	if stream == null:
+		push_warning("[Supervivencia] No se pudo cargar la pista de música: %s" % ruta)
+		return
+	if ruta == _ruta_musica_actual and _reproductor_musica.playing:
+		return
+	if _tween_cambio_musica != null and _tween_cambio_musica.is_valid():
+		_tween_cambio_musica.kill()
+	_ruta_musica_actual = ruta
+	if not _reproductor_musica.playing:
 		_reproductor_musica.stream = stream
+		_reproductor_musica.volume_db = -40.0
 		_reproductor_musica.play()
+		_tween_cambio_musica = create_tween()
+		_tween_cambio_musica.tween_property(_reproductor_musica, "volume_db", -6.0, 0.8)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		return
+	_tween_cambio_musica = create_tween()
+	_tween_cambio_musica.tween_property(_reproductor_musica, "volume_db", -40.0, 0.55)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_cambio_musica.tween_callback(func():
+		if is_instance_valid(_reproductor_musica) and _ruta_musica_actual == ruta:
+			_reproductor_musica.stream = stream
+			_reproductor_musica.play()
+	)
+	_tween_cambio_musica.tween_property(_reproductor_musica, "volume_db", -6.0, 0.75)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _actualizar_escala_elite_supervivencia() -> void:
+	if contenedor_entidades == null:
+		return
+	for nodo in contenedor_entidades.get_children():
+		if not is_instance_valid(nodo) or nodo.is_queued_for_deletion() or not nodo is Node2D or not nodo.has_meta("factor_escala_elite_sup"):
+			continue
+		var escala_aplicada: Vector2 = nodo.get_meta("escala_elite_aplicada_sup", nodo.scale)
+		if not nodo.scale.is_equal_approx(escala_aplicada):
+			nodo.scale *= float(nodo.get_meta("factor_escala_elite_sup", 1.0))
+			nodo.set_meta("escala_elite_aplicada_sup", nodo.scale)
 
 func _configurar_navegacion_5x5() -> void:
 	var nav_region := NavigationRegion2D.new()
@@ -1479,6 +1546,7 @@ func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	tiempo_sobrevivido += delta
+	_actualizar_escala_elite_supervivencia()
 	if _cooldown_conjunta > 0.0:
 		_cooldown_conjunta = maxf(0.0, _cooldown_conjunta - delta)
 	for i in range(3):
@@ -1786,11 +1854,8 @@ func _actualizar_jefe(delta: float) -> void:
 		if ciclo == 0:
 			_pilares_activos_lava = true # Activa ataques de lava de los pilares desde el Jefe 1 en adelante
 		var escenas_jefes := [ESCENA_JEFE_1, ESCENA_JEFE_2, ESCENA_JEFE_3]
-		var musicas_jefes := [MUSICA_JEFE_1, MUSICA_JEFE_2, MUSICA_JEFE_3]
-		var musicas_post := [MUSICA_MUNDO_2, MUSICA_MUNDO_3, MUSICA_MUNDO_1]
 		var niveles_tarjeta := [6, 11, 11]
 
-		_cambiar_musica(musicas_jefes[ciclo])
 		var jefe: Node2D = escenas_jefes[ciclo].instantiate()
 		jefe.set_meta("elite_probabilidad_evaluada_sup", true)
 		if ciclo == 2:
@@ -1801,7 +1866,6 @@ func _actualizar_jefe(delta: float) -> void:
 			jefe.position = _obtener_posicion_segura_sin_pilar((ref.position + Vector2(360, 0)).clamp(Vector2(150, 150), Vector2(MAPA_ANCHO - 150, MAPA_ALTO - 150)), 185.0)
 		_jefes_activos.append(jefe)
 		_jefe_activo = jefe
-		var musica_siguiente: String = musicas_post[ciclo]
 		var nivel_tarjeta: int = niveles_tarjeta[ciclo]
 		jefe.tree_exited.connect(func():
 			if is_inside_tree():
@@ -1821,8 +1885,6 @@ func _actualizar_jefe(delta: float) -> void:
 					_nihil_derrotados_sup += 1
 				print("[Supervivencia] ¡Jefe eliminado! Tope de escalado enemigo ampliado a nivel %d." % _topes_rotos_jefe)
 
-				if _jefes_activos.is_empty():
-					_cambiar_musica(musica_siguiente)
 				if get_node_or_null("PantallaMejorasSupervivencia") == null and not panel_fin.visible:
 					_nivel_tarjeta_pendiente = nivel_tarjeta
 					_mostrar_eleccion_tarjeta(true)
@@ -1830,6 +1892,7 @@ func _actualizar_jefe(delta: float) -> void:
 					_cola_tarjetas_heroe.append(nivel_tarjeta)
 		)
 		contenedor_entidades.add_child(jefe)
+		_cambiar_musica_por_aparicion_jefe()
 		if es_elite_jefe:
 			var modificador_jefe: String = _aplicar_modificador_elite_supervivencia(jefe)
 			_conectar_explosion_elite(jefe, modificador_jefe)
@@ -2656,7 +2719,10 @@ func _aplicar_modificador_elite_supervivencia(enemigo: Node2D) -> String:
 		if enemigo.has_method("_actualizar_ui"):
 			enemigo.call("_actualizar_ui")
 
-	enemigo.scale *= escala_elite * 1.2
+	var factor_escala_elite: float = escala_elite * 1.2
+	enemigo.scale *= factor_escala_elite
+	enemigo.set_meta("factor_escala_elite_sup", factor_escala_elite)
+	enemigo.set_meta("escala_elite_aplicada_sup", enemigo.scale)
 	enemigo.modulate = color_elite
 
 	var lbl := Label.new()
@@ -3054,6 +3120,9 @@ func _cancelar_contencion_sin_iniciar() -> void:
 
 func _comenzar_desafio_contencion_critica() -> void:
 	_estado_cc = 3
+	_ruta_musica_previa_quiste = _ruta_musica_actual
+	_musica_qui_activa = true
+	_cambiar_musica(MUSICA_QUISTE_GIGANTE)
 	_timer_cc_desafio = DURACION_DESAFIO_CONTENCION
 	_timer_onda_quiste_cc = _intervalo_onda_quiste_cc
 	if _lbl_conteo_cc != null:
@@ -3299,6 +3368,7 @@ func _finalizar_contencion_critica_victoria() -> void:
 	if _estado_cc != 3:
 		return
 	_estado_cc = 0
+	_restaurar_musica_tras_quiste()
 	var origen_recompensas: Vector2 = _centro_cc
 	_soltar_recompensas_contencion_critica(origen_recompensas)
 	for ei in _enemigos_internos_cc:
@@ -3326,10 +3396,19 @@ func _finalizar_contencion_critica_victoria() -> void:
 	)
 
 
+func _restaurar_musica_tras_quiste() -> void:
+	_musica_qui_activa = false
+	var ruta_regreso: String = _ruta_musica_previa_quiste
+	_ruta_musica_previa_quiste = ""
+	if not ruta_regreso.is_empty():
+		_cambiar_musica(ruta_regreso)
+
+
 func _finalizar_contencion_critica_derrota() -> void:
 	if _estado_cc != 3:
 		return
 	_estado_cc = 0
+	_restaurar_musica_tras_quiste()
 	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("escupir_oleada_elite_y_desaparecer"):
 		_quiste_cc.call("escupir_oleada_elite_y_desaparecer", func(enem_elite: Node2D):
 			if is_instance_valid(enem_elite):

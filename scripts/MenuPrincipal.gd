@@ -75,7 +75,7 @@ func _ready() -> void:
 
 	# Iniciar música persistente en los menús
 	if GestorGlobal != null and GestorGlobal.has_method("iniciar_musica_menus"):
-		GestorGlobal.iniciar_musica_menus()
+		GestorGlobal.iniciar_musica_menus(true)
 
 	_crear_submenu_mision_y_confirmacion()
 

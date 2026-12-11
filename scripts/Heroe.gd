@@ -7,6 +7,8 @@
 # ==============================================================================
 extends CharacterBody2D
 
+const SFX_CAMINAR_HEROES: AudioStreamWAV = preload("res://audio/Caminar heroes.wav")
+
 # --- DEFINICIÓN DE SEÑALES ---
 # Qué hace: Declara eventos a los que otros nodos pueden suscribirse (patrón observador).
 # Para qué sirve: Notifica cuando el héroe realiza un ataque, recibe daño, muere o es pulsado en pantalla.
@@ -299,6 +301,9 @@ var bono_velocidad_resonancia: float = 0.0
 var material_escudo_supervivencia_lyra: ShaderMaterial = null
 var nodo_escudo_supervivencia_lyra: ColorRect = null
 var nodo_escudo_pixel_lyra: AnimatedSprite2D = null
+var reproductor_sonido_caminata: AudioStreamPlayer2D = null
+var _tween_sonido_caminata: Tween = null
+var _posicion_caminata_anterior: Vector2 = Vector2.ZERO
 @onready var brazo_organico: Node2D = get_node_or_null("PivoteArma/BrazoOrganico")
 @onready var mano_ballesta: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoBallesta")
 @onready var mano_daga: Node2D = get_node_or_null("PivoteArma/BrazoOrganico/ManoDaga")
@@ -329,6 +334,7 @@ func _ready() -> void:
 
 	# Unimos al héroe al grupo global "heroes" para permitir consultas eficientes.
 	add_to_group("heroes")
+	_inicializar_sonido_caminata()
 
 	# --- SISTEMA DE PROFUNDIDAD VISUAL Y-SORT (ESTILO KINGDOM RUSH) ---
 	y_sort_enabled = true
@@ -652,6 +658,51 @@ func _physics_process(delta: float) -> void:
 		_actualizar_barra_blindada()
 
 	_procesar_fx_crono_heroe(delta)
+	_actualizar_sonido_caminata()
+
+
+func _inicializar_sonido_caminata() -> void:
+	var stream_caminata := SFX_CAMINAR_HEROES.duplicate() as AudioStreamWAV
+	if stream_caminata == null:
+		push_error("[Heroe] No se pudo preparar el sonido de caminata.")
+		return
+	stream_caminata.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	reproductor_sonido_caminata = AudioStreamPlayer2D.new()
+	reproductor_sonido_caminata.name = "ReproductorSonidoCaminata"
+	reproductor_sonido_caminata.stream = stream_caminata
+	reproductor_sonido_caminata.volume_db = 0.0
+	reproductor_sonido_caminata.max_distance = 2400.0
+	reproductor_sonido_caminata.attenuation = 0.0
+	if AudioServer.get_bus_index("SFX") != -1:
+		reproductor_sonido_caminata.bus = "SFX"
+	add_child(reproductor_sonido_caminata)
+	_posicion_caminata_anterior = global_position
+
+
+func _actualizar_sonido_caminata() -> void:
+	if reproductor_sonido_caminata == null:
+		return
+	var distancia_recorrida: float = global_position.distance_to(_posicion_caminata_anterior)
+	_posicion_caminata_anterior = global_position
+	var hay_movimiento_real: bool = (
+		(modo_marcha_victoria or esta_moviendose)
+		and not esta_inmovilizado
+		and distancia_recorrida > 0.1
+	)
+	if hay_movimiento_real:
+		if _tween_sonido_caminata != null and _tween_sonido_caminata.is_valid():
+			_tween_sonido_caminata.kill()
+		reproductor_sonido_caminata.volume_db = 0.0
+		if not reproductor_sonido_caminata.playing:
+			reproductor_sonido_caminata.play()
+	elif reproductor_sonido_caminata.playing and (_tween_sonido_caminata == null or not _tween_sonido_caminata.is_valid()):
+		_tween_sonido_caminata = create_tween()
+		_tween_sonido_caminata.tween_property(reproductor_sonido_caminata, "volume_db", -40.0, 0.12)
+		_tween_sonido_caminata.tween_callback(func():
+			if is_instance_valid(reproductor_sonido_caminata):
+				reproductor_sonido_caminata.stop()
+				reproductor_sonido_caminata.volume_db = 0.0
+		)
 
 
 # ==============================================================================

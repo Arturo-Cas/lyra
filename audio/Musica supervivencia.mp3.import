@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bolr5wq5w0sra"
+path="res://.godot/imported/Musica supervivencia.mp3-92787d837c448ff3ab391b91d9ff8d23.mp3str"
+
+[deps]
+
+source_file="res://audio/Musica supervivencia.mp3"
+dest_files=["res://.godot/imported/Musica supervivencia.mp3-92787d837c448ff3ab391b91d9ff8d23.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

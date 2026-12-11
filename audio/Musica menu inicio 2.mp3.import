@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://caaro1oesu0je"
+path="res://.godot/imported/Musica menu inicio 2.mp3-f1cb8022a43319c0cc8be616f4b55320.mp3str"
+
+[deps]
+
+source_file="res://audio/Musica menu inicio 2.mp3"
+dest_files=["res://.godot/imported/Musica menu inicio 2.mp3-f1cb8022a43319c0cc8be616f4b55320.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
