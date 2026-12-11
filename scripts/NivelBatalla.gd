@@ -1865,6 +1865,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if punto_mas_cercano != Vector2.ZERO:
 				destino_final = punto_mas_cercano
 
+		if nivel14_modo_activo:
+			destino_final = _normalizar_destino_isla_nivel14(destino_final)
+
 		# Validación de islas destruidas en escenarios con islas flotantes:
 		if not _es_trayectoria_isla_valida(heroe_seleccionado.global_position, destino_final):
 			print("[NivelBatalla] Destino rechazado: La isla objetivo o su camino ha caído.")
@@ -1881,9 +1884,50 @@ func _unhandled_input(event: InputEvent) -> void:
 			destino_final.y = clamp(destino_final.y, 240.0, 632.0)
 
 		if heroe_seleccionado.has_method("ordenar_movimiento_a"):
-			heroe_seleccionado.ordenar_movimiento_a(destino_final)
+			var puntos_ruta_isla: Array[Vector2] = _crear_ruta_segura_isla_nivel14(heroe_seleccionado.global_position, destino_final)
+			if puntos_ruta_isla.size() > 1 and heroe_seleccionado.has_method("ordenar_movimiento_por_puntos"):
+				heroe_seleccionado.ordenar_movimiento_por_puntos(puntos_ruta_isla)
+			else:
+				heroe_seleccionado.ordenar_movimiento_a(destino_final)
 			deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
+
+
+func _normalizar_destino_isla_nivel14(destino: Vector2) -> Vector2:
+	if get_node_or_null("IslasFlotantes") == null:
+		return destino
+	var centro_isla: float = _obtener_centro_corredor_isla_nivel14(destino)
+	if centro_isla < 0.0:
+		return destino
+	return Vector2(centro_isla, clampf(destino.y, 560.0, 740.0))
+
+
+func _crear_ruta_segura_isla_nivel14(origen: Vector2, destino: Vector2) -> Array[Vector2]:
+	var ruta: Array[Vector2] = []
+	if get_node_or_null("IslasFlotantes") == null:
+		return ruta
+
+	var centro_destino: float = _obtener_centro_corredor_isla_nivel14(destino)
+	if centro_destino < 0.0:
+		return ruta
+
+	var centro_origen: float = _obtener_centro_corredor_isla_nivel14(origen)
+	if centro_origen >= 0.0 and centro_origen != centro_destino:
+		ruta.append(Vector2(centro_origen, 850.0))
+	if absf(origen.x - centro_destino) > 24.0:
+		ruta.append(Vector2(centro_destino, 850.0))
+	ruta.append(destino)
+	return ruta
+
+
+func _obtener_centro_corredor_isla_nivel14(posicion: Vector2) -> float:
+	if posicion.y < 550.0 or posicion.y > 750.0:
+		return -1.0
+	if posicion.x >= 430.0 and posicion.x <= 620.0:
+		return 520.0
+	if posicion.x >= 1440.0 and posicion.x <= 1680.0:
+		return 1560.0
+	return -1.0
 
 
 ## Verifica si una trayectoria entre origen y destino en las islas flotantes es transitable

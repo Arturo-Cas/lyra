@@ -1237,18 +1237,18 @@ func _actualizar_ui() -> void:
 	if label_estado != null:
 		match fase_actual:
 			FaseJefe.FASE_0_ACECHO_NIEBLA:
-				label_estado.text = "FASE 0: ACECHANDO EN LA NIEBLA (Presiona 'O' para iniciar combate)"
+				label_estado.text = tr("nihil_status_phase_0")
 			FaseJefe.FASE_1_EXTREMIDADES:
-				label_estado.text = "FASE 1: DESTRUYE LAS EXTREMIDADES"
+				label_estado.text = tr("nihil_status_phase_1")
 			FaseJefe.FASE_2_VORTICE_CERCANO:
 				match subfase_final:
 					SubfaseFinal.NIEBLA_JEFE1:
-						label_estado.text = "FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 1"
+						label_estado.text = tr("nihil_status_final_fog_world_1")
 					SubfaseFinal.VULNERABLE_HASTA_25:
-						label_estado.text = "FASE FINAL: ¡VÓRTICE EXPUESTO! ATACA EL OJO DIRECTAMENTE"
+						label_estado.text = tr("nihil_status_vortex_exposed")
 					SubfaseFinal.NIEBLA_JEFE2:
-						label_estado.text = "FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 2 (XENO-CYST)"
+						label_estado.text = tr("nihil_status_final_fog_world_2")
 					SubfaseFinal.VULNERABLE_FINAL:
-						label_estado.text = "FASE FINAL: ¡REMATA EL OJO CORRUPTOR DE NIHIL-GENOME!"
+						label_estado.text = tr("nihil_status_vortex_final")
 			FaseJefe.FASE_3_DERROTADO:
-				label_estado.text = "¡JEFE FINAL DERROTADO!"
+				label_estado.text = tr("nihil_status_defeated")

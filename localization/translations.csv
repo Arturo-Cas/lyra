@@ -249,6 +249,13 @@ battle_rewards,RECOMPENSAS OBTENIDAS,REWARDS EARNED
 battle_retry,REINTENTAR NIVEL,RETRY LEVEL
 battle_main_menu,MENÚ PRINCIPAL,MAIN MENU
 defeat_tactical_advice,"Consejo táctico: Puedes volver al Menú de Inicio para gastar tus puntos de habilidad disponibles, mejorar tus objetos y equiparlos. Tu progreso se conservará para que regreses a este mismo nivel más preparado.","Tactical Tip: You can return to the Main Menu to spend your available skill points, upgrade your items, and equip them. Your progress will be saved so you can return to this level better prepared."
+nihil_status_phase_0,"FASE 0: ACECHANDO EN LA NIEBLA (Presiona 'O' para iniciar combate)","PHASE 0: STALKING IN THE FOG (Press 'O' to start the fight)"
+nihil_status_phase_1,FASE 1: DESTRUYE LAS EXTREMIDADES,PHASE 1: DESTROY THE LIMBS
+nihil_status_final_fog_world_1,FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 1,FINAL PHASE: FOG ACTIVE // DEFEAT THE WORLD 1 GUARDIAN
+nihil_status_vortex_exposed,"FASE FINAL: ¡VÓRTICE EXPUESTO! ATACA EL OJO DIRECTAMENTE","FINAL PHASE: VORTEX EXPOSED! ATTACK THE EYE DIRECTLY"
+nihil_status_final_fog_world_2,"FASE FINAL: NIEBLA ACTIVA // ELIMINA AL GUARDIÁN DEL MUNDO 2 (XENO-CYST)","FINAL PHASE: FOG ACTIVE // DEFEAT THE WORLD 2 GUARDIAN (XENO-CYST)"
+nihil_status_vortex_final,"FASE FINAL: ¡REMATA EL OJO CORRUPTOR DE NIHIL-GENOME!","FINAL PHASE: FINISH NIHIL-GENOME'S CORRUPTOR EYE!"
+nihil_status_defeated,¡JEFE FINAL DERROTADO!,FINAL BOSS DEFEATED!
 tut_surv_subtitle,GUÍA RÁPIDA DE SUPERVIVENCIA,SURVIVAL QUICK GUIDE
 tut_btn_prev,◀ ANTERIOR,◀ PREVIOUS
 tut_btn_next,SIGUIENTE ▶,NEXT ▶

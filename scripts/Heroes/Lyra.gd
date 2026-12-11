@@ -469,18 +469,44 @@ func _tiene_mejora(clave: String) -> bool:
 			return bool(datos.get("segunda_activable_desbloqueada", false))
 	return false
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
-	if teletransportando or temporizador_aturdimiento_elite > 0.0:
+	if not _preparar_orden_movimiento():
 		return
+	if _debe_teletransportarse_a(nuevo_destino):
+		_destinos_movimiento_pendientes.clear()
+		_ejecutar_teletransportacion_desatada(nuevo_destino)
+	else:
+		super.ordenar_movimiento_a(nuevo_destino)
+
+
+func ordenar_movimiento_por_puntos(puntos: Array[Vector2]) -> void:
+	if puntos.is_empty() or not _preparar_orden_movimiento():
+		return
+	var destino_final: Vector2 = puntos.back()
+	if _debe_teletransportarse_a(destino_final):
+		_destinos_movimiento_pendientes.clear()
+		_ejecutar_teletransportacion_desatada(destino_final)
+	else:
+		super.ordenar_movimiento_por_puntos(puntos)
+
+
+func _preparar_orden_movimiento() -> bool:
+	if teletransportando or temporizador_aturdimiento_elite > 0.0:
+		return false
 	if ejecutando_rafaga:
 		ejecutando_rafaga = false
 		if animated_sprite_2d != null:
 			animated_sprite_2d.speed_scale = 1.0
-	var distancia_a_destino: float = global_position.distance_to(nuevo_destino)
-	var tiene_mejora_teleport: bool = _tiene_mejora("mejora_activable")
-	if desatada_activa and tiene_mejora_teleport and distancia_a_destino > alcance_distancia:
-		_ejecutar_teletransportacion_desatada(nuevo_destino)
-	else:
-		super.ordenar_movimiento_a(nuevo_destino)
+	return true
+
+
+func _debe_teletransportarse_a(destino: Vector2) -> bool:
+	return (
+		desatada_activa
+		and _tiene_mejora("mejora_activable")
+		and global_position.distance_to(destino) > alcance_distancia
+	)
+
+
 func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	teletransportando = true
 	esta_moviendose = false

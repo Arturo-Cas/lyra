@@ -261,6 +261,7 @@ const UMBRAL_LLEGADA: float = 4.0
 var _tiempo_sin_avance: float = 0.0
 var _ultima_posicion_avance: Vector2 = Vector2.ZERO
 var _ultima_dist_objetivo: float = 0.0
+var _destinos_movimiento_pendientes: Array[Vector2] = []
 
 # --- REFERENCIAS A NODOS HIJOS (EN ESPAÑOL) ---
 # Qué hace: Obtiene accesos directos a los nodos secundarios de la escena usando get_node_or_null().
@@ -698,6 +699,7 @@ func _physics_process(delta: float) -> void:
 func procesar_movimiento_fisico() -> void:
 	# Si está inmovilizado por una mina de Espículo, no puede desplazarse
 	if esta_inmovilizado:
+		_destinos_movimiento_pendientes.clear()
 		velocity = Vector2.ZERO
 		esta_moviendose = false
 		return
@@ -722,7 +724,15 @@ func procesar_movimiento_fisico() -> void:
 	if agente_navegacion != null:
 		# Verificamos si el agente ha completado su recorrido hasta el destino o punto inalcanzable más cercano:
 		var distancia_objetivo: float = global_position.distance_to(posicion_objetivo)
-		if agente_navegacion.is_navigation_finished() or distancia_objetivo <= agente_navegacion.target_desired_distance:
+		if distancia_objetivo <= agente_navegacion.target_desired_distance:
+			if _avanzar_a_siguiente_destino_pendiente():
+				velocity = Vector2.ZERO
+				return
+			velocity = Vector2.ZERO
+			esta_moviendose = false
+			_tiempo_sin_avance = 0.0
+		elif agente_navegacion.is_navigation_finished():
+			_destinos_movimiento_pendientes.clear()
 			velocity = Vector2.ZERO
 			esta_moviendose = false
 			_tiempo_sin_avance = 0.0
@@ -732,6 +742,7 @@ func procesar_movimiento_fisico() -> void:
 			var dist_al_waypoint: float = global_position.distance_to(siguiente_punto_camino)
 
 			if dist_al_waypoint <= agente_navegacion.path_desired_distance and agente_navegacion.is_navigation_finished():
+				_destinos_movimiento_pendientes.clear()
 				velocity = Vector2.ZERO
 				esta_moviendose = false
 				_tiempo_sin_avance = 0.0
@@ -754,6 +765,9 @@ func procesar_movimiento_fisico() -> void:
 		# Modo de respaldo directo (en caso de ausencia del nodo agente):
 		var distancia_al_objetivo: float = global_position.distance_to(posicion_objetivo)
 		if distancia_al_objetivo <= UMBRAL_LLEGADA:
+			if _avanzar_a_siguiente_destino_pendiente():
+				velocity = Vector2.ZERO
+				return
 			velocity = Vector2.ZERO
 			esta_moviendose = false
 			_tiempo_sin_avance = 0.0
@@ -781,6 +795,7 @@ func procesar_movimiento_fisico() -> void:
 				break
 
 		if bloqueado_contra_borde and dist_meta_actual <= 64.0:
+			_destinos_movimiento_pendientes.clear()
 			velocity = Vector2.ZERO
 			esta_moviendose = false
 			_tiempo_sin_avance = 0.0
@@ -817,6 +832,7 @@ func procesar_movimiento_fisico() -> void:
 			_tiempo_sin_avance += delta_fis
 			if _tiempo_sin_avance >= 0.25:
 				print("[Heroe] ", name, " destino inalcanzable o bloqueado por colisión. Deteniendo marcha en borde libre.")
+				_destinos_movimiento_pendientes.clear()
 				velocity = Vector2.ZERO
 				esta_moviendose = false
 				_tiempo_sin_avance = 0.0
@@ -824,6 +840,13 @@ func procesar_movimiento_fisico() -> void:
 				reproducir_idle()
 		else:
 			_tiempo_sin_avance = 0.0
+
+
+func _avanzar_a_siguiente_destino_pendiente() -> bool:
+	if _destinos_movimiento_pendientes.is_empty():
+		return false
+	_iniciar_orden_movimiento(_destinos_movimiento_pendientes.pop_front())
+	return true
 
 
 # ==============================================================================
@@ -1527,9 +1550,29 @@ func configurar_con_datos(datos: Dictionary) -> void:
 #    actualice internamente el grafo de navegación poligonal.
 # 4. Activa 'esta_moviendose = true' para que _physics_process ejecute la traslación.
 func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
+	_destinos_movimiento_pendientes.clear()
+	if not _validar_orden_movimiento():
+		return
+	_iniciar_orden_movimiento(nuevo_destino)
+
+
+func ordenar_movimiento_por_puntos(puntos: Array[Vector2]) -> void:
+	_destinos_movimiento_pendientes.clear()
+	if puntos.is_empty() or not _validar_orden_movimiento():
+		return
+	for indice in range(1, puntos.size()):
+		_destinos_movimiento_pendientes.append(puntos[indice])
+	_iniciar_orden_movimiento(puntos[0])
+
+
+func _validar_orden_movimiento() -> bool:
 	if esta_inmovilizado or temporizador_aturdimiento_elite > 0.0:
 		print("[Heroe] ", name, " está incapacitado y no puede moverse.")
-		return
+		return false
+	return true
+
+
+func _iniciar_orden_movimiento(nuevo_destino: Vector2) -> void:
 	print("[Heroe] Héroe ", name, " recibiendo orden de moverse a: ", nuevo_destino)
 	posicion_objetivo = nuevo_destino
 	_tiempo_sin_avance = 0.0
