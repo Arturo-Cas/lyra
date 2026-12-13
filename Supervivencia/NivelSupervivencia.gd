@@ -105,6 +105,7 @@ var _heroes_seguidos_camara: Array[CharacterBody2D] = []
 # Escuadrón y selección múltiple
 var heroes_supervivencia: Array[CharacterBody2D] = []
 var heroes_seleccionados: Array[CharacterBody2D] = []
+var _seleccion_es_multiple: bool = false
 
 # Niebla de guerra dinámica
 var _imagen_niebla: Image
@@ -647,6 +648,7 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 		if is_instance_valid(raw_elegido) and not raw_elegido.is_queued_for_deletion():
 			var elegido := raw_elegido as CharacterBody2D
 			heroes_seleccionados = [elegido]
+			_seleccion_es_multiple = false
 			for raw_h in heroes_supervivencia:
 				if is_instance_valid(raw_h) and raw_h.has_method("establecer_seleccionado"):
 					raw_h.establecer_seleccionado(raw_h == elegido)
@@ -661,10 +663,14 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 func _seleccionar_todos() -> void:
 	heroes_seleccionados.clear()
 	for h in heroes_supervivencia:
-		if is_instance_valid(h):
-			heroes_seleccionados.append(h)
-			if h.has_method("establecer_seleccionado"):
-				h.establecer_seleccionado(true)
+		if not is_instance_valid(h) or h.is_queued_for_deletion():
+			continue
+		if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
+			continue
+		heroes_seleccionados.append(h)
+		if h.has_method("establecer_seleccionado"):
+			h.establecer_seleccionado(true)
+	_seleccion_es_multiple = not heroes_seleccionados.is_empty()
 
 func _generar_suelo_5x5() -> void:
 	var mat := ShaderMaterial.new()
@@ -1108,6 +1114,7 @@ func _instanciar_escuadron_inicial() -> void:
 		var h := _crear_heroe_en_ranura(i, CENTRO_MAPA + offsets[i])
 		heroes_supervivencia.append(h)
 	heroes_seleccionados = heroes_supervivencia.duplicate()
+	_seleccion_es_multiple = not heroes_seleccionados.is_empty()
 	for h in heroes_supervivencia:
 		_despejar_niebla_en(h.position)
 	if interfaz_supervivencia != null:
@@ -3869,31 +3876,39 @@ func _prueba_danar_todos_enemigos() -> void:
 func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 	var validos: Array[CharacterBody2D] = []
 	for raw_sel in heroes_seleccionados:
-		if is_instance_valid(raw_sel) and not raw_sel.is_queued_for_deletion():
-			validos.append(raw_sel as CharacterBody2D)
+		if not is_instance_valid(raw_sel) or raw_sel.is_queued_for_deletion():
+			continue
+		if "vida_actual" in raw_sel and float(raw_sel.get("vida_actual")) <= 0.0:
+			continue
+		validos.append(raw_sel as CharacterBody2D)
 	heroes_seleccionados = validos
 	if heroes_seleccionados.is_empty():
+		_seleccion_es_multiple = false
 		return
 	set_meta("bloqueo_marcado_frame", Engine.get_process_frames())
+	var alguno_ordenado: bool = false
 	if heroes_seleccionados.size() == 1:
-		_siguiendo_escuadron_camara = false
 		var h := heroes_seleccionados[0]
 		if h.has_method("ordenar_movimiento_a"):
 			h.ordenar_movimiento_a(destino)
+			if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
+				alguno_ordenado = true
 	else:
 		var formacion := [Vector2(0, -45), Vector2(-50, 35), Vector2(50, 35)]
-		var alguno_ordenado: bool = false
 		for i in range(heroes_seleccionados.size()):
 			var h := heroes_seleccionados[i]
 			if h.has_method("ordenar_movimiento_a"):
 				h.ordenar_movimiento_a(destino + formacion[i % formacion.size()])
 				if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
 					alguno_ordenado = true
-		if alguno_ordenado:
-			_heroes_seguidos_camara = validos.duplicate()
-			_siguiendo_escuadron_camara = true
+	if _seleccion_es_multiple and alguno_ordenado:
+		_heroes_seguidos_camara = validos.duplicate()
+		_siguiendo_escuadron_camara = true
+	else:
+		_siguiendo_escuadron_camara = false
 	# Deseleccionar automáticamente tras ordenar el movimiento (igual que en Modo Historia)
 	heroes_seleccionados.clear()
+	_seleccion_es_multiple = false
 	for h in heroes_supervivencia:
 		if is_instance_valid(h) and h.has_method("establecer_seleccionado"):
 			h.establecer_seleccionado(false)

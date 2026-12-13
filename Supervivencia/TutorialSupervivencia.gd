@@ -8,7 +8,7 @@ const PAGINAS: Array[Dictionary] = [
 		"color": Color(0.28, 0.85, 1.0, 1.0),
 		"icono": "res://Supervivencia/icono_supervivencia.png",
 		"hframes": 1,
-		"cuerpo": "• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.\n• Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.\n• Mueve la cámara libremente arrastrando en la pantalla, y usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas."
+		"cuerpo": "• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.\n• Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.\n• Mueve la cámara libremente arrastrando en la pantalla. Al mover con el botón de selección múltiple, la cámara seguirá a tus héroes (aunque solo queden 1 o 2 vivos); si mueves un solo héroe desde su avatar, la cámara seguirá libre.\n• Usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas."
 	},
 	{
 		"titulo": "2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS",
