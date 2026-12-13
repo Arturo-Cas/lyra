@@ -1256,14 +1256,15 @@ func _mostrar_fin_supervivencia() -> void:
 	if fundido == null and hud_sup != null:
 		fundido = ColorRect.new()
 		fundido.name = "FundidoFinSupervivencia"
+		fundido.process_mode = Node.PROCESS_MODE_ALWAYS
 		fundido.set_anchors_preset(Control.PRESET_FULL_RECT)
 		fundido.color = Color(0.02, 0.02, 0.05, 0.0)
 		fundido.mouse_filter = Control.MOUSE_FILTER_STOP
 		hud_sup.add_child(fundido)
 	if fundido != null and hud_sup != null:
 		fundido.z_index = 199
+		hud_sup.move_child(fundido, hud_sup.get_child_count() - 1)
 		hud_sup.move_child(panel_fin, hud_sup.get_child_count() - 1)
-		hud_sup.move_child(fundido, panel_fin.get_index())
 
 	panel_fin.z_index = 200
 	panel_fin.modulate.a = 0.0
@@ -1289,15 +1290,20 @@ func _asegurar_scroll_panel_fin() -> void:
 	var vbox_fin := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
 	if vbox_fin == null:
 		return
+	panel_fin.custom_minimum_size = Vector2(640, 520)
 	var scroll := ScrollContainer.new()
 	scroll.name = "ScrollFin"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	scroll.follow_focus = true
 	panel_fin.add_child(scroll)
 	vbox_fin.reparent(scroll)
+	vbox_fin.alignment = BoxContainer.ALIGNMENT_BEGIN
 	vbox_fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_fin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 func _actualizar_lista_records_supervivencia() -> void:
 	var vbox_fin := _obtener_vbox_fin()
@@ -1332,6 +1338,7 @@ func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
 
 	var panel_rec := PanelContainer.new()
 	panel_rec.name = "PanelRecompensasFin"
+	panel_rec.mouse_filter = Control.MOUSE_FILTER_PASS
 	var st_r := StyleBoxFlat.new()
 	st_r.bg_color = Color(0.03, 0.05, 0.10, 0.90)
 	st_r.border_color = Color(0.25, 0.55, 0.80, 0.55)
@@ -1403,6 +1410,7 @@ func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
 		var marco := PanelContainer.new()
 		marco.custom_minimum_size = Vector2(56, 56)
 		marco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		marco.mouse_filter = Control.MOUSE_FILTER_PASS
 		var st_m := StyleBoxFlat.new()
 		st_m.bg_color = Color(0.06, 0.08, 0.14, 0.95)
 		st_m.border_color = it.obtener_color_rareza()

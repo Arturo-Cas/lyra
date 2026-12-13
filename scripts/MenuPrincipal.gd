@@ -28,6 +28,8 @@ const RUTA_ENCICLOPEDIA_SUPERVIVENCIA: String = "res://Supervivencia/Enciclopedi
 
 var _tiempo_acumulado: float = 0.0
 var _pos_base_contenedor_logo: Vector2 = Vector2.ZERO
+var _atlas_fondo_animado: AtlasTexture = null
+var _frame_fondo_actual: int = -1
 
 # Parámetros para rotación de héroes en el pedestal (cada 8 segundos con transición suave)
 var _indice_heroe_actual: int = 0
@@ -50,6 +52,7 @@ const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaR
 
 # --- CICLO DE VIDA ---
 func _ready() -> void:
+	_configurar_fondo_animado()
 	_actualizar_logo_idioma()
 
 	# Conectar botones y sonido de click táctil
@@ -104,6 +107,7 @@ func _al_hover_boton_menu() -> void:
 func _process(delta: float) -> void:
 	_tiempo_acumulado += delta
 	_tiempo_rotacion_heroe += delta
+	_actualizar_fondo_animado()
 	
 	# Ondulación orgánica conjunta del logo y sus células acompañantes
 	if is_instance_valid(contenedor_logo):
@@ -114,6 +118,33 @@ func _process(delta: float) -> void:
 		_tiempo_rotacion_heroe = 0.0
 		_indice_heroe_actual = (_indice_heroe_actual + 1) % 3
 		_mostrar_heroe_activo(_indice_heroe_actual)
+
+
+func _configurar_fondo_animado() -> void:
+	var fondo_animado := get_node_or_null("FondoAnimado") as TextureRect
+	if fondo_animado == null:
+		return
+	var tex_sheet := load("res://sprites/UI/FondoInicio/fondo_inicio_animado_sheet.png") as Texture2D
+	if tex_sheet == null:
+		return
+	_atlas_fondo_animado = AtlasTexture.new()
+	_atlas_fondo_animado.atlas = tex_sheet
+	_atlas_fondo_animado.filter_clip = true
+	_atlas_fondo_animado.region = Rect2(0.0, 0.0, 640.0, 360.0)
+	fondo_animado.texture = _atlas_fondo_animado
+	_frame_fondo_actual = 0
+
+
+func _actualizar_fondo_animado() -> void:
+	if _atlas_fondo_animado == null:
+		return
+	var frame_idx: int = int(floor(_tiempo_acumulado * 10.0)) % 24
+	if frame_idx == _frame_fondo_actual:
+		return
+	_frame_fondo_actual = frame_idx
+	var col: int = frame_idx % 6
+	var fila: int = frame_idx / 6
+	_atlas_fondo_animado.region = Rect2(float(col) * 640.0, float(fila) * 360.0, 640.0, 360.0)
 
 
 func _configurar_animaciones_idle_heroes() -> void:
