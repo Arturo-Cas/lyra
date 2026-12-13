@@ -706,6 +706,8 @@ func activar_evolucion_habilidad_1() -> void:
 	var dur_curacion_evo: float = duracion_area_curacion + 2.5
 	_tiempo_curacion_restante = maxf(_tiempo_curacion_restante, dur_curacion_evo)
 	_disparar_efecto_visual_curacion(_tiempo_curacion_restante)
+	if GestorGlobal != null and GestorGlobal.has_method("potenciar_primer_bucle_sfx_aura_curacion"):
+		GestorGlobal.potenciar_primer_bucle_sfx_aura_curacion()
 	for h in get_tree().get_nodes_in_group("heroes"):
 		if h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
 			if "vida_actual" in h and float(h.get("vida_actual")) > 0.0:

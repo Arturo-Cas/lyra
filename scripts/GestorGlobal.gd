@@ -593,8 +593,11 @@ func iniciar_musica_menus(elegir_pista_aleatoria: bool = false) -> void:
 
 	var musica_objetivo: AudioStream = _reproductor_musica_menus.stream
 	if seleccionar_pista_nueva:
-		var opciones: Array[AudioStream] = [MUSICA_MENUS, MUSICA_MENUS_ALTERNATIVA]
-		musica_objetivo = opciones[randi_range(0, opciones.size() - 1)]
+		if not selector_idioma_inicial_completado and MUSICA_MENUS != null:
+			musica_objetivo = MUSICA_MENUS
+		else:
+			var opciones: Array[AudioStream] = [MUSICA_MENUS, MUSICA_MENUS_ALTERNATIVA]
+			musica_objetivo = opciones[randi_range(0, opciones.size() - 1)]
 		_seleccion_pista_menu_pendiente = false
 
 	if musica_objetivo == null:
@@ -929,6 +932,24 @@ func iniciar_sfx_aura_curacion() -> void:
 	_tween_curacion_aura.tween_property(_reproductor_sfx_aura_curacion, "volume_db", -3.0, 0.25)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+## Sube el volumen del sonido de curación de Aura solo durante su primer bucle cuando se activa su evolución
+func potenciar_primer_bucle_sfx_aura_curacion() -> void:
+	if _reproductor_sfx_aura_curacion == null or SFX_CURACION_AURA == null:
+		return
+	_curacion_aura_activa = true
+	if _tween_curacion_aura != null and _tween_curacion_aura.is_valid():
+		_tween_curacion_aura.kill()
+	if not _reproductor_sfx_aura_curacion.playing:
+		_reproductor_sfx_aura_curacion.play()
+	_reproductor_sfx_aura_curacion.volume_db = 4.0
+	var duracion_bucle: float = maxf(0.25, SFX_CURACION_AURA.get_length())
+	_tween_curacion_aura = create_tween()
+	_tween_curacion_aura.tween_interval(duracion_bucle)
+	_tween_curacion_aura.tween_callback(func():
+		if _curacion_aura_activa and is_instance_valid(_reproductor_sfx_aura_curacion):
+			_reproductor_sfx_aura_curacion.volume_db = -3.0
+	)
+
 ## Detiene con desvanecimiento suave el bucle de sanación de Aura al terminar la habilidad
 func detener_sfx_aura_curacion(desvanecer: bool = true) -> void:
 	_curacion_aura_activa = false
@@ -960,6 +981,22 @@ func reproducir_sfx_lyra_mele() -> void:
 ## Reproduce la transformación de Lyra a su estado Desatada (volumen bajo)
 func reproducir_sfx_lyra_desatada() -> void:
 	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, -8.0)
+
+## Reproduce el sonido de la 1ra habilidad de Lyra con volumen alto y efecto de eco al activar su evolución
+func reproducir_sfx_lyra_desatada_evolucion() -> void:
+	_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.98, 1.02, 1.5)
+	if not is_inside_tree():
+		return
+	var t_eco1 := get_tree().create_timer(0.15)
+	t_eco1.timeout.connect(func():
+		if is_inside_tree():
+			_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.97, 1.01, -6.0)
+	)
+	var t_eco2 := get_tree().create_timer(0.30)
+	t_eco2.timeout.connect(func():
+		if is_inside_tree():
+			_reproducir_sfx_en_pool(SFX_LYRA_DESATADA, 0.96, 1.00, -13.0)
+	)
 
 ## Inicia el sonido del escudo salvavidas de Lyra mientras esté activo
 func iniciar_sfx_escudo_lyra() -> void:

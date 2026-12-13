@@ -589,10 +589,13 @@ func activar_evolucion_habilidad_1() -> void:
 	if desatada_activa:
 		temporizador_desatada = dur_evo
 	var g := get_node_or_null("/root/GestorGlobal")
-	if g != null and "crono_desatada_activa" in g:
-		g.set("crono_desatada_activa", true)
-		if g.has_method("establecer_crono_audio"):
-			g.call("establecer_crono_audio", true)
+	if g != null:
+		if g.has_method("reproducir_sfx_lyra_desatada_evolucion"):
+			g.call("reproducir_sfx_lyra_desatada_evolucion")
+		if "crono_desatada_activa" in g:
+			g.set("crono_desatada_activa", true)
+			if g.has_method("establecer_crono_audio"):
+				g.call("establecer_crono_audio", true)
 	_bono_dano_crono_activo = maxf(20.0, poder_ataque * 1.5)
 	poder_ataque += _bono_dano_crono_activo
 	var capa_fx := CanvasLayer.new()
