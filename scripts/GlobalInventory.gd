@@ -483,13 +483,13 @@ func calcular_costo_monedas_mejora(item: Item) -> int:
 	var multiplicador_rareza: int = 1
 	match item.rareza:
 		Item.Rareza.COMUN:
-			multiplicador_rareza = 10
+			multiplicador_rareza = 60
 		Item.Rareza.RARO:
-			multiplicador_rareza = 25
+			multiplicador_rareza = 150
 		Item.Rareza.EPICO:
-			multiplicador_rareza = 50
+			multiplicador_rareza = 300
 		Item.Rareza.LEGENDARIO:
-			multiplicador_rareza = 100
+			multiplicador_rareza = 600
 	return item.nivel * multiplicador_rareza
 
 

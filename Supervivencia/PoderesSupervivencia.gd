@@ -707,9 +707,11 @@ func desplegar_triangulo_torres_mapa() -> void:
 		cuerpo_torre.collision_layer = 1
 		cuerpo_torre.collision_mask = 0
 		var colision_torre := CollisionShape2D.new()
-		var forma_torre := RectangleShape2D.new()
-		forma_torre.size = Vector2(210.0, 94.0)
+		var forma_torre := CapsuleShape2D.new()
+		forma_torre.radius = 42.0
+		forma_torre.height = 176.0
 		colision_torre.shape = forma_torre
+		colision_torre.rotation = PI * 0.5
 		colision_torre.position = Vector2(0.0, 86.0)
 		cuerpo_torre.add_child(colision_torre)
 		torre.add_child(cuerpo_torre)
@@ -852,8 +854,9 @@ func _procesar_triangulo_torres(delta: float) -> void:
 				activadas += 1
 				continue
 			var heroe_en_torre := false
+			var centro_activacion: Vector2 = t.global_position + Vector2(0.0, 70.0)
 			for h in vivos:
-				if h.global_position.distance_to(t.global_position) <= 145.0:
+				if h.global_position.distance_to(centro_activacion) <= 165.0:
 					heroe_en_torre = true
 					var p: float = float(t.get_meta("progreso", 0.0)) + delta
 					t.set_meta("progreso", p)

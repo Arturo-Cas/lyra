@@ -1480,7 +1480,7 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	_recompensas_otorgadas = true
 
 	var monedas_atp: int = clampi(int(float(puntos) / 120.0), 10, 450)
-	var xp_escuadron: int = clampi(int(float(puntos) / 180.0), 5, 180)
+	var xp_escuadron: int = clampi(int(float(puntos) / 75.0), 15, 450)
 
 	var inv := get_node_or_null("/root/GlobalInventory")
 	if inv != null and inv.has_method("agregar_monedas_atp"):
@@ -2181,13 +2181,15 @@ func _aplicar_inmunidad_revivir(heroe: CharacterBody2D) -> void:
 	if not is_instance_valid(heroe):
 		return
 	heroe.set("es_inmune_al_dano", true)
+	heroe.set("temporizador_inmunidad", 3.0)
 	var tw := heroe.create_tween()
-	for _i in range(5):
+	for _i in range(6):
 		tw.tween_property(heroe, "modulate:a", 0.45, 0.25)
 		tw.tween_property(heroe, "modulate:a", 1.0, 0.25)
 	tw.tween_callback(func():
 		if is_instance_valid(heroe):
 			heroe.set("es_inmune_al_dano", false)
+			heroe.set("temporizador_inmunidad", 0.0)
 			heroe.modulate.a = 1.0
 	)
 

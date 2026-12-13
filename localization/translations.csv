@@ -667,3 +667,10 @@ surv_cn_ign_desc,Intensifica las Zonas de Contención: liberan %d oleadas de lla
 pause_options,Opciones,Options
 surv_evo_unlocked_title,¡EVOLUCIONES DESBLOQUEADAS!,SKILL EVOLUTIONS UNLOCKED!
 battle_inventory_full_discarded,¡Inventario lleno! (%d descartados. Libera espacio),Inventory full! (%d discarded. Free up space)
+
+item_sell_all,Vender todo,Sell All
+item_sell_all_tooltip,Vende todos los objetos visibles actualmente según los filtros activos.,Sells all currently visible items based on the active filters.
+item_sell_all_title,¿Vender objetos visibles?,Sell visible items?
+item_sell_all_msg,"Se venderán todos los %d objetos que se muestran actualmente en tu inventario.\n\nLos objetos ocultos por los filtros actuales no se venderán. Esta acción no se puede deshacer.","All %d items currently shown in your inventory will be sold.\n\nItems hidden by the current filters will not be sold. This action cannot be undone."
+btn_cancel,Cancelar,Cancel
+btn_sell,Vender,Sell

@@ -609,7 +609,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		var barra_hp = lista_barras_vida_avatar[ranura]
 		var v_max: float = heroe.get("vida_maxima") if heroe.get("vida_maxima") != null else 100.0
 		var v_act: float = heroe.get("vida_actual") if heroe.get("vida_actual") != null else 0.0
-		var es_blindado: bool = ("inmunidad_santuario_activa" in heroe) and heroe.get("inmunidad_santuario_activa") == true
+		var es_blindado: bool = (("inmunidad_santuario_activa" in heroe) and heroe.get("inmunidad_santuario_activa") == true) or (("es_inmune_al_dano" in heroe) and heroe.get("es_inmune_al_dano") == true)
 		_actualizar_barra_vida_avatar(ranura, barra_hp, v_act, v_max, es_blindado)
 
 	# --------------------------------------------------------------------------

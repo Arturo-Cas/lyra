@@ -222,6 +222,7 @@ func _ready() -> void:
 		boton_vender_obj.mouse_entered.connect(_al_hover_sfx)
 		_aplicar_estilo_boton_accion(boton_vender_obj, Color(0.95, 0.34, 0.40, 1.0))
 		_crear_boton_seleccion_multiple()
+		_crear_boton_vender_todo()
 
 	# Reactividad con GlobalInventory
 	if GlobalInventory != null:
@@ -1347,6 +1348,152 @@ func _calcular_total_atp_seleccionados() -> int:
 		if it != null and it in GlobalInventory.lista_items_inventario:
 			total += GlobalInventory.calcular_precio_venta(it)
 	return total
+
+
+var boton_vender_todo_obj: Button = null
+
+
+func _crear_boton_vender_todo() -> void:
+	if boton_vender_obj == null or boton_vender_obj.get_parent() == null:
+		return
+	var padre := boton_vender_obj.get_parent()
+	boton_vender_todo_obj = Button.new()
+	boton_vender_todo_obj.name = "BotonVenderTodoObj"
+	boton_vender_todo_obj.text = tr("item_sell_all")
+	boton_vender_todo_obj.tooltip_text = tr("item_sell_all_tooltip")
+	_aplicar_estilo_boton_accion(boton_vender_todo_obj, Color(0.85, 0.22, 0.30, 1.0))
+	boton_vender_todo_obj.mouse_entered.connect(_al_hover_sfx)
+	boton_vender_todo_obj.pressed.connect(_al_presionar_vender_todo)
+	padre.add_child(boton_vender_todo_obj)
+	padre.move_child(boton_vender_todo_obj, boton_vender_obj.get_index() + 1)
+
+
+func _obtener_items_visibles_obj() -> Array[Item]:
+	var resultado: Array[Item] = []
+	if GlobalInventory == null:
+		return resultado
+	for item in GlobalInventory.lista_items_inventario:
+		if item == null:
+			continue
+		if filtro_rareza_activa_obj != -1 and item.rareza != filtro_rareza_activa_obj:
+			continue
+		if filtro_nivel_activo_obj != 0 and item.nivel != filtro_nivel_activo_obj:
+			continue
+		if filtro_rol_activo_obj != -1:
+			var coincide_rol: bool = false
+			if filtro_rol_activo_obj == int(Item.RolCelular.TODOS):
+				for r in item.roles_permitidos:
+					if int(r) == int(Item.RolCelular.TODOS):
+						coincide_rol = true
+						break
+				if item.roles_permitidos.is_empty():
+					coincide_rol = true
+			else:
+				for r in item.roles_permitidos:
+					if int(r) == filtro_rol_activo_obj:
+						coincide_rol = true
+						break
+			if not coincide_rol:
+				continue
+		resultado.append(item)
+	return resultado
+
+
+func _al_presionar_vender_todo() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+		GestorGlobal.reproducir_sfx_click()
+	var visibles: Array[Item] = _obtener_items_visibles_obj()
+	if visibles.is_empty():
+		return
+	_mostrar_dialogo_confirmar_vender_todo(visibles)
+
+
+func _mostrar_dialogo_confirmar_vender_todo(visibles: Array[Item]) -> void:
+	var capa := Control.new()
+	capa.name = "DialogoConfirmarVenderTodo"
+	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	capa.z_index = 100
+	capa.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var fondo := ColorRect.new()
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.color = Color(0.0, 0.0, 0.0, 0.65)
+	capa.add_child(fondo)
+
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	capa.add_child(centro)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(460, 0)
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.08, 0.10, 0.16, 0.97)
+	estilo.border_color = Color(0.95, 0.34, 0.40, 0.85)
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(14)
+	estilo.set_content_margin_all(24)
+	panel.add_theme_stylebox_override("panel", estilo)
+	centro.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	panel.add_child(vbox)
+
+	var titulo := Label.new()
+	titulo.text = tr("item_sell_all_title")
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 22)
+	titulo.add_theme_color_override("font_color", Color(1.0, 0.85, 0.85, 1.0))
+	vbox.add_child(titulo)
+
+	var mensaje := Label.new()
+	mensaje.text = tr("item_sell_all_msg") % visibles.size()
+	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mensaje.add_theme_font_size_override("font_size", 15)
+	mensaje.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98, 0.95))
+	vbox.add_child(mensaje)
+
+	var hbox := HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 18)
+	vbox.add_child(hbox)
+
+	var btn_cancelar := Button.new()
+	btn_cancelar.text = tr("btn_cancel")
+	btn_cancelar.custom_minimum_size = Vector2(140, 40)
+	_aplicar_estilo_boton_accion(btn_cancelar, Color(0.32, 0.78, 0.98, 1.0))
+	btn_cancelar.mouse_entered.connect(_al_hover_sfx)
+	btn_cancelar.pressed.connect(func():
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+			GestorGlobal.reproducir_sfx_click()
+		capa.queue_free()
+	)
+	hbox.add_child(btn_cancelar)
+
+	var btn_vender := Button.new()
+	btn_vender.text = tr("btn_sell")
+	btn_vender.custom_minimum_size = Vector2(140, 40)
+	_aplicar_estilo_boton_accion(btn_vender, Color(0.95, 0.34, 0.40, 1.0))
+	btn_vender.mouse_entered.connect(_al_hover_sfx)
+	btn_vender.pressed.connect(func():
+		if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_click"):
+			GestorGlobal.reproducir_sfx_click()
+		if GlobalInventory != null:
+			var lote: Array = visibles.duplicate()
+			var vendidos: int = GlobalInventory.vender_items_lote(lote)
+			if vendidos > 0:
+				if item_seleccionado_obj in lote:
+					item_seleccionado_obj = null
+				items_seleccionados_venta.clear()
+				_al_limpiar_filtros_obj()
+				_refrescar_sistema_objetos()
+				_refrescar_datos_heroe()
+		capa.queue_free()
+	)
+	hbox.add_child(btn_vender)
+
+	add_child(capa)
 
 
 func _al_vender_objeto_seleccionado() -> void:

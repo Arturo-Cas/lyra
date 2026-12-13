@@ -1083,7 +1083,7 @@ func procesar_drop_materiales() -> void:
 	# RECOMPENSA 2: MONEDA DEL JUEGO (CHISPAS DE ATP) CON PROBABILIDAD MEDIA-ALTA (~65%)
 	# --------------------------------------------------------------------------
 	var tirada_moneda: float = randf()
-	if tirada_moneda <= 0.65:
+	if tirada_moneda <= 0.45:
 		var cantidad_atp: int = randi_range(8, 20)
 		var offset_moneda: Vector2 = Vector2(randf_range(-16.0, 16.0), randf_range(-10.0, 10.0))
 		_instanciar_drop_en_mapa(punto_muerte + offset_moneda, func(drop: RecompensaDrop):
