@@ -275,6 +275,9 @@ func _ready() -> void:
 
 	# Deseleccionamos inicialmente a cualquier héroe para esperar órdenes tácticas del jugador.
 	deseleccionar_heroe_actual()
+	if GestorGlobal != null and GestorGlobal.has_signal("ajustes_jugabilidad_cambiados"):
+		if not GestorGlobal.ajustes_jugabilidad_cambiados.is_connected(_al_cambiar_ajustes_jugabilidad):
+			GestorGlobal.ajustes_jugabilidad_cambiados.connect(_al_cambiar_ajustes_jugabilidad)
 	if GestorGlobal != null and "limpiar_objetivo_marcado" in GestorGlobal:
 		GestorGlobal.limpiar_objetivo_marcado()
 
@@ -1713,6 +1716,10 @@ func seleccionar_heroe_por_indice(indice: int) -> void:
 		print("[NivelBatalla] Ranura ", indice, " no tiene un héroe vivo disponible para seleccionar.")
 		return
 	var heroe_candidato: CharacterBody2D = raw_candidato as CharacterBody2D
+	var seleccion_constante: bool = GestorGlobal != null and "seleccion_constante_historia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_historia)
+	if seleccion_constante and heroe_seleccionado == heroe_candidato:
+		deseleccionar_heroe_actual()
+		return
 	
 	heroe_seleccionado = heroe_candidato
 	print("[NivelBatalla] Seleccionado héroe en ranura fija: ", indice, " (", heroe_seleccionado.name, ")")
@@ -1730,6 +1737,11 @@ func seleccionar_heroe_por_indice(indice: int) -> void:
 	
 	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_panel_habilidad"):
 		interfaz_batalla.actualizar_panel_habilidad(heroe_seleccionado)
+
+
+func _al_cambiar_ajustes_jugabilidad() -> void:
+	if GestorGlobal != null and "seleccion_constante_historia" in GestorGlobal and not bool(GestorGlobal.seleccion_constante_historia):
+		deseleccionar_heroe_actual()
 
 
 # --- DESELECCIÓN DE HÉROE ---
@@ -1871,7 +1883,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Validación de islas destruidas en escenarios con islas flotantes:
 		if not _es_trayectoria_isla_valida(heroe_seleccionado.global_position, destino_final):
 			print("[NivelBatalla] Destino rechazado: La isla objetivo o su camino ha caído.")
-			deseleccionar_heroe_actual()
+			if not (GestorGlobal != null and "seleccion_constante_historia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_historia)):
+				deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
 			return
 
@@ -1889,7 +1902,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				heroe_seleccionado.ordenar_movimiento_por_puntos(puntos_ruta_isla)
 			else:
 				heroe_seleccionado.ordenar_movimiento_a(destino_final)
-			deseleccionar_heroe_actual()
+			if not (GestorGlobal != null and "seleccion_constante_historia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_historia)):
+				deseleccionar_heroe_actual()
 			get_viewport().set_input_as_handled()
 
 

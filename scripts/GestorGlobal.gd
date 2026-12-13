@@ -17,6 +17,9 @@ signal inventario_actualizado(nuevos_artefactos: Array)
 # Señal emitida cuando cambia el estado de la notificación de inventario lleno en el botón/menú pausa.
 signal notificacion_inventario_lleno_cambiada(activa: bool)
 
+# Señal emitida cuando cambian los ajustes de cámara o selección de héroes.
+signal ajustes_jugabilidad_cambiados()
+
 const VENTANA_CONFIRMACION_ATRAS_MS: int = 2000
 var _ultimo_atras_android_msec: int = -1
 var _version_aviso_atras_android: int = 0
@@ -329,6 +332,9 @@ const RUTA_AJUSTES_AUDIO: String = "user://ajustes_audio.cfg"
 const RUTA_AJUSTES_GENERALES: String = "user://ajustes_generales.cfg"
 var idioma_actual: String = "es"
 var selector_idioma_inicial_completado: bool = false
+var camara_seguimiento_multiple: bool = false
+var seleccion_constante_historia: bool = false
+var seleccion_constante_supervivencia: bool = false
 var volumen_musica: float = 1.0
 var volumen_sfx: float = 1.0
 var _niebla_musica_canal_b_activo: bool = false
@@ -1828,7 +1834,37 @@ func _cargar_idioma() -> void:
 		var guardado: String = str(cfg.get_value("general", "idioma", "es"))
 		idioma_actual = guardado
 		selector_idioma_inicial_completado = bool(cfg.get_value("general", "selector_idioma_inicial_completado", false))
+		camara_seguimiento_multiple = bool(cfg.get_value("jugabilidad", "camara_seguimiento_multiple", false))
+		seleccion_constante_historia = bool(cfg.get_value("jugabilidad", "seleccion_constante_historia", false))
+		seleccion_constante_supervivencia = bool(cfg.get_value("jugabilidad", "seleccion_constante_supervivencia", false))
 		TranslationServer.set_locale(guardado)
+
+
+func establecer_camara_seguimiento_multiple(activo: bool) -> void:
+	camara_seguimiento_multiple = activo
+	var cfg := ConfigFile.new()
+	cfg.load(RUTA_AJUSTES_GENERALES)
+	cfg.set_value("jugabilidad", "camara_seguimiento_multiple", activo)
+	cfg.save(RUTA_AJUSTES_GENERALES)
+	ajustes_jugabilidad_cambiados.emit()
+
+
+func establecer_seleccion_constante_historia(activo: bool) -> void:
+	seleccion_constante_historia = activo
+	var cfg := ConfigFile.new()
+	cfg.load(RUTA_AJUSTES_GENERALES)
+	cfg.set_value("jugabilidad", "seleccion_constante_historia", activo)
+	cfg.save(RUTA_AJUSTES_GENERALES)
+	ajustes_jugabilidad_cambiados.emit()
+
+
+func establecer_seleccion_constante_supervivencia(activo: bool) -> void:
+	seleccion_constante_supervivencia = activo
+	var cfg := ConfigFile.new()
+	cfg.load(RUTA_AJUSTES_GENERALES)
+	cfg.set_value("jugabilidad", "seleccion_constante_supervivencia", activo)
+	cfg.save(RUTA_AJUSTES_GENERALES)
+	ajustes_jugabilidad_cambiados.emit()
 
 
 # --- FUNCIONES DE GESTIÓN DEL ESCUADRÓN ---

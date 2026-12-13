@@ -44,12 +44,23 @@ func _ready() -> void:
 
 	_preparar_contenedor_secciones()
 	_crear_controles_volumen()
+	_crear_controles_jugabilidad()
 	_crear_controles_idioma()
 
 
 var _lbl_audio_titulo: Label = null
 var _lbl_musica: Label = null
 var _lbl_sfx: Label = null
+var _lbl_jugabilidad_titulo: Label = null
+var _lbl_cam_follow: Label = null
+var _lbl_cam_follow_desc: Label = null
+var _chk_cam_follow: CheckButton = null
+var _lbl_const_sel_surv: Label = null
+var _lbl_const_sel_surv_desc: Label = null
+var _chk_const_sel_surv: CheckButton = null
+var _lbl_const_sel_story: Label = null
+var _lbl_const_sel_story_desc: Label = null
+var _chk_const_sel_story: CheckButton = null
 var _lbl_idioma_titulo: Label = null
 var _lbl_idioma_desc: Label = null
 var _btn_idioma_es: Button = null
@@ -167,6 +178,106 @@ func _agregar_slider_volumen(contenedor: Control, clave_titulo: String, valor_in
 	return lbl
 
 
+func _crear_controles_jugabilidad() -> void:
+	var panel_jug := PanelContainer.new()
+	panel_jug.name = "PanelJugabilidad"
+	panel_jug.custom_minimum_size = Vector2(760, 0)
+
+	var estilo_panel := StyleBoxFlat.new()
+	estilo_panel.bg_color = Color(0.05, 0.08, 0.14, 0.92)
+	estilo_panel.border_color = Color(0.24, 0.68, 0.92, 0.75)
+	estilo_panel.set_border_width_all(2)
+	estilo_panel.set_corner_radius_all(8)
+	estilo_panel.set_content_margin_all(18)
+	panel_jug.add_theme_stylebox_override("panel", estilo_panel)
+
+	if _contenedor_secciones != null:
+		_contenedor_secciones.add_child(panel_jug)
+		_contenedor_secciones.move_child(panel_jug, 1)
+	else:
+		add_child(panel_jug)
+
+	var caja := VBoxContainer.new()
+	caja.name = "ControlesJugabilidad"
+	caja.add_theme_constant_override("separation", 12)
+	panel_jug.add_child(caja)
+
+	_lbl_jugabilidad_titulo = Label.new()
+	_lbl_jugabilidad_titulo.text = tr("opt_gameplay_title")
+	_lbl_jugabilidad_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_jugabilidad_titulo.add_theme_font_size_override("font_size", 18)
+	_lbl_jugabilidad_titulo.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+	caja.add_child(_lbl_jugabilidad_titulo)
+
+	var cam_on: bool = GestorGlobal.camara_seguimiento_multiple if GestorGlobal != null else false
+	var sel_surv_on: bool = GestorGlobal.seleccion_constante_supervivencia if GestorGlobal != null else false
+	var sel_story_on: bool = GestorGlobal.seleccion_constante_historia if GestorGlobal != null else false
+
+	var fila_cam := _crear_fila_switch_opcion(caja, "opt_cam_follow_squad", "opt_cam_follow_desc", cam_on, func(activo: bool):
+		_al_click_sfx()
+		if GestorGlobal != null and GestorGlobal.has_method("establecer_camara_seguimiento_multiple"):
+			GestorGlobal.establecer_camara_seguimiento_multiple(activo)
+	)
+	_lbl_cam_follow = fila_cam[0]
+	_lbl_cam_follow_desc = fila_cam[1]
+	_chk_cam_follow = fila_cam[2]
+
+	var fila_sel_surv := _crear_fila_switch_opcion(caja, "opt_const_sel_surv", "opt_const_sel_desc", sel_surv_on, func(activo: bool):
+		_al_click_sfx()
+		if GestorGlobal != null and GestorGlobal.has_method("establecer_seleccion_constante_supervivencia"):
+			GestorGlobal.establecer_seleccion_constante_supervivencia(activo)
+	)
+	_lbl_const_sel_surv = fila_sel_surv[0]
+	_lbl_const_sel_surv_desc = fila_sel_surv[1]
+	_chk_const_sel_surv = fila_sel_surv[2]
+
+	var fila_sel_story := _crear_fila_switch_opcion(caja, "opt_const_sel_story", "opt_const_sel_desc", sel_story_on, func(activo: bool):
+		_al_click_sfx()
+		if GestorGlobal != null and GestorGlobal.has_method("establecer_seleccion_constante_historia"):
+			GestorGlobal.establecer_seleccion_constante_historia(activo)
+	)
+	_lbl_const_sel_story = fila_sel_story[0]
+	_lbl_const_sel_story_desc = fila_sel_story[1]
+	_chk_const_sel_story = fila_sel_story[2]
+
+
+func _crear_fila_switch_opcion(contenedor: Control, clave_titulo: String, clave_desc: String, estado_inicial: bool, al_cambiar: Callable) -> Array:
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 14)
+	contenedor.add_child(hbox)
+
+	var vb_txt := VBoxContainer.new()
+	vb_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb_txt.add_theme_constant_override("separation", 2)
+	hbox.add_child(vb_txt)
+
+	var lbl_t := Label.new()
+	lbl_t.text = tr(clave_titulo)
+	lbl_t.add_theme_font_size_override("font_size", 15)
+	lbl_t.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
+	vb_txt.add_child(lbl_t)
+
+	var lbl_d := Label.new()
+	lbl_d.text = tr(clave_desc)
+	lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_d.add_theme_font_size_override("font_size", 12)
+	lbl_d.add_theme_color_override("font_color", Color(0.72, 0.80, 0.90))
+	vb_txt.add_child(lbl_d)
+
+	var chk := CheckButton.new()
+	chk.focus_mode = Control.FOCUS_NONE
+	chk.button_pressed = estado_inicial
+	chk.text = tr("opt_switch_on") if estado_inicial else tr("opt_switch_off")
+	chk.add_theme_font_size_override("font_size", 13)
+	chk.mouse_entered.connect(_al_hover_sfx)
+	chk.toggled.connect(func(activo: bool):
+		chk.text = tr("opt_switch_on") if activo else tr("opt_switch_off")
+		al_cambiar.call(activo)
+	)
+	hbox.add_child(chk)
+	return [lbl_t, lbl_d, chk]
+
+
 func _crear_controles_idioma() -> void:
 	var panel_idioma := PanelContainer.new()
 	panel_idioma.name = "PanelIdioma"
@@ -182,7 +293,7 @@ func _crear_controles_idioma() -> void:
 
 	if _contenedor_secciones != null:
 		_contenedor_secciones.add_child(panel_idioma)
-		_contenedor_secciones.move_child(panel_idioma, 1)
+		_contenedor_secciones.move_child(panel_idioma, 2)
 	else:
 		add_child(panel_idioma)
 
@@ -262,6 +373,26 @@ func _actualizar_textos_dinamicos() -> void:
 		_lbl_idioma_titulo.text = tr("opt_lang_title")
 	if _lbl_idioma_desc != null:
 		_lbl_idioma_desc.text = tr("opt_lang_label")
+	if _lbl_jugabilidad_titulo != null:
+		_lbl_jugabilidad_titulo.text = tr("opt_gameplay_title")
+	if _lbl_cam_follow != null:
+		_lbl_cam_follow.text = tr("opt_cam_follow_squad")
+	if _lbl_cam_follow_desc != null:
+		_lbl_cam_follow_desc.text = tr("opt_cam_follow_desc")
+	if _chk_cam_follow != null:
+		_chk_cam_follow.text = tr("opt_switch_on") if _chk_cam_follow.button_pressed else tr("opt_switch_off")
+	if _lbl_const_sel_surv != null:
+		_lbl_const_sel_surv.text = tr("opt_const_sel_surv")
+	if _lbl_const_sel_surv_desc != null:
+		_lbl_const_sel_surv_desc.text = tr("opt_const_sel_desc")
+	if _chk_const_sel_surv != null:
+		_chk_const_sel_surv.text = tr("opt_switch_on") if _chk_const_sel_surv.button_pressed else tr("opt_switch_off")
+	if _lbl_const_sel_story != null:
+		_lbl_const_sel_story.text = tr("opt_const_sel_story")
+	if _lbl_const_sel_story_desc != null:
+		_lbl_const_sel_story_desc.text = tr("opt_const_sel_desc")
+	if _chk_const_sel_story != null:
+		_chk_const_sel_story.text = tr("opt_switch_on") if _chk_const_sel_story.button_pressed else tr("opt_switch_off")
 	if _btn_idioma_es != null:
 		_btn_idioma_es.text = tr("opt_lang_es")
 	if _btn_idioma_en != null:

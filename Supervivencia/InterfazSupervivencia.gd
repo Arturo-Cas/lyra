@@ -1075,8 +1075,8 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	ranura_seleccionada = ranura
-	heroe_seleccionado_por_interfaz.emit(ranura)
 	actualizar_resalte_botones(ranura)
+	heroe_seleccionado_por_interfaz.emit(ranura)
 
 
 # Alias de compatibilidad:
@@ -1665,6 +1665,21 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 		cont_vert.remove_child(vol_node)
 		caja_opc.add_child(vol_node)
 
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	var cam_on: bool = gestor.camara_seguimiento_multiple if gestor != null and "camara_seguimiento_multiple" in gestor else false
+	var sel_on: bool = gestor.seleccion_constante_supervivencia if gestor != null and "seleccion_constante_supervivencia" in gestor else false
+
+	_crear_switch_pausa(caja_opc, "SwitchCamaraSeguimientoPausa", tr("opt_cam_follow_squad"), cam_on, func(activo: bool):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null and g.has_method("establecer_camara_seguimiento_multiple"):
+			g.establecer_camara_seguimiento_multiple(activo)
+	)
+	_crear_switch_pausa(caja_opc, "SwitchSeleccionConstantePausa", tr("opt_const_sel_heroes"), sel_on, func(activo: bool):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null and g.has_method("establecer_seleccion_constante_supervivencia"):
+			g.establecer_seleccion_constante_supervivencia(activo)
+	)
+
 	var btn_tut := boton_reanudar.duplicate() as Button
 	btn_tut.name = "BotonTutorialPausa"
 	btn_tut.text = tr("surv_btn_view_tutorial")
@@ -1709,6 +1724,43 @@ func _mostrar_submenu_opciones_pausa(mostrar: bool) -> void:
 			b.visible = not mostrar
 	if caja_opc != null:
 		caja_opc.visible = mostrar
+		if mostrar:
+			var gestor = get_node_or_null("/root/GestorGlobal")
+			var chk_cam := caja_opc.get_node_or_null("SwitchCamaraSeguimientoPausa/CheckSwitch") as CheckButton
+			if chk_cam != null and gestor != null and "camara_seguimiento_multiple" in gestor:
+				chk_cam.set_pressed_no_signal(bool(gestor.camara_seguimiento_multiple))
+			var chk_sel := caja_opc.get_node_or_null("SwitchSeleccionConstantePausa/CheckSwitch") as CheckButton
+			if chk_sel != null and gestor != null and "seleccion_constante_supervivencia" in gestor:
+				chk_sel.set_pressed_no_signal(bool(gestor.seleccion_constante_supervivencia))
+
+
+func _crear_switch_pausa(contenedor: Control, nombre_nodo: String, titulo: String, estado_inicial: bool, al_cambiar: Callable) -> void:
+	var fila := HBoxContainer.new()
+	fila.name = nombre_nodo
+	fila.add_theme_constant_override("separation", 6)
+	contenedor.add_child(fila)
+
+	var lbl := Label.new()
+	lbl.text = titulo
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	fila.add_child(lbl)
+
+	var chk := CheckButton.new()
+	chk.name = "CheckSwitch"
+	chk.focus_mode = Control.FOCUS_NONE
+	chk.button_pressed = estado_inicial
+	chk.mouse_entered.connect(_al_hover_boton)
+	chk.toggled.connect(func(activo: bool):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null and g.has_method("reproducir_sfx_click"):
+			g.reproducir_sfx_click()
+		al_cambiar.call(activo)
+	)
+	fila.add_child(chk)
 
 
 func _agregar_controles_volumen_pausa(padre: Node) -> void:

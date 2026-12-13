@@ -341,6 +341,7 @@ func _ready() -> void:
 			boton_reiniciar_mundo.pressed.connect(_al_pulsar_reiniciar_mundo)
 			boton_reiniciar_mundo.mouse_entered.connect(_al_hover_boton)
 			_agregar_controles_volumen_pausa(padre_botones)
+			_configurar_submenu_opciones_pausa(padre_botones as VBoxContainer)
 	if boton_salir_menu != null:
 		boton_salir_menu.pressed.connect(salir_al_menu_principal)
 		boton_salir_menu.mouse_entered.connect(_al_hover_boton)
@@ -1043,8 +1044,8 @@ func seleccionar_heroe_ranura(ranura: int) -> void:
 	var heroe: CharacterBody2D = raw_heroe as CharacterBody2D
 
 	ranura_seleccionada = ranura
-	heroe_seleccionado_por_interfaz.emit(ranura)
 	actualizar_resalte_botones(ranura)
+	heroe_seleccionado_por_interfaz.emit(ranura)
 
 
 # Alias de compatibilidad:
@@ -1333,6 +1334,96 @@ func _crear_slider_pausa(contenedor: Control, titulo: String, valor_inicial: flo
 	contenedor.add_child(slider)
 
 
+func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
+	if cont_vert == null or cont_vert.get_node_or_null("SubmenuOpcionesPausa") != null:
+		return
+	var panel_central := get_node_or_null("MenuPausa/PanelCentral") as PanelContainer
+	if panel_central != null:
+		panel_central.custom_minimum_size = Vector2(330, 320)
+
+	var btn_opciones := boton_reanudar.duplicate() as Button
+	btn_opciones.name = "BotonOpcionesPausa"
+	btn_opciones.text = tr("pause_options")
+	btn_opciones.pressed.connect(func():
+		_mostrar_submenu_opciones_pausa(true)
+	)
+	btn_opciones.mouse_entered.connect(_al_hover_boton)
+	cont_vert.add_child(btn_opciones)
+	if boton_salir_menu != null and boton_salir_menu.get_parent() == cont_vert:
+		cont_vert.move_child(btn_opciones, boton_salir_menu.get_index())
+
+	var caja_opc := VBoxContainer.new()
+	caja_opc.name = "SubmenuOpcionesPausa"
+	caja_opc.visible = false
+	caja_opc.add_theme_constant_override("separation", 10)
+	cont_vert.add_child(caja_opc)
+
+	var vol_node := cont_vert.get_node_or_null("ControlesVolumenPausa")
+	if vol_node != null:
+		cont_vert.remove_child(vol_node)
+		caja_opc.add_child(vol_node)
+
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	var sel_on: bool = gestor.seleccion_constante_historia if gestor != null and "seleccion_constante_historia" in gestor else false
+
+	var fila_sel := HBoxContainer.new()
+	fila_sel.name = "SwitchSeleccionConstantePausa"
+	fila_sel.add_theme_constant_override("separation", 6)
+	caja_opc.add_child(fila_sel)
+
+	var lbl_sel := Label.new()
+	lbl_sel.text = tr("opt_const_sel_heroes")
+	lbl_sel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_sel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_sel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl_sel.add_theme_font_size_override("font_size", 12)
+	lbl_sel.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
+	fila_sel.add_child(lbl_sel)
+
+	var chk_sel := CheckButton.new()
+	chk_sel.name = "CheckSwitch"
+	chk_sel.focus_mode = Control.FOCUS_NONE
+	chk_sel.button_pressed = sel_on
+	chk_sel.mouse_entered.connect(_al_hover_boton)
+	chk_sel.toggled.connect(func(activo: bool):
+		var g = get_node_or_null("/root/GestorGlobal")
+		if g != null:
+			if g.has_method("reproducir_sfx_click"):
+				g.reproducir_sfx_click()
+			if g.has_method("establecer_seleccion_constante_historia"):
+				g.establecer_seleccion_constante_historia(activo)
+	)
+	fila_sel.add_child(chk_sel)
+
+	var btn_volver := boton_salir_menu.duplicate() as Button
+	btn_volver.name = "BotonVolverOpcionesPausa"
+	btn_volver.text = tr("menu_sub_back")
+	btn_volver.mouse_entered.connect(_al_hover_boton)
+	btn_volver.pressed.connect(func():
+		_mostrar_submenu_opciones_pausa(false)
+	)
+	caja_opc.add_child(btn_volver)
+
+
+func _mostrar_submenu_opciones_pausa(mostrar: bool) -> void:
+	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/ContenedorVertical") as VBoxContainer
+	if cont_vert == null:
+		return
+	var btn_reiniciar_mundo := cont_vert.get_node_or_null("BotonReiniciarMundo") as Control
+	var btn_opc := cont_vert.get_node_or_null("BotonOpcionesPausa") as Control
+	var caja_opc := cont_vert.get_node_or_null("SubmenuOpcionesPausa") as Control
+	for b in [boton_reanudar, boton_reiniciar, btn_reiniciar_mundo, btn_opc, boton_salir_menu]:
+		if b != null:
+			b.visible = not mostrar
+	if caja_opc != null:
+		caja_opc.visible = mostrar
+		if mostrar:
+			var gestor = get_node_or_null("/root/GestorGlobal")
+			var chk_sel := caja_opc.get_node_or_null("SwitchSeleccionConstantePausa/CheckSwitch") as CheckButton
+			if chk_sel != null and gestor != null and "seleccion_constante_historia" in gestor:
+				chk_sel.set_pressed_no_signal(bool(gestor.seleccion_constante_historia))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		if get_tree().paused:
@@ -1459,6 +1550,7 @@ func _al_pulsar_reiniciar_mundo() -> void:
 
 
 func pausar_juego() -> void:
+	_mostrar_submenu_opciones_pausa(false)
 	# Actualizar la información del nivel en el menú de pausa si no se había configurado:
 	_actualizar_texto_nivel_pausa()
 	_actualizar_notificacion_inventario_pausa()

@@ -290,13 +290,13 @@ skill_lyra_p2_desc,Al recibir un golpe letal que fuera a derrotar a Lyra la salv
 1 / 7  •  EL ÚLTIMO BASTIÓN (MAPA 5×5),1 / 7  •  EL ÚLTIMO BASTIÓN (MAPA 5×5),1 / 7  •  THE LAST BASTION (5×5 MAP)
 "• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.
 • Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.
-• Mueve la cámara libremente arrastrando en la pantalla. Al mover con el botón de selección múltiple, la cámara seguirá a tus héroes (aunque solo queden 1 o 2 vivos); si mueves un solo héroe desde su avatar, la cámara seguirá libre.
+• Mueve la cámara libremente arrastrando en la pantalla. En Pausa → Opciones puedes activar que la cámara siga al escuadrón al moverlo con selección múltiple (incluso con 1 o 2 héroes vivos) y también activar la selección constante de héroes.
 • Usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas.","• Sobrevive el mayor tiempo posible ante oleadas infinitas de patógenos.
 • Explora las 25 pantallas del mapa para despejar la niebla y encontrar puntos de interés.
-• Mueve la cámara libremente arrastrando en la pantalla. Al mover con el botón de selección múltiple, la cámara seguirá a tus héroes (aunque solo queden 1 o 2 vivos); si mueves un solo héroe desde su avatar, la cámara seguirá libre.
+• Mueve la cámara libremente arrastrando en la pantalla. En Pausa → Opciones puedes activar que la cámara siga al escuadrón al moverlo con selección múltiple (incluso con 1 o 2 héroes vivos) y también activar la selección constante de héroes.
 • Usa las habilidades del escuadrón o Frenesí Celular (R) cuando las barras estén cargadas.","• Survive as long as possible against endless waves of pathogens.
 • Explore the 25 map sectors to clear the fog and find points of interest.
-• Move the camera freely by dragging on screen. When moving with the multi-select button, the camera follows your heroes (even with only 1 or 2 alive); moving a single hero from their portrait keeps the camera free.
+• Move the camera freely by dragging on screen. In Pause → Options you can enable camera follow when moving with multi-select (even with 1 or 2 heroes alive) and toggle persistent hero selection.
 • Use squad skills or Cellular Frenzy (R) when the bars are charged."
 "2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS","2 / 7  •  CÉLULAS VERDES, ORBES MORADOS Y TARJETAS","2 / 7  •  GREEN CELLS, PURPLE ORBS & CARDS"
 "• Recoge Células Verdes de enemigos y vesículas para llenar la barra superior y elegir tarjetas de mejora.
@@ -639,6 +639,15 @@ Aparición,Aparición,Spawn
 Duración,Duración,Duration
 hero_item_select_desc_full,"Haz clic en cualquier objeto de la cuadrícula superior para ver detalles, equiparlo, mejorarlo o venderlo.","Click any item in the grid above to view details, equip, upgrade, or sell it."
 hero_item_btn_sell,Vender,Sell
+opt_gameplay_title,JUGABILIDAD Y CONTROLES,GAMEPLAY & CONTROLS
+opt_cam_follow_squad,Cámara sigue al escuadrón (Supervivencia),Camera follows squad (Survival)
+opt_cam_follow_desc,Al activarlo en Supervivencia la cámara sigue a los héroes al moverlos con selección múltiple; desactivado mantiene la cámara siempre libre.,When enabled in Survival the camera follows heroes when moving with multi-select; when off the camera stays always free.
+opt_const_sel_heroes,Selección constante de héroes,Persistent hero selection
+opt_const_sel_surv,Selección constante de héroes (Supervivencia),Persistent hero selection (Survival)
+opt_const_sel_story,Selección constante de héroes (Modo Historia),Persistent hero selection (Story Mode)
+opt_const_sel_desc,"Mantiene seleccionado al héroe o escuadrón tras moverse, hasta volver a pulsar el botón o elegir otro.",Keeps the hero or squad selected after moving until you press the button again or select another.
+opt_switch_on,ACTIVADO,ON
+opt_switch_off,DESACTIVADO,OFF
 hero_item_btn_sell_zero,Vender (+0 ATP),Sell (+0 ATP)
 pause_level_fmt,NIVEL %d,LEVEL %d
 NIVELSUPERVIVENCIA,NIVEL SUPERVIVENCIA,SURVIVAL LEVEL
@@ -677,3 +686,12 @@ item_sell_all_title,¿Vender objetos visibles?,Sell visible items?
 item_sell_all_msg,"Se venderán todos los %d objetos que se muestran actualmente en tu inventario.\n\nLos objetos ocultos por los filtros actuales no se venderán. Esta acción no se puede deshacer.","All %d items currently shown in your inventory will be sold.\n\nItems hidden by the current filters will not be sold. This action cannot be undone."
 btn_cancel,Cancelar,Cancel
 btn_sell,Vender,Sell
+opt_gameplay_title,JUGABILIDAD Y CONTROLES,GAMEPLAY & CONTROLS
+opt_cam_follow_squad,Cámara sigue al escuadrón (Supervivencia),Camera follows squad (Survival)
+opt_cam_follow_desc,Al activarlo en Supervivencia la cámara sigue a los héroes al moverlos con selección múltiple; desactivado mantiene la cámara siempre libre.,When enabled in Survival the camera follows heroes when moving with multi-select; when off the camera stays always free.
+opt_const_sel_heroes,Selección constante de héroes,Persistent hero selection
+opt_const_sel_surv,Selección constante de héroes (Supervivencia),Persistent hero selection (Survival)
+opt_const_sel_story,Selección constante de héroes (Modo Historia),Persistent hero selection (Story Mode)
+opt_const_sel_desc,"Mantiene seleccionado al héroe o escuadrón tras moverse, hasta volver a pulsar el botón o elegir otro.",Keeps the hero or squad selected after moving until you press the button again or select another.
+opt_switch_on,ACTIVADO,ON
+opt_switch_off,DESACTIVADO,OFF

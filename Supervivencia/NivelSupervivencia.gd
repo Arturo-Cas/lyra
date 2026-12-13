@@ -599,6 +599,9 @@ func _conectar_hud() -> void:
 			interfaz_supervivencia.habilidad_heroe_solicitada.connect(func(idx: int): _activar_habilidad_heroe(idx, false))
 		if interfaz_supervivencia.has_signal("segunda_habilidad_heroe_solicitada"):
 			interfaz_supervivencia.segunda_habilidad_heroe_solicitada.connect(func(idx: int): _activar_habilidad_heroe(idx, true))
+	if GestorGlobal != null and GestorGlobal.has_signal("ajustes_jugabilidad_cambiados"):
+		if not GestorGlobal.ajustes_jugabilidad_cambiados.is_connected(_al_cambiar_ajustes_jugabilidad_sup):
+			GestorGlobal.ajustes_jugabilidad_cambiados.connect(_al_cambiar_ajustes_jugabilidad_sup)
 
 func _conectar_tooltips_hud() -> void:
 	var items := [
@@ -642,18 +645,52 @@ func _activar_habilidad_heroe(idx: int, es_segunda: bool = false) -> void:
 			elif not es_segunda and h.has_method("activar_habilidad"):
 				h.activar_habilidad()
 
+func _al_cambiar_ajustes_jugabilidad_sup() -> void:
+	if GestorGlobal == null:
+		return
+	if "camara_seguimiento_multiple" in GestorGlobal and not bool(GestorGlobal.camara_seguimiento_multiple):
+		_siguiendo_escuadron_camara = false
+	if "seleccion_constante_supervivencia" in GestorGlobal and not bool(GestorGlobal.seleccion_constante_supervivencia):
+		_deseleccionar_todos_heroes()
+
+
+func _actualizar_resalte_seleccion_hud(indice_individual: int) -> void:
+	if interfaz_supervivencia != null and interfaz_supervivencia.has_method("actualizar_resalte_botones"):
+		interfaz_supervivencia.actualizar_resalte_botones(indice_individual)
+	if btn_todos != null:
+		if _seleccion_es_multiple and not heroes_seleccionados.is_empty():
+			btn_todos.modulate = Color(1.25, 1.18, 0.58, 1.0)
+		else:
+			btn_todos.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
+func _deseleccionar_todos_heroes() -> void:
+	heroes_seleccionados.clear()
+	_seleccion_es_multiple = false
+	for h in heroes_supervivencia:
+		if is_instance_valid(h) and h.has_method("establecer_seleccionado"):
+			h.establecer_seleccionado(false)
+	_actualizar_resalte_seleccion_hud(-1)
+
+
 func _seleccionar_heroe_indice(idx: int) -> void:
 	if idx >= 0 and idx < heroes_supervivencia.size():
 		var raw_elegido = heroes_supervivencia[idx]
 		if is_instance_valid(raw_elegido) and not raw_elegido.is_queued_for_deletion():
 			var elegido := raw_elegido as CharacterBody2D
+			var ahora := Time.get_ticks_msec() / 1000.0
+			var anterior: float = _ultimo_tap_boton.get(idx, -10.0)
+			var seleccion_constante: bool = GestorGlobal != null and "seleccion_constante_supervivencia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_supervivencia)
+			if seleccion_constante and not _seleccion_es_multiple and heroes_seleccionados.size() == 1 and heroes_seleccionados[0] == elegido and (ahora - anterior > 0.35):
+				_ultimo_tap_boton[idx] = ahora
+				_deseleccionar_todos_heroes()
+				return
 			heroes_seleccionados = [elegido]
 			_seleccion_es_multiple = false
 			for raw_h in heroes_supervivencia:
 				if is_instance_valid(raw_h) and raw_h.has_method("establecer_seleccionado"):
 					raw_h.establecer_seleccionado(raw_h == elegido)
-			var ahora := Time.get_ticks_msec() / 1000.0
-			var anterior: float = _ultimo_tap_boton.get(idx, -10.0)
+			_actualizar_resalte_seleccion_hud(idx)
 			if ahora - anterior <= 0.35:
 				_siguiendo_escuadron_camara = false
 				camara.position = elegido.position
@@ -661,16 +698,23 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 			_ultimo_tap_boton[idx] = ahora
 
 func _seleccionar_todos() -> void:
-	heroes_seleccionados.clear()
+	var vivos_actuales: Array[CharacterBody2D] = []
 	for h in heroes_supervivencia:
 		if not is_instance_valid(h) or h.is_queued_for_deletion():
 			continue
 		if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
 			continue
-		heroes_seleccionados.append(h)
+		vivos_actuales.append(h)
+	var seleccion_constante: bool = GestorGlobal != null and "seleccion_constante_supervivencia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_supervivencia)
+	if seleccion_constante and _seleccion_es_multiple and heroes_seleccionados.size() == vivos_actuales.size() and not vivos_actuales.is_empty():
+		_deseleccionar_todos_heroes()
+		return
+	heroes_seleccionados = vivos_actuales
+	for h in heroes_seleccionados:
 		if h.has_method("establecer_seleccionado"):
 			h.establecer_seleccionado(true)
 	_seleccion_es_multiple = not heroes_seleccionados.is_empty()
+	_actualizar_resalte_seleccion_hud(-1)
 
 func _generar_suelo_5x5() -> void:
 	var mat := ShaderMaterial.new()
@@ -1115,6 +1159,7 @@ func _instanciar_escuadron_inicial() -> void:
 		heroes_supervivencia.append(h)
 	heroes_seleccionados = heroes_supervivencia.duplicate()
 	_seleccion_es_multiple = not heroes_seleccionados.is_empty()
+	_actualizar_resalte_seleccion_hud(-1)
 	for h in heroes_supervivencia:
 		_despejar_niebla_en(h.position)
 	if interfaz_supervivencia != null:
@@ -1189,6 +1234,9 @@ func _al_caer_heroe(idx: int, pos_caida: Vector2, heroe_caido: CharacterBody2D =
 		if is_instance_valid(raw_sel) and not raw_sel.is_queued_for_deletion() and raw_sel != ref_caido:
 			sel_limpio.append(raw_sel as CharacterBody2D)
 	heroes_seleccionados = sel_limpio
+	if heroes_seleccionados.is_empty():
+		_seleccion_es_multiple = false
+		_actualizar_resalte_seleccion_hud(-1)
 	if interfaz_supervivencia != null and interfaz_supervivencia.has_method("notificar_muerte_heroe") and is_instance_valid(ref_caido):
 		interfaz_supervivencia.notificar_muerte_heroe(ref_caido)
 	if _revivir_restantes > 0:
@@ -3901,14 +3949,13 @@ func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 				h.ordenar_movimiento_a(destino + formacion[i % formacion.size()])
 				if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
 					alguno_ordenado = true
-	if _seleccion_es_multiple and alguno_ordenado:
+	var permitir_seguimiento: bool = GestorGlobal != null and "camara_seguimiento_multiple" in GestorGlobal and bool(GestorGlobal.camara_seguimiento_multiple)
+	if _seleccion_es_multiple and alguno_ordenado and permitir_seguimiento:
 		_heroes_seguidos_camara = validos.duplicate()
 		_siguiendo_escuadron_camara = true
 	else:
 		_siguiendo_escuadron_camara = false
-	# Deseleccionar automáticamente tras ordenar el movimiento (igual que en Modo Historia)
-	heroes_seleccionados.clear()
-	_seleccion_es_multiple = false
-	for h in heroes_supervivencia:
-		if is_instance_valid(h) and h.has_method("establecer_seleccionado"):
-			h.establecer_seleccionado(false)
+	var seleccion_constante: bool = GestorGlobal != null and "seleccion_constante_supervivencia" in GestorGlobal and bool(GestorGlobal.seleccion_constante_supervivencia)
+	if not seleccion_constante:
+		# Deseleccionar automáticamente tras ordenar el movimiento (igual que en Modo Historia)
+		_deseleccionar_todos_heroes()
