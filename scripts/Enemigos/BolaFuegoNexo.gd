@@ -19,6 +19,9 @@ var pos_destino: Vector2 = Vector2.ZERO
 var tiempo_total: float = 1.0
 var tiempo_actual: float = 0.0
 var entidad_dueno: Node = null
+var trayectoria_indefinida: bool = false
+var direccion: Vector2 = Vector2.RIGHT
+var _limites_mapa: Rect2 = Rect2(0.0, 0.0, 5760.0, 3240.0)
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var particulas: CPUParticles2D = get_node_or_null("CPUParticles2D")
@@ -33,6 +36,19 @@ func lanzar(origen: Vector2, destino: Vector2, dano_in: float, dueno: Node = nul
 	var dist: float = origen.distance_to(destino)
 	tiempo_total = maxf(0.5, dist / velocidad)
 	tiempo_actual = 0.0
+	direccion = (destino - origen).normalized()
+	if direccion == Vector2.ZERO:
+		direccion = Vector2.RIGHT
+	_detectar_modo_supervivencia()
+
+func _detectar_modo_supervivencia() -> void:
+	var nodo: Node = get_parent()
+	while nodo != null:
+		if "MAPA_ANCHO" in nodo and "MAPA_ALTO" in nodo:
+			trayectoria_indefinida = true
+			_limites_mapa = Rect2(0.0, 0.0, float(nodo.get("MAPA_ANCHO")), float(nodo.get("MAPA_ALTO")))
+			return
+		nodo = nodo.get_parent()
 
 func _ready() -> void:
 	collision_layer = 0
@@ -69,6 +85,14 @@ func _configurar_apariencia_llama_roja() -> void:
 func _physics_process(delta: float) -> void:
 	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal and bool(GestorGlobal.get("crono_desatada_activa")):
 		delta *= 0.22
+	if trayectoria_indefinida:
+		global_position += direccion * velocidad * delta
+		if sprite != null:
+			sprite.rotation += delta * 12.0
+		if not _limites_mapa.has_point(global_position):
+			queue_free()
+		return
+
 	tiempo_actual += delta
 	var t: float = clampf(tiempo_actual / tiempo_total, 0.0, 1.0)
 	

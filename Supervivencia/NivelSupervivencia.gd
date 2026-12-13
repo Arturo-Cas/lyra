@@ -99,6 +99,8 @@ var _ultimo_pos_puntero: Vector2 = Vector2.ZERO
 var _touch_arrastre_id: int = -1
 var _touch_inicio_pos: Vector2 = Vector2.ZERO
 var _touch_fue_arrastre: bool = false
+var _siguiendo_escuadron_camara: bool = false
+var _heroes_seguidos_camara: Array[CharacterBody2D] = []
 
 # Escuadrón y selección múltiple
 var heroes_supervivencia: Array[CharacterBody2D] = []
@@ -550,13 +552,14 @@ func _conectar_hud() -> void:
 	btn_todos.icon = TEX_ICONO_ESCUADRON
 	btn_todos.text = "" if es_movil_hud else "4"
 	if es_movil_hud:
-		btn_todos.custom_minimum_size *= 1.24
-		btn_todos.anchor_top = 1.0
-		btn_todos.anchor_bottom = 1.0
-		btn_todos.offset_left = -146.0
-		btn_todos.offset_right = -12.0
-		btn_todos.offset_top = -170.0
-		btn_todos.offset_bottom = -106.0
+		btn_todos.custom_minimum_size = Vector2(110.0, 52.0) * 1.24
+		btn_todos.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var cont_tarjetas: Control = null
+		if interfaz_supervivencia != null:
+			cont_tarjetas = interfaz_supervivencia.get_node_or_null("ControlRaiz/MargenSuperiorDerecho/ContenedorVerticalTarjetas") as Control
+		if cont_tarjetas != null:
+			btn_todos.reparent(cont_tarjetas)
+			btn_todos.size_flags_horizontal = Control.SIZE_SHRINK_END
 		var cont_conj := btn_conjunta.get_parent() as Control
 		if cont_conj != null:
 			cont_conj.anchor_top = 1.0
@@ -570,6 +573,7 @@ func _conectar_hud() -> void:
 	btn_conjunta.text = "" if es_movil_hud else "R"
 	if es_movil_hud:
 		btn_conjunta.custom_minimum_size *= 1.24
+		btn_conjunta.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn_conjunta.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos al 100%."
 	btn_conjunta.pressed.connect(_activar_habilidad_conjunta)
 	btn_reintentar.pressed.connect(func():
@@ -649,6 +653,7 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 			var ahora := Time.get_ticks_msec() / 1000.0
 			var anterior: float = _ultimo_tap_boton.get(idx, -10.0)
 			if ahora - anterior <= 0.35:
+				_siguiendo_escuadron_camara = false
 				camara.position = elegido.position
 				_limitar_camara()
 			_ultimo_tap_boton[idx] = ahora
@@ -1572,6 +1577,7 @@ func _process(delta: float) -> void:
 	_actualizar_pois_dinamicos(delta)
 	_actualizar_interacciones_pois(delta)
 	_actualizar_audio_enemigos_por_camara()
+	_actualizar_camara_seguimiento_escuadron(delta)
 	_actualizar_indicador_jefe_fuera_camara()
 	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, "✝ TUMBA", Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
 	_actualizar_indicadores_fuera_camara_grupo("eventos_contencion_critica", _indicadores_cc, "⚠ CONTENCIÓN", Color(1.0, 0.35, 0.62, 0.98), Color(0.28, 0.06, 0.16, 0.92), "contencion")
@@ -3685,9 +3691,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			_arrastrando_camara = mb.pressed
 			_ultimo_pos_puntero = mb.position
+			if mb.pressed:
+				_siguiendo_escuadron_camara = false
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			_ordenar_movimiento_escuadron(get_global_mouse_position())
 	elif event is InputEventMouseMotion and _arrastrando_camara:
+		_siguiendo_escuadron_camara = false
 		var mm := event as InputEventMouseMotion
 		var delta_pos := mm.position - _ultimo_pos_puntero
 		_ultimo_pos_puntero = mm.position
@@ -3711,10 +3720,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			if sd.position.distance_to(_touch_inicio_pos) > 14.0:
 				_touch_fue_arrastre = true
 			if _touch_fue_arrastre:
+				_siguiendo_escuadron_camara = false
 				var delta_pos := sd.position - _ultimo_pos_puntero
 				_ultimo_pos_puntero = sd.position
 				camara.position -= delta_pos / camara.zoom
 				_limitar_camara()
+
+func _actualizar_camara_seguimiento_escuadron(delta: float) -> void:
+	if not _siguiendo_escuadron_camara or _arrastrando_camara or _touch_fue_arrastre:
+		return
+	var suma_pos := Vector2.ZERO
+	var vivos: int = 0
+	var alguno_caminando: bool = false
+	for h in _heroes_seguidos_camara:
+		if not is_instance_valid(h) or h.is_queued_for_deletion():
+			continue
+		if "vida_actual" in h and float(h.get("vida_actual")) <= 0.0:
+			continue
+		suma_pos += h.position
+		vivos += 1
+		if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
+			alguno_caminando = true
+	if vivos == 0 or not alguno_caminando:
+		_siguiendo_escuadron_camara = false
+		return
+	var centro_escuadron: Vector2 = suma_pos / float(vivos)
+	camara.position = camara.position.lerp(centro_escuadron, clampf(delta * 6.0, 0.0, 1.0))
+	_limitar_camara()
 
 func _limitar_camara() -> void:
 	camara.position.x = clampf(camara.position.x, PANTALLA_ANCHO * 0.5 - EXCEDENTE_CAMARA_PX, MAPA_ANCHO - PANTALLA_ANCHO * 0.5 + EXCEDENTE_CAMARA_PX)
@@ -3769,15 +3801,22 @@ func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 		return
 	set_meta("bloqueo_marcado_frame", Engine.get_process_frames())
 	if heroes_seleccionados.size() == 1:
+		_siguiendo_escuadron_camara = false
 		var h := heroes_seleccionados[0]
 		if h.has_method("ordenar_movimiento_a"):
 			h.ordenar_movimiento_a(destino)
 	else:
 		var formacion := [Vector2(0, -45), Vector2(-50, 35), Vector2(50, 35)]
+		var alguno_ordenado: bool = false
 		for i in range(heroes_seleccionados.size()):
 			var h := heroes_seleccionados[i]
 			if h.has_method("ordenar_movimiento_a"):
 				h.ordenar_movimiento_a(destino + formacion[i % formacion.size()])
+				if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
+					alguno_ordenado = true
+		if alguno_ordenado:
+			_heroes_seguidos_camara = validos.duplicate()
+			_siguiendo_escuadron_camara = true
 	# Deseleccionar automáticamente tras ordenar el movimiento (igual que en Modo Historia)
 	heroes_seleccionados.clear()
 	for h in heroes_supervivencia:

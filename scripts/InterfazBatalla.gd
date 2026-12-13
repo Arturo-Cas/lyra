@@ -2051,7 +2051,9 @@ func _crear_ui_frenesi_celular() -> void:
 	if ResourceLoader.exists(RUTA_ICONO_FRENESI):
 		_boton_frenesi.icon = load(RUTA_ICONO_FRENESI) as Texture2D
 	_boton_frenesi.expand_icon = true
-	_boton_frenesi.text = "" if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) else "R"
+	_boton_frenesi.text = "" if es_movil_fren_ini else "R"
+	if es_movil_fren_ini:
+		_boton_frenesi.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boton_frenesi.tooltip_text = "Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes vivos y activos al 100%."
 	_boton_frenesi.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0, 1.0))
 
