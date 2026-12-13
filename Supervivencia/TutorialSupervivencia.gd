@@ -43,14 +43,14 @@ const PAGINAS: Array[Dictionary] = [
 		"color": Color(0.95, 0.28, 0.55, 1.0),
 		"icono": "res://Supervivencia/Quiste_sheet.png",
 		"hframes": 15,
-		"cuerpo": "• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.\n• Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.\n• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite."
+		"cuerpo": "• Cada 2.5 minutos aparece un área circular gigante con un Quiste Gigante latente durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.\n• Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.\n• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas o no inicias a tiempo, liberará dos oleadas élite."
 	},
 	{
 		"titulo": "7 / 7  •  EVOLUCIONES DE HABILIDAD",
 		"color": Color(1.0, 0.86, 0.25, 1.0),
 		"icono": "res://Supervivencia/icono_supervivencia.png",
 		"hframes": 1,
-		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 15,000 puntos y cumplir su requisito:\n  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: explorar y revelar el 100% del mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
+		"cuerpo": "• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:\n  - Lyra: derrotar a Nihil Genome al menos una vez en la partida.\n  - Phagos: derrotar al menos 1 Jefe en la partida.\n  - Aura: explorar y revelar el 100% del mapa.\n• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones."
 	}
 ]
 

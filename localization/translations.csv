@@ -343,23 +343,23 @@ skill_lyra_p2_desc,Al recibir un golpe letal que fuera a derrotar a Lyra la salv
   - Explosive on death: detonates a damaging wave upon falling.
 • Defeating them drops several Green Cells."
 6 / 7  •  CONTENCIÓN CRÍTICA,6 / 7  •  CONTENCIÓN CRÍTICA,6 / 7  •  CRITICAL CONTAINMENT
-"• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
+"• Cada 2.5 minutos aparece un área circular gigante con un Quiste Gigante latente durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
 • Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.
-• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite.","• Cada 3 minutos aparece un área circular gigante durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
+• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas o no inicias a tiempo, liberará dos oleadas élite.","• Cada 2.5 minutos aparece un área circular gigante con un Quiste Gigante latente durante 45s. Entra con al menos un héroe y resiste 5s dentro para iniciar el desafío.
 • Al iniciar, el exterior queda cubierto de niebla y pilares, congelando a los enemigos externos mientras destruyes el Quiste Gigante en 60s.
-• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas, liberará una oleada élite.","• Every 3 minutes a giant circular area appears for 45s. Enter with at least one hero and hold inside for 5s to start the challenge.
+• A los 30s y 45s aparecerán jefes dentro de la arena. Si ganas a tiempo obtendrás orbes, ATP, un objeto raro/legendario, revivir y tarjetas; si fallas o no inicias a tiempo, liberará dos oleadas élite.","• Every 2.5 minutes a giant circular area with a dormant Giant Cyst appears for 45s. Enter with at least one hero and hold inside for 5s to start the challenge.
 • Once started, the outside is covered in fog and pillars, freezing external enemies while you destroy the Giant Cyst in 60s.
-• At 30s and 45s bosses will spawn inside the arena. Winning in time grants orbs, ATP, a rare/legendary item, a revive, and cards; failing unleashes an elite wave."
+• At 30s and 45s bosses will spawn inside the arena. Winning in time grants orbs, ATP, a rare/legendary item, a revive, and cards; failing or not starting in time unleashes two elite waves."
 7 / 7  •  EVOLUCIONES DE HABILIDAD,7 / 7  •  EVOLUCIONES DE HABILIDAD,7 / 7  •  SKILL EVOLUTIONS
-"• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 15,000 puntos y cumplir su requisito:
+"• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:
   - Lyra: derrotar a Nihil Genome al menos una vez en la partida.
   - Phagos: derrotar al menos 1 Jefe en la partida.
   - Aura: explorar y revelar el 100% del mapa.
-• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 15,000 puntos y cumplir su requisito:
+• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Cada héroe puede desbloquear una Evolución permanente para su 1.ª habilidad (usable también en Modo Historia) al terminar una partida con al menos 12,000 puntos y cumplir su requisito:
   - Lyra: derrotar a Nihil Genome al menos una vez en la partida.
   - Phagos: derrotar al menos 1 Jefe en la partida.
   - Aura: explorar y revelar el 100% del mapa.
-• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Each hero can unlock a permanent Evolution for their 1st skill (also usable in Story Mode) by finishing a run with at least 15,000 points and meeting their requirement:
+• Puedes volver a ver este tutorial en cualquier momento desde el menú Pausa → Opciones.","• Each hero can unlock a permanent Evolution for their 1st skill (also usable in Story Mode) by finishing a run with at least 12,000 points and meeting their requirement:
   - Lyra: defeat Nihil Genome at least once in the run.
   - Phagos: defeat at least 1 Boss in the run.
   - Aura: explore and reveal 100% of the map.
@@ -415,11 +415,11 @@ Provocación Celular,Provocación Celular,Cellular Taunt
 Escudo de Resonancia Vital,Escudo de Resonancia Vital,Vital Resonance Shield
 "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).
 • 50%: Revela la dirección de las Zonas de Contención.
-• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar.","Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).
+• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar y 1 objeto de revivir.","Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).
 • 50%: Revela la dirección de las Zonas de Contención.
-• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar.","Map Explored: Percentage of fog cleared across all 25 sectors (5×5).
+• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar y 1 objeto de revivir.","Map Explored: Percentage of fog cleared across all 25 sectors (5×5).
 • 50%: Reveals the direction of Containment Zones.
-• 100%: A glowing purple Vesicle spawns in front of your heroes with 1 random hero card out of 3."
+• 100%: A glowing purple Vesicle spawns in front of your heroes with 1 random hero card out of 3 and 1 revive item."
 "Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados.","Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados.","Score: Combines time survived, kills, exploration, and completed points of interest."
 Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora.,Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora.,Green Cells: Fill to 100% by collecting orbs to choose an upgrade card.
 surv_frenzy_tooltip,Frenesí celular (R): Requiere recarga de 40s y al menos 1 barra llena (morado/azul/verde). Solo participan héroes con barra al 100% (con 3 barras llenas inflige daño masivo a todo el mapa).,Cellular Frenzy (R): Requires 40s cooldown and at least 1 full bar (purple/blue/green). Only heroes with a 100% bar participate (with 3 full bars it deals massive map-wide damage).

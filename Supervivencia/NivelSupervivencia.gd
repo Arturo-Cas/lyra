@@ -602,7 +602,7 @@ func _conectar_hud() -> void:
 func _conectar_tooltips_hud() -> void:
 	var items := [
 		[lbl_tiempo, "Tiempo Sobrevivido: Duración total de esta incursión en El Último Bastión."],
-		[lbl_explorado, "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).\n• 50%: Revela la dirección de las Zonas de Contención.\n• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar."],
+		[lbl_explorado, "Mapa Explorado: Porcentaje de niebla despejada en las 25 pantallas (5×5).\n• 50%: Revela la dirección de las Zonas de Contención.\n• 100%: Aparece una Vesícula morada brillante frente a los héroes con 1 carta de héroe a elegir entre 3 al azar y 1 objeto de revivir."],
 		[lbl_puntos, "Puntuación: Suma tiempo, bajas, exploración y puntos de interés completados."],
 		[lbl_revivir, "Resurrecciones Restantes: Solo puedes revivir héroes caídos hasta 3 veces por partida."],
 		[barra_celulas, "Células Verdes: Llénala al 100% recogiendo orbes para elegir una tarjeta de mejora."]
@@ -1247,6 +1247,7 @@ func _mostrar_fin_supervivencia() -> void:
 		texto_puntos_interes,
 		texto_puntuacion
 	]
+	_asegurar_scroll_panel_fin()
 	_actualizar_lista_records_supervivencia()
 	_construir_recompensas_visuales_fin(datos_rec)
 
@@ -1259,8 +1260,12 @@ func _mostrar_fin_supervivencia() -> void:
 		fundido.color = Color(0.02, 0.02, 0.05, 0.0)
 		fundido.mouse_filter = Control.MOUSE_FILTER_STOP
 		hud_sup.add_child(fundido)
+	if fundido != null and hud_sup != null:
+		fundido.z_index = 199
+		hud_sup.move_child(panel_fin, hud_sup.get_child_count() - 1)
 		hud_sup.move_child(fundido, panel_fin.get_index())
 
+	panel_fin.z_index = 200
 	panel_fin.modulate.a = 0.0
 	panel_fin.visible = true
 	if fundido != null:
@@ -1272,8 +1277,30 @@ func _mostrar_fin_supervivencia() -> void:
 		panel_fin.modulate.a = 1.0
 
 
-func _actualizar_lista_records_supervivencia() -> void:
+func _obtener_vbox_fin() -> VBoxContainer:
+	var vbox := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
+	if vbox == null:
+		vbox = panel_fin.get_node_or_null("ScrollFin/VBoxFin") as VBoxContainer
+	return vbox
+
+func _asegurar_scroll_panel_fin() -> void:
+	if panel_fin == null or panel_fin.get_node_or_null("ScrollFin") != null:
+		return
 	var vbox_fin := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
+	if vbox_fin == null:
+		return
+	var scroll := ScrollContainer.new()
+	scroll.name = "ScrollFin"
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	panel_fin.add_child(scroll)
+	vbox_fin.reparent(scroll)
+	vbox_fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+func _actualizar_lista_records_supervivencia() -> void:
+	var vbox_fin := _obtener_vbox_fin()
 	if vbox_fin == null:
 		return
 	var lista := vbox_fin.get_node_or_null("ListaRecordsSupervivencia")
@@ -1288,7 +1315,7 @@ func _actualizar_lista_records_supervivencia() -> void:
 
 
 func _construir_recompensas_visuales_fin(datos_rec: Dictionary) -> void:
-	var vbox_fin := panel_fin.get_node_or_null("VBoxFin") as VBoxContainer
+	var vbox_fin := _obtener_vbox_fin()
 	if vbox_fin == null:
 		return
 	var st_panel := StyleBoxFlat.new()
@@ -1419,8 +1446,8 @@ func _agregar_evoluciones_desbloqueadas_fin(contenedor: VBoxContainer, evolucion
 	if evoluciones_validas.is_empty():
 		return
 
-	panel_fin.offset_top = -230.0
-	panel_fin.offset_bottom = 230.0
+	panel_fin.offset_top = -290.0
+	panel_fin.offset_bottom = 290.0
 
 	var fila_evoluciones := VBoxContainer.new()
 	fila_evoluciones.name = "EvolucionesDesbloqueadasFin"
@@ -1495,7 +1522,7 @@ func _otorgar_recompensas_supervivencia(puntos: int) -> Dictionary:
 	if gestor != null and gestor.has_method("otorgar_experiencia_escuadron"):
 		gestor.call("otorgar_experiencia_escuadron", xp_escuadron)
 	var evoluciones_nuevas: Array[String] = []
-	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 15000:
+	if gestor != null and gestor.has_method("desbloquear_evolucion_heroe") and puntos >= 12000:
 		if _nihil_derrotados_sup >= 1 and _desbloquear_evolucion_si_nueva(gestor, "lyra"):
 			evoluciones_nuevas.append("lyra")
 		if _topes_rotos_jefe >= 1 and _desbloquear_evolucion_si_nueva(gestor, "macrofago"):
@@ -2079,6 +2106,23 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 					if nodo.get_meta("es_morada", false) == true:
 						_nivel_tarjeta_pendiente = 6
 						_mostrar_eleccion_tarjeta(true)
+						var nodo_rev := Node2D.new()
+						nodo_rev.z_index = 5
+						nodo_rev.add_to_group("items_revivir_peligro")
+						var halo_r := Polygon2D.new()
+						var pts_r := PackedVector2Array()
+						for i_r in range(16):
+							var a_r := (float(i_r) / 16.0) * TAU
+							pts_r.append(Vector2(cos(a_r), sin(a_r)) * 28.0)
+						halo_r.polygon = pts_r
+						halo_r.color = Color(0.25, 1.0, 0.55, 0.30)
+						nodo_rev.add_child(halo_r)
+						var lbl_r := Label.new()
+						lbl_r.text = "⚕️"
+						lbl_r.add_theme_font_size_override("font_size", 32)
+						lbl_r.position = Vector2(-18, -22)
+						nodo_rev.add_child(lbl_r)
+						_lanzar_recompensa_parabola(nodo_rev, pos_n, pos_n + Vector2(randf_range(-90, 90), randf_range(-90, 90)))
 					else:
 						for j in range(3):
 							_soltar_celula_verde(pos_n + Vector2(randf_range(-50, 50), randf_range(-50, 50)))
@@ -2170,6 +2214,8 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 	var excluidas_pantalla: Array[String] = _ids_exclusivas_elegidas.duplicate()
 	if not _hay_heroe_muerto() and not excluidas_pantalla.has("revivir_aliado"):
 		excluidas_pantalla.append("revivir_aliado")
+	if _revivir_restantes <= 0 and not excluidas_pantalla.has("sacrificio_contencion"):
+		excluidas_pantalla.append("sacrificio_contencion")
 	pantalla.set("ids_excluidos", excluidas_pantalla)
 	pantalla.set("conteo_cartas_elegidas", _conteo_cartas_elegidas)
 	pantalla.set("numero_nivel", num_nivel_pantalla)
@@ -2398,7 +2444,9 @@ func _registrar_tarjeta_pausa(datos_mejora: Dictionary) -> void:
 		interfaz_supervivencia.actualizar_tarjetas_pausa(lista)
 
 func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
-	get_tree().paused = false
+	var pausa_activa: bool = interfaz_supervivencia != null and interfaz_supervivencia.menu_pausa != null and interfaz_supervivencia.menu_pausa.visible
+	if not pausa_activa:
+		get_tree().paused = false
 	var id_m: String = datos_mejora.get("id", "")
 	var tipo: String = datos_mejora.get("tipo", "")
 	var magnitud: float = float(datos_mejora.get("magnitud", 0.0))
@@ -3113,10 +3161,26 @@ func _draw() -> void:
 	_nodo_area_cc.set_script(script_area)
 	_nodo_area_cc.set("radio", RADIO_CONTENCION_CRITICA)
 	contenedor_entidades.add_child(_nodo_area_cc)
+	_spawnear_quiste_gigante_cc()
+	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("establecer_modo_espera"):
+		_quiste_cc.call("establecer_modo_espera", true)
 
 
 func _cancelar_contencion_sin_iniciar() -> void:
 	_estado_cc = 0
+	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("escupir_oleada_elite_y_desaparecer"):
+		_quiste_cc.call("escupir_oleada_elite_y_desaparecer", func(enem_elite: Node2D):
+			if is_instance_valid(enem_elite):
+				_configurar_elite_quiste_cc(enem_elite)
+				enem_elite.tree_exited.connect(func():
+					if is_inside_tree():
+						_verificar_baja_lyra_supervivencia(enem_elite)
+						enemigos_eliminados += 1
+						for _c in range(randi_range(3, 5)):
+							_soltar_celula_verde(enem_elite.position + Vector2(randf_range(-35.0, 35.0), randf_range(-35.0, 35.0)))
+				)
+		)
+	_quiste_cc = null
 	if is_instance_valid(_nodo_area_cc):
 		_nodo_area_cc.queue_free()
 	_nodo_area_cc = null
@@ -3152,7 +3216,10 @@ func _comenzar_desafio_contencion_critica() -> void:
 	_congelar_enemigos_externos_cc()
 	_crear_niebla_contencion_critica()
 	_crear_pilares_contencion_critica()
-	_spawnear_quiste_gigante_cc()
+	if is_instance_valid(_quiste_cc) and _quiste_cc.has_method("establecer_modo_espera"):
+		_quiste_cc.call("establecer_modo_espera", false)
+	else:
+		_spawnear_quiste_gigante_cc()
 
 
 func _limitar_heroes_en_contencion_critica() -> void:

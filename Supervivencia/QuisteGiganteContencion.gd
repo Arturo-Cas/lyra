@@ -9,6 +9,7 @@ var esta_marcado_como_objetivo: bool = false
 
 var _timer_spawn: float = 3.0
 var _terminado: bool = false
+var _en_espera: bool = false
 var _contenedor_entidades: Node2D = null
 var _escenas_enemigos: Array[PackedScene] = []
 var _anim_sprite: AnimatedSprite2D = null
@@ -86,12 +87,32 @@ func _iniciar_pulso() -> void:
 	if _tween_pulso != null:
 		_tween_pulso.kill()
 	_tween_pulso = create_tween().set_loops()
-	_tween_pulso.tween_property(_anim_sprite, "scale", Vector2(0.92, 0.92), 0.65).set_trans(Tween.TRANS_SINE)
-	_tween_pulso.tween_property(_anim_sprite, "scale", Vector2(0.82, 0.82), 0.65).set_trans(Tween.TRANS_SINE)
+	_tween_pulso.tween_property(_anim_sprite, "scale", Vector2(0.92, 0.92), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween_pulso.tween_property(_anim_sprite, "scale", Vector2(0.81, 0.81), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func establecer_modo_espera(en_espera: bool) -> void:
+	_en_espera = en_espera
+	if en_espera:
+		if is_in_group("enemigos"):
+			remove_from_group("enemigos")
+		collision_layer = 0
+		input_pickable = false
+		modulate.a = 0.55
+		if _barra_vida != null:
+			_barra_vida.visible = false
+	else:
+		if not is_in_group("enemigos"):
+			add_to_group("enemigos")
+		collision_layer = 4
+		input_pickable = true
+		modulate.a = 1.0
+		if _barra_vida != null:
+			_barra_vida.visible = true
 
 
 func _process(delta: float) -> void:
-	if _terminado:
+	if _terminado or _en_espera:
 		return
 	var g_cr := get_node_or_null("/root/GestorGlobal")
 	if g_cr != null and g_cr.get("crono_desatada_activa") == true:
@@ -106,10 +127,7 @@ func _escupir_lote_enemigos(cantidad: int, como_elite: bool, aplicar_elite_cb: C
 	if _escenas_enemigos.is_empty() or _contenedor_entidades == null:
 		return
 	_reproducir_sonido_eclosion()
-	if _tween_pulso != null:
-		_tween_pulso.kill()
 	if is_instance_valid(_anim_sprite):
-		_anim_sprite.scale = Vector2(0.86, 0.86)
 		_anim_sprite.play("default")
 
 	for _i in range(cantidad):
@@ -175,7 +193,7 @@ func _reproducir_sonido_eclosion() -> void:
 
 
 func recibir_dano(cantidad: float, _origen: Node2D = null, _es_critico: bool = false) -> void:
-	if _terminado:
+	if _terminado or _en_espera:
 		return
 	vida_actual = maxf(0.0, vida_actual - cantidad)
 	if _barra_vida != null:
@@ -205,6 +223,8 @@ func escupir_oleada_elite_y_desaparecer(aplicar_elite_cb: Callable) -> void:
 	if _terminado:
 		return
 	_terminado = true
+	_en_espera = false
+	modulate.a = 1.0
 	collision_layer = 0
 	collision_mask = 0
 	if is_in_group("enemigos"):
@@ -215,6 +235,11 @@ func escupir_oleada_elite_y_desaparecer(aplicar_elite_cb: Callable) -> void:
 	var callback_elite: Callable = aplicar_elite_cb if aplicar_elite_cb.is_valid() else _aplicar_modificador_elite
 	_escupir_lote_enemigos(_cantidad_elites_derrota, true, callback_elite)
 	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_callback(func():
+		if is_instance_valid(self):
+			_escupir_lote_enemigos(_cantidad_elites_derrota, true, callback_elite)
+	)
 	tw.tween_interval(0.95)
 	tw.tween_property(self, "modulate:a", 0.0, 0.45)
 	tw.tween_callback(queue_free)
