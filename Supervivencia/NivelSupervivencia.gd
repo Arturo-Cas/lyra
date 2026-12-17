@@ -95,6 +95,7 @@ const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaR
 
 # Estado de cámara libre
 const UMBRAL_ARRASTRE_CAMARA_PX: float = 12.0
+const TIEMPO_MAX_TAP_MOVIMIENTO_MSEC: int = 350
 const AMORTIGUACION_INERCIA_CAMARA: float = 8.5
 const VELOCIDAD_MAX_INERCIA_CAMARA: float = 2800.0
 var _arrastrando_camara: bool = false
@@ -102,6 +103,7 @@ var _ultimo_pos_raton: Vector2 = Vector2.ZERO
 var _ultimo_pos_touch: Vector2 = Vector2.ZERO
 var _touch_arrastre_id: int = -1
 var _touch_inicio_pos: Vector2 = Vector2.ZERO
+var _touch_inicio_msec: int = 0
 var _touch_fue_arrastre: bool = false
 var _drag_camara_pendiente: Vector2 = Vector2.ZERO
 var _velocidad_inercia_camara: Vector2 = Vector2.ZERO
@@ -549,11 +551,11 @@ func _crear_limites_fisicos_margen() -> void:
 
 func _configurar_camara() -> void:
 	camara.position = CENTRO_MAPA
-	# Sincronizar límites del nodo Camera2D con EXCEDENTE_CAMARA_PX para evitar zonas muertas en bordes.
-	camara.limit_left = -int(EXCEDENTE_CAMARA_PX)
-	camara.limit_top = -int(EXCEDENTE_CAMARA_PX)
-	camara.limit_right = int(MAPA_ANCHO + EXCEDENTE_CAMARA_PX)
-	camara.limit_bottom = int(MAPA_ALTO + EXCEDENTE_CAMARA_PX)
+	# Mantener los límites exactamente en el área 5x5 para no mostrar la niebla exterior ni crear zonas muertas.
+	camara.limit_left = 0
+	camara.limit_top = 0
+	camara.limit_right = int(MAPA_ANCHO)
+	camara.limit_bottom = int(MAPA_ALTO)
 	camara.make_current()
 
 func _conectar_hud() -> void:
@@ -1680,8 +1682,8 @@ func _process(delta: float) -> void:
 	_actualizar_camara_libre(delta)
 	_actualizar_camara_seguimiento_escuadron(delta)
 	_actualizar_indicador_jefe_fuera_camara()
-	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, "✝ TUMBA", Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
-	_actualizar_indicadores_fuera_camara_grupo("eventos_contencion_critica", _indicadores_cc, "⚠ CONTENCIÓN", Color(1.0, 0.35, 0.62, 0.98), Color(0.28, 0.06, 0.16, 0.92), "contencion")
+	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, tr("surv_ind_tomb"), Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
+	_actualizar_indicadores_fuera_camara_grupo("eventos_contencion_critica", _indicadores_cc, tr("surv_ind_containment"), Color(1.0, 0.35, 0.62, 0.98), Color(0.28, 0.06, 0.16, 0.92), "contencion")
 	if obtener_porcentaje_explorado() >= 50.0:
 		_actualizar_indicadores_fuera_camara_grupo("zonas_contencion", _indicadores_zonas, "", Color(0.35, 0.95, 1.0, 0.95), Color(0.08, 0.22, 0.28, 0.88), "contencion")
 	_actualizar_hud()
@@ -1738,7 +1740,7 @@ func _actualizar_indicador_jefe_fuera_camara() -> void:
 	elif ang >= -157.5 and ang < -112.5: flecha = "↖"
 	elif ang >= -112.5 and ang < -67.5: flecha = "⬆"
 	elif ang >= -67.5 and ang < -22.5: flecha = "↗"
-	lbl_indicador_jefe.text = "%s ⚠ JEFE" % flecha
+	lbl_indicador_jefe.text = "%s %s" % [flecha, tr("surv_ind_boss")]
 
 func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[PanelContainer], etiqueta: String, col_borde: Color, col_fondo: Color, tipo_icono: String) -> void:
 	var nodos := get_tree().get_nodes_in_group(grupo)
@@ -1834,7 +1836,7 @@ func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[Panel
 					if rect_ind.intersects((c as Control).get_global_rect()):
 						toca_hud = true
 						break
-		ind.modulate.a = 0.25 if toca_hud else 1.0
+		ind.modulate.a = 0.58 if toca_hud else 1.0
 	for i in range(usados, pool.size()):
 		if is_instance_valid(pool[i]):
 			pool[i].visible = false
@@ -2235,10 +2237,8 @@ func _actualizar_interacciones_pois(delta: float) -> void:
 						_reproducir_sonido_revivir()
 						if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
 							interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
-					if _revivir_restantes <= 0:
-						for t_rem in contenedor_entidades.get_children():
-							if is_instance_valid(t_rem) and t_rem.is_in_group("tumbas_heroes"):
-								t_rem.queue_free()
+						_sincronizar_heroe_revivido_en_seleccion(revivido)
+					_limpiar_tumbas_si_sin_resurrecciones()
 					nodo.queue_free()
 		elif nodo.is_in_group("celulas_verdes"):
 			if nodo.get_meta("en_vuelo", false) == true:
@@ -2296,6 +2296,14 @@ func _mostrar_eleccion_tarjeta(es_tarjeta_heroe: bool = false) -> void:
 	pantalla.connect("mejora_seleccionada", _al_seleccionar_mejora_supervivencia)
 	add_child(pantalla)
 
+func _limpiar_tumbas_si_sin_resurrecciones() -> void:
+	if _revivir_restantes > 0 or contenedor_entidades == null:
+		return
+	for t_rem in contenedor_entidades.get_children():
+		if is_instance_valid(t_rem) and t_rem.is_in_group("tumbas_heroes"):
+			t_rem.queue_free()
+
+
 func _hay_heroe_muerto() -> bool:
 	for i in range(heroes_supervivencia.size()):
 		var raw_h = heroes_supervivencia[i]
@@ -2335,6 +2343,20 @@ func _reproducir_sonido_revivir() -> void:
 	asp.play()
 
 
+func _sincronizar_heroe_revivido_en_seleccion(heroe_revivido: CharacterBody2D) -> void:
+	if not is_instance_valid(heroe_revivido) or heroe_revivido.is_queued_for_deletion():
+		return
+	if not _seleccion_es_multiple or heroes_seleccionados.is_empty():
+		return
+	if not heroes_seleccionados.has(heroe_revivido):
+		heroes_seleccionados.append(heroe_revivido)
+	if heroe_revivido.has_method("establecer_seleccionado"):
+		heroe_revivido.establecer_seleccionado(true)
+	if _siguiendo_escuadron_camara and not _heroes_seguidos_camara.has(heroe_revivido):
+		_heroes_seguidos_camara.append(heroe_revivido)
+	_actualizar_resalte_seleccion_hud(-1)
+
+
 func _revivir_aliado_por_carta() -> void:
 	for i in range(heroes_supervivencia.size()):
 		var raw_h = heroes_supervivencia[i]
@@ -2367,6 +2389,7 @@ func _revivir_aliado_por_carta() -> void:
 			_reproducir_sonido_revivir()
 			if interfaz_supervivencia != null and interfaz_supervivencia.has_method("vincular_heroes"):
 				interfaz_supervivencia.vincular_heroes(heroes_supervivencia)
+			_sincronizar_heroe_revivido_en_seleccion(heroes_supervivencia[i])
 			return
 
 func tiene_perk_supervivencia(id_perk: String) -> bool:
@@ -2618,6 +2641,9 @@ func _al_seleccionar_mejora_supervivencia(datos_mejora: Dictionary) -> void:
 		_cooldown_conjunta = minf(_cooldown_conjunta, 40.0 * _mult_cooldown_frenesi_sup)
 	elif tipo == "sacrificio_contencion":
 		_revivir_restantes = maxi(0, _revivir_restantes - 1)
+		if lbl_revivir != null:
+			lbl_revivir.text = "✚ %d/3" % _revivir_restantes
+		_limpiar_tumbas_si_sin_resurrecciones()
 		_mult_cooldown_hab_sup = maxf(0.30, _mult_cooldown_hab_sup * 0.65)
 		for i_cd in range(3):
 			_cooldowns_hab1[i_cd] *= 0.65
@@ -3884,7 +3910,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_siguiendo_escuadron_camara = false
 				_drag_camara_pendiente = Vector2.ZERO
 				_velocidad_inercia_camara = Vector2.ZERO
-		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and mb.device != -1:
 			_ordenar_movimiento_escuadron(get_global_mouse_position())
 	elif event is InputEventMouseMotion and _arrastrando_camara:
 		var mm := event as InputEventMouseMotion
@@ -3900,15 +3926,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _touch_arrastre_id == -1 or _touch_arrastre_id == st.index:
 				_touch_arrastre_id = st.index
 				_touch_inicio_pos = st.position
+				_touch_inicio_msec = Time.get_ticks_msec()
 				_ultimo_pos_touch = st.position
 				_touch_fue_arrastre = false
 				_drag_camara_pendiente = Vector2.ZERO
 				_velocidad_inercia_camara = Vector2.ZERO
 		elif st.index == _touch_arrastre_id:
 			var fue_arrastre := _touch_fue_arrastre
+			var duracion_tap_msec := Time.get_ticks_msec() - _touch_inicio_msec
 			_touch_arrastre_id = -1
 			_touch_fue_arrastre = false
-			if not fue_arrastre:
+			if not fue_arrastre and st.device != -1 and duracion_tap_msec <= TIEMPO_MAX_TAP_MOVIMIENTO_MSEC:
 				var mundo_pos := get_canvas_transform().affine_inverse() * st.position
 				_ordenar_movimiento_escuadron(mundo_pos)
 

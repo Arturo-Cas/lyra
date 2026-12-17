@@ -454,57 +454,57 @@ func _obtener_datos_para_copia(datos: Dictionary, copia_num: int) -> Dictionary:
 	return copia
 
 
+func _filtrar_mejoras_disponibles(catalogo: Array[Dictionary], ids_usados: Array[String], max_copias: int = -1) -> Array[Dictionary]:
+	var disponibles: Array[Dictionary] = []
+	for m in catalogo:
+		var id_m: String = str(m.get("id", ""))
+		if ids_excluidos.has(id_m) or ids_usados.has(id_m):
+			continue
+		if max_copias > 0 and int(conteo_cartas_elegidas.get(id_m, 0)) >= max_copias:
+			continue
+		disponibles.append(m)
+	return disponibles
+
+
+func _agregar_mejoras_hasta_limite(seleccionadas: Array[Dictionary], ids_usados: Array[String], pool: Array[Dictionary], limite: int = 3) -> void:
+	for m in pool:
+		if seleccionadas.size() >= limite:
+			break
+		var id_m: String = str(m.get("id", ""))
+		if ids_usados.has(id_m):
+			continue
+		seleccionadas.append(m)
+		ids_usados.append(id_m)
+
+
 func _generar_tres_opciones() -> void:
 	var seleccionadas: Array[Dictionary] = []
+	var ids_usados: Array[String] = []
 	if numero_nivel == 99:
-		var disponibles: Array[Dictionary] = []
-		for m in MEJORAS_SUPERVIVENCIA:
-			if not ids_excluidos.has(m.get("id", "")):
-				disponibles.append(m)
+		var disponibles: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_SUPERVIVENCIA, ids_usados)
 		disponibles.shuffle()
-		for i in range(min(3, disponibles.size())):
-			seleccionadas.append(disponibles[i])
+		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, disponibles)
 		if seleccionadas.size() < 3:
-			var relleno: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+			var relleno: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
 			relleno.shuffle()
-			for r in relleno:
-				if seleccionadas.size() >= 3:
-					break
-				seleccionadas.append(r)
+			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, relleno)
 	elif numero_nivel == 6 or numero_nivel == 11:
 		var pool_primario: Array[Dictionary] = MEJORAS_MUNDO_2 if numero_nivel == 6 else MEJORAS_MUNDO_3
 		var pool_secundario: Array[Dictionary] = MEJORAS_MUNDO_3 if numero_nivel == 6 else MEJORAS_MUNDO_2
-		var ids_usados: Array[String] = []
-		for m in pool_primario:
-			var id_m: String = str(m.get("id", ""))
-			if int(conteo_cartas_elegidas.get(id_m, 0)) < 2:
-				seleccionadas.append(m)
-				ids_usados.append(id_m)
+		var primarias: Array[Dictionary] = _filtrar_mejoras_disponibles(pool_primario, ids_usados, 2)
+		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, primarias)
 		if seleccionadas.size() < 3:
-			var sec_barajado: Array[Dictionary] = pool_secundario.duplicate()
+			var sec_barajado: Array[Dictionary] = _filtrar_mejoras_disponibles(pool_secundario, ids_usados, 2)
 			sec_barajado.shuffle()
-			for m in sec_barajado:
-				if seleccionadas.size() >= 3:
-					break
-				var id_s: String = str(m.get("id", ""))
-				if int(conteo_cartas_elegidas.get(id_s, 0)) < 2 and not ids_usados.has(id_s):
-					seleccionadas.append(m)
-					ids_usados.append(id_s)
+			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, sec_barajado)
 		if seleccionadas.size() < 3:
-			var relleno_h: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+			var relleno_h: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
 			relleno_h.shuffle()
-			for r in relleno_h:
-				if seleccionadas.size() >= 3:
-					break
-				var id_r: String = str(r.get("id", ""))
-				if not ids_usados.has(id_r):
-					seleccionadas.append(r)
-					ids_usados.append(id_r)
+			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, relleno_h)
 	else:
-		var opciones_barajadas: Array[Dictionary] = MEJORAS_DISPONIBLES.duplicate()
+		var opciones_barajadas: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
 		opciones_barajadas.shuffle()
-		for i in range(min(3, opciones_barajadas.size())):
-			seleccionadas.append(opciones_barajadas[i])
+		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, opciones_barajadas)
 
 	for i in range(seleccionadas.size()):
 		var datos_base: Dictionary = seleccionadas[i]

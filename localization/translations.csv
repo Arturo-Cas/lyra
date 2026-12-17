@@ -695,3 +695,6 @@ opt_const_sel_story,Selección constante de héroes (Modo Historia),Persistent h
 opt_const_sel_desc,"Mantiene seleccionado al héroe o escuadrón tras moverse, hasta volver a pulsar el botón o elegir otro.",Keeps the hero or squad selected after moving until you press the button again or select another.
 opt_switch_on,ACTIVADO,ON
 opt_switch_off,DESACTIVADO,OFF
+surv_ind_boss,⚠ JEFE,⚠ BOSS
+surv_ind_tomb,✝ TUMBA,✝ TOMB
+surv_ind_containment,⚠ CONTENCIÓN,⚠ CONTAINMENT

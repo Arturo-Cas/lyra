@@ -593,10 +593,48 @@ func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance:
 
 
 var _bono_dano_crono_activo: float = 0.0
+var _crono_desatada_activa_local: bool = false
+var _capa_fx_crono: CanvasLayer = null
+var _tween_crono_desatada: Tween = null
+
+
+func _exit_tree() -> void:
+	_finalizar_crono_desatada()
+
+
+func _finalizar_crono_desatada() -> void:
+	if _tween_crono_desatada != null and _tween_crono_desatada.is_valid():
+		_tween_crono_desatada.kill()
+	_tween_crono_desatada = null
+	if _crono_desatada_activa_local:
+		_crono_desatada_activa_local = false
+		var g := get_node_or_null("/root/GestorGlobal")
+		if g != null and is_instance_valid(g) and "crono_desatada_activa" in g:
+			g.set("crono_desatada_activa", false)
+			if g.has_method("establecer_crono_audio"):
+				g.call("establecer_crono_audio", false)
+	if is_instance_valid(self) and _bono_dano_crono_activo > 0.0:
+		poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_crono_activo)
+		_bono_dano_crono_activo = 0.0
+	if is_instance_valid(_capa_fx_crono):
+		var capa := _capa_fx_crono
+		_capa_fx_crono = null
+		var tint := capa.get_child(0) as ColorRect if capa.get_child_count() > 0 else null
+		if capa.is_inside_tree() and not capa.is_queued_for_deletion() and tint != null:
+			var tw_out: Tween = capa.create_tween()
+			if tw_out != null:
+				tw_out.tween_property(tint, "color:a", 0.0, 0.3)
+				tw_out.tween_callback(capa.queue_free)
+			else:
+				capa.queue_free()
+		else:
+			capa.queue_free()
+
 
 func activar_evolucion_habilidad_1() -> void:
 	if not is_inside_tree():
 		return
+	_finalizar_crono_desatada()
 	var dur_evo: float = duracion_desatada + 3.5
 	if desatada_activa:
 		temporizador_desatada = dur_evo
@@ -606,6 +644,7 @@ func activar_evolucion_habilidad_1() -> void:
 			g.call("reproducir_sfx_lyra_desatada_evolucion")
 		if "crono_desatada_activa" in g:
 			g.set("crono_desatada_activa", true)
+			_crono_desatada_activa_local = true
 			if g.has_method("establecer_crono_audio"):
 				g.call("establecer_crono_audio", true)
 	_bono_dano_crono_activo = maxf(20.0, poder_ataque * 1.5)
@@ -619,31 +658,13 @@ func activar_evolucion_habilidad_1() -> void:
 	tint.color = Color(0.08, 0.14, 0.34, 0.0)
 	capa_fx.add_child(tint)
 	get_tree().root.add_child(capa_fx)
+	_capa_fx_crono = capa_fx
 	var tw_fx: Tween = capa_fx.create_tween()
 	if tw_fx != null:
 		tw_fx.tween_property(tint, "color:a", 0.38, 0.22)
 	else:
 		push_error("[Lyra] No se pudo crear el tween de entrada del efecto crono.")
 		tint.color.a = 0.38
-	var tw := create_tween()
-	tw.tween_interval(dur_evo)
-	tw.tween_callback(func():
-		if g != null and is_instance_valid(g) and "crono_desatada_activa" in g:
-			g.set("crono_desatada_activa", false)
-			if g.has_method("establecer_crono_audio"):
-				g.call("establecer_crono_audio", false)
-		if is_instance_valid(self) and _bono_dano_crono_activo > 0.0:
-			poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_dano_crono_activo)
-			_bono_dano_crono_activo = 0.0
-		if is_instance_valid(capa_fx):
-			if capa_fx.is_inside_tree() and not capa_fx.is_queued_for_deletion():
-				var tw_out: Tween = capa_fx.create_tween()
-				if tw_out != null:
-					tw_out.tween_property(tint, "color:a", 0.0, 0.3)
-					tw_out.tween_callback(capa_fx.queue_free)
-				else:
-					push_error("[Lyra] No se pudo crear el tween de salida del efecto crono.")
-					capa_fx.queue_free()
-			else:
-				capa_fx.queue_free()
-	)
+	_tween_crono_desatada = create_tween()
+	_tween_crono_desatada.tween_interval(dur_evo)
+	_tween_crono_desatada.tween_callback(_finalizar_crono_desatada)
