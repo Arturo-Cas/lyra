@@ -698,3 +698,4 @@ opt_switch_off,DESACTIVADO,OFF
 surv_ind_boss,⚠ JEFE,⚠ BOSS
 surv_ind_tomb,✝ TUMBA,✝ TOMB
 surv_ind_containment,⚠ CONTENCIÓN,⚠ CONTAINMENT
+surv_hard_mode_warning,⚠ MODO DIFÍCIL: Se recomienda tener a los héroes en Nivel 10.,⚠ HARD MODE: Having your heroes at Level 10 is recommended.

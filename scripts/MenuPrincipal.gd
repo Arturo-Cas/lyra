@@ -265,9 +265,18 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			_lista_records_supervivencia = SCRIPT_LISTA_RECORDS_SUPERVIVENCIA.new()
 			_lista_records_supervivencia.name = "ListaRecordsSupervivencia"
 			contenedor_modal.add_child(_lista_records_supervivencia)
+			var lbl_adv := Label.new()
+			lbl_adv.name = "LblAdvertenciaDificultad"
+			lbl_adv.text = tr("surv_hard_mode_warning")
+			lbl_adv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_adv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl_adv.add_theme_font_size_override("font_size", 14)
+			lbl_adv.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35, 1.0))
+			contenedor_modal.add_child(lbl_adv)
 			var botones_modal := contenedor_modal.get_node_or_null("Botones")
 			if botones_modal != null:
 				contenedor_modal.move_child(_lista_records_supervivencia, botones_modal.get_index())
+				contenedor_modal.move_child(lbl_adv, botones_modal.get_index())
 
 	_actualizar_visibilidad_continuar(false)
 

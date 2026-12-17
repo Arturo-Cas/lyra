@@ -598,12 +598,8 @@ func iniciar_musica_menus(elegir_pista_aleatoria: bool = false) -> void:
 		_tween_musica_menus.kill()
 
 	var musica_objetivo: AudioStream = _reproductor_musica_menus.stream
-	if seleccionar_pista_nueva:
-		if not selector_idioma_inicial_completado and MUSICA_MENUS != null:
-			musica_objetivo = MUSICA_MENUS
-		else:
-			var opciones: Array[AudioStream] = [MUSICA_MENUS, MUSICA_MENUS_ALTERNATIVA]
-			musica_objetivo = opciones[randi_range(0, opciones.size() - 1)]
+	if seleccionar_pista_nueva or musica_objetivo == null:
+		musica_objetivo = MUSICA_MENUS
 		_seleccion_pista_menu_pendiente = false
 
 	if musica_objetivo == null:
