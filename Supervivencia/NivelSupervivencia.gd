@@ -94,11 +94,18 @@ const TEX_ICONO_CONJUNTA: Texture2D = preload("res://Supervivencia/icono_conjunt
 const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaRecordsSupervivencia.gd")
 
 # Estado de cámara libre
+const UMBRAL_ARRASTRE_CAMARA_PX: float = 12.0
+const AMORTIGUACION_INERCIA_CAMARA: float = 8.5
+const VELOCIDAD_MAX_INERCIA_CAMARA: float = 2800.0
 var _arrastrando_camara: bool = false
-var _ultimo_pos_puntero: Vector2 = Vector2.ZERO
+var _ultimo_pos_raton: Vector2 = Vector2.ZERO
+var _ultimo_pos_touch: Vector2 = Vector2.ZERO
 var _touch_arrastre_id: int = -1
 var _touch_inicio_pos: Vector2 = Vector2.ZERO
 var _touch_fue_arrastre: bool = false
+var _drag_camara_pendiente: Vector2 = Vector2.ZERO
+var _velocidad_inercia_camara: Vector2 = Vector2.ZERO
+var _ultimo_drag_camara_msec: int = 0
 var _siguiendo_escuadron_camara: bool = false
 var _heroes_seguidos_camara: Array[CharacterBody2D] = []
 
@@ -542,10 +549,11 @@ func _crear_limites_fisicos_margen() -> void:
 
 func _configurar_camara() -> void:
 	camara.position = CENTRO_MAPA
-	camara.limit_left = 0
-	camara.limit_top = 0
-	camara.limit_right = int(MAPA_ANCHO)
-	camara.limit_bottom = int(MAPA_ALTO)
+	# Sincronizar límites del nodo Camera2D con EXCEDENTE_CAMARA_PX para evitar zonas muertas en bordes.
+	camara.limit_left = -int(EXCEDENTE_CAMARA_PX)
+	camara.limit_top = -int(EXCEDENTE_CAMARA_PX)
+	camara.limit_right = int(MAPA_ANCHO + EXCEDENTE_CAMARA_PX)
+	camara.limit_bottom = int(MAPA_ALTO + EXCEDENTE_CAMARA_PX)
 	camara.make_current()
 
 func _conectar_hud() -> void:
@@ -693,6 +701,8 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 			_actualizar_resalte_seleccion_hud(idx)
 			if ahora - anterior <= 0.35:
 				_siguiendo_escuadron_camara = false
+				_drag_camara_pendiente = Vector2.ZERO
+				_velocidad_inercia_camara = Vector2.ZERO
 				camara.position = elegido.position
 				_limitar_camara()
 			_ultimo_tap_boton[idx] = ahora
@@ -1667,6 +1677,7 @@ func _process(delta: float) -> void:
 	_actualizar_pois_dinamicos(delta)
 	_actualizar_interacciones_pois(delta)
 	_actualizar_audio_enemigos_por_camara()
+	_actualizar_camara_libre(delta)
 	_actualizar_camara_seguimiento_escuadron(delta)
 	_actualizar_indicador_jefe_fuera_camara()
 	_actualizar_indicadores_fuera_camara_grupo("tumbas_heroes", _indicadores_tumbas, "✝ TUMBA", Color(0.75, 0.85, 1.0, 0.95), Color(0.18, 0.24, 0.36, 0.88), "tumba")
@@ -3791,6 +3802,53 @@ func _activar_habilidad_conjunta() -> void:
 		_conjunta_en_curso = false
 	, dano_frenesi)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_reiniciar_estado_arrastre_camara()
+
+func _reiniciar_estado_arrastre_camara() -> void:
+	_arrastrando_camara = false
+	_touch_arrastre_id = -1
+	_touch_fue_arrastre = false
+	_drag_camara_pendiente = Vector2.ZERO
+	_velocidad_inercia_camara = Vector2.ZERO
+
+func _limpiar_touch_si_huerfano(idx_soltado: int) -> void:
+	if _touch_arrastre_id == idx_soltado:
+		_touch_arrastre_id = -1
+		_touch_fue_arrastre = false
+		_drag_camara_pendiente = Vector2.ZERO
+
+func _procesar_drag_touch_camara(sd: InputEventScreenDrag) -> void:
+	var delta_pos: Vector2 = sd.position - _ultimo_pos_touch
+	_ultimo_pos_touch = sd.position
+	if not _touch_fue_arrastre:
+		if sd.position.distance_to(_touch_inicio_pos) <= UMBRAL_ARRASTRE_CAMARA_PX:
+			return
+		_touch_fue_arrastre = true
+		_siguiendo_escuadron_camara = false
+		_velocidad_inercia_camara = Vector2.ZERO
+	_siguiendo_escuadron_camara = false
+	_drag_camara_pendiente -= delta_pos / camara.zoom
+	_ultimo_drag_camara_msec = Time.get_ticks_msec()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if not st.pressed and st.index == _touch_arrastre_id:
+			# Si el dedo se suelta sobre un botón o panel de UI, _unhandled_input no lo verá; limpiar al final del frame.
+			call_deferred("_limpiar_touch_si_huerfano", st.index)
+	elif event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if _touch_arrastre_id != -1 and sd.index == _touch_arrastre_id and not get_tree().paused:
+			_procesar_drag_touch_camara(sd)
+			if _touch_fue_arrastre:
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT and not mb.pressed and _arrastrando_camara:
+			_arrastrando_camara = false
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var ke := event as InputEventKey
@@ -3818,46 +3876,75 @@ func _unhandled_input(event: InputEvent) -> void:
 			_activar_habilidad_heroe(2, true)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT:
+		# -1 corresponde a eventos emulados desde pantalla táctil (InputEvent.DEVICE_ID_EMULATION).
+		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.device != -1:
 			_arrastrando_camara = mb.pressed
-			_ultimo_pos_puntero = mb.position
+			_ultimo_pos_raton = mb.position
 			if mb.pressed:
 				_siguiendo_escuadron_camara = false
+				_drag_camara_pendiente = Vector2.ZERO
+				_velocidad_inercia_camara = Vector2.ZERO
 		elif mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			_ordenar_movimiento_escuadron(get_global_mouse_position())
 	elif event is InputEventMouseMotion and _arrastrando_camara:
-		_siguiendo_escuadron_camara = false
 		var mm := event as InputEventMouseMotion
-		var delta_pos := mm.position - _ultimo_pos_puntero
-		_ultimo_pos_puntero = mm.position
-		camara.position -= delta_pos / camara.zoom
-		_limitar_camara()
+		if mm.device != -1:
+			_siguiendo_escuadron_camara = false
+			var delta_pos := mm.position - _ultimo_pos_raton
+			_ultimo_pos_raton = mm.position
+			_drag_camara_pendiente -= delta_pos / camara.zoom
+			_ultimo_drag_camara_msec = Time.get_ticks_msec()
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
-		if st.pressed and _touch_arrastre_id == -1:
-			_touch_arrastre_id = st.index
-			_touch_inicio_pos = st.position
-			_ultimo_pos_puntero = st.position
+		if st.pressed:
+			if _touch_arrastre_id == -1 or _touch_arrastre_id == st.index:
+				_touch_arrastre_id = st.index
+				_touch_inicio_pos = st.position
+				_ultimo_pos_touch = st.position
+				_touch_fue_arrastre = false
+				_drag_camara_pendiente = Vector2.ZERO
+				_velocidad_inercia_camara = Vector2.ZERO
+		elif st.index == _touch_arrastre_id:
+			var fue_arrastre := _touch_fue_arrastre
+			_touch_arrastre_id = -1
 			_touch_fue_arrastre = false
-		elif not st.pressed and st.index == _touch_arrastre_id:
-			if not _touch_fue_arrastre:
+			if not fue_arrastre:
 				var mundo_pos := get_canvas_transform().affine_inverse() * st.position
 				_ordenar_movimiento_escuadron(mundo_pos)
-			_touch_arrastre_id = -1
-	elif event is InputEventScreenDrag:
-		var sd := event as InputEventScreenDrag
-		if sd.index == _touch_arrastre_id:
-			if sd.position.distance_to(_touch_inicio_pos) > 14.0:
-				_touch_fue_arrastre = true
-			if _touch_fue_arrastre:
-				_siguiendo_escuadron_camara = false
-				var delta_pos := sd.position - _ultimo_pos_puntero
-				_ultimo_pos_puntero = sd.position
-				camara.position -= delta_pos / camara.zoom
-				_limitar_camara()
+
+func _actualizar_camara_libre(delta: float) -> void:
+	if camara == null:
+		return
+	var en_arrastre_activo: bool = _arrastrando_camara or _touch_fue_arrastre
+	if en_arrastre_activo:
+		if _drag_camara_pendiente != Vector2.ZERO:
+			var pos_antes: Vector2 = camara.position
+			camara.position += _drag_camara_pendiente
+			_limitar_camara()
+			var desplazamiento_real: Vector2 = camara.position - pos_antes
+			_drag_camara_pendiente = Vector2.ZERO
+			if delta > 0.0005:
+				var vel_inst: Vector2 = (desplazamiento_real / delta).limit_length(VELOCIDAD_MAX_INERCIA_CAMARA)
+				_velocidad_inercia_camara = _velocidad_inercia_camara.lerp(vel_inst, 0.55)
+		elif (Time.get_ticks_msec() - _ultimo_drag_camara_msec) > 85:
+			_velocidad_inercia_camara = _velocidad_inercia_camara.lerp(Vector2.ZERO, clampf(delta * 18.0, 0.0, 1.0))
+	elif _velocidad_inercia_camara.length_squared() > 9.0:
+		if _siguiendo_escuadron_camara:
+			_velocidad_inercia_camara = Vector2.ZERO
+			return
+		var pos_prev: Vector2 = camara.position
+		camara.position += _velocidad_inercia_camara * delta
+		_limitar_camara()
+		if absf(camara.position.x - pos_prev.x) < 0.01 and absf(_velocidad_inercia_camara.x) > 1.0:
+			_velocidad_inercia_camara.x = 0.0
+		if absf(camara.position.y - pos_prev.y) < 0.01 and absf(_velocidad_inercia_camara.y) > 1.0:
+			_velocidad_inercia_camara.y = 0.0
+		_velocidad_inercia_camara *= exp(-AMORTIGUACION_INERCIA_CAMARA * delta)
+	else:
+		_velocidad_inercia_camara = Vector2.ZERO
 
 func _actualizar_camara_seguimiento_escuadron(delta: float) -> void:
-	if not _siguiendo_escuadron_camara or _arrastrando_camara or _touch_fue_arrastre:
+	if not _siguiendo_escuadron_camara or _arrastrando_camara or _touch_fue_arrastre or _touch_arrastre_id != -1:
 		return
 	var suma_pos := Vector2.ZERO
 	var vivos: int = 0
@@ -3879,8 +3966,16 @@ func _actualizar_camara_seguimiento_escuadron(delta: float) -> void:
 	_limitar_camara()
 
 func _limitar_camara() -> void:
-	camara.position.x = clampf(camara.position.x, PANTALLA_ANCHO * 0.5 - EXCEDENTE_CAMARA_PX, MAPA_ANCHO - PANTALLA_ANCHO * 0.5 + EXCEDENTE_CAMARA_PX)
-	camara.position.y = clampf(camara.position.y, PANTALLA_ALTO * 0.5 - EXCEDENTE_CAMARA_PX, MAPA_ALTO - PANTALLA_ALTO * 0.5 + EXCEDENTE_CAMARA_PX)
+	var vista := get_viewport_rect().size
+	if vista.x <= 0.0 or vista.y <= 0.0:
+		vista = Vector2(PANTALLA_ANCHO, PANTALLA_ALTO)
+	var mitad_vista := (vista * 0.5) / camara.zoom
+	var min_x := float(camara.limit_left) + mitad_vista.x
+	var max_x := float(camara.limit_right) - mitad_vista.x
+	var min_y := float(camara.limit_top) + mitad_vista.y
+	var max_y := float(camara.limit_bottom) - mitad_vista.y
+	camara.position.x = clampf(camara.position.x, min_x, maxf(min_x, max_x))
+	camara.position.y = clampf(camara.position.y, min_y, maxf(min_y, max_y))
 
 func _crear_botones_prueba() -> void:
 	var hud := get_node_or_null("HUDSupervivencia")
