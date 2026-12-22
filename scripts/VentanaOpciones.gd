@@ -19,10 +19,12 @@ func _ready() -> void:
 		boton_volver.pressed.connect(_al_pulsar_volver)
 		boton_volver.mouse_entered.connect(_al_hover_sfx)
 
+	var tarjeta_datos := find_child("TarjetaDatos", true, false) as Control
+	if tarjeta_datos != null:
+		tarjeta_datos.visible = false
 	if boton_borrar_progreso != null:
-		_aplicar_estilo_boton(boton_borrar_progreso, Color(0.95, 0.30, 0.34, 1.0))
-		boton_borrar_progreso.pressed.connect(_al_pulsar_borrar_progreso)
-		boton_borrar_progreso.mouse_entered.connect(_al_hover_sfx)
+		boton_borrar_progreso.visible = false
+		boton_borrar_progreso.disabled = true
 
 	if boton_cancelar_borrado != null:
 		_aplicar_estilo_boton(boton_cancelar_borrado, Color(0.35, 0.72, 0.92, 1.0))

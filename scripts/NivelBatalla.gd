@@ -18,6 +18,7 @@ const ESCENA_SISTEMA_DIALOGO: PackedScene = preload("res://escenas/UI/SistemaDia
 const ESCENA_TUTORIAL_NIVEL_1: PackedScene = preload("res://escenas/UI/TutorialNivel1.tscn")
 const ESCENA_EFECTO_COMIC_LYRA: PackedScene = preload("res://escenas/UI/EfectoComicLyra.tscn")
 const SCRIPT_FRENESI_CELULAR: GDScript = preload("res://scripts/FrenesiCelular.gd")
+const SFX_CLICK_SELECCION: AudioStream = preload("res://audio/ui/seleccion_heroe_op2.wav")
 
 # --- POSICIONES DE DESPLIEGUE TÁCTICO INICIAL ---
 # Qué hace: Define las coordenadas fijas (Vector2) donde aparecerán los 3 héroes del escuadrón.
@@ -1722,6 +1723,7 @@ func seleccionar_heroe_por_indice(indice: int) -> void:
 		return
 	
 	heroe_seleccionado = heroe_candidato
+	_reproducir_sonido_click_seleccion()
 	print("[NivelBatalla] Seleccionado héroe en ranura fija: ", indice, " (", heroe_seleccionado.name, ")")
 	
 	for i in range(ranuras_escuadron.size()):
@@ -1737,6 +1739,23 @@ func seleccionar_heroe_por_indice(indice: int) -> void:
 	
 	if interfaz_batalla != null and interfaz_batalla.has_method("actualizar_panel_habilidad"):
 		interfaz_batalla.actualizar_panel_habilidad(heroe_seleccionado)
+
+
+func _reproducir_sonido_click_seleccion() -> void:
+	if SFX_CLICK_SELECCION == null or not is_inside_tree():
+		return
+	var asp := AudioStreamPlayer.new()
+	asp.process_mode = Node.PROCESS_MODE_ALWAYS
+	asp.stream = SFX_CLICK_SELECCION
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "volumen_sfx" in gestor:
+		var vol: float = float(gestor.get("volumen_sfx"))
+		asp.volume_db = -80.0 if vol <= 0.01 else linear_to_db(vol) - 6.0
+	else:
+		asp.volume_db = -6.0
+	add_child(asp)
+	asp.finished.connect(asp.queue_free)
+	asp.play()
 
 
 func _al_cambiar_ajustes_jugabilidad() -> void:

@@ -50,6 +50,7 @@ const TEX_HAB_AURA_2: Texture2D = preload("res://sprites/UI/Habilidades/icono_re
 const SCRIPT_QUISTE: GDScript = preload("res://Supervivencia/QuisteEmboscada.gd")
 const SCRIPT_QUISTE_GIGANTE: GDScript = preload("res://Supervivencia/QuisteGiganteContencion.gd")
 const SFX_REVIVIR: AudioStream = preload("res://sounds/revive_sound.ogg")
+const SFX_CLICK_SELECCION: AudioStream = preload("res://audio/ui/seleccion_heroe_op2.wav")
 const SFX_VESICULA: AudioStream = preload("res://Supervivencia/audios_opciones/vesicula_op3.wav")
 const TEX_PISO_CALMADO: Texture2D = preload("res://Supervivencia/Piso calmado.webp")
 const TEX_PISO_INTERMEDIO: Texture2D = preload("res://Supervivencia/Suelo Zona intermedia.webp")
@@ -697,6 +698,7 @@ func _seleccionar_heroe_indice(idx: int) -> void:
 				return
 			heroes_seleccionados = [elegido]
 			_seleccion_es_multiple = false
+			_reproducir_sonido_click_seleccion()
 			for raw_h in heroes_supervivencia:
 				if is_instance_valid(raw_h) and raw_h.has_method("establecer_seleccionado"):
 					raw_h.establecer_seleccionado(raw_h == elegido)
@@ -722,6 +724,8 @@ func _seleccionar_todos() -> void:
 		_deseleccionar_todos_heroes()
 		return
 	heroes_seleccionados = vivos_actuales
+	if not heroes_seleccionados.is_empty():
+		_reproducir_sonido_click_seleccion()
 	for h in heroes_seleccionados:
 		if h.has_method("establecer_seleccionado"):
 			h.establecer_seleccionado(true)
@@ -886,18 +890,23 @@ func _despejar_niebla_en(pos_mundo: Vector2) -> void:
 					var nuevo_a := clampf((dist - r * 0.65) / (r * 0.35), 0.0, 1.0) * 0.92
 					if nuevo_a < c.a:
 						var idx_celda: int = y * w + x
-						if nuevo_a < 0.5 and _mapa_explorado[idx_celda] == 0:
+						if nuevo_a < 0.85 and _mapa_explorado[idx_celda] == 0:
 							_mapa_explorado[idx_celda] = 1
 							_celdas_exploradas += 1
 						_imagen_niebla.set_pixel(x, y, Color(c.r, c.g, c.b, nuevo_a))
 						cambio = true
 	if cambio:
+		if _total_celdas_niebla > 0 and _celdas_exploradas < _total_celdas_niebla and float(_celdas_exploradas) / float(_total_celdas_niebla) >= 0.95:
+			_celdas_exploradas = _total_celdas_niebla
+			_mapa_explorado.fill(1)
+			_imagen_niebla.fill(Color(0.0, 0.0, 0.0, 0.0))
 		_textura_niebla.update(_imagen_niebla)
 
 func obtener_porcentaje_explorado() -> float:
 	if _total_celdas_niebla <= 0:
 		return 0.0
-	return clampf(float(_celdas_exploradas) / float(_total_celdas_niebla) * 100.0, 0.0, 100.0)
+	var real: float = float(_celdas_exploradas) / float(_total_celdas_niebla)
+	return clampf((real / 0.95) * 100.0, 0.0, 100.0)
 
 func _es_posicion_libre(pos: Vector2, min_dist: float = 180.0) -> bool:
 	for p in _posiciones_ocupadas:
@@ -1651,8 +1660,12 @@ func _obtener_datos_heroe(id_heroe: String) -> Dictionary:
 			return {"id": "aura", "nombre": "Aura", "vida_max": 110.0, "dano": 15.0, "velocidad": 165.0}
 	return {"id": id_heroe, "nombre": id_heroe.capitalize()}
 
+var _tiempo_anim_enlace_copia2: float = 0.0
+var _arcos_enlace_copia2: Array[Dictionary] = []
+
 func _process(delta: float) -> void:
 	tiempo_sobrevivido += delta
+	_actualizar_arcos_enlace_copia2(delta)
 	_actualizar_escala_elite_supervivencia()
 	if _cooldown_conjunta > 0.0:
 		_cooldown_conjunta = maxf(0.0, _cooldown_conjunta - delta)
@@ -2343,6 +2356,23 @@ func _reproducir_sonido_revivir() -> void:
 	asp.play()
 
 
+func _reproducir_sonido_click_seleccion() -> void:
+	if SFX_CLICK_SELECCION == null or not is_inside_tree():
+		return
+	var asp := AudioStreamPlayer.new()
+	asp.process_mode = Node.PROCESS_MODE_ALWAYS
+	asp.stream = SFX_CLICK_SELECCION
+	var gestor = get_node_or_null("/root/GestorGlobal")
+	if gestor != null and "volumen_sfx" in gestor:
+		var vol: float = float(gestor.get("volumen_sfx"))
+		asp.volume_db = -80.0 if vol <= 0.01 else linear_to_db(vol) - 6.0
+	else:
+		asp.volume_db = -6.0
+	add_child(asp)
+	asp.finished.connect(asp.queue_free)
+	asp.play()
+
+
 func _sincronizar_heroe_revivido_en_seleccion(heroe_revivido: CharacterBody2D) -> void:
 	if not is_instance_valid(heroe_revivido) or heroe_revivido.is_queued_for_deletion():
 		return
@@ -2426,6 +2456,84 @@ func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
 			if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_sobrecarga_inmune"):
 				GestorGlobal.reproducir_sfx_sobrecarga_inmune()
 
+func _crear_arcos_enlace_copia2(origen_nodo: CharacterBody2D, aliados: Array, duracion: float) -> void:
+	if not is_instance_valid(origen_nodo):
+		return
+	for raw_a in aliados:
+		if raw_a == origen_nodo or not is_instance_valid(raw_a):
+			continue
+		var aliado := raw_a as Node2D
+		if aliado == null:
+			continue
+		var linea_halo := Line2D.new()
+		linea_halo.name = "EnlaceEscudoCopia2Halo"
+		linea_halo.width = 6.0
+		linea_halo.default_color = Color(0.25, 1.05, 1.65, 0.72)
+		linea_halo.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		linea_halo.end_cap_mode = Line2D.LINE_CAP_ROUND
+		linea_halo.z_index = 12
+		add_child(linea_halo)
+		var linea_nucleo := Line2D.new()
+		linea_nucleo.name = "EnlaceEscudoCopia2Nucleo"
+		linea_nucleo.width = 2.2
+		linea_nucleo.default_color = Color(0.85, 1.85, 2.0, 0.95)
+		linea_nucleo.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		linea_nucleo.end_cap_mode = Line2D.LINE_CAP_ROUND
+		linea_nucleo.z_index = 13
+		add_child(linea_nucleo)
+		_arcos_enlace_copia2.append({
+			"origen": origen_nodo,
+			"aliado": aliado,
+			"halo": linea_halo,
+			"nucleo": linea_nucleo,
+			"fase": randf_range(0.0, TAU),
+			"restante": duracion
+		})
+	_actualizar_arcos_enlace_copia2(0.0)
+
+func _actualizar_arcos_enlace_copia2(delta: float) -> void:
+	if _arcos_enlace_copia2.is_empty():
+		return
+	_tiempo_anim_enlace_copia2 += delta
+	var i: int = _arcos_enlace_copia2.size() - 1
+	while i >= 0:
+		var item: Dictionary = _arcos_enlace_copia2[i]
+		item["restante"] = float(item.get("restante", 0.0)) - delta
+		var raw_origen = item.get("origen")
+		var raw_aliado = item.get("aliado")
+		var raw_halo = item.get("halo")
+		var raw_nucleo = item.get("nucleo")
+		var origen_vivo: bool = is_instance_valid(raw_origen) and not raw_origen.is_queued_for_deletion() and (not ("vida_actual" in raw_origen) or float(raw_origen.vida_actual) > 0.0)
+		var aliado_vivo: bool = is_instance_valid(raw_aliado) and not raw_aliado.is_queued_for_deletion() and (not ("vida_actual" in raw_aliado) or float(raw_aliado.vida_actual) > 0.0)
+		if float(item["restante"]) <= 0.0 or not origen_vivo or not aliado_vivo or not is_instance_valid(raw_halo) or not is_instance_valid(raw_nucleo):
+			if is_instance_valid(raw_halo):
+				raw_halo.queue_free()
+			if is_instance_valid(raw_nucleo):
+				raw_nucleo.queue_free()
+			_arcos_enlace_copia2.remove_at(i)
+			i -= 1
+			continue
+		var origen_pos: Vector2 = (raw_origen as Node2D).global_position + Vector2(0.0, -18.0)
+		var destino_pos: Vector2 = (raw_aliado as Node2D).global_position + Vector2(0.0, -18.0)
+		var dir: Vector2 = destino_pos - origen_pos
+		var dist: float = dir.length()
+		var perp: Vector2 = Vector2(-dir.y, dir.x).normalized() if dist > 1.0 else Vector2.UP
+		var fase: float = float(item["fase"])
+		var pts_halo := PackedVector2Array()
+		var pts_nucleo := PackedVector2Array()
+		var segs: int = 10
+		for s in range(segs + 1):
+			var t: float = float(s) / float(segs)
+			var base: Vector2 = origen_pos.lerp(destino_pos, t)
+			var env: float = sin(t * PI)
+			var onda: float = sin(t * 10.0 - _tiempo_anim_enlace_copia2 * 20.0 + fase) * 6.5 * env
+			var chispa: float = randf_range(-3.5, 3.5) * env
+			pts_halo.append(base + perp * (onda + chispa * 0.5))
+			pts_nucleo.append(base + perp * (onda + chispa))
+		(raw_halo as Line2D).points = pts_halo
+		(raw_nucleo as Line2D).points = pts_nucleo
+		i -= 1
+
 func _activar_efectos_copia2_heroe(idx_emisor: int, emisor: CharacterBody2D, es_segunda: bool) -> void:
 	if not is_inside_tree() or not is_instance_valid(emisor):
 		return
@@ -2437,6 +2545,7 @@ func _activar_efectos_copia2_heroe(idx_emisor: int, emisor: CharacterBody2D, es_
 			for h_a in vivos:
 				if h_a.has_method("aplicar_enlace_escudo"):
 					h_a.aplicar_enlace_escudo(7.0, 0.60)
+			_crear_arcos_enlace_copia2(emisor, vivos, 7.0)
 		if idx_emisor != 0 and obtener_nivel_perk_supervivencia("sobrecarga_final") >= 2:
 			for h_a in vivos:
 				if h_a.has_method("activar_sobrecarga_final"):

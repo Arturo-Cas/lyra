@@ -3,7 +3,7 @@ extends Control
 const DURACION_APARICION_LOGO: float = 1.2
 const DURACION_LOGO_INICIAL: float = 0.8
 const DURACION_FUNDIDO: float = 0.9
-const ESCENA_MENU_PRINCIPAL: PackedScene = preload("res://escenas/MenuPrincipal.tscn")
+const ESCENA_MENU_PRINCIPAL: PackedScene = preload("res://escenas/SeleccionSesion.tscn")
 const ESCENA_SELECTOR_IDIOMA: PackedScene = preload("res://escenas/SeleccionIdiomaInicial.tscn")
 
 @onready var imagen_arranque: Sprite2D = $ImagenArranque

@@ -113,6 +113,11 @@ var progreso_jugador: Dictionary = {
 # Estructura escalable: cualquier héroe en 'catalogo_heroes' tiene su entrada aquí.
 const RUTA_GUARDADO_PROGRESO: String = "user://progreso_heroes_celular.json"
 const RUTA_GUARDADO_RECORDS_SUPERVIVENCIA: String = "user://records_supervivencia.json"
+const TOTAL_SESIONES: int = 3
+const TOTAL_NIVELES_CAMPANA: int = 15
+const TOTAL_ENTRADAS_ENCICLOPEDIA: int = 8
+const NIVEL_MAXIMO_HEROE_PROGRESO: int = 10
+var sesion_activa: int = 1
 
 var progreso_heroes: Dictionary = {
 	"lyra": {
@@ -2478,6 +2483,170 @@ func esta_descubierto_enciclopedia(id_entrada: String) -> bool:
 	return bool(enciclopedia_descubierta.get(id_entrada, false))
 
 
+func obtener_ruta_progreso_sesion(slot: int = -1) -> String:
+	var s: int = clampi(sesion_activa if slot < 1 else slot, 1, TOTAL_SESIONES)
+	return "user://progreso_heroes_celular_slot_%d.json" % s
+
+
+func obtener_ruta_records_sesion(slot: int = -1) -> String:
+	var s: int = clampi(sesion_activa if slot < 1 else slot, 1, TOTAL_SESIONES)
+	return "user://records_supervivencia_slot_%d.json" % s
+
+
+func _migrar_guardado_legado_a_slot_1() -> void:
+	var ruta_prog_1: String = obtener_ruta_progreso_sesion(1)
+	if not FileAccess.file_exists(ruta_prog_1) and FileAccess.file_exists(RUTA_GUARDADO_PROGRESO):
+		var orig := FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.READ)
+		var dest := FileAccess.open(ruta_prog_1, FileAccess.WRITE)
+		if orig != null and dest != null:
+			dest.store_string(orig.get_as_text())
+			dest.flush()
+			orig.close()
+			dest.close()
+	var ruta_rec_1: String = obtener_ruta_records_sesion(1)
+	if not FileAccess.file_exists(ruta_rec_1) and FileAccess.file_exists(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA):
+		var orig_r := FileAccess.open(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA, FileAccess.READ)
+		var dest_r := FileAccess.open(ruta_rec_1, FileAccess.WRITE)
+		if orig_r != null and dest_r != null:
+			dest_r.store_string(orig_r.get_as_text())
+			dest_r.flush()
+			orig_r.close()
+			dest_r.close()
+
+
+func reiniciar_estado_progreso_en_memoria() -> void:
+	progreso_jugador = {
+		"nivel_maximo_desbloqueado": 1,
+		"biomoleculas": 0,
+		"misiones_completadas": 0
+	}
+	escuadron_seleccionado = ["lyra", "macrofago", "dendritica"]
+	campana_guardada = {}
+	enciclopedia_descubierta = {}
+	tutorial_supervivencia_visto = false
+	mejores_puntajes_supervivencia = []
+	evoluciones_habilidad_desbloqueadas = {
+		"lyra": false,
+		"macrofago": false,
+		"dendritica": false
+	}
+	for id_h in progreso_heroes:
+		progreso_heroes[id_h] = {
+			"nivel": 1,
+			"experiencia": 0,
+			"puntos_habilidad_disponibles": 1,
+			"puntos_habilidad_totales": 1,
+			"pasiva_1_desbloqueada": false,
+			"pasiva_2_desbloqueada": false,
+			"mejora_activable_desbloqueada": false,
+			"segunda_activable_desbloqueada": false
+		}
+
+
+func seleccionar_sesion(slot: int) -> void:
+	_migrar_guardado_legado_a_slot_1()
+	sesion_activa = clampi(slot, 1, TOTAL_SESIONES)
+	reiniciar_estado_progreso_en_memoria()
+	cargar_progreso_desde_disco()
+	cargar_records_supervivencia()
+	var inv := get_node_or_null("/root/GlobalInventory")
+	if inv != null and inv.has_method("cargar_inventario_para_sesion"):
+		inv.cargar_inventario_para_sesion(sesion_activa)
+	print("[GestorGlobal] Sesión activa cambiada a Slot %d." % sesion_activa)
+
+
+func borrar_sesion(slot: int) -> void:
+	var s: int = clampi(slot, 1, TOTAL_SESIONES)
+	for ruta in [obtener_ruta_progreso_sesion(s), obtener_ruta_records_sesion(s)]:
+		if FileAccess.file_exists(ruta):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
+	var inv := get_node_or_null("/root/GlobalInventory")
+	if inv != null and inv.has_method("borrar_inventario_sesion"):
+		inv.borrar_inventario_sesion(s)
+	if s == sesion_activa:
+		reiniciar_estado_progreso_en_memoria()
+		if inv != null and inv.has_method("reiniciar_inventario_en_memoria"):
+			inv.reiniciar_inventario_en_memoria()
+	print("[GestorGlobal] Sesión %d eliminada." % s)
+
+
+func calcular_porcentaje_progreso_datos(datos: Dictionary) -> float:
+	if datos.is_empty():
+		return 0.0
+	# 1. Campaña (60%) - sin contar ítems
+	var pj: Dictionary = datos.get("progreso_jugador", {}) if datos.get("progreso_jugador", {}) is Dictionary else {}
+	var nivel_max: int = int(pj.get("nivel_maximo_desbloqueado", 1))
+	var misiones_comp: int = int(pj.get("misiones_completadas", 0))
+	var niveles_completados: float = float(clampi(maxi(misiones_comp, nivel_max - 1), 0, TOTAL_NIVELES_CAMPANA))
+	var pct_campana: float = (niveles_completados / float(TOTAL_NIVELES_CAMPANA)) * 60.0
+
+	# 2. Enciclopedia celular descubierta (15%)
+	var enc: Dictionary = datos.get("enciclopedia_descubierta", {}) if datos.get("enciclopedia_descubierta", {}) is Dictionary else {}
+	var descubiertos: int = 0
+	for k in enc:
+		if bool(enc[k]):
+			descubiertos += 1
+	var pct_enciclopedia: float = (float(clampi(descubiertos, 0, TOTAL_ENTRADAS_ENCICLOPEDIA)) / float(TOTAL_ENTRADAS_ENCICLOPEDIA)) * 15.0
+
+	# 3. Evoluciones de habilidad desbloqueadas (15%)
+	var evos: Dictionary = datos.get("evoluciones_habilidad_desbloqueadas", {}) if datos.get("evoluciones_habilidad_desbloqueadas", {}) is Dictionary else {}
+	var evos_comp: int = 0
+	for id_h in ["lyra", "macrofago", "dendritica"]:
+		if bool(evos.get(id_h, false)):
+			evos_comp += 1
+	var pct_evoluciones: float = (float(evos_comp) / 3.0) * 15.0
+
+	# 4. Nivel de los héroes (10%)
+	var ph: Dictionary = datos.get("progreso_heroes", {}) if datos.get("progreso_heroes", {}) is Dictionary else {}
+	var suma_nivel: float = 0.0
+	for id_h in ["lyra", "macrofago", "dendritica"]:
+		var d_h: Dictionary = ph.get(id_h, {}) if ph.get(id_h, {}) is Dictionary else {}
+		var nv: int = clampi(int(d_h.get("nivel", 1)), 1, NIVEL_MAXIMO_HEROE_PROGRESO)
+		suma_nivel += float(nv - 1) / float(NIVEL_MAXIMO_HEROE_PROGRESO - 1)
+	var pct_heroes: float = (suma_nivel / 3.0) * 10.0
+
+	return clampf(pct_campana + pct_enciclopedia + pct_evoluciones + pct_heroes, 0.0, 100.0)
+
+
+func obtener_resumen_sesion(slot: int) -> Dictionary:
+	_migrar_guardado_legado_a_slot_1()
+	var s: int = clampi(slot, 1, TOTAL_SESIONES)
+	var ruta: String = obtener_ruta_progreso_sesion(s)
+	if not FileAccess.file_exists(ruta):
+		return {
+			"ocupada": false,
+			"porcentaje": 0.0,
+			"nivel_maximo": 1,
+			"misiones_completadas": 0
+		}
+	var archivo := FileAccess.open(ruta, FileAccess.READ)
+	if archivo == null:
+		return {
+			"ocupada": false,
+			"porcentaje": 0.0,
+			"nivel_maximo": 1,
+			"misiones_completadas": 0
+		}
+	var json := JSON.new()
+	var err: Error = json.parse(archivo.get_as_text())
+	archivo.close()
+	if err != OK or not json.data is Dictionary:
+		return {
+			"ocupada": false,
+			"porcentaje": 0.0,
+			"nivel_maximo": 1,
+			"misiones_completadas": 0
+		}
+	var datos: Dictionary = json.data as Dictionary
+	var pj: Dictionary = datos.get("progreso_jugador", {}) if datos.get("progreso_jugador", {}) is Dictionary else {}
+	return {
+		"ocupada": true,
+		"porcentaje": calcular_porcentaje_progreso_datos(datos),
+		"nivel_maximo": int(pj.get("nivel_maximo_desbloqueado", 1)),
+		"misiones_completadas": int(pj.get("misiones_completadas", 0))
+	}
+
+
 func guardar_progreso_en_disco() -> void:
 	var payload: Dictionary = {
 		"progreso_heroes": progreso_heroes,
@@ -2491,7 +2660,7 @@ func guardar_progreso_en_disco() -> void:
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
-	var archivo = FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.WRITE)
+	var archivo = FileAccess.open(obtener_ruta_progreso_sesion(), FileAccess.WRITE)
 	if archivo != null:
 		archivo.store_string(json_str)
 		archivo.flush()
@@ -2504,10 +2673,12 @@ func guardar_progreso_en_disco() -> void:
 
 
 func cargar_progreso_desde_disco() -> void:
-	if not FileAccess.file_exists(RUTA_GUARDADO_PROGRESO):
+	_migrar_guardado_legado_a_slot_1()
+	var ruta_progreso: String = obtener_ruta_progreso_sesion()
+	if not FileAccess.file_exists(ruta_progreso):
 		return
 
-	var archivo = FileAccess.open(RUTA_GUARDADO_PROGRESO, FileAccess.READ)
+	var archivo = FileAccess.open(ruta_progreso, FileAccess.READ)
 	if archivo == null:
 		return
 
@@ -2587,7 +2758,7 @@ func _normalizar_puntajes_supervivencia(datos: Variant, fuente: String) -> Array
 
 func guardar_records_supervivencia() -> void:
 	var datos: Dictionary = {"mejores_puntajes": mejores_puntajes_supervivencia}
-	var archivo := FileAccess.open(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA, FileAccess.WRITE)
+	var archivo := FileAccess.open(obtener_ruta_records_sesion(), FileAccess.WRITE)
 	if archivo == null:
 		push_error("[GestorGlobal] No se pudo abrir el archivo de récords de Supervivencia para guardar.")
 		return
@@ -2601,12 +2772,13 @@ func guardar_records_supervivencia() -> void:
 
 
 func cargar_records_supervivencia() -> void:
-	if not FileAccess.file_exists(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA):
+	var ruta_records: String = obtener_ruta_records_sesion()
+	if not FileAccess.file_exists(ruta_records):
 		if not mejores_puntajes_supervivencia.is_empty():
 			guardar_records_supervivencia()
 		return
 
-	var archivo := FileAccess.open(RUTA_GUARDADO_RECORDS_SUPERVIVENCIA, FileAccess.READ)
+	var archivo := FileAccess.open(ruta_records, FileAccess.READ)
 	if archivo == null:
 		push_error("[GestorGlobal] No se pudo abrir el archivo de récords de Supervivencia.")
 		return

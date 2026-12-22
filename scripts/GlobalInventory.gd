@@ -470,8 +470,8 @@ func calcular_copias_requeridas(item: Item) -> int:
 			# Escala: 1 copia hasta nivel 3, luego 2 copias
 			return 1 if item.nivel <= 3 else 2
 		Item.Rareza.LEGENDARIO:
-			# Escala exclusiva: 1 copia fija por nivel
-			return 1
+			# Escala progresiva: Nv1->2 (2 copias), Nv2->3 (3 copias), Nv3->4 (4 copias), ..., Nv9->10 (10 copias)
+			return item.nivel + 1
 		_:
 			return 1
 
@@ -726,6 +726,53 @@ func _aplicar_efecto_a_bonos(tipo: Item.TipoEfecto, val: float, bonos: Dictionar
 # ==============================================================================
 const RUTA_GUARDADO_INVENTARIO: String = "user://inventario_equipamiento_celular.json"
 
+func obtener_ruta_inventario_sesion(slot: int = -1) -> String:
+	var s: int = slot
+	if s < 1:
+		var gg := get_node_or_null("/root/GestorGlobal")
+		s = int(gg.sesion_activa) if gg != null and "sesion_activa" in gg else 1
+	s = clampi(s, 1, 3)
+	return "user://inventario_equipamiento_celular_slot_%d.json" % s
+
+
+func _migrar_inventario_legado_a_slot_1() -> void:
+	var ruta_slot_1: String = obtener_ruta_inventario_sesion(1)
+	if not FileAccess.file_exists(ruta_slot_1) and FileAccess.file_exists(RUTA_GUARDADO_INVENTARIO):
+		var orig := FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.READ)
+		var dest := FileAccess.open(ruta_slot_1, FileAccess.WRITE)
+		if orig != null and dest != null:
+			dest.store_string(orig.get_as_text())
+			dest.flush()
+			orig.close()
+			dest.close()
+
+
+func reiniciar_inventario_en_memoria() -> void:
+	lista_items_inventario.clear()
+	items_descubiertos.clear()
+	for hid in equipamiento_heroes:
+		equipamiento_heroes[hid] = [null, null, null]
+	materiales_mejora[Item.Rareza.COMUN]["cantidad"] = 15
+	materiales_mejora[Item.Rareza.RARO]["cantidad"] = 8
+	materiales_mejora[Item.Rareza.EPICO]["cantidad"] = 3
+	materiales_mejora[Item.Rareza.LEGENDARIO]["cantidad"] = 1
+	monedas_atp = 150
+	monedas_atp_actualizadas.emit(monedas_atp)
+	inventario_actualizado.emit()
+	materiales_actualizados.emit()
+
+
+func cargar_inventario_para_sesion(slot: int) -> bool:
+	_migrar_inventario_legado_a_slot_1()
+	reiniciar_inventario_en_memoria()
+	return cargar_inventario_desde_disco(slot)
+
+
+func borrar_inventario_sesion(slot: int) -> void:
+	var ruta: String = obtener_ruta_inventario_sesion(slot)
+	if FileAccess.file_exists(ruta):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
+
 func _serializar_item(item: Item) -> Dictionary:
 	if item == null:
 		return {}
@@ -805,17 +852,19 @@ func guardar_inventario_en_disco() -> void:
 	}
 
 	var json_str = JSON.stringify(payload, "\t")
-	var archivo = FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.WRITE)
+	var archivo = FileAccess.open(obtener_ruta_inventario_sesion(), FileAccess.WRITE)
 	if archivo != null:
 		archivo.store_string(json_str)
 		archivo.close()
 
 
-func cargar_inventario_desde_disco() -> bool:
-	if not FileAccess.file_exists(RUTA_GUARDADO_INVENTARIO):
+func cargar_inventario_desde_disco(slot: int = -1) -> bool:
+	_migrar_inventario_legado_a_slot_1()
+	var ruta_inv: String = obtener_ruta_inventario_sesion(slot)
+	if not FileAccess.file_exists(ruta_inv):
 		return false
 
-	var archivo = FileAccess.open(RUTA_GUARDADO_INVENTARIO, FileAccess.READ)
+	var archivo = FileAccess.open(ruta_inv, FileAccess.READ)
 	if archivo == null:
 		return false
 	var json_str = archivo.get_as_text()
