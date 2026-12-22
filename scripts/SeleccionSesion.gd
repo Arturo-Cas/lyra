@@ -1,6 +1,7 @@
 extends Control
 
 const RUTA_MENU_INICIO: String = "res://escenas/MenuPrincipal.tscn"
+const RUTA_MUSICA_SESIONES: String = "res://Assets/Audio/Musica/SesionesOpciones/sesion_musica_1_bioluminescente.wav"
 const RUTA_FRAMES_FONDO: String = "res://sprites/UI/FondoSesiones/frame_%02d.png"
 const TOTAL_FRAMES_FONDO: int = 30
 const FPS_FONDO: float = 6.0
@@ -16,6 +17,7 @@ const TARJETAS_ANCHOR_X: Array = [
 ]
 
 var _fondo_rect: TextureRect
+var _musica_player: AudioStreamPlayer
 var _frames_fondo: Array[Texture2D] = []
 var _indice_frame: int = 0
 var _direccion_frame: int = 1
@@ -84,6 +86,26 @@ func _ready() -> void:
 	_cargar_frames_fondo()
 	_construir_interfaz()
 	_actualizar_tarjetas()
+	_iniciar_musica_sesiones()
+
+
+func _iniciar_musica_sesiones() -> void:
+	if not ResourceLoader.exists(RUTA_MUSICA_SESIONES):
+		return
+	var stream := load(RUTA_MUSICA_SESIONES) as AudioStream
+	if stream == null:
+		return
+	_musica_player = AudioStreamPlayer.new()
+	_musica_player.stream = stream
+	_musica_player.volume_db = -4.0
+	if AudioServer.get_bus_index("Music") != -1:
+		_musica_player.bus = "Music"
+	_musica_player.finished.connect(func():
+		if is_instance_valid(_musica_player) and not _transicionando:
+			_musica_player.play()
+	)
+	add_child(_musica_player)
+	_musica_player.play()
 
 
 func _process(delta: float) -> void:
@@ -361,7 +383,11 @@ func _al_seleccionar_sesion(slot: int) -> void:
 			tw.tween_property(p, "scale", Vector2(0.92, 0.92), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 	tw.tween_property(_overlay_transicion, "color", Color(0.02, 0.06, 0.10, 1.0), 0.55).set_delay(0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if _musica_player != null and is_instance_valid(_musica_player) and _musica_player.playing:
+		tw.tween_property(_musica_player, "volume_db", -40.0, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await tw.finished
+	if _musica_player != null and is_instance_valid(_musica_player):
+		_musica_player.stop()
 	get_tree().change_scene_to_file(RUTA_MENU_INICIO)
 
 
