@@ -1227,6 +1227,11 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 
 	var dano_a_procesar: float = cantidad
 
+	# Reducción de daño infligido por Corrosión Virulenta de Phagos:
+	if fuente_dano != null and is_instance_valid(fuente_dano) and "esta_atk_reducido_phagos" in fuente_dano and bool(fuente_dano.esta_atk_reducido_phagos):
+		var factor_atk: float = float(fuente_dano.factor_reduccion_atk_phagos) if "factor_reduccion_atk_phagos" in fuente_dano else 0.65
+		dano_a_procesar *= factor_atk
+
 	# FASE 6 - TAREA 2: Escudo de absorción temporal de Phagos o Escudo de Emergencia (Resonancia Vital de Aura):
 	if escudo_activo or tiene_escudo_emergencia:
 		var factor_residual: float = max(0.0, 1.0 - porcentaje_reduccion_escudo)
@@ -1244,6 +1249,20 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	# Mitigación por Enlace de Escudo Compartido (Phagos Perk):
 	if temporizador_enlace_escudo > 0.0:
 		dano_efectivo = max(1.0, dano_efectivo * (1.0 - porcentaje_mitigacion_enlace))
+
+	# Mitigación por Santuario Vital (Evolución Pasiva 1 de Aura):
+	if temporizador_santuario_vital_aura > 0.0:
+		dano_efectivo = max(1.0, dano_efectivo * 0.75)
+
+	# Absorción por Escudo de Exceso de Curación de Santuario Vital (no acumulable):
+	if escudo_santuario_vital_activo and puntos_escudo_santuario_vital > 0.0:
+		if dano_efectivo <= puntos_escudo_santuario_vital:
+			puntos_escudo_santuario_vital -= dano_efectivo
+			dano_efectivo = 0.0
+			return
+		else:
+			dano_efectivo -= puntos_escudo_santuario_vital
+			desactivar_escudo_santuario_vital()
 
 	# FASE 10: Reflejo de daño hacia el atacante si está configurado:
 	if bono_reflejo_equipamiento > 0.0 and ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
@@ -1474,6 +1493,207 @@ func remover_escudo_emergencia() -> void:
 		if relleno != null:
 			relleno.material = null
 			relleno.color = Color(0.22, 0.72, 1.0, 0.32)
+
+
+# --- EVOLUCIÓN PASIVA 1 DE AURA: SANTUARIO VITAL ---
+var temporizador_santuario_vital_aura: float = 0.0
+var _sprite_aura_verde_santuario: CanvasItem = null
+var _mat_aura_verde_santuario: ShaderMaterial = null
+var _nodo_sync_aura_santuario: Node = null
+var escudo_santuario_vital_activo: bool = false
+var puntos_escudo_santuario_vital: float = 0.0
+var _visual_escudo_santuario: Node2D = null
+
+func _obtener_sprite_base_visual() -> CanvasItem:
+	var s: CanvasItem = get_node_or_null("Visual/AnimatedSprite2D")
+	if s == null or not s.visible:
+		s = get_node_or_null("Visual/Sprite2D")
+	if s == null:
+		s = sprite_personaje
+	return s
+
+func _actualizar_parametros_aura_verde_santuario() -> void:
+	if _mat_aura_verde_santuario == null or not is_instance_valid(_sprite_aura_verde_santuario):
+		return
+	var es_anim: bool = _sprite_aura_verde_santuario is AnimatedSprite2D
+	var es_lyra: bool = "lyra" in nombre_heroe.to_lower()
+	# Si el héroe tiene contorno blanco (seleccionado) o sobrecarga, empujamos el aura verde por fuera
+	var tiene_aura_interna: bool = esta_seleccionado or sobrecarga_final_activa
+	var base_min: float = (38.0 if es_lyra else 26.0) if es_anim else 1.8
+	var base_max: float = (55.0 if es_lyra else 38.0) if es_anim else 3.0
+	var extra_min: float = (36.0 if es_anim else 2.2) if tiene_aura_interna else 0.0
+	var extra_max: float = (42.0 if es_anim else 2.6) if tiene_aura_interna else 0.0
+	_mat_aura_verde_santuario.set_shader_parameter("color_aura", Color(0.05, 0.90, 0.15, 1.0))
+	_mat_aura_verde_santuario.set_shader_parameter("grosor_min", base_min + extra_min)
+	_mat_aura_verde_santuario.set_shader_parameter("grosor_max", base_max + extra_max)
+	_mat_aura_verde_santuario.set_shader_parameter("velocidad_pulso", 3.0)
+	_mat_aura_verde_santuario.set_shader_parameter("intensidad_brillo", 1.35 if es_lyra else 1.25)
+
+func _sincronizar_clon_aura_verde() -> void:
+	var orig := _obtener_sprite_base_visual()
+	if orig == null or not is_instance_valid(_sprite_aura_verde_santuario):
+		return
+	if orig is AnimatedSprite2D and _sprite_aura_verde_santuario is AnimatedSprite2D:
+		var a_orig := orig as AnimatedSprite2D
+		var a_clon := _sprite_aura_verde_santuario as AnimatedSprite2D
+		a_clon.sprite_frames = a_orig.sprite_frames
+		if a_clon.animation != a_orig.animation:
+			a_clon.animation = a_orig.animation
+		a_clon.frame = a_orig.frame
+		a_clon.frame_progress = a_orig.frame_progress
+		a_clon.offset = a_orig.offset
+		a_clon.flip_h = a_orig.flip_h
+		a_clon.flip_v = a_orig.flip_v
+		a_clon.position = a_orig.position
+		a_clon.rotation = a_orig.rotation
+		a_clon.scale = a_orig.scale
+	elif orig is Sprite2D and _sprite_aura_verde_santuario is Sprite2D:
+		var s_orig := orig as Sprite2D
+		var s_clon := _sprite_aura_verde_santuario as Sprite2D
+		s_clon.texture = s_orig.texture
+		s_clon.offset = s_orig.offset
+		s_clon.flip_h = s_orig.flip_h
+		s_clon.flip_v = s_orig.flip_v
+		s_clon.position = s_orig.position
+		s_clon.rotation = s_orig.rotation
+		s_clon.scale = s_orig.scale
+	_actualizar_parametros_aura_verde_santuario()
+
+func _asegurar_aura_verde_santuario() -> void:
+	if is_instance_valid(_sprite_aura_verde_santuario):
+		return
+	var orig := _obtener_sprite_base_visual()
+	if orig == null or orig.get_parent() == null:
+		return
+	var clon: CanvasItem = null
+	if orig is AnimatedSprite2D:
+		clon = AnimatedSprite2D.new()
+		(clon as AnimatedSprite2D).texture_filter = (orig as AnimatedSprite2D).texture_filter
+	elif orig is Sprite2D:
+		clon = Sprite2D.new()
+		(clon as Sprite2D).texture_filter = (orig as Sprite2D).texture_filter
+	else:
+		return
+	clon.name = "AuraVerdeSantuarioVitalShader"
+	clon.show_behind_parent = false
+	clon.z_index = orig.z_index
+	if orig is AnimatedSprite2D and clon is AnimatedSprite2D:
+		(clon as AnimatedSprite2D).centered = (orig as AnimatedSprite2D).centered
+	elif orig is Sprite2D and clon is Sprite2D:
+		(clon as Sprite2D).centered = (orig as Sprite2D).centered
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/aura_desatada.gdshader")
+	clon.material = mat
+	_mat_aura_verde_santuario = mat
+	_sprite_aura_verde_santuario = clon
+	var padre := orig.get_parent()
+	padre.add_child(clon)
+	padre.move_child(clon, 0)
+	_sincronizar_clon_aura_verde()
+
+func aplicar_santuario_vital_aura(duracion: float = 0.75) -> void:
+	temporizador_santuario_vital_aura = maxf(temporizador_santuario_vital_aura, duracion)
+	_asegurar_aura_verde_santuario()
+	if is_instance_valid(_sprite_aura_verde_santuario):
+		_sprite_aura_verde_santuario.visible = true
+		_sincronizar_clon_aura_verde()
+	if _nodo_sync_aura_santuario == null:
+		_nodo_sync_aura_santuario = self
+		_procesar_tick_aura_verde()
+
+func _procesar_tick_aura_verde() -> void:
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if temporizador_santuario_vital_aura <= 0.0:
+		if is_instance_valid(_sprite_aura_verde_santuario):
+			_sprite_aura_verde_santuario.visible = false
+		_nodo_sync_aura_santuario = null
+		return
+	temporizador_santuario_vital_aura = maxf(0.0, temporizador_santuario_vital_aura - 0.05)
+	_sincronizar_clon_aura_verde()
+	var t := get_tree().create_timer(0.05)
+	t.timeout.connect(_procesar_tick_aura_verde)
+
+
+func aplicar_escudo_santuario_vital(cantidad_exceso: float) -> void:
+	# No acumulativo: si ya tiene el escudo de Santuario Vital, no se reemplaza ni aumenta
+	if escudo_santuario_vital_activo or cantidad_exceso <= 0.5:
+		return
+	escudo_santuario_vital_activo = true
+	puntos_escudo_santuario_vital = cantidad_exceso
+	if not is_instance_valid(_visual_escudo_santuario):
+		var radio: float = 42.0 if (id_heroe == "macrofago" or id_heroe == "phagos") else 38.0
+		var centro_y: float = -22.0 if (id_heroe == "macrofago" or id_heroe == "phagos") else -20.0
+		var nodo := Node2D.new()
+		nodo.name = "EscudoAzulSantuarioVital"
+		nodo.position = Vector2(0.0, centro_y)
+		nodo.z_index = 6
+		var relleno := Polygon2D.new()
+		var pts := PackedVector2Array()
+		for i in range(36):
+			var a := float(i) * TAU / 36.0
+			pts.append(Vector2(cos(a) * radio, sin(a) * radio))
+		relleno.polygon = pts
+		relleno.color = Color(0.25, 0.65, 1.0, 0.24)
+		nodo.add_child(relleno)
+		var borde := Line2D.new()
+		borde.closed = true
+		borde.width = 3.0
+		borde.default_color = Color(0.10, 0.45, 1.0, 0.95)
+		borde.points = pts
+		nodo.add_child(borde)
+		add_child(nodo)
+		_visual_escudo_santuario = nodo
+	_visual_escudo_santuario.visible = true
+
+
+func desactivar_escudo_santuario_vital() -> void:
+	escudo_santuario_vital_activo = false
+	puntos_escudo_santuario_vital = 0.0
+	if is_instance_valid(_visual_escudo_santuario):
+		_visual_escudo_santuario.visible = false
+
+
+var _indicador_cd_catalisis: Node2D = null
+var _tween_cd_catalisis: Tween = null
+
+func mostrar_indicador_cd_catalisis(duracion: float = 1.6) -> void:
+	if not is_instance_valid(_indicador_cd_catalisis):
+		var cont := Node2D.new()
+		cont.name = "IndicadorCDCatalisis"
+		cont.position = Vector2(0.0, -56.0)
+		cont.z_index = 32
+		var flecha := Polygon2D.new()
+		flecha.polygon = PackedVector2Array([
+			Vector2(-13.0, -10.0),
+			Vector2(-3.0, 1.0),
+			Vector2(-8.0, 1.0),
+			Vector2(-8.0, 8.0),
+			Vector2(-18.0, 8.0),
+			Vector2(-18.0, 1.0),
+			Vector2(-23.0, 1.0)
+		])
+		flecha.color = Color(0.35, 1.0, 0.90, 1.0)
+		cont.add_child(flecha)
+		var lbl := Label.new()
+		lbl.text = "CD"
+		lbl.position = Vector2(-1.0, -10.0)
+		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.95, 1.0))
+		lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.12, 0.12, 1.0))
+		lbl.add_theme_constant_override("outline_size", 4)
+		cont.add_child(lbl)
+		add_child(cont)
+		_indicador_cd_catalisis = cont
+	_indicador_cd_catalisis.visible = true
+	if _tween_cd_catalisis != null and _tween_cd_catalisis.is_valid():
+		_tween_cd_catalisis.kill()
+	_tween_cd_catalisis = create_tween()
+	_tween_cd_catalisis.tween_interval(duracion)
+	_tween_cd_catalisis.tween_callback(func():
+		if is_instance_valid(_indicador_cd_catalisis):
+			_indicador_cd_catalisis.visible = false
+	)
 
 
 ## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura.

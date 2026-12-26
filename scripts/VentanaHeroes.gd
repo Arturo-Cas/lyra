@@ -425,7 +425,10 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		_contenedor_evo_hab1.name = "ContenedorEvolucionHab1"
 		_contenedor_evo_hab1.add_theme_constant_override("separation", 6)
 		cont_hab.add_child(_contenedor_evo_hab1)
-		cont_hab.move_child(_contenedor_evo_hab1, mini(1, cont_hab.get_child_count() - 1))
+		if boton_comprar_mejora_act != null and boton_comprar_mejora_act.get_parent() != null:
+			var tarjeta_act1: Node = boton_comprar_mejora_act.get_parent().get_parent().get_parent()
+			if tarjeta_act1 != null and tarjeta_act1.get_parent() == cont_hab:
+				cont_hab.move_child(_contenedor_evo_hab1, tarjeta_act1.get_index() + 1)
 
 		_btn_toggle_evo_hab1 = Button.new()
 		_btn_toggle_evo_hab1.name = "BtnToggleEvolucionHab1"
@@ -447,10 +450,10 @@ func _actualizar_panel_evolucion_hab1() -> void:
 			_evo_desplegada = not _evo_desplegada
 			_panel_evolucion_hab1.visible = _evo_desplegada
 		)
-		var col_pas1 := boton_comprar_pasiva1.get_parent() if boton_comprar_pasiva1 != null else _contenedor_evo_hab1
-		col_pas1.add_child(_btn_toggle_evo_hab1)
-		if boton_comprar_pasiva1 != null and col_pas1 == boton_comprar_pasiva1.get_parent():
-			col_pas1.move_child(_btn_toggle_evo_hab1, boton_comprar_pasiva1.get_index())
+		var col_act1 := boton_comprar_mejora_act.get_parent() if boton_comprar_mejora_act != null else _contenedor_evo_hab1
+		col_act1.add_child(_btn_toggle_evo_hab1)
+		if boton_comprar_mejora_act != null and col_act1 == boton_comprar_mejora_act.get_parent():
+			col_act1.move_child(_btn_toggle_evo_hab1, boton_comprar_mejora_act.get_index())
 
 		var script_anillo := load("res://scripts/AnilloEvolucionHUD.gd") as GDScript
 		if script_anillo != null:
@@ -560,6 +563,143 @@ func _actualizar_panel_evolucion_hab1() -> void:
 	_lbl_evo_titulo.add_theme_color_override("font_color", Color(1.0, 0.90, 0.32) if desbloqueada else Color(0.68, 0.72, 0.80))
 	_lbl_evo_desc.text = tr(str(datos_e[1]))
 	_panel_evolucion_hab1.modulate = Color.WHITE if desbloqueada else Color(0.70, 0.72, 0.78, 0.55)
+	_actualizar_paneles_evolucion_pasivas(cont_hab)
+
+
+var _evo_p1_desplegada: bool = false
+var _evo_p2_desplegada: bool = false
+var _panel_evo_p1: PanelContainer = null
+var _panel_evo_p2: PanelContainer = null
+var _lbl_evo_p1_titulo: Label = null
+var _lbl_evo_p1_desc: Label = null
+var _lbl_evo_p2_titulo: Label = null
+var _lbl_evo_p2_desc: Label = null
+var _btn_evo_p1: Button = null
+var _btn_evo_p2: Button = null
+
+func _crear_estilo_btn_evo() -> StyleBoxFlat:
+	var st_btn := StyleBoxFlat.new()
+	st_btn.bg_color = Color(0.14, 0.10, 0.28, 0.96)
+	st_btn.set_corner_radius_all(6)
+	return st_btn
+
+func _crear_panel_evo_pasiva(nombre: String, visible_inicial: bool) -> Dictionary:
+	var panel := PanelContainer.new()
+	panel.name = nombre
+	panel.visible = visible_inicial
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.09, 0.16, 0.92)
+	st.border_color = Color(0.95, 0.78, 0.25, 0.85)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(8)
+	st.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", st)
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 4)
+	panel.add_child(vb)
+	var lbl_t := Label.new()
+	lbl_t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl_t.add_theme_font_size_override("font_size", 14)
+	lbl_t.add_theme_color_override("font_color", Color(1.0, 0.90, 0.32))
+	vb.add_child(lbl_t)
+	var lbl_d := Label.new()
+	lbl_d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_d.add_theme_font_size_override("font_size", 12)
+	vb.add_child(lbl_d)
+	return {"panel": panel, "titulo": lbl_t, "desc": lbl_d}
+
+func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
+	if cont_hab == null:
+		return
+	if _btn_evo_p1 == null and boton_comprar_pasiva1 != null and boton_comprar_pasiva1.get_parent() != null:
+		_btn_evo_p1 = Button.new()
+		_btn_evo_p1.name = "BtnToggleEvolucionPasiva1"
+		_btn_evo_p1.custom_minimum_size = Vector2(92, 26)
+		_btn_evo_p1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_btn_evo_p1.focus_mode = Control.FOCUS_NONE
+		_btn_evo_p1.text = tr("Evolución")
+		var st1 := _crear_estilo_btn_evo()
+		var st1_h := st1.duplicate() as StyleBoxFlat
+		st1_h.bg_color = Color(0.24, 0.16, 0.45, 1.0)
+		_btn_evo_p1.add_theme_stylebox_override("normal", st1)
+		_btn_evo_p1.add_theme_stylebox_override("hover", st1_h)
+		_btn_evo_p1.add_theme_stylebox_override("pressed", st1_h)
+		_btn_evo_p1.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+		_btn_evo_p1.add_theme_font_size_override("font_size", 11)
+		_btn_evo_p1.pressed.connect(func():
+			_evo_p1_desplegada = not _evo_p1_desplegada
+			if _panel_evo_p1 != null:
+				_panel_evo_p1.visible = _evo_p1_desplegada
+		)
+		var col_p1 := boton_comprar_pasiva1.get_parent()
+		col_p1.add_child(_btn_evo_p1)
+		col_p1.move_child(_btn_evo_p1, boton_comprar_pasiva1.get_index())
+		var p1 := _crear_panel_evo_pasiva("PanelEvolucionPasiva1", _evo_p1_desplegada)
+		_panel_evo_p1 = p1["panel"]
+		_lbl_evo_p1_titulo = p1["titulo"]
+		_lbl_evo_p1_desc = p1["desc"]
+		cont_hab.add_child(_panel_evo_p1)
+		var tarjeta_p1: Node = boton_comprar_pasiva1.get_parent().get_parent().get_parent()
+		if tarjeta_p1 != null and tarjeta_p1.get_parent() == cont_hab:
+			cont_hab.move_child(_panel_evo_p1, tarjeta_p1.get_index() + 1)
+
+	if _btn_evo_p2 == null and boton_comprar_pasiva2 != null and boton_comprar_pasiva2.get_parent() != null:
+		_btn_evo_p2 = Button.new()
+		_btn_evo_p2.name = "BtnToggleEvolucionPasiva2"
+		_btn_evo_p2.custom_minimum_size = Vector2(92, 26)
+		_btn_evo_p2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_btn_evo_p2.focus_mode = Control.FOCUS_NONE
+		_btn_evo_p2.text = tr("Evolución")
+		var st2 := _crear_estilo_btn_evo()
+		var st2_h := st2.duplicate() as StyleBoxFlat
+		st2_h.bg_color = Color(0.24, 0.16, 0.45, 1.0)
+		_btn_evo_p2.add_theme_stylebox_override("normal", st2)
+		_btn_evo_p2.add_theme_stylebox_override("hover", st2_h)
+		_btn_evo_p2.add_theme_stylebox_override("pressed", st2_h)
+		_btn_evo_p2.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+		_btn_evo_p2.add_theme_font_size_override("font_size", 11)
+		_btn_evo_p2.pressed.connect(func():
+			_evo_p2_desplegada = not _evo_p2_desplegada
+			if _panel_evo_p2 != null:
+				_panel_evo_p2.visible = _evo_p2_desplegada
+		)
+		var col_p2 := boton_comprar_pasiva2.get_parent()
+		col_p2.add_child(_btn_evo_p2)
+		col_p2.move_child(_btn_evo_p2, boton_comprar_pasiva2.get_index())
+		var p2 := _crear_panel_evo_pasiva("PanelEvolucionPasiva2", _evo_p2_desplegada)
+		_panel_evo_p2 = p2["panel"]
+		_lbl_evo_p2_titulo = p2["titulo"]
+		_lbl_evo_p2_desc = p2["desc"]
+		cont_hab.add_child(_panel_evo_p2)
+		var tarjeta_p2: Node = boton_comprar_pasiva2.get_parent().get_parent().get_parent()
+		if tarjeta_p2 != null and tarjeta_p2.get_parent() == cont_hab:
+			cont_hab.move_child(_panel_evo_p2, tarjeta_p2.get_index() + 1)
+
+	var mapa_p1 := {
+		"lyra": ["hero_evo_lyra_p1_title", "hero_evo_lyra_p1_desc"],
+		"macrofago": ["hero_evo_phagos_p1_title", "hero_evo_phagos_p1_desc"],
+		"dendritica": ["hero_evo_aura_p1_title", "hero_evo_aura_p1_desc"]
+	}
+	var mapa_p2 := {
+		"lyra": ["hero_evo_lyra_p2_title", "hero_evo_lyra_p2_desc"],
+		"macrofago": ["hero_evo_phagos_p2_title", "hero_evo_phagos_p2_desc"],
+		"dendritica": ["hero_evo_aura_p2_title", "hero_evo_aura_p2_desc"]
+	}
+	if _lbl_evo_p1_titulo != null and mapa_p1.has(heroe_seleccionado_id):
+		var d1: Array = mapa_p1[heroe_seleccionado_id]
+		_lbl_evo_p1_titulo.text = tr(str(d1[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_p1_desc.text = tr(str(d1[1]))
+		if _panel_evo_p1 != null:
+			_panel_evo_p1.modulate = Color.WHITE
+	if _lbl_evo_p2_titulo != null and mapa_p2.has(heroe_seleccionado_id):
+		var d2: Array = mapa_p2[heroe_seleccionado_id]
+		_lbl_evo_p2_titulo.text = tr(str(d2[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_p2_desc.text = tr(str(d2[1]))
+		if _panel_evo_p2 != null:
+			_panel_evo_p2.modulate = Color.WHITE
 
 
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:

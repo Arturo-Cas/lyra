@@ -28,6 +28,11 @@ const COOLDOWN_RAFAGA: float = 6.0
 var cooldown_rafaga_restante: float = 0.0
 ## Control de teletransportación para mejora de Desatada
 var teletransportando: bool = false
+## Control de Instinto de Cazadora (aumento breve de velocidad de ataque con cooldown)
+var _contador_instinto_cazadora: int = 0
+var _cd_instinto_cazadora: float = 0.0
+var _tiempo_buff_instinto: float = 0.0
+var _tiempo_ataque_base_instinto: float = -1.0
 # Escala base leída del editor (para respetar el 0.1 u otro valor que pongas)
 var escala_base_visual: Vector2 = Vector2.ONE
 var escala_base_sprite: Vector2 = Vector2.ONE
@@ -55,6 +60,15 @@ func _physics_process(delta: float) -> void:
 		cooldown_rafaga_restante -= delta
 		if cooldown_rafaga_restante <= 0.0:
 			cooldown_rafaga_restante = 0.0
+	if _cd_instinto_cazadora > 0.0:
+		_cd_instinto_cazadora = maxf(0.0, _cd_instinto_cazadora - delta)
+	if _tiempo_buff_instinto > 0.0:
+		_tiempo_buff_instinto -= delta
+		if _tiempo_buff_instinto <= 0.0:
+			_tiempo_buff_instinto = 0.0
+			if _tiempo_ataque_base_instinto > 0.0:
+				tiempo_entre_ataques = _tiempo_ataque_base_instinto
+				_tiempo_ataque_base_instinto = -1.0
 	if not esta_totalmente_inmovil:
 		listo_para_atacar = false
 		if modo_combate_actual != ModoCombate.REPOSO:
@@ -165,7 +179,32 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 	ataque_ejecutado.emit(poder_ataque, global_position)
 	temporizador_ataque = tiempo_entre_ataques
 	listo_para_atacar = false
+	_registrar_ataque_instinto_cazadora()
 	return true
+
+
+func _registrar_ataque_instinto_cazadora() -> void:
+	_contador_instinto_cazadora += 1
+	if _contador_instinto_cazadora % 3 == 0 and _cd_instinto_cazadora <= 0.0 and _tiempo_buff_instinto <= 0.0:
+		_tiempo_ataque_base_instinto = tiempo_entre_ataques
+		tiempo_entre_ataques = maxf(0.22, tiempo_entre_ataques * 0.65)
+		_tiempo_buff_instinto = 2.5
+		_cd_instinto_cazadora = 6.0
+		var escena_raiz = _obtener_escena_actual()
+		if escena_raiz != null:
+			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+			if script_num != null and script_num.has_method("crear_texto"):
+				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -48.0), "¡VEL+!", Color(1.0, 0.90, 0.35), 11)
+
+
+## Evolución Pasiva 2 de Lyra (Cosecha Desatada): sin tope para pruebas
+func notificar_enemigo_eliminado(_enemigo: Node) -> void:
+	super.notificar_enemigo_eliminado(_enemigo)
+	if desatada_activa:
+		var aumento_hp: float = 5.0
+		vida_maxima += aumento_hp
+		vida_actual = minf(vida_maxima, vida_actual + aumento_hp)
+		actualizar_interfaz_visual()
 func _obtener_posicion_disparo() -> Vector2:
 	var mirar_izq: bool = (visual != null and visual.scale.x < 0.0)
 	var signo_x: float = -1.0 if mirar_izq else 1.0

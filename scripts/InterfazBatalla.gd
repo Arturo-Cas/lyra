@@ -250,6 +250,10 @@ var ranura_seleccionada: int = -1
 # Qué hace: Agrupa los elementos en listas y conecta los eventos de pulsación táctil y ratón.
 # Para qué sirve: Inicializar la UI con los botones de habilidad apilados a la IZQUIERDA de los retratos.
 func _ready() -> void:
+	var panel_stats_script: GDScript = load("res://scripts/UI/PanelStatsHeroeHUD.gd") as GDScript
+	if panel_stats_script != null:
+		var panel_stats: Node = panel_stats_script.new()
+		add_child(panel_stats)
 	lista_filas = [fila_heroe_1, fila_heroe_2, fila_heroe_3]
 	lista_botones_heroes = [boton_heroe_1, boton_heroe_2, boton_heroe_3]
 	lista_marcos = [marco_resalte_1, marco_resalte_2, marco_resalte_3]

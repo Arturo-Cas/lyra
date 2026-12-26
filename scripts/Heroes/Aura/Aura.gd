@@ -212,6 +212,7 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 						if objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
 							objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
 							print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
+							_propagar_vulnerabilidad_catalisis(objetivo_ataque_actual, 2, 180.0)
 					if bono_rayo_plasma > 0.0:
 						var tirada_plasma: float = randf() * 100.0
 						if tirada_plasma <= bono_rayo_plasma:
@@ -319,6 +320,23 @@ func _obtener_radio_curacion_efectivo() -> float:
 	return RADIO_CURACION * (2.5 if tiene_pasiva_ampliada else 1.0)
 
 
+func _propagar_vulnerabilidad_catalisis(origen: Node2D, max_objetivos: int = 2, radio: float = 180.0) -> void:
+	if not is_inside_tree() or origen == null or not is_instance_valid(origen):
+		return
+	var candidatos: Array[Dictionary] = []
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e != origen and e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			var d: float = origen.global_position.distance_to((e as Node2D).global_position)
+			if d <= radio:
+				candidatos.append({"nodo": e, "dist": d})
+	candidatos.sort_custom(func(a, b): return float(a["dist"]) < float(b["dist"]))
+	var conteo: int = mini(max_objetivos, candidatos.size())
+	for i in range(conteo):
+		var obj: Node2D = candidatos[i]["nodo"]
+		if is_instance_valid(obj) and obj.has_method("aplicar_vulnerabilidad_enzimatica"):
+			obj.aplicar_vulnerabilidad_enzimatica(4.0)
+
+
 func _aplicar_pulso_curativo_en_area() -> void:
 	var curacion_por_pulso: float = cantidad_curacion / (duracion_area_curacion / 0.5)
 	var radio_efectivo: float = _obtener_radio_curacion_efectivo()
@@ -327,12 +345,23 @@ func _aplicar_pulso_curativo_en_area() -> void:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			var dist: float = global_position.distance_to(aliado.global_position)
 			if dist <= radio_efectivo:
+				var exceso_curacion: float = 0.0
+				if "vida_actual" in aliado and "vida_maxima" in aliado:
+					if float(aliado.vida_actual) >= float(aliado.vida_maxima):
+						exceso_curacion = curacion_por_pulso
+					elif float(aliado.vida_actual) + curacion_por_pulso > float(aliado.vida_maxima):
+						exceso_curacion = (float(aliado.vida_actual) + curacion_por_pulso) - float(aliado.vida_maxima)
 				if aliado.has_method("curar_vida"):
 					aliado.curar_vida(curacion_por_pulso)
 				elif "vida_actual" in aliado and "vida_maxima" in aliado:
 					aliado.vida_actual = minf(aliado.vida_maxima, aliado.vida_actual + curacion_por_pulso)
 					if aliado.has_method("actualizar_interfaz_visual"):
 						aliado.actualizar_interfaz_visual()
+				# Evolución Pasiva 1: Santuario Vital (reducción de daño + escudo no acumulable por exceso)
+				if aliado.has_method("aplicar_santuario_vital_aura"):
+					aliado.aplicar_santuario_vital_aura(0.75)
+				if exceso_curacion > 0.5 and aliado.has_method("aplicar_escudo_santuario_vital"):
+					aliado.aplicar_escudo_santuario_vital(exceso_curacion)
 
 
 func _aplicar_ralentizacion_enemigos_en_area() -> void:

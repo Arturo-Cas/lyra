@@ -497,19 +497,63 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 		if _tiene_mejora("pasiva_1"):
 			if randf() < 0.22:
 				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
-				print("[Phagos] ¡Pasiva 1 activada! Regeneración celular autónoma: +%.1f HP" % CANTIDAD_CURACION_POR_BLOQUEOS)
+				defensa += 0.5
+				print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.5 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
+			if vida_actual <= vida_maxima * 0.35 and not has_meta("regen_emergencia_fagocitosis"):
+				set_meta("regen_emergencia_fagocitosis", true)
+				var tw_reg := create_tween()
+				for _i in range(4):
+					tw_reg.tween_interval(1.0)
+					tw_reg.tween_callback(func():
+						if is_instance_valid(self) and vida_actual > 0.0:
+							curar_vida(6.0)
+					)
+				tw_reg.tween_callback(func():
+					if is_instance_valid(self):
+						remove_meta("regen_emergencia_fagocitosis")
+				)
 		if _tiene_mejora("pasiva_2") and estaba_escudo_activo:
-			if ultimo_atacante != null and is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
-				var dist: float = global_position.distance_to(ultimo_atacante.global_position)
-				if dist <= 75.0:
-					var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
-					var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
-					if ultimo_atacante.has_method("recibir_dano"):
-						ultimo_atacante.recibir_dano(dano_onda_acida, self)
-					if is_instance_valid(ultimo_atacante) and not ultimo_atacante.is_queued_for_deletion():
-						if ultimo_atacante.has_method("aplicar_ralentizacion"):
-							ultimo_atacante.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
-					_generar_onda_choque_acida(ultimo_atacante.global_position)
+			var radio_corrosion: float = 110.0
+			var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
+			var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
+			_emitir_onda_corrosion_virulenta(radio_corrosion)
+			for e in get_tree().get_nodes_in_group("enemigos"):
+				if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+					if global_position.distance_to(e.global_position) <= radio_corrosion:
+						if e.has_method("recibir_dano"):
+							e.recibir_dano(dano_onda_acida, self)
+						if is_instance_valid(e) and not e.is_queued_for_deletion():
+							if e.has_method("aplicar_ralentizacion"):
+								e.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
+							if e.has_method("aplicar_reduccion_dano_phagos"):
+								e.aplicar_reduccion_dano_phagos(4.0, 0.65)
+			_generar_onda_choque_acida(global_position)
+
+
+func _emitir_onda_corrosion_virulenta(radio: float = 110.0) -> void:
+	var escena_raiz = _obtener_escena_actual()
+	if escena_raiz == null:
+		return
+	var onda := Line2D.new()
+	onda.name = "OndaCorrosionVirulenta"
+	onda.z_as_relative = false
+	onda.z_index = 18
+	onda.width = 4.5
+	onda.closed = true
+	onda.joint_mode = Line2D.LINE_JOINT_ROUND
+	onda.default_color = Color(1.0, 0.95, 0.12, 0.95)
+	var pts := PackedVector2Array()
+	for i in range(28):
+		var ang: float = float(i) * TAU / 28.0
+		pts.append(Vector2(cos(ang) * 18.0, sin(ang) * 18.0))
+	onda.points = pts
+	onda.global_position = global_position + Vector2(0.0, -14.0)
+	escena_raiz.add_child(onda)
+	var factor_escala: float = maxf(1.0, radio / 18.0)
+	var tw := onda.create_tween().set_parallel(true)
+	tw.tween_property(onda, "scale", Vector2(factor_escala, factor_escala), 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(onda, "modulate:a", 0.0, 0.38)
+	tw.chain().tween_callback(onda.queue_free)
 
 
 func _generar_onda_choque_acida(pos_atacante: Vector2) -> void:

@@ -204,6 +204,8 @@ var frenesi_cooldown_campana: float = 0.0
 
 # Estado persistente de carga de evolución de la 1.ª habilidad entre niveles del Modo Historia
 var evolucion_cargas_campana: Dictionary = {}
+# Bono persistente de vida máxima por Cosecha Desatada (Lyra) durante la partida actual
+var bono_hp_cosecha_desatada: float = 0.0
 
 # Instantáneas de Frenesí celular y Evolución al iniciar cada mundo (niveles 1, 6, 11)
 var snapshots_inicio_mundo: Dictionary = {}
@@ -2200,6 +2202,7 @@ func reiniciar_estado_partida() -> void:
 	mejoras_seleccionadas_por_nivel.clear()
 	contador_bajas_lyra = 0
 	sobrecarga_inmune_acumulada_cargas = 0
+	bono_hp_cosecha_desatada = 0.0
 	frenesi_cargas_campana = [100.0, 100.0, 100.0]
 	frenesi_cooldown_campana = 0.0
 	evolucion_cargas_campana.clear()

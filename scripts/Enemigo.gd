@@ -102,6 +102,14 @@ var esta_envenenado: bool = false
 # --- PASIVA DE AURA: CATÁLISIS ACELERADA / VULNERABILIDAD ENZIMÁTICA ---
 var esta_vulnerable_enzimatico: bool = false
 var temporizador_vulnerabilidad: float = 0.0
+var _etiqueta_vul_aura: Node2D = null
+
+# --- EVOLUCIÓN PASIVA 2 PHAGOS: CORROSIÓN VIRULENTA (REDUCCIÓN DE ATK) ---
+var esta_atk_reducido_phagos: bool = false
+var temporizador_atk_reducido_phagos: float = 0.0
+var factor_reduccion_atk_phagos: float = 0.65
+var _aura_atk_phagos: Line2D = null
+var _etiqueta_atk_phagos: Node2D = null
 
 # --- PASIVA DE PHAGOS: CONTRAATAQUE ENZIMÁTICO (RALENTIZACIÓN) ---
 var esta_ralentizado: bool = false
@@ -387,6 +395,19 @@ func _physics_process(delta: float) -> void:
 		if temporizador_vulnerabilidad <= 0.0:
 			temporizador_vulnerabilidad = 0.0
 			esta_vulnerable_enzimatico = false
+			if is_instance_valid(_etiqueta_vul_aura):
+				_etiqueta_vul_aura.visible = false
+			actualizar_modulacion_estados()
+
+	# Procesar temporizador de Reducción de ATK (Corrosión Virulenta de Phagos):
+	if temporizador_atk_reducido_phagos > 0.0:
+		temporizador_atk_reducido_phagos -= delta
+		if temporizador_atk_reducido_phagos <= 0.0:
+			temporizador_atk_reducido_phagos = 0.0
+			esta_atk_reducido_phagos = false
+			factor_reduccion_atk_phagos = 1.0
+			if is_instance_valid(_etiqueta_atk_phagos):
+				_etiqueta_atk_phagos.visible = false
 			actualizar_modulacion_estados()
 
 	# Procesar temporizador de Ralentización (Pasiva de Phagos):
@@ -839,10 +860,18 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 		# Tarea 4 (Fase 10): Procesamiento de Drops de Materiales según Rareza al morir:
 		procesar_drop_materiales()
 
-		# Notificar eliminación al héroe atacante para activar efectos al matar (ej. Invisibilidad de Asesinos)
+		# Notificar eliminación al héroe atacante para activar efectos al matar (ej. Invisibilidad de Asesinos, Cosecha Desatada)
 		if ultimo_heroe_atacante != null and is_instance_valid(ultimo_heroe_atacante):
 			if ultimo_heroe_atacante.has_method("notificar_enemigo_eliminado"):
 				ultimo_heroe_atacante.notificar_enemigo_eliminado(self)
+
+		# Evolución Pasiva 1 de Lyra (Virulencia en Cadena): al morir envenenado, propaga veneno a cercanos
+		if esta_envenenado:
+			_propagar_virulencia_en_cadena()
+
+		# Evolución Pasiva 2 de Aura (Catálisis Enzimática): al morir vulnerable, reduce enfriamiento de héroes
+		if esta_vulnerable_enzimatico:
+			_activar_reduccion_cd_catalisis()
 
 		# Otorgar experiencia al héroe que eliminó a este enemigo:
 		_otorgar_experiencia_a_asesino()
@@ -1340,11 +1369,155 @@ func aplicar_vulnerabilidad_enzimatica(duracion: float = 4.0) -> void:
 	esta_vulnerable_enzimatico = true
 	temporizador_vulnerabilidad = duracion
 	actualizar_modulacion_estados()
+	_asegurar_indicador_vul_aura()
+	if is_instance_valid(_etiqueta_vul_aura):
+		_etiqueta_vul_aura.visible = true
 	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
 			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -28.0), "¡VULNERABLE!", Color(1.4, 0.7, 1.5), 11)
+
+
+func _asegurar_indicador_vul_aura() -> void:
+	if is_instance_valid(_etiqueta_vul_aura):
+		return
+	var cont := Node2D.new()
+	cont.name = "IndicadorVulAura"
+	cont.position = Vector2(0.0, -48.0)
+	cont.z_index = 30
+	var flecha := Polygon2D.new()
+	flecha.polygon = PackedVector2Array([
+		Vector2(-18.0, -8.0),
+		Vector2(-8.0, -8.0),
+		Vector2(-8.0, -1.0),
+		Vector2(-3.0, -1.0),
+		Vector2(-13.0, 10.0),
+		Vector2(-23.0, -1.0),
+		Vector2(-18.0, -1.0)
+	])
+	flecha.color = Color(1.0, 0.20, 0.20, 1.0)
+	cont.add_child(flecha)
+	var lbl := Label.new()
+	lbl.text = "VUL"
+	lbl.position = Vector2(-1.0, -10.0)
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.25, 0.25, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.0, 0.0, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
+	cont.add_child(lbl)
+	add_child(cont)
+	_etiqueta_vul_aura = cont
+
+
+## Aplica reducción de daño temporal (Corrosión Virulenta de Phagos) con aura amarilla (shader) y etiqueta ↓ ATK
+func aplicar_reduccion_dano_phagos(duracion: float = 4.0, factor: float = 0.65) -> void:
+	esta_atk_reducido_phagos = true
+	temporizador_atk_reducido_phagos = maxf(temporizador_atk_reducido_phagos, duracion)
+	factor_reduccion_atk_phagos = clampf(factor, 0.25, 0.95)
+	_asegurar_indicadores_atk_phagos()
+	if is_instance_valid(_etiqueta_atk_phagos):
+		_etiqueta_atk_phagos.visible = true
+	if sprite_enemigo != null and is_instance_valid(sprite_enemigo):
+		var mat_atk := ShaderMaterial.new()
+		mat_atk.shader = load("res://shaders/aura_desatada.gdshader")
+		mat_atk.set_shader_parameter("color_aura", Color(1.0, 0.92, 0.08, 1.0))
+		mat_atk.set_shader_parameter("grosor_min", 2.0)
+		mat_atk.set_shader_parameter("grosor_max", 3.5)
+		mat_atk.set_shader_parameter("velocidad_pulso", 3.5)
+		mat_atk.set_shader_parameter("intensidad_brillo", 1.35)
+		sprite_enemigo.material = mat_atk
+
+
+func _asegurar_indicadores_atk_phagos() -> void:
+	if is_instance_valid(_aura_atk_phagos):
+		_aura_atk_phagos.queue_free()
+		_aura_atk_phagos = null
+	if not is_instance_valid(_etiqueta_atk_phagos):
+		var cont := Node2D.new()
+		cont.name = "IndicadorAtkPhagos"
+		cont.position = Vector2(0.0, -68.0)
+		cont.z_index = 31
+		var flecha := Polygon2D.new()
+		flecha.polygon = PackedVector2Array([
+			Vector2(-18.0, -8.0),
+			Vector2(-8.0, -8.0),
+			Vector2(-8.0, -1.0),
+			Vector2(-3.0, -1.0),
+			Vector2(-13.0, 10.0),
+			Vector2(-23.0, -1.0),
+			Vector2(-18.0, -1.0)
+		])
+		flecha.color = Color(1.0, 0.95, 0.12, 1.0)
+		cont.add_child(flecha)
+		var lbl := Label.new()
+		lbl.text = "ATK"
+		lbl.position = Vector2(-1.0, -10.0)
+		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.15, 1.0))
+		lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.08, 0.0, 1.0))
+		lbl.add_theme_constant_override("outline_size", 4)
+		cont.add_child(lbl)
+		add_child(cont)
+		_etiqueta_atk_phagos = cont
+
+
+func _propagar_virulencia_en_cadena() -> void:
+	if not is_inside_tree():
+		return
+	var radio_nube: float = 105.0
+	var escena_raiz = _obtener_escena_actual()
+	if escena_raiz != null:
+		var onda := Line2D.new()
+		onda.width = 3.5
+		onda.closed = true
+		onda.default_color = Color(0.35, 1.0, 0.25, 0.85)
+		var pts := PackedVector2Array()
+		for i in range(20):
+			var a := float(i) * TAU / 20.0
+			pts.append(Vector2(cos(a) * 16.0, sin(a) * 16.0))
+		onda.points = pts
+		onda.global_position = global_position
+		onda.z_index = 14
+		escena_raiz.add_child(onda)
+		var tw := onda.create_tween().set_parallel(true)
+		tw.tween_property(onda, "scale", Vector2(radio_nube / 16.0, radio_nube / 16.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(onda, "modulate:a", 0.0, 0.35)
+		tw.chain().tween_callback(onda.queue_free)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e != self and e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if global_position.distance_to((e as Node2D).global_position) <= radio_nube:
+				if e.has_method("aplicar_veneno"):
+					e.aplicar_veneno(maxf(4.0, dano_veneno_por_segundo), 4.0)
+
+
+func _activar_reduccion_cd_catalisis() -> void:
+	if not is_inside_tree():
+		return
+	var reduccion_seg: float = 1.5
+	var escena_raiz = _obtener_escena_actual()
+	for h in get_tree().get_nodes_in_group("heroes"):
+		if h is Node2D and is_instance_valid(h) and not h.is_queued_for_deletion():
+			if "vida_actual" in h and float(h.vida_actual) <= 0.0:
+				continue
+			var redujo: bool = false
+			if "tiempo_recarga_actual" in h and float(h.tiempo_recarga_actual) > 0.0:
+				h.tiempo_recarga_actual = maxf(0.0, float(h.tiempo_recarga_actual) - reduccion_seg)
+				if float(h.tiempo_recarga_actual) <= 0.0 and "habilidad_lista" in h:
+					h.habilidad_lista = true
+				redujo = true
+			if "cooldown_rafaga_restante" in h and float(h.cooldown_rafaga_restante) > 0.0:
+				h.cooldown_rafaga_restante = maxf(0.0, float(h.cooldown_rafaga_restante) - reduccion_seg)
+				redujo = true
+			if "cooldown_provocacion_restante" in h and float(h.cooldown_provocacion_restante) > 0.0:
+				h.cooldown_provocacion_restante = maxf(0.0, float(h.cooldown_provocacion_restante) - reduccion_seg)
+				redujo = true
+			if "cooldown_escudo_aliados_restante" in h and float(h.cooldown_escudo_aliados_restante) > 0.0:
+				h.cooldown_escudo_aliados_restante = maxf(0.0, float(h.cooldown_escudo_aliados_restante) - reduccion_seg)
+				redujo = true
+			if redujo:
+				if h.has_method("mostrar_indicador_cd_catalisis"):
+					h.mostrar_indicador_cd_catalisis(1.6)
 
 
 ## Aplica la ralentización por onda ácida (Contraataque Enzimático de Phagos)
