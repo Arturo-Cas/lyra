@@ -318,7 +318,9 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 			var dir_x: float = objetivo_blanco.global_position.x - global_position.x
 			if abs(dir_x) > 0.1:
 				orientar_personaje(dir_x < 0.0)
-			_disparar_proyectil_hacia(objetivo_blanco, poder_ataque * 0.85, (flechas_restantes_rafaga == 0), false)
+			var dano_rafaga: float = poder_ataque * 0.85 + vida_maxima * 0.08
+			var es_ultimo: bool = (flechas_restantes_rafaga == 0)
+			_disparar_abanico_rafaga(objetivo_blanco, dano_rafaga, es_ultimo)
 		else:
 			flechas_restantes_rafaga = 0
 		if flechas_restantes_rafaga <= 0:
@@ -336,6 +338,44 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 					_cambiar_estado_sprite("walk")
 				else:
 					_cambiar_estado_sprite("idle")
+func _disparar_abanico_rafaga(objetivo: Node2D, dano: float, es_tercero: bool) -> void:
+	if ESCENA_PROYECTIL == null or objetivo == null or not is_instance_valid(objetivo):
+		return
+	var arbol = get_tree()
+	var contenedor_proyectiles = arbol.current_scene.get_node_or_null("ContenedorProyectiles") if (arbol != null and arbol.current_scene != null) else null
+	var spawn_pos: Vector2 = _obtener_posicion_disparo()
+	var centro_objetivo: Vector2 = objetivo.global_position
+	if objetivo.has_node("ColisionVortice"):
+		centro_objetivo = objetivo.get_node("ColisionVortice").global_position
+	elif objetivo.has_node("ColisionFisicaTentaculo"):
+		centro_objetivo = objetivo.get_node("ColisionFisicaTentaculo").global_position
+	elif objetivo.has_node("ColisionFisicaGarra"):
+		centro_objetivo = objetivo.get_node("ColisionFisicaGarra").global_position
+	elif objetivo.has_node("ColisionCircular"):
+		centro_objetivo = objetivo.get_node("ColisionCircular").global_position
+	elif objetivo.has_node("CollisionShape2D"):
+		centro_objetivo = objetivo.get_node("CollisionShape2D").global_position
+	elif not (objetivo is Area2D):
+		centro_objetivo += Vector2(0.0, -14.0)
+	var dir_base: Vector2 = spawn_pos.direction_to(centro_objetivo)
+	var angulos := [-0.14, 0.0, 0.14]
+	for ang in angulos:
+		var instancia_saeta = ESCENA_PROYECTIL.instantiate() as Area2D
+		if instancia_saeta == null:
+			continue
+		if contenedor_proyectiles != null:
+			contenedor_proyectiles.add_child(instancia_saeta)
+		elif get_parent() != null:
+			get_parent().add_child(instancia_saeta)
+		elif arbol != null and arbol.current_scene != null:
+			arbol.current_scene.add_child(instancia_saeta)
+		var dir_rot: Vector2 = dir_base.rotated(ang)
+		if instancia_saeta.has_method("disparar"):
+			instancia_saeta.disparar(spawn_pos, dir_rot, dano, es_tercero and ang == 0.0, false, desatada_activa, self, objetivo if ang == 0.0 else null)
+	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_arco"):
+		GestorGlobal.reproducir_sfx_lyra_arco()
+
+
 func _disparar_proyectil_ciego(dano: float, es_tercero: bool, con_veneno: bool) -> void:
 	if ESCENA_PROYECTIL == null:
 		return

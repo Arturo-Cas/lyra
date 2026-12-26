@@ -1468,27 +1468,13 @@ func _propagar_virulencia_en_cadena() -> void:
 	var radio_nube: float = 105.0
 	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
-		var onda := Line2D.new()
-		onda.width = 3.5
-		onda.closed = true
-		onda.default_color = Color(0.35, 1.0, 0.25, 0.85)
-		var pts := PackedVector2Array()
-		for i in range(20):
-			var a := float(i) * TAU / 20.0
-			pts.append(Vector2(cos(a) * 16.0, sin(a) * 16.0))
-		onda.points = pts
-		onda.global_position = global_position
-		onda.z_index = 14
-		escena_raiz.add_child(onda)
-		var tw := onda.create_tween().set_parallel(true)
-		tw.tween_property(onda, "scale", Vector2(radio_nube / 16.0, radio_nube / 16.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(onda, "modulate:a", 0.0, 0.35)
-		tw.chain().tween_callback(onda.queue_free)
-	for e in get_tree().get_nodes_in_group("enemigos"):
-		if e != self and e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
-			if global_position.distance_to((e as Node2D).global_position) <= radio_nube:
-				if e.has_method("aplicar_veneno"):
-					e.aplicar_veneno(maxf(4.0, dano_veneno_por_segundo), 4.0)
+		var script_nube = load("res://scripts/Efectos/NubeGasVirulencia.gd")
+		if script_nube != null:
+			var nube: Node2D = script_nube.new()
+			nube.global_position = global_position
+			if nube.has_method("configurar"):
+				nube.configurar(radio_nube, 4.5, maxf(4.0, dano_veneno_por_segundo), 0.60)
+			escena_raiz.add_child(nube)
 
 
 func _activar_reduccion_cd_catalisis() -> void:

@@ -145,6 +145,8 @@ var _tiempo_flechas: float = 0.0
 
 func _ready() -> void:
 	_scroll_habilidades = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades") as ScrollContainer
+	if _scroll_habilidades != null:
+		_scroll_habilidades.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll_cuadricula = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/DesplazamientoCuadricula") as ScrollContainer
 	if _scroll_habilidades != null:
 		ScrollTactil.adjuntar(_scroll_habilidades)
@@ -576,6 +578,11 @@ var _lbl_evo_p2_titulo: Label = null
 var _lbl_evo_p2_desc: Label = null
 var _btn_evo_p1: Button = null
 var _btn_evo_p2: Button = null
+var _btn_evo_a2: Button = null
+var _panel_evo_a2: PanelContainer = null
+var _lbl_evo_a2_titulo: Label = null
+var _lbl_evo_a2_desc: Label = null
+var _evo_a2_desplegada: bool = false
 
 func _crear_estilo_btn_evo() -> StyleBoxFlat:
 	var st_btn := StyleBoxFlat.new()
@@ -617,7 +624,7 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 	if _btn_evo_p1 == null and boton_comprar_pasiva1 != null and boton_comprar_pasiva1.get_parent() != null:
 		_btn_evo_p1 = Button.new()
 		_btn_evo_p1.name = "BtnToggleEvolucionPasiva1"
-		_btn_evo_p1.custom_minimum_size = Vector2(92, 26)
+		_btn_evo_p1.custom_minimum_size = Vector2(80, 26)
 		_btn_evo_p1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_btn_evo_p1.focus_mode = Control.FOCUS_NONE
 		_btn_evo_p1.text = tr("Evolución")
@@ -649,7 +656,7 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 	if _btn_evo_p2 == null and boton_comprar_pasiva2 != null and boton_comprar_pasiva2.get_parent() != null:
 		_btn_evo_p2 = Button.new()
 		_btn_evo_p2.name = "BtnToggleEvolucionPasiva2"
-		_btn_evo_p2.custom_minimum_size = Vector2(92, 26)
+		_btn_evo_p2.custom_minimum_size = Vector2(80, 26)
 		_btn_evo_p2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_btn_evo_p2.focus_mode = Control.FOCUS_NONE
 		_btn_evo_p2.text = tr("Evolución")
@@ -678,6 +685,38 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		if tarjeta_p2 != null and tarjeta_p2.get_parent() == cont_hab:
 			cont_hab.move_child(_panel_evo_p2, tarjeta_p2.get_index() + 1)
 
+	if _btn_evo_a2 == null and boton_comprar_segunda_act != null and boton_comprar_segunda_act.get_parent() != null:
+		_btn_evo_a2 = Button.new()
+		_btn_evo_a2.name = "BtnToggleEvolucionActiva2"
+		_btn_evo_a2.custom_minimum_size = Vector2(80, 26)
+		_btn_evo_a2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_btn_evo_a2.focus_mode = Control.FOCUS_NONE
+		_btn_evo_a2.text = tr("Evolución")
+		var st_a2 := _crear_estilo_btn_evo()
+		var st_a2_h := st_a2.duplicate() as StyleBoxFlat
+		st_a2_h.bg_color = Color(0.24, 0.16, 0.45, 1.0)
+		_btn_evo_a2.add_theme_stylebox_override("normal", st_a2)
+		_btn_evo_a2.add_theme_stylebox_override("hover", st_a2_h)
+		_btn_evo_a2.add_theme_stylebox_override("pressed", st_a2_h)
+		_btn_evo_a2.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+		_btn_evo_a2.add_theme_font_size_override("font_size", 11)
+		_btn_evo_a2.pressed.connect(func():
+			_evo_a2_desplegada = not _evo_a2_desplegada
+			if _panel_evo_a2 != null:
+				_panel_evo_a2.visible = _evo_a2_desplegada
+		)
+		var col_a2 := boton_comprar_segunda_act.get_parent()
+		col_a2.add_child(_btn_evo_a2)
+		col_a2.move_child(_btn_evo_a2, boton_comprar_segunda_act.get_index())
+		var pa2 := _crear_panel_evo_pasiva("PanelEvolucionActiva2", _evo_a2_desplegada)
+		_panel_evo_a2 = pa2["panel"]
+		_lbl_evo_a2_titulo = pa2["titulo"]
+		_lbl_evo_a2_desc = pa2["desc"]
+		cont_hab.add_child(_panel_evo_a2)
+		var tarjeta_a2: Node = boton_comprar_segunda_act.get_parent().get_parent().get_parent()
+		if tarjeta_a2 != null and tarjeta_a2.get_parent() == cont_hab:
+			cont_hab.move_child(_panel_evo_a2, tarjeta_a2.get_index() + 1)
+
 	var mapa_p1 := {
 		"lyra": ["hero_evo_lyra_p1_title", "hero_evo_lyra_p1_desc"],
 		"macrofago": ["hero_evo_phagos_p1_title", "hero_evo_phagos_p1_desc"],
@@ -687,6 +726,11 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		"lyra": ["hero_evo_lyra_p2_title", "hero_evo_lyra_p2_desc"],
 		"macrofago": ["hero_evo_phagos_p2_title", "hero_evo_phagos_p2_desc"],
 		"dendritica": ["hero_evo_aura_p2_title", "hero_evo_aura_p2_desc"]
+	}
+	var mapa_a2 := {
+		"lyra": ["hero_evo_lyra_a2_title", "hero_evo_lyra_a2_desc"],
+		"macrofago": ["hero_evo_phagos_a2_title", "hero_evo_phagos_a2_desc"],
+		"dendritica": ["hero_evo_aura_a2_title", "hero_evo_aura_a2_desc"]
 	}
 	if _lbl_evo_p1_titulo != null and mapa_p1.has(heroe_seleccionado_id):
 		var d1: Array = mapa_p1[heroe_seleccionado_id]
@@ -700,6 +744,12 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		_lbl_evo_p2_desc.text = tr(str(d2[1]))
 		if _panel_evo_p2 != null:
 			_panel_evo_p2.modulate = Color.WHITE
+	if _lbl_evo_a2_titulo != null and mapa_a2.has(heroe_seleccionado_id):
+		var da2: Array = mapa_a2[heroe_seleccionado_id]
+		_lbl_evo_a2_titulo.text = tr(str(da2[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_a2_desc.text = tr(str(da2[1]))
+		if _panel_evo_a2 != null:
+			_panel_evo_a2.modulate = Color.WHITE
 
 
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:

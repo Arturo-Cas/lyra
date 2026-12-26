@@ -294,6 +294,8 @@ func ejecutar_provocacion_masiva() -> void:
 		print("[Phagos] ¡Bastión de Acero Sináptico activado! (5 pulsos de choque preparados)")
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
+	var radio_atraccion: float = 220.0
+	var cantidad_arrastrados: int = 0
 	for enemigo in enemigos:
 		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
 			if "objetivo_actual" in enemigo:
@@ -301,11 +303,37 @@ func ejecutar_provocacion_masiva() -> void:
 				cantidad_atraidos += 1
 			if enemigo.has_method("forzar_objetivo"):
 				enemigo.forzar_objetivo(self)
+			var es_jefe: bool = ("es_extremidad_jefe" in enemigo and bool(enemigo.es_extremidad_jefe))
+			if not es_jefe:
+				var dist: float = global_position.distance_to(enemigo.global_position)
+				if dist <= radio_atraccion and dist > 28.0:
+					cantidad_arrastrados += 1
+					var dir_hacia_phagos: Vector2 = (enemigo.global_position - global_position).normalized()
+					var destino_pull: Vector2 = global_position + dir_hacia_phagos * 32.0
+					var tw_pull := enemigo.create_tween()
+					tw_pull.tween_property(enemigo, "global_position", destino_pull, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Evolución: armadura temporal por cada enemigo arrastrado + inmunidad a CC para aliados
+	var duracion_buff_grav: float = 4.5
+	if cantidad_arrastrados > 0:
+		var bono_def: float = float(cantidad_arrastrados) * 2.0
+		defensa += bono_def
+		var t_def := get_tree().create_timer(duracion_buff_grav)
+		t_def.timeout.connect(func():
+			if is_instance_valid(self):
+				defensa = maxf(0.0, defensa - bono_def)
+		)
+	for aliado in get_tree().get_nodes_in_group("heroes"):
+		if aliado is Node2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
+			if "vida_actual" in aliado and float(aliado.vida_actual) <= 0.0:
+				continue
+			if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
+				aliado.otorgar_inmunidad_inmovilizacion(duracion_buff_grav)
 	var escena_raiz = _obtener_escena_actual()
 	if escena_raiz != null:
 		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "¡PROVOCACIÓN DEFENSIVA!", Color(1.3, 0.8, 0.2), 12)
+			var texto_prov: String = "¡ATRACCIÓN! (+%.0f DEF)" % (float(cantidad_arrastrados) * 2.0) if cantidad_arrastrados > 0 else "¡INMUNE CC!"
+			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), texto_prov, Color(1.3, 0.8, 0.2), 12)
 	if gestor_perk != null and gestor_perk.has_method("generar_particulas_impacto"):
 		gestor_perk.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
 

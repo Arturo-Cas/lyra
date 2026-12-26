@@ -34,6 +34,10 @@ var es_tercer_golpe: bool = false
 ## Bandera que indica si el disparo porta la toxina (durante la habilidad "Desatada").
 var aplica_veneno: bool = false
 
+## Bandera para la evolución "Lluvia Perforante": atraviesa enemigos sin destruirse al impactar.
+var perforante: bool = false
+var _enemigos_impactados_perforante: Dictionary = {}
+
 ## Bandera que indica si el proyectil fue disparado en estado "Desatada" (muta el haz a rojo brillante).
 var modo_desatada: bool = false
 
@@ -198,6 +202,11 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 		var es_jefe: bool = ("es_extremidad_jefe" in cuerpo and cuerpo.es_extremidad_jefe)
 		if es_jefe and distancia_minima_impacto_jefe > 0.0 and distancia_recorrida < distancia_minima_impacto_jefe:
 			return
+		if perforante:
+			var id_cuerpo: int = cuerpo.get_instance_id()
+			if _enemigos_impactados_perforante.has(id_cuerpo):
+				return
+			_enemigos_impactados_perforante[id_cuerpo] = true
 
 		# 1. Aplicamos el daño ofensivo directo al patógeno (con cálculo de impacto crítico si corresponde):
 		var dano_final: float = dano_impacto
@@ -236,9 +245,10 @@ func _al_impactar_cuerpo(cuerpo: Node2D) -> void:
 				if tirada_plasma <= bono_rayo:
 					_encadenar_rayo_plasma(cuerpo)
 
-		# Notificamos la señal de impacto y destruimos el proyectil:
+		# Notificamos la señal de impacto y destruimos el proyectil (salvo si es perforante):
 		impacto_realizado.emit(cuerpo, global_position)
-		queue_free()
+		if not perforante:
+			queue_free()
 
 
 ## Busca el enemigo más cercano al objetivo impactado y dispara un relámpago de plasma que lo electrocuta

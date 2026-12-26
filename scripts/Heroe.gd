@@ -1696,13 +1696,21 @@ func mostrar_indicador_cd_catalisis(duracion: float = 1.6) -> void:
 	)
 
 
+var _bono_ataque_egida_enzimatica: float = 0.0
+
 ## Aplica el Escudo de Emergencia y Aumento de Velocidad de la pasiva "Resonancia Vital" de Aura.
-## Si es_verde_cadena es true (perk Resonancia en Cadena), el escudo se muestra verde translúcido; si no, azul.
+## Evolución "Égida Enzimática": además aumenta el daño mientras dure el escudo y explota en rojo al terminar.
 func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15, es_verde_cadena: bool = false) -> void:
 	tiene_escudo_emergencia = true
 	temporizador_escudo_emergencia = duracion
 	temporizador_buff_velocidad = duracion
 	bono_velocidad_resonancia = bono_vel
+
+	# Bono de daño (+20% ATK) mientras dure el escudo (sin duplicar si se reactiva)
+	if _bono_ataque_egida_enzimatica > 0.0:
+		poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_ataque_egida_enzimatica)
+	_bono_ataque_egida_enzimatica = poder_ataque * 0.20
+	poder_ataque += _bono_ataque_egida_enzimatica
 
 	_inicializar_escudo_visual()
 	if escudo_visual != null:
@@ -1713,12 +1721,45 @@ func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15, es_
 			relleno.color = Color(0.20, 0.95, 0.42, 0.34) if es_verde_cadena else Color(0.22, 0.72, 1.0, 0.32)
 
 
+func _detonar_egida_enzimatica() -> void:
+	if not is_inside_tree():
+		return
+	var radio_exp: float = 135.0
+	var escena_raiz = _obtener_escena_actual()
+	if escena_raiz != null:
+		var onda := Line2D.new()
+		onda.width = 5.0
+		onda.closed = true
+		onda.default_color = Color(1.0, 0.18, 0.18, 0.92)
+		var pts := PackedVector2Array()
+		for i in range(24):
+			var a := float(i) * TAU / 24.0
+			pts.append(Vector2(cos(a) * 16.0, sin(a) * 16.0))
+		onda.points = pts
+		onda.global_position = global_position
+		onda.z_index = 14
+		escena_raiz.add_child(onda)
+		var tw := onda.create_tween().set_parallel(true)
+		tw.tween_property(onda, "scale", Vector2(radio_exp / 16.0, radio_exp / 16.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(onda, "modulate:a", 0.0, 0.32)
+		tw.chain().tween_callback(onda.queue_free)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if global_position.distance_to((e as Node2D).global_position) <= radio_exp:
+				if e.has_method("aplicar_vulnerabilidad_enzimatica"):
+					e.aplicar_vulnerabilidad_enzimatica(4.0)
+
+
 func procesar_resonancia_vital_buffs(delta: float) -> void:
 	if tiene_escudo_emergencia:
 		temporizador_escudo_emergencia -= delta
 		if temporizador_escudo_emergencia <= 0.0:
 			temporizador_escudo_emergencia = 0.0
 			tiene_escudo_emergencia = false
+			if _bono_ataque_egida_enzimatica > 0.0:
+				poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_ataque_egida_enzimatica)
+				_bono_ataque_egida_enzimatica = 0.0
+			_detonar_egida_enzimatica()
 			if not escudo_activo and escudo_visual != null and not es_inmune_al_dano:
 				escudo_visual.visible = false
 				escudo_visual.scale = Vector2.ONE
