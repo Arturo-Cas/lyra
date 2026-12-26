@@ -1252,3 +1252,11 @@ func _actualizar_ui() -> void:
 						label_estado.text = tr("nihil_status_vortex_final")
 			FaseJefe.FASE_3_DERROTADO:
 				label_estado.text = tr("nihil_status_defeated")
+
+
+func _exit_tree() -> void:
+	if GestorGlobal != null:
+		if GestorGlobal.has_method("detener_sfx_nihil_rayo"):
+			GestorGlobal.detener_sfx_nihil_rayo(false)
+		if GestorGlobal.has_method("detener_sfx_nihil_muerte"):
+			GestorGlobal.detener_sfx_nihil_muerte()

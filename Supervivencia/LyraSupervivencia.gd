@@ -678,6 +678,8 @@ var _tween_crono_desatada: Tween = null
 
 
 func _exit_tree() -> void:
+	if es_inmune_al_dano and GestorGlobal != null and GestorGlobal.has_method("detener_sfx_escudo_lyra"):
+		GestorGlobal.detener_sfx_escudo_lyra(false)
 	_finalizar_crono_desatada()
 
 

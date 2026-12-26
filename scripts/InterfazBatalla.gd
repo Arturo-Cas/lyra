@@ -6,6 +6,8 @@
 # ==============================================================================
 extends CanvasLayer
 
+const ScrollTactil = preload("res://scripts/ScrollTactil.gd")
+
 # --- DEFINICIÓN DE SEÑALES ---
 # Qué hace: Comunica eventos de selección de personaje y órdenes directas de habilidades.
 # Para qué sirve: Desacoplar la interfaz gráfica de la lógica interna de combate y nivel.
@@ -346,6 +348,7 @@ func _ready() -> void:
 			boton_reiniciar_mundo.mouse_entered.connect(_al_hover_boton)
 			_agregar_controles_volumen_pausa(padre_botones)
 			_configurar_submenu_opciones_pausa(padre_botones as VBoxContainer)
+			_reorganizar_pausa_dos_columnas()
 	if boton_salir_menu != null:
 		boton_salir_menu.pressed.connect(salir_al_menu_principal)
 		boton_salir_menu.mouse_entered.connect(_al_hover_boton)
@@ -1410,7 +1413,9 @@ func _configurar_submenu_opciones_pausa(cont_vert: VBoxContainer) -> void:
 
 
 func _mostrar_submenu_opciones_pausa(mostrar: bool) -> void:
-	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/ContenedorVertical") as VBoxContainer
+	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/HBoxPausa/ContenedorVertical") as VBoxContainer
+	if cont_vert == null:
+		cont_vert = get_node_or_null("MenuPausa/PanelCentral/MargenPanel/ContenedorVertical") as VBoxContainer
 	if cont_vert == null:
 		return
 	var btn_reiniciar_mundo := cont_vert.get_node_or_null("BotonReiniciarMundo") as Control
@@ -1555,9 +1560,12 @@ func _al_pulsar_reiniciar_mundo() -> void:
 
 func pausar_juego() -> void:
 	_mostrar_submenu_opciones_pausa(false)
+	_tarjeta_pausa_fijada = null
+	_ocultar_popup_tarjeta_pausa()
 	# Actualizar la información del nivel en el menú de pausa si no se había configurado:
 	_actualizar_texto_nivel_pausa()
 	_actualizar_notificacion_inventario_pausa()
+	_actualizar_panel_tarjetas_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = true
 	var gestor = get_node_or_null("/root/GestorGlobal")
@@ -1568,6 +1576,450 @@ func pausar_juego() -> void:
 			gestor.atenuar_musica_victoria(0.45)
 	get_tree().paused = true
 	print("[InterfazBatalla] Juego pausado.")
+
+
+var _scroll_tarjetas_pausa: ScrollContainer = null
+var _grid_tarjetas_pausa: GridContainer = null
+var _lbl_sin_tarjetas_pausa: Label = null
+var _panel_desc_tarjeta_pausa: PanelContainer = null
+var _estilo_desc_pausa: StyleBoxFlat = null
+var _lbl_desc_titulo_pausa: Label = null
+var _lbl_desc_texto_pausa: Label = null
+var _tarjeta_pausa_fijada: Control = null
+var _ultimo_toque_popup_ms: int = 0
+
+
+func _reorganizar_pausa_dos_columnas() -> void:
+	var panel_central := get_node_or_null("MenuPausa/PanelCentral") as PanelContainer
+	var margen := get_node_or_null("MenuPausa/PanelCentral/MargenPanel") as MarginContainer
+	var cont_vert := get_node_or_null("MenuPausa/PanelCentral/MargenPanel/ContenedorVertical") as VBoxContainer
+	if panel_central == null or margen == null or cont_vert == null:
+		return
+	if margen.get_node_or_null("HBoxPausa") != null:
+		return
+
+	panel_central.set_anchors_preset(Control.PRESET_CENTER)
+	panel_central.custom_minimum_size = Vector2(740, 460)
+	panel_central.offset_left = -370.0
+	panel_central.offset_top = -230.0
+	panel_central.offset_right = 370.0
+	panel_central.offset_bottom = 230.0
+
+	var hbox_pausa := HBoxContainer.new()
+	hbox_pausa.name = "HBoxPausa"
+	hbox_pausa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox_pausa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hbox_pausa.add_theme_constant_override("separation", 20)
+	margen.add_child(hbox_pausa)
+
+	cont_vert.get_parent().remove_child(cont_vert)
+	cont_vert.custom_minimum_size = Vector2(265, 0)
+	cont_vert.size_flags_horizontal = Control.SIZE_FILL
+	cont_vert.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hbox_pausa.add_child(cont_vert)
+
+	var sep_vert := VSeparator.new()
+	hbox_pausa.add_child(sep_vert)
+
+	var col_der := VBoxContainer.new()
+	col_der.name = "ColumnaTarjetasPausa"
+	col_der.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_der.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col_der.add_theme_constant_override("separation", 10)
+	hbox_pausa.add_child(col_der)
+
+	var lbl_titulo_tarjetas := Label.new()
+	lbl_titulo_tarjetas.text = tr("surv_cards_chosen_title")
+	lbl_titulo_tarjetas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo_tarjetas.add_theme_font_size_override("font_size", 18)
+	lbl_titulo_tarjetas.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0, 1.0))
+	col_der.add_child(lbl_titulo_tarjetas)
+
+	var panel_lista := PanelContainer.new()
+	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var st_lista := StyleBoxFlat.new()
+	st_lista.bg_color = Color(0.04, 0.07, 0.12, 0.85)
+	st_lista.border_color = Color(0.25, 0.68, 0.92, 0.55)
+	st_lista.set_border_width_all(1)
+	st_lista.set_corner_radius_all(8)
+	st_lista.set_content_margin_all(12)
+	panel_lista.add_theme_stylebox_override("panel", st_lista)
+	col_der.add_child(panel_lista)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel_lista.add_child(scroll)
+	_scroll_tarjetas_pausa = scroll
+	ScrollTactil.adjuntar(scroll, func() -> bool:
+		return menu_pausa == null or not menu_pausa.visible
+	)
+
+	var vbox_scroll := VBoxContainer.new()
+	vbox_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox_scroll.add_theme_constant_override("separation", 8)
+	scroll.add_child(vbox_scroll)
+
+	_lbl_sin_tarjetas_pausa = Label.new()
+	_lbl_sin_tarjetas_pausa.text = tr("surv_no_cards_yet")
+	_lbl_sin_tarjetas_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_sin_tarjetas_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_sin_tarjetas_pausa.add_theme_font_size_override("font_size", 13)
+	_lbl_sin_tarjetas_pausa.add_theme_color_override("font_color", Color(0.65, 0.72, 0.82, 0.9))
+	vbox_scroll.add_child(_lbl_sin_tarjetas_pausa)
+
+	_grid_tarjetas_pausa = GridContainer.new()
+	_grid_tarjetas_pausa.name = "GridTarjetasPausa"
+	_grid_tarjetas_pausa.columns = 4
+	_grid_tarjetas_pausa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid_tarjetas_pausa.add_theme_constant_override("h_separation", 10)
+	_grid_tarjetas_pausa.add_theme_constant_override("v_separation", 10)
+	vbox_scroll.add_child(_grid_tarjetas_pausa)
+
+	_crear_popup_desc_tarjeta_pausa()
+
+
+func _crear_popup_desc_tarjeta_pausa() -> void:
+	if menu_pausa == null or _panel_desc_tarjeta_pausa != null:
+		return
+	_panel_desc_tarjeta_pausa = PanelContainer.new()
+	_panel_desc_tarjeta_pausa.name = "PopupDescTarjetaPausa"
+	_panel_desc_tarjeta_pausa.visible = false
+	_panel_desc_tarjeta_pausa.z_index = 25
+	_panel_desc_tarjeta_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel_desc_tarjeta_pausa.custom_minimum_size = Vector2(270, 0)
+
+	_estilo_desc_pausa = StyleBoxFlat.new()
+	_estilo_desc_pausa.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+	_estilo_desc_pausa.border_color = Color(0.35, 0.82, 1.0, 0.95)
+	_estilo_desc_pausa.set_border_width_all(2)
+	_estilo_desc_pausa.set_corner_radius_all(8)
+	_estilo_desc_pausa.set_content_margin_all(12)
+	_estilo_desc_pausa.shadow_color = Color(0.0, 0.0, 0.0, 0.7)
+	_estilo_desc_pausa.shadow_size = 10
+	_panel_desc_tarjeta_pausa.add_theme_stylebox_override("panel", _estilo_desc_pausa)
+
+	var vbox_pop := VBoxContainer.new()
+	vbox_pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox_pop.add_theme_constant_override("separation", 6)
+	_panel_desc_tarjeta_pausa.add_child(vbox_pop)
+
+	_lbl_desc_titulo_pausa = Label.new()
+	_lbl_desc_titulo_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_desc_titulo_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_desc_titulo_pausa.add_theme_font_size_override("font_size", 14)
+	_lbl_desc_titulo_pausa.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
+	vbox_pop.add_child(_lbl_desc_titulo_pausa)
+
+	_lbl_desc_texto_pausa = Label.new()
+	_lbl_desc_texto_pausa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_desc_texto_pausa.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_desc_texto_pausa.custom_minimum_size = Vector2(246, 0)
+	_lbl_desc_texto_pausa.add_theme_font_size_override("font_size", 12)
+	_lbl_desc_texto_pausa.add_theme_color_override("font_color", Color(0.88, 0.93, 0.98, 1.0))
+	vbox_pop.add_child(_lbl_desc_texto_pausa)
+
+	menu_pausa.add_child(_panel_desc_tarjeta_pausa)
+	menu_pausa.gui_input.connect(func(ev: InputEvent):
+		if ScrollTactil.es_arrastre_o_reciente(_scroll_tarjetas_pausa):
+			return
+		var es_toque: bool = (ev is InputEventScreenTouch and not ev.pressed)
+		var es_clic: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
+		if es_toque or es_clic:
+			var ahora: int = Time.get_ticks_msec()
+			if ahora - _ultimo_toque_popup_ms < 220:
+				return
+			_tarjeta_pausa_fijada = null
+			_ocultar_popup_tarjeta_pausa()
+	)
+
+
+func _mostrar_popup_tarjeta_pausa(slot: Control, item: Dictionary) -> void:
+	if _panel_desc_tarjeta_pausa == null or not is_instance_valid(slot):
+		return
+	var titulo: String = str(item.get("titulo", "Tarjeta"))
+	var cant: int = int(item.get("cantidad", 1))
+	var desc: String = str(item.get("descripcion", ""))
+	if item.get("es_estadistica", false) == true:
+		var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
+		titulo = "%s (+%d%%)" % [titulo, pct]
+	if cant >= 2:
+		titulo = "%s (×%d)" % [titulo, cant]
+	_lbl_desc_titulo_pausa.text = titulo
+	var col_tema: Color = item.get("color_tema", Color(0.55, 0.92, 1.0, 1.0))
+	_lbl_desc_titulo_pausa.add_theme_color_override("font_color", col_tema)
+	if _estilo_desc_pausa != null:
+		var col_borde: Color = item.get("color_borde", Color(0.35, 0.82, 1.0, 0.95))
+		_estilo_desc_pausa.border_color = col_borde
+	_lbl_desc_texto_pausa.text = desc
+	_panel_desc_tarjeta_pausa.visible = true
+	_panel_desc_tarjeta_pausa.reset_size()
+	call_deferred("_posicionar_popup_tarjeta_pausa", slot)
+
+
+func _posicionar_popup_tarjeta_pausa(slot: Control) -> void:
+	if _panel_desc_tarjeta_pausa == null or not _panel_desc_tarjeta_pausa.visible or not is_instance_valid(slot):
+		return
+	_panel_desc_tarjeta_pausa.reset_size()
+	var tam_vp: Vector2 = get_viewport().get_visible_rect().size
+	var r_slot := slot.get_global_rect()
+	var tam_pop := _panel_desc_tarjeta_pausa.size
+	var px: float = clampf(r_slot.position.x + r_slot.size.x * 0.5 - tam_pop.x * 0.5, 14.0, maxf(14.0, tam_vp.x - tam_pop.x - 14.0))
+	var py: float = r_slot.position.y - tam_pop.y - 8.0
+	if py < 12.0:
+		py = r_slot.position.y + r_slot.size.y + 8.0
+	py = clampf(py, 12.0, maxf(12.0, tam_vp.y - tam_pop.y - 12.0))
+	_panel_desc_tarjeta_pausa.global_position = Vector2(px, py)
+
+
+func _ocultar_popup_tarjeta_pausa() -> void:
+	if _panel_desc_tarjeta_pausa != null:
+		_panel_desc_tarjeta_pausa.visible = false
+
+
+func _resumen_visual_tarjeta_historia(m: Dictionary) -> Dictionary:
+	var tipo: String = str(m.get("tipo", ""))
+	var es_stat: bool = tipo in ["dano", "curacion", "cadencia", "vida_maxima", "robo_vida"]
+	var icono_def: String = "★"
+	var col_tema_def := Color(0.55, 0.92, 1.0, 1.0)
+	var col_borde_def := Color(0.45, 0.85, 1.0, 0.9)
+	var col_fondo_def := Color(0.06, 0.10, 0.16, 0.95)
+	var ruta_tex_def: String = ""
+	match tipo:
+		"dano":
+			icono_def = "⚔️"
+			col_tema_def = Color(1.0, 0.35, 0.3, 1.0)
+			col_borde_def = Color(1.4, 0.4, 0.35, 1.0)
+			col_fondo_def = Color(0.12, 0.04, 0.06, 0.95)
+		"curacion":
+			icono_def = "🧪"
+			col_tema_def = Color(0.3, 1.2, 0.5, 1.0)
+			col_borde_def = Color(0.35, 1.4, 0.6, 1.0)
+			col_fondo_def = Color(0.04, 0.12, 0.06, 0.95)
+		"cadencia":
+			icono_def = "⚡"
+			col_tema_def = Color(0.35, 0.85, 1.4, 1.0)
+			col_borde_def = Color(0.4, 1.0, 1.6, 1.0)
+			col_fondo_def = Color(0.04, 0.08, 0.15, 0.95)
+		"vida_maxima":
+			icono_def = "🛡️"
+			col_tema_def = Color(0.9, 0.75, 0.25, 1.0)
+			col_borde_def = Color(1.3, 1.1, 0.3, 1.0)
+			col_fondo_def = Color(0.14, 0.11, 0.04, 0.95)
+		"robo_vida":
+			icono_def = "🩸"
+			col_tema_def = Color(1.3, 0.3, 0.85, 1.0)
+			col_borde_def = Color(1.5, 0.4, 1.0, 1.0)
+			col_fondo_def = Color(0.13, 0.04, 0.11, 0.95)
+		"dron_aura":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_dron_aura_nuevo.png"
+			col_tema_def = Color(0.3, 1.25, 0.6, 1.0)
+			col_borde_def = Color(0.35, 1.45, 0.7, 1.0)
+			col_fondo_def = Color(0.03, 0.12, 0.07, 0.95)
+		"enlace_escudo_compartido":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_enlace_escudo.png"
+			col_tema_def = Color(0.35, 0.85, 1.4, 1.0)
+			col_borde_def = Color(0.45, 1.05, 1.6, 1.0)
+			col_fondo_def = Color(0.04, 0.09, 0.15, 0.95)
+		"sobrecarga_respuesta_inmune":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_sobrecarga_inmune.png"
+			col_tema_def = Color(1.3, 0.45, 0.2, 1.0)
+			col_borde_def = Color(1.5, 0.6, 0.25, 1.0)
+			col_fondo_def = Color(0.15, 0.04, 0.03, 0.95)
+		"resonancia_pulso_curativo":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_pulso_curativo_cadena.png"
+			col_tema_def = Color(0.3, 1.35, 0.7, 1.0)
+			col_borde_def = Color(0.4, 1.5, 0.85, 1.0)
+			col_fondo_def = Color(0.04, 0.14, 0.08, 0.95)
+		"sobrecarga_final":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_sobrecarga_final.png"
+			col_tema_def = Color(0.9, 0.45, 1.4, 1.0)
+			col_borde_def = Color(1.15, 0.55, 1.6, 1.0)
+			col_fondo_def = Color(0.12, 0.04, 0.16, 0.95)
+		"bastion_acero_sinaptico":
+			ruta_tex_def = "res://sprites/UI/Tarjetas/icono_bastion_acero.png"
+			col_tema_def = Color(1.3, 1.1, 0.3, 1.0)
+			col_borde_def = Color(1.5, 1.3, 0.4, 1.0)
+			col_fondo_def = Color(0.15, 0.13, 0.03, 0.95)
+
+	var mag: float = float(m.get("magnitud", 0.0))
+	var pct: float = mag if tipo == "robo_vida" else mag * 100.0
+	var ct = m.get("color_tema", null)
+	var cb = m.get("color_borde", null)
+	var cf = m.get("color_fondo", null)
+	return {
+		"tipo": tipo,
+		"titulo": str(m.get("titulo", "Mejora")),
+		"descripcion": str(m.get("descripcion", m.get("desc", ""))),
+		"icono": str(m.get("icono", icono_def)),
+		"icono_textura": str(m.get("icono_textura", ruta_tex_def)),
+		"color_tema": ct if ct is Color else col_tema_def,
+		"color_borde": cb if cb is Color else col_borde_def,
+		"color_fondo": cf if cf is Color else col_fondo_def,
+		"es_estadistica": es_stat,
+		"porcentaje_acumulado": pct if es_stat else 0.0,
+		"cantidad": 1
+	}
+
+
+func _actualizar_panel_tarjetas_pausa() -> void:
+	_reorganizar_pausa_dos_columnas()
+	if _grid_tarjetas_pausa == null:
+		return
+	for hijo in _grid_tarjetas_pausa.get_children():
+		hijo.queue_free()
+
+	var agrupadas: Dictionary = {}
+	var orden_claves: Array[String] = []
+	var g = get_node_or_null("/root/GestorGlobal")
+	if g != null and "mejoras_seleccionadas_por_nivel" in g and not g.mejoras_seleccionadas_por_nivel.is_empty():
+		var niveles: Array = g.mejoras_seleccionadas_por_nivel.keys()
+		niveles.sort()
+		for lvl in niveles:
+			var m = g.mejoras_seleccionadas_por_nivel[lvl]
+			if not (m is Dictionary):
+				continue
+			var item_base: Dictionary = _resumen_visual_tarjeta_historia(m)
+			var clave: String = str(item_base.get("tipo", "")) + "|" + str(item_base.get("titulo", ""))
+			if not agrupadas.has(clave):
+				agrupadas[clave] = item_base
+				orden_claves.append(clave)
+			else:
+				var previo: Dictionary = agrupadas[clave]
+				previo["cantidad"] = int(previo.get("cantidad", 1)) + 1
+				if previo.get("es_estadistica", false) == true:
+					previo["porcentaje_acumulado"] = float(previo.get("porcentaje_acumulado", 0.0)) + float(item_base.get("porcentaje_acumulado", 0.0))
+
+	var hay_tarjetas: bool = not orden_claves.is_empty()
+	if _lbl_sin_tarjetas_pausa != null:
+		_lbl_sin_tarjetas_pausa.visible = not hay_tarjetas
+	_grid_tarjetas_pausa.visible = hay_tarjetas
+	if not hay_tarjetas:
+		return
+
+	for clave in orden_claves:
+		var item: Dictionary = agrupadas[clave]
+		var slot := PanelContainer.new()
+		var es_stat: bool = item.get("es_estadistica", false) == true
+		slot.custom_minimum_size = Vector2(78, 86 if es_stat else 68)
+		slot.mouse_filter = Control.MOUSE_FILTER_STOP
+
+		var st := StyleBoxFlat.new()
+		var col_fondo: Color = item.get("color_fondo", Color(0.06, 0.10, 0.16, 0.95))
+		var col_borde: Color = item.get("color_borde", Color(0.45, 0.85, 1.0, 0.9))
+		st.bg_color = col_fondo
+		st.border_color = col_borde
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.set_content_margin_all(6)
+		slot.add_theme_stylebox_override("panel", st)
+
+		var vbox := VBoxContainer.new()
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_theme_constant_override("separation", 3)
+		slot.add_child(vbox)
+
+		var ruta_tex: String = str(item.get("icono_textura", ""))
+		if ruta_tex != "" and ResourceLoader.exists(ruta_tex):
+			var tr := TextureRect.new()
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tr.custom_minimum_size = Vector2(46, 46)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.texture = load(ruta_tex)
+			vbox.add_child(tr)
+		else:
+			var lbl_ico := Label.new()
+			lbl_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbl_ico.text = str(item.get("icono", "★"))
+			lbl_ico.custom_minimum_size = Vector2(46, 42)
+			lbl_ico.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_ico.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl_ico.add_theme_font_size_override("font_size", 28)
+			vbox.add_child(lbl_ico)
+
+		if es_stat:
+			var pct: int = int(round(float(item.get("porcentaje_acumulado", 0.0))))
+			var lbl_pct := Label.new()
+			lbl_pct.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbl_pct.text = "+%d%%" % pct
+			lbl_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_pct.add_theme_font_size_override("font_size", 13)
+			var col_tema: Color = item.get("color_tema", Color(0.75, 0.95, 1.0, 1.0))
+			lbl_pct.add_theme_color_override("font_color", col_tema)
+			lbl_pct.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+			lbl_pct.add_theme_constant_override("outline_size", 2)
+			vbox.add_child(lbl_pct)
+
+		var cant: int = int(item.get("cantidad", 1))
+		if cant >= 2:
+			var capa_badge := Control.new()
+			capa_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			capa_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			capa_badge.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			slot.add_child(capa_badge)
+
+			var badge_cant := PanelContainer.new()
+			badge_cant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge_cant.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			badge_cant.offset_left = -28
+			badge_cant.offset_top = -3
+			badge_cant.offset_right = 4
+			badge_cant.offset_bottom = 17
+			var st_cant := StyleBoxFlat.new()
+			st_cant.bg_color = Color(0.18, 0.10, 0.01, 0.96)
+			st_cant.set_border_width_all(1)
+			st_cant.border_color = Color(1.0, 0.85, 0.22, 1.0)
+			st_cant.set_corner_radius_all(6)
+			badge_cant.add_theme_stylebox_override("panel", st_cant)
+			capa_badge.add_child(badge_cant)
+
+			var lbl_cant := Label.new()
+			lbl_cant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbl_cant.text = "×%d" % cant
+			lbl_cant.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_cant.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl_cant.add_theme_font_size_override("font_size", 12)
+			lbl_cant.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
+			lbl_cant.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+			lbl_cant.add_theme_constant_override("outline_size", 3)
+			badge_cant.add_child(lbl_cant)
+
+		slot.mouse_entered.connect(func():
+			if _tarjeta_pausa_fijada == null:
+				_mostrar_popup_tarjeta_pausa(slot, item)
+		)
+		slot.mouse_exited.connect(func():
+			if _tarjeta_pausa_fijada == null:
+				_ocultar_popup_tarjeta_pausa()
+		)
+		slot.gui_input.connect(func(ev: InputEvent):
+			if ScrollTactil.es_arrastre_o_reciente(_scroll_tarjetas_pausa):
+				return
+			var es_soltar_toque: bool = (ev is InputEventScreenTouch and not ev.pressed)
+			var es_soltar_clic: bool = (ev is InputEventMouseButton and not ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT)
+			if es_soltar_toque or es_soltar_clic:
+				if not Rect2(Vector2.ZERO, slot.size).has_point(ev.position):
+					return
+				var ahora: int = Time.get_ticks_msec()
+				if ahora - _ultimo_toque_popup_ms < 220:
+					slot.accept_event()
+					return
+				_ultimo_toque_popup_ms = ahora
+				if _panel_desc_tarjeta_pausa != null and _panel_desc_tarjeta_pausa.visible and _tarjeta_pausa_fijada == slot:
+					_tarjeta_pausa_fijada = null
+					_ocultar_popup_tarjeta_pausa()
+				else:
+					_tarjeta_pausa_fijada = slot
+					_mostrar_popup_tarjeta_pausa(slot, item)
+				slot.accept_event()
+		)
+
+		_grid_tarjetas_pausa.add_child(slot)
 
 
 ## Configura el texto que se muestra en el menú de pausa identificando el nivel actual
@@ -1686,6 +2138,8 @@ func _actualizar_notificacion_inventario_pausa() -> void:
 
 
 func reanudar_juego() -> void:
+	_tarjeta_pausa_fijada = null
+	_ocultar_popup_tarjeta_pausa()
 	if menu_pausa != null:
 		menu_pausa.visible = false
 	var gestor = get_node_or_null("/root/GestorGlobal")

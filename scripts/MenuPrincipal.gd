@@ -46,6 +46,9 @@ var _boton_volver_submenu: Button = null
 var _overlay_confirmar_nueva: ColorRect = null
 var _overlay_supervivencia: ColorRect = null
 var _lista_records_supervivencia: Node = null
+var _dificultad_seleccionada_menu: int = 0
+var _botones_dificultad_modal: Dictionary = {}
+var _lbl_info_dificultad_modal: Label = null
 
 const SCRIPT_LISTA_RECORDS_SUPERVIVENCIA: Script = preload("res://scripts/ListaRecordsSupervivencia.gd")
 
@@ -250,6 +253,7 @@ func _crear_submenu_mision_y_confirmacion() -> void:
 			tr("menu_modal_btn_confirm"),
 			_confirmar_nueva_partida
 		)
+		_agregar_selector_dificultad_modal(_overlay_confirmar_nueva)
 
 	if _overlay_supervivencia == null:
 		_overlay_supervivencia = _crear_modal_menu(
@@ -449,7 +453,108 @@ func _actualizar_visibilidad_continuar(mostrar_si_existe: bool = true) -> void:
 	_boton_continuar_submenu.visible = hay_campana and mostrar_si_existe
 	if hay_campana:
 		var num_lvl: int = int(GestorGlobal.campana_guardada.get("numero_nivel", 1))
-		_boton_continuar_submenu.text = tr("menu_sub_continue") % num_lvl
+		var dif_guardada: int = int(GestorGlobal.campana_guardada.get("dificultad_actual", 0))
+		var nombre_dif: String = GestorGlobal.obtener_nombre_dificultad(dif_guardada) if GestorGlobal.has_method("obtener_nombre_dificultad") else "Normal"
+		_boton_continuar_submenu.text = "%s · %s" % [tr("menu_sub_continue") % num_lvl, nombre_dif]
+
+
+func _agregar_selector_dificultad_modal(overlay: ColorRect) -> void:
+	var vbox := overlay.get_node_or_null("Centro/Panel/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var botones_modal := vbox.get_node_or_null("Botones")
+
+	var lbl_sel := Label.new()
+	lbl_sel.text = "Dificultad del Modo Historia:"
+	lbl_sel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_sel.add_theme_font_size_override("font_size", 14)
+	lbl_sel.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0, 1.0))
+	vbox.add_child(lbl_sel)
+
+	var hbox_dif := HBoxContainer.new()
+	hbox_dif.name = "SelectorDificultad"
+	hbox_dif.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox_dif.add_theme_constant_override("separation", 10)
+	vbox.add_child(hbox_dif)
+
+	var opciones := [
+		{"id": 0, "texto": "Normal", "color": Color(0.32, 0.85, 0.58, 1.0)},
+		{"id": 1, "texto": "Difícil", "color": Color(1.0, 0.68, 0.22, 1.0)},
+		{"id": 2, "texto": "Septicemia", "color": Color(0.95, 0.22, 0.30, 1.0)},
+	]
+	_botones_dificultad_modal.clear()
+	for op in opciones:
+		var dif_id: int = int(op["id"])
+		var btn := Button.new()
+		btn.text = str(op["texto"])
+		btn.custom_minimum_size = Vector2(130, 38)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.pressed.connect(func(): _seleccionar_dificultad_modal(dif_id))
+		btn.button_down.connect(_al_presionar_boton_menu)
+		btn.mouse_entered.connect(_al_hover_boton_menu)
+		hbox_dif.add_child(btn)
+		_botones_dificultad_modal[dif_id] = {"boton": btn, "color": op["color"], "texto": str(op["texto"])}
+
+	_lbl_info_dificultad_modal = Label.new()
+	_lbl_info_dificultad_modal.name = "LblInfoDificultad"
+	_lbl_info_dificultad_modal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_info_dificultad_modal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_info_dificultad_modal.add_theme_font_size_override("font_size", 12)
+	vbox.add_child(_lbl_info_dificultad_modal)
+
+	if botones_modal != null:
+		vbox.move_child(lbl_sel, botones_modal.get_index())
+		vbox.move_child(hbox_dif, botones_modal.get_index())
+		vbox.move_child(_lbl_info_dificultad_modal, botones_modal.get_index())
+
+	_actualizar_estado_selector_dificultad()
+
+
+func _seleccionar_dificultad_modal(dif_id: int) -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada") and not GestorGlobal.esta_dificultad_desbloqueada(dif_id):
+		return
+	_dificultad_seleccionada_menu = dif_id
+	_actualizar_estado_selector_dificultad()
+
+
+func _actualizar_estado_selector_dificultad() -> void:
+	for dif_id in _botones_dificultad_modal:
+		var info: Dictionary = _botones_dificultad_modal[dif_id]
+		var btn: Button = info["boton"]
+		var col: Color = info["color"]
+		var txt: String = info["texto"]
+		var desbloqueada: bool = true
+		if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada"):
+			desbloqueada = GestorGlobal.esta_dificultad_desbloqueada(dif_id)
+		btn.disabled = not desbloqueada
+		btn.text = txt if desbloqueada else ("🔒 " + txt)
+		var activa: bool = (dif_id == _dificultad_seleccionada_menu) and desbloqueada
+		var st := StyleBoxFlat.new()
+		st.bg_color = col.darkened(0.35) if activa else Color(0.08, 0.11, 0.19, 0.95)
+		st.border_color = col if (activa or desbloqueada) else Color(0.38, 0.40, 0.46, 0.8)
+		st.set_border_width_all(3 if activa else 1)
+		st.set_corner_radius_all(8)
+		btn.add_theme_stylebox_override("normal", st)
+		btn.add_theme_stylebox_override("hover", st)
+		btn.add_theme_stylebox_override("pressed", st)
+		btn.add_theme_stylebox_override("disabled", st)
+		btn.add_theme_color_override("font_color", Color.WHITE if activa else col.lightened(0.25))
+		btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.57, 0.62, 0.9))
+
+	if _lbl_info_dificultad_modal != null:
+		match _dificultad_seleccionada_menu:
+			0:
+				_lbl_info_dificultad_modal.text = "Experiencia estándar del modo historia."
+				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(0.65, 0.92, 0.78, 1.0))
+			1:
+				_lbl_info_dificultad_modal.text = "Enemigos más resistentes y agresivos (+Vida, +Daño, +Defensa, +XP y Drops)."
+				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48, 1.0))
+			2:
+				_lbl_info_dificultad_modal.text = "Desafío extremo: patógenos letales (+100% Vida, +65% Daño, +50% XP y +30% Drops)."
+				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
+		if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada") and not GestorGlobal.esta_dificultad_desbloqueada(2):
+			_lbl_info_dificultad_modal.text += "\n(Completa la historia en Difícil para desbloquear Septicemia)"
 
 
 func _al_pulsar_continuar_campana() -> void:
@@ -466,6 +571,7 @@ func _al_pulsar_continuar_campana() -> void:
 
 func _al_pulsar_nueva_partida() -> void:
 	if _overlay_confirmar_nueva != null:
+		_actualizar_estado_selector_dificultad()
 		_overlay_confirmar_nueva.visible = true
 
 
@@ -501,6 +607,8 @@ func _confirmar_nueva_partida() -> void:
 			GestorGlobal.detener_musica_menus(true)
 		if GestorGlobal.has_method("reiniciar_estado_partida"):
 			GestorGlobal.reiniciar_estado_partida()
+		if GestorGlobal.has_method("establecer_dificultad_actual"):
+			GestorGlobal.establecer_dificultad_actual(_dificultad_seleccionada_menu)
 		if GestorGlobal.has_method("limpiar_campana_guardada"):
 			GestorGlobal.limpiar_campana_guardada()
 		_cambiar_escena(RUTA_NIVEL_BATALLA)

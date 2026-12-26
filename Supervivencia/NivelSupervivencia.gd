@@ -264,10 +264,13 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	var gestor_evo := get_node_or_null("/root/GestorGlobal")
-	if gestor_evo != null and "crono_desatada_activa" in gestor_evo:
-		gestor_evo.set("crono_desatada_activa", false)
-		if gestor_evo.has_method("establecer_crono_audio"):
-			gestor_evo.call("establecer_crono_audio", false)
+	if gestor_evo != null:
+		if gestor_evo.has_method("detener_todos_sfx_bucle"):
+			gestor_evo.detener_todos_sfx_bucle()
+		if "crono_desatada_activa" in gestor_evo:
+			gestor_evo.set("crono_desatada_activa", false)
+			if gestor_evo.has_method("establecer_crono_audio"):
+				gestor_evo.call("establecer_crono_audio", false)
 	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
 		if is_instance_valid(n_fx):
 			n_fx.queue_free()
@@ -2533,6 +2536,10 @@ func _actualizar_arcos_enlace_copia2(delta: float) -> void:
 		(raw_halo as Line2D).points = pts_halo
 		(raw_nucleo as Line2D).points = pts_nucleo
 		i -= 1
+	if _arcos_enlace_copia2.is_empty():
+		var g_enl := get_node_or_null("/root/GestorGlobal")
+		if g_enl != null and g_enl.has_method("detener_sfx_phagos_enlace"):
+			g_enl.detener_sfx_phagos_enlace(true)
 
 func _activar_efectos_copia2_heroe(idx_emisor: int, emisor: CharacterBody2D, es_segunda: bool) -> void:
 	if not is_inside_tree() or not is_instance_valid(emisor):

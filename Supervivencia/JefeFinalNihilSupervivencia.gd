@@ -719,3 +719,11 @@ func _actualizar_ui() -> void:
 			label_estado.text = "SIN BRAZOS: ATACA EL OJO (100%) O EL CUERPO BLINDADO"
 		else:
 			label_estado.text = "ATACA EL OJO O BRAZOS (100%) O EL CUERPO RESISTENTE"
+
+
+func _exit_tree() -> void:
+	if GestorGlobal != null:
+		if GestorGlobal.has_method("detener_sfx_nihil_rayo"):
+			GestorGlobal.detener_sfx_nihil_rayo(false)
+		if GestorGlobal.has_method("detener_sfx_nihil_muerte"):
+			GestorGlobal.detener_sfx_nihil_muerte()

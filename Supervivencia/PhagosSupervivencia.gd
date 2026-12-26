@@ -396,6 +396,7 @@ func _crear_arco_electrico_enlace(aliado: Node2D) -> void:
 
 
 func _actualizar_arcos_enlace_electricos(delta: float) -> void:
+	var tenia_arcos: bool = not _arcos_enlace_activos.is_empty()
 	_tiempo_anim_enlace += delta
 	var origen: Vector2 = global_position + Vector2(0.0, -18.0)
 	var i: int = _arcos_enlace_activos.size() - 1
@@ -443,9 +444,13 @@ func _actualizar_arcos_enlace_electricos(delta: float) -> void:
 		halo.points = pts_halo
 		nucleo.points = pts_nucleo
 		i -= 1
+	if tenia_arcos and _arcos_enlace_activos.is_empty():
+		var g_enl = get_node_or_null("/root/GestorGlobal")
+		if g_enl != null and g_enl.has_method("detener_sfx_phagos_enlace"):
+			g_enl.detener_sfx_phagos_enlace(true)
 
 
-func _limpiar_arcos_enlace() -> void:
+func _limpiar_arcos_enlace(desvanecer_sfx: bool = true) -> void:
 	for item in _arcos_enlace_activos:
 		var raw_halo = item.get("halo")
 		var raw_nucleo = item.get("nucleo")
@@ -456,7 +461,11 @@ func _limpiar_arcos_enlace() -> void:
 	_arcos_enlace_activos.clear()
 	var gestor = get_node_or_null("/root/GestorGlobal")
 	if gestor != null and gestor.has_method("detener_sfx_phagos_enlace"):
-		gestor.detener_sfx_phagos_enlace(true)
+		gestor.detener_sfx_phagos_enlace(desvanecer_sfx)
+
+
+func _exit_tree() -> void:
+	_limpiar_arcos_enlace(false)
 
 
 func _emitir_pulso_bastion_sinaptico() -> void:

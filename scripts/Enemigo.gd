@@ -199,6 +199,34 @@ var particulas_veneno: CPUParticles2D = null
 # 2. Registra el enemigo en el grupo global "enemigos" para facilitar consultas centralizadas.
 # 3. y_sort_enabled = true para que el motor ordene visualmente según el eje vertical Y.
 # 4. Inicializa vida y ejecuta una primera búsqueda del héroe más cercano.
+var _dificultad_aplicada: bool = false
+
+func _aplicar_dificultad_historia() -> void:
+	if _dificultad_aplicada:
+		return
+	_dificultad_aplicada = true
+	if GestorGlobal == null or not GestorGlobal.has_method("obtener_mods_dificultad_actual"):
+		return
+	var mods: Dictionary = GestorGlobal.obtener_mods_dificultad_actual()
+	var m_vida: float = float(mods.get("vida", 1.0))
+	var m_dano: float = float(mods.get("dano", 1.0))
+	var m_def: float = float(mods.get("defensa", 1.0))
+	var m_vel: float = float(mods.get("velocidad", 1.0))
+	var m_cad: float = float(mods.get("cadencia_ataque", 1.0))
+	var m_xp: float = float(mods.get("recompensa_xp", 1.0))
+	var m_drop: float = float(mods.get("prob_drop", 1.0))
+	if is_equal_approx(m_vida, 1.0) and is_equal_approx(m_dano, 1.0) and is_equal_approx(m_def, 1.0) and is_equal_approx(m_vel, 1.0) and is_equal_approx(m_cad, 1.0):
+		return
+	vida_maxima = maxf(1.0, vida_maxima * m_vida)
+	vida_actual = vida_maxima
+	poder_ataque = maxf(1.0, poder_ataque * m_dano)
+	defensa = maxf(0.0, defensa * m_def)
+	velocidad_movimiento = maxf(10.0, velocidad_movimiento * m_vel)
+	tiempo_entre_ataques = maxf(0.25, tiempo_entre_ataques * m_cad)
+	experiencia_al_morir = maxi(1, roundi(float(experiencia_al_morir) * m_xp))
+	probabilidad_drop_material = clampf(probabilidad_drop_material * m_drop, 0.0, 1.0)
+	probabilidad_drop_artefacto = clampf(probabilidad_drop_artefacto * m_drop, 0.0, 1.0)
+
 func _obtener_escena_actual() -> Node:
 	if not is_inside_tree():
 		return null
@@ -221,6 +249,9 @@ func _ready() -> void:
 
 	# Agregamos esta entidad al grupo "enemigos" de Godot para facilitar su rastreo por el gestor de combate.
 	add_to_group("enemigos")
+
+	# Aplicamos multiplicadores de dificultad del modo historia una sola vez por enemigo
+	_aplicar_dificultad_historia()
 
 	# Permitir selección directa con clic/toque del ratón
 	input_pickable = true

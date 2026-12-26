@@ -40,13 +40,6 @@ func _ready() -> void:
 	alcance_cuerpo_a_cuerpo = 55.0
 	alcance_distancia = 200.0
 	super._ready()
-	var g_cosecha := get_node_or_null("/root/GestorGlobal")
-	if g_cosecha != null and "bono_hp_cosecha_desatada" in g_cosecha:
-		var bono_prev: float = float(g_cosecha.bono_hp_cosecha_desatada)
-		if bono_prev > 0.0:
-			vida_maxima += bono_prev
-			vida_actual = minf(vida_maxima, vida_actual + bono_prev)
-			actualizar_interfaz_visual()
 	if animated_sprite_2d != null:
 		animated_sprite_2d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		escala_base_sprite = animated_sprite_2d.scale
@@ -676,6 +669,8 @@ var _tween_crono_desatada: Tween = null
 
 
 func _exit_tree() -> void:
+	if es_inmune_al_dano and GestorGlobal != null and GestorGlobal.has_method("detener_sfx_escudo_lyra"):
+		GestorGlobal.detener_sfx_escudo_lyra(false)
 	_finalizar_crono_desatada()
 
 

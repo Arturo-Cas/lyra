@@ -624,6 +624,8 @@ func reproducir_caminata() -> void:
 
 
 func _exit_tree() -> void:
+	if _tiempo_curacion_restante > 0.0 and GestorGlobal != null and GestorGlobal.has_method("detener_sfx_aura_curacion"):
+		GestorGlobal.detener_sfx_aura_curacion(false)
 	_cancelar_escudos_emergencia_en_aliados()
 	_limpiar_santuario_inmune()
 	if area_curacion_visual != null and is_instance_valid(area_curacion_visual):

@@ -1322,6 +1322,13 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	# Condicional de derrota: si los puntos de vida llegan a cero o menos:
 	if vida_actual <= 0.0:
 		vida_actual = 0.0
+		if GestorGlobal != null:
+			if es_inmune_al_dano and GestorGlobal.has_method("detener_sfx_escudo_lyra"):
+				GestorGlobal.detener_sfx_escudo_lyra(false)
+			if "_tiempo_curacion_restante" in self and float(get("_tiempo_curacion_restante")) > 0.0 and GestorGlobal.has_method("detener_sfx_aura_curacion"):
+				GestorGlobal.detener_sfx_aura_curacion(false)
+			if has_method("_limpiar_arcos_enlace"):
+				call("_limpiar_arcos_enlace", false)
 		# Si el héroe derrotado es Aura o tenía escudos proyectados, asegurar limpieza
 		if has_method("_cancelar_escudos_emergencia_en_aliados"):
 			call("_cancelar_escudos_emergencia_en_aliados")
@@ -1350,6 +1357,13 @@ func caer_al_vacio() -> void:
 	velocity = Vector2.ZERO
 	
 	# Desactivar escudos e inmunidades
+	if GestorGlobal != null:
+		if es_inmune_al_dano and GestorGlobal.has_method("detener_sfx_escudo_lyra"):
+			GestorGlobal.detener_sfx_escudo_lyra(false)
+		if "_tiempo_curacion_restante" in self and float(get("_tiempo_curacion_restante")) > 0.0 and GestorGlobal.has_method("detener_sfx_aura_curacion"):
+			GestorGlobal.detener_sfx_aura_curacion(false)
+		if has_method("_limpiar_arcos_enlace"):
+			call("_limpiar_arcos_enlace", false)
 	es_inmune_al_dano = false
 	tiene_escudo_emergencia = false
 	escudo_activo = false
@@ -2961,8 +2975,16 @@ func aplicar_progresion_de_nivel() -> void:
 		var stats: Dictionary = gestor.obtener_estadisticas_escaladas(id_consulta)
 		nivel = clampi(int(stats.get("nivel", 1)), 1, 10)
 		vida_maxima = float(stats.get("vida_maxima", vida_maxima))
+		if id_consulta == "lyra" and "bono_hp_cosecha_desatada" in gestor:
+			var bono_cosecha: float = float(gestor.bono_hp_cosecha_desatada)
+			if bono_cosecha > 0.0:
+				vida_maxima += bono_cosecha
 		poder_ataque = float(stats.get("ataque", poder_ataque))
 		defensa = float(stats.get("defensa", defensa))
+		if id_consulta == "macrofago" and "bono_defensa_fagocitosis_adaptativa" in gestor:
+			var bono_fago: float = float(gestor.bono_defensa_fagocitosis_adaptativa)
+			if bono_fago > 0.0:
+				defensa += bono_fago
 
 		var cadencia_mult: float = float(stats.get("multiplicador_tiempo_ataque", 1.0))
 		tiempo_entre_ataques *= cadencia_mult

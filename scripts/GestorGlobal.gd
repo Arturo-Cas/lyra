@@ -190,6 +190,93 @@ signal habilidades_heroe_actualizadas(id_heroe: String)
 signal objetivo_marcado_cambiado(nuevo_objetivo: Node2D)
 
 
+# --- SISTEMA DE DIFICULTAD DEL MODO HISTORIA ---
+enum DificultadHistoria {
+	NORMAL = 0,
+	DIFICIL = 1,
+	SEPTICEMIA = 2
+}
+
+const MODS_DIFICULTAD: Dictionary = {
+	DificultadHistoria.NORMAL: {
+		"clave": "normal",
+		"nombre": "Normal",
+		"vida": 1.0,
+		"dano": 1.0,
+		"defensa": 1.0,
+		"velocidad": 1.0,
+		"cadencia_ataque": 1.0,
+		"cantidad": 1.0,
+		"recompensa_xp": 1.0,
+		"prob_drop": 1.0,
+		"color": Color(0.32, 0.85, 0.58, 1.0)
+	},
+	DificultadHistoria.DIFICIL: {
+		"clave": "dificil",
+		"nombre": "Difícil",
+		"vida": 1.45,
+		"dano": 1.30,
+		"defensa": 1.20,
+		"velocidad": 1.10,
+		"cadencia_ataque": 0.90,
+		"cantidad": 1.20,
+		"recompensa_xp": 1.25,
+		"prob_drop": 1.15,
+		"color": Color(1.0, 0.68, 0.22, 1.0)
+	},
+	DificultadHistoria.SEPTICEMIA: {
+		"clave": "septicemia",
+		"nombre": "Septicemia",
+		"vida": 2.0,
+		"dano": 1.65,
+		"defensa": 1.40,
+		"velocidad": 1.20,
+		"cadencia_ataque": 0.80,
+		"cantidad": 1.40,
+		"recompensa_xp": 1.50,
+		"prob_drop": 1.30,
+		"color": Color(0.95, 0.22, 0.30, 1.0)
+	}
+}
+
+var dificultad_actual: int = DificultadHistoria.NORMAL
+var dificultades_completadas: Dictionary = {
+	"normal": false,
+	"dificil": false,
+	"septicemia": false
+}
+
+func obtener_mods_dificultad_actual() -> Dictionary:
+	return MODS_DIFICULTAD.get(dificultad_actual, MODS_DIFICULTAD[DificultadHistoria.NORMAL])
+
+func obtener_nombre_dificultad(dificultad: int = -1) -> String:
+	var d: int = dificultad_actual if dificultad < 0 else dificultad
+	var mods: Dictionary = MODS_DIFICULTAD.get(d, MODS_DIFICULTAD[DificultadHistoria.NORMAL])
+	return str(mods.get("nombre", "Normal"))
+
+func obtener_color_dificultad(dificultad: int = -1) -> Color:
+	var d: int = dificultad_actual if dificultad < 0 else dificultad
+	var mods: Dictionary = MODS_DIFICULTAD.get(d, MODS_DIFICULTAD[DificultadHistoria.NORMAL])
+	return mods.get("color", Color(0.32, 0.85, 0.58, 1.0))
+
+func esta_dificultad_desbloqueada(dificultad: int) -> bool:
+	if dificultad == DificultadHistoria.SEPTICEMIA:
+		return bool(dificultades_completadas.get("dificil", false))
+	return true
+
+func establecer_dificultad_actual(dificultad: int) -> bool:
+	if not esta_dificultad_desbloqueada(dificultad):
+		return false
+	dificultad_actual = clampi(dificultad, DificultadHistoria.NORMAL, DificultadHistoria.SEPTICEMIA)
+	return true
+
+func marcar_dificultad_completada(dificultad: int = -1) -> void:
+	var d: int = dificultad_actual if dificultad < 0 else dificultad
+	var mods: Dictionary = MODS_DIFICULTAD.get(d, MODS_DIFICULTAD[DificultadHistoria.NORMAL])
+	var clave: String = str(mods.get("clave", "normal"))
+	dificultades_completadas[clave] = true
+	guardar_progreso_en_disco()
+
 # --- ESTADO VOLÁTIL DE LA PARTIDA EN CURSO ---
 # Guarda el estado de salud de los héroes entre niveles durante una partida corrida.
 # Si el héroe murió (vida <= 0.0), no volverá a aparecer en el siguiente nivel.
@@ -206,6 +293,7 @@ var frenesi_cooldown_campana: float = 0.0
 var evolucion_cargas_campana: Dictionary = {}
 # Bono persistente de vida máxima por Cosecha Desatada (Lyra) durante la partida actual
 var bono_hp_cosecha_desatada: float = 0.0
+var bono_defensa_fagocitosis_adaptativa: float = 0.0
 
 # Instantáneas de Frenesí celular y Evolución al iniciar cada mundo (niveles 1, 6, 11)
 var snapshots_inicio_mundo: Dictionary = {}
@@ -734,19 +822,26 @@ func restaurar_musica_batalla(duracion: float = 0.6) -> void:
 	_tween_musica_batalla.tween_property(_reproductor_musica_batalla, "volume_db", _volumen_objetivo_batalla_actual, duracion)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-## Detiene la música de batalla de forma inmediata o con desvanecimiento suave
-func detener_musica_batalla(desvanecer: bool = true) -> void:
+## Detiene todos los sonidos en bucle o sostenidos de combate (al cambiar/reiniciar nivel o salir)
+func detener_todos_sfx_bucle() -> void:
 	detener_sfx_aura_curacion(false)
 	detener_sfx_veneno_lyra(false)
 	detener_sfx_quemadura_nexo(false)
 	detener_sfx_nihil_rugido_niebla(false)
 	detener_sfx_niebla_nivel14(false)
 	detener_sfx_nihil_muerte()
+	detener_sfx_embolia_muerte()
 	detener_sfx_nihil_rayo(false)
 	detener_sfx_phagos_enlace(false)
 	detener_sfx_escudo_lyra(false)
 	detener_sfx_xeno_cyst_rayo(false)
 	detener_sfx_dron_cura(false)
+	if _reproductor_sfx_dron_aura != null:
+		_reproductor_sfx_dron_aura.stop()
+
+## Detiene la música de batalla de forma inmediata o con desvanecimiento suave
+func detener_musica_batalla(desvanecer: bool = true) -> void:
+	detener_todos_sfx_bucle()
 	_musica_batalla_activa = false
 	_niebla_musica_canal_b_activo = false
 	_niebla_crossfade_en_curso = false
@@ -886,6 +981,8 @@ func reproducir_sfx_aura_dron() -> void:
 func iniciar_sfx_dron_cura() -> void:
 	if _reproductor_sfx_dron_cura == null or SFX_DRON_CURACION == null:
 		return
+	if _dron_cura_activo and _reproductor_sfx_dron_cura.playing:
+		return
 	_dron_cura_activo = true
 	if _tween_dron_cura != null and _tween_dron_cura.is_valid():
 		_tween_dron_cura.kill()
@@ -900,20 +997,22 @@ func detener_sfx_dron_cura(desvanecer: bool = true) -> void:
 	_dron_cura_activo = false
 	if _tween_dron_cura != null and _tween_dron_cura.is_valid():
 		_tween_dron_cura.kill()
-	if _reproductor_sfx_dron_cura == null or not _reproductor_sfx_dron_cura.playing:
+	if _reproductor_sfx_dron_cura == null:
 		return
-	if desvanecer:
-		_tween_dron_cura = create_tween()
-		_tween_dron_cura.tween_property(_reproductor_sfx_dron_cura, "volume_db", -36.0, 0.25)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_dron_cura.finished.connect(func():
-			if not _dron_cura_activo and _reproductor_sfx_dron_cura != null:
-				_reproductor_sfx_dron_cura.stop()
-				_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_dron_cura.stop()
 		_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
+		return
+	if not _reproductor_sfx_dron_cura.playing:
+		return
+	_tween_dron_cura = create_tween()
+	_tween_dron_cura.tween_property(_reproductor_sfx_dron_cura, "volume_db", -36.0, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_dron_cura.finished.connect(func():
+		if not _dron_cura_activo and _reproductor_sfx_dron_cura != null:
+			_reproductor_sfx_dron_cura.stop()
+			_reproductor_sfx_dron_cura.volume_db = VOLUMEN_SFX_DRON_CURA_DB
+	)
 
 ## Reproduce el rayo láser desintegrador de Aura
 func reproducir_sfx_aura_rayo() -> void:
@@ -964,20 +1063,22 @@ func detener_sfx_aura_curacion(desvanecer: bool = true) -> void:
 	_curacion_aura_activa = false
 	if _tween_curacion_aura != null and _tween_curacion_aura.is_valid():
 		_tween_curacion_aura.kill()
-	if _reproductor_sfx_aura_curacion == null or not _reproductor_sfx_aura_curacion.playing:
+	if _reproductor_sfx_aura_curacion == null:
 		return
-	if desvanecer:
-		_tween_curacion_aura = create_tween()
-		_tween_curacion_aura.tween_property(_reproductor_sfx_aura_curacion, "volume_db", -36.0, 0.35)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_curacion_aura.finished.connect(func():
-			if not _curacion_aura_activa and _reproductor_sfx_aura_curacion != null:
-				_reproductor_sfx_aura_curacion.stop()
-				_reproductor_sfx_aura_curacion.volume_db = -3.0
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_aura_curacion.stop()
 		_reproductor_sfx_aura_curacion.volume_db = -3.0
+		return
+	if not _reproductor_sfx_aura_curacion.playing:
+		return
+	_tween_curacion_aura = create_tween()
+	_tween_curacion_aura.tween_property(_reproductor_sfx_aura_curacion, "volume_db", -36.0, 0.35)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_curacion_aura.finished.connect(func():
+		if not _curacion_aura_activa and _reproductor_sfx_aura_curacion != null:
+			_reproductor_sfx_aura_curacion.stop()
+			_reproductor_sfx_aura_curacion.volume_db = -3.0
+	)
 
 ## Reproduce el ataque con arco y flecha de Lyra
 func reproducir_sfx_lyra_arco() -> void:
@@ -1023,20 +1124,22 @@ func detener_sfx_escudo_lyra(desvanecer: bool = true) -> void:
 	_escudo_lyra_activo = false
 	if _tween_escudo_lyra != null and _tween_escudo_lyra.is_valid():
 		_tween_escudo_lyra.kill()
-	if _reproductor_sfx_escudo_lyra == null or not _reproductor_sfx_escudo_lyra.playing:
+	if _reproductor_sfx_escudo_lyra == null:
 		return
-	if desvanecer:
-		_tween_escudo_lyra = create_tween()
-		_tween_escudo_lyra.tween_property(_reproductor_sfx_escudo_lyra, "volume_db", -36.0, 0.25)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_escudo_lyra.finished.connect(func():
-			if not _escudo_lyra_activo and _reproductor_sfx_escudo_lyra != null:
-				_reproductor_sfx_escudo_lyra.stop()
-				_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_escudo_lyra.stop()
 		_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
+		return
+	if not _reproductor_sfx_escudo_lyra.playing:
+		return
+	_tween_escudo_lyra = create_tween()
+	_tween_escudo_lyra.tween_property(_reproductor_sfx_escudo_lyra, "volume_db", -36.0, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_escudo_lyra.finished.connect(func():
+		if not _escudo_lyra_activo and _reproductor_sfx_escudo_lyra != null:
+			_reproductor_sfx_escudo_lyra.stop()
+			_reproductor_sfx_escudo_lyra.volume_db = VOLUMEN_SFX_ESCUDO_LYRA_DB
+	)
 
 ## Registra un enemigo envenenado y enciende el bucle continuo de veneno a volumen bajo
 func registrar_enemigo_envenenado(enemigo: Node) -> void:
@@ -1078,20 +1181,22 @@ func detener_sfx_veneno_lyra(desvanecer: bool = true) -> void:
 		_enemigos_envenenados_sfx.clear()
 	if _tween_veneno_lyra != null and _tween_veneno_lyra.is_valid():
 		_tween_veneno_lyra.kill()
-	if _reproductor_sfx_veneno_lyra == null or not _reproductor_sfx_veneno_lyra.playing:
+	if _reproductor_sfx_veneno_lyra == null:
 		return
-	if desvanecer:
-		_tween_veneno_lyra = create_tween()
-		_tween_veneno_lyra.tween_property(_reproductor_sfx_veneno_lyra, "volume_db", -36.0, 0.3)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_veneno_lyra.finished.connect(func():
-			if not _veneno_lyra_activo and _reproductor_sfx_veneno_lyra != null:
-				_reproductor_sfx_veneno_lyra.stop()
-				_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_veneno_lyra.stop()
 		_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
+		return
+	if not _reproductor_sfx_veneno_lyra.playing:
+		return
+	_tween_veneno_lyra = create_tween()
+	_tween_veneno_lyra.tween_property(_reproductor_sfx_veneno_lyra, "volume_db", -36.0, 0.3)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_veneno_lyra.finished.connect(func():
+		if not _veneno_lyra_activo and _reproductor_sfx_veneno_lyra != null:
+			_reproductor_sfx_veneno_lyra.stop()
+			_reproductor_sfx_veneno_lyra.volume_db = VOLUMEN_SFX_VENENO_DB
+	)
 
 func _asegurar_buses_audio() -> void:
 	if AudioServer.get_bus_index("Musica") == -1:
@@ -1215,20 +1320,22 @@ func detener_sfx_phagos_enlace(desvanecer: bool = true) -> void:
 	_phagos_enlace_activo = false
 	if _tween_phagos_enlace != null and _tween_phagos_enlace.is_valid():
 		_tween_phagos_enlace.kill()
-	if _reproductor_sfx_phagos_enlace == null or not _reproductor_sfx_phagos_enlace.playing:
+	if _reproductor_sfx_phagos_enlace == null:
 		return
-	if desvanecer:
-		_tween_phagos_enlace = create_tween()
-		_tween_phagos_enlace.tween_property(_reproductor_sfx_phagos_enlace, "volume_db", -36.0, 0.25)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_phagos_enlace.finished.connect(func():
-			if not _phagos_enlace_activo and _reproductor_sfx_phagos_enlace != null:
-				_reproductor_sfx_phagos_enlace.stop()
-				_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_phagos_enlace.stop()
 		_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
+		return
+	if not _reproductor_sfx_phagos_enlace.playing:
+		return
+	_tween_phagos_enlace = create_tween()
+	_tween_phagos_enlace.tween_property(_reproductor_sfx_phagos_enlace, "volume_db", -36.0, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_phagos_enlace.finished.connect(func():
+		if not _phagos_enlace_activo and _reproductor_sfx_phagos_enlace != null:
+			_reproductor_sfx_phagos_enlace.stop()
+			_reproductor_sfx_phagos_enlace.volume_db = VOLUMEN_SFX_PHAGOS_ENLACE_DB
+	)
 
 ## Reproduce el choque y división de la pasiva Inercia Hemática del Trombo Vástago
 func reproducir_sfx_trombo_division() -> void:
@@ -1369,20 +1476,22 @@ func detener_sfx_quemadura_nexo(desvanecer: bool = true) -> void:
 		_heroes_quemados_nexo_sfx.clear()
 	if _tween_quemadura_nexo != null and _tween_quemadura_nexo.is_valid():
 		_tween_quemadura_nexo.kill()
-	if _reproductor_sfx_quemadura_nexo == null or not _reproductor_sfx_quemadura_nexo.playing:
+	if _reproductor_sfx_quemadura_nexo == null:
 		return
-	if desvanecer:
-		_tween_quemadura_nexo = create_tween()
-		_tween_quemadura_nexo.tween_property(_reproductor_sfx_quemadura_nexo, "volume_db", -36.0, 0.25)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_quemadura_nexo.finished.connect(func():
-			if not _quemadura_nexo_activa and _reproductor_sfx_quemadura_nexo != null:
-				_reproductor_sfx_quemadura_nexo.stop()
-				_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_quemadura_nexo.stop()
 		_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
+		return
+	if not _reproductor_sfx_quemadura_nexo.playing:
+		return
+	_tween_quemadura_nexo = create_tween()
+	_tween_quemadura_nexo.tween_property(_reproductor_sfx_quemadura_nexo, "volume_db", -36.0, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_quemadura_nexo.finished.connect(func():
+		if not _quemadura_nexo_activa and _reproductor_sfx_quemadura_nexo != null:
+			_reproductor_sfx_quemadura_nexo.stop()
+			_reproductor_sfx_quemadura_nexo.volume_db = VOLUMEN_SFX_QUEMADURA_NEXO_DB
+	)
 
 ## Qué hace: Reproduce el rugido de Nihil Genome durante la fase de neblina inicial del Nivel 14.
 ## Para qué sirve: Anunciar la aparición del ojo entre la niebla y mantener la tensión cada vez que asoma.
@@ -1553,20 +1662,22 @@ func detener_sfx_nihil_rayo(desvanecer: bool = true) -> void:
 	_nihil_rayo_activo = false
 	if _tween_nihil_rayo != null and _tween_nihil_rayo.is_valid():
 		_tween_nihil_rayo.kill()
-	if _reproductor_sfx_nihil_rayo == null or not _reproductor_sfx_nihil_rayo.playing:
+	if _reproductor_sfx_nihil_rayo == null:
 		return
-	if desvanecer:
-		_tween_nihil_rayo = create_tween()
-		_tween_nihil_rayo.tween_property(_reproductor_sfx_nihil_rayo, "volume_db", -36.0, 0.35)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_nihil_rayo.finished.connect(func():
-			if not _nihil_rayo_activo and _reproductor_sfx_nihil_rayo != null:
-				_reproductor_sfx_nihil_rayo.stop()
-				_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_nihil_rayo.stop()
 		_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
+		return
+	if not _reproductor_sfx_nihil_rayo.playing:
+		return
+	_tween_nihil_rayo = create_tween()
+	_tween_nihil_rayo.tween_property(_reproductor_sfx_nihil_rayo, "volume_db", -36.0, 0.35)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_nihil_rayo.finished.connect(func():
+		if not _nihil_rayo_activo and _reproductor_sfx_nihil_rayo != null:
+			_reproductor_sfx_nihil_rayo.stop()
+			_reproductor_sfx_nihil_rayo.volume_db = VOLUMEN_SFX_NIHIL_RAYO_DB
+	)
 
 ## Qué hace: Reproduce el sonido de ataque al suelo del brazo tenaza de Nihil Genome.
 ## Para qué sirve: Dar impacto sonoro cuando la tenaza izquierda golpea y desgarra el suelo.
@@ -1604,20 +1715,22 @@ func detener_sfx_xeno_cyst_rayo(desvanecer: bool = true) -> void:
 	_xeno_cyst_rayo_activo = false
 	if _tween_xeno_cyst_rayo != null and _tween_xeno_cyst_rayo.is_valid():
 		_tween_xeno_cyst_rayo.kill()
-	if _reproductor_sfx_xeno_cyst_rayo == null or not _reproductor_sfx_xeno_cyst_rayo.playing:
+	if _reproductor_sfx_xeno_cyst_rayo == null:
 		return
-	if desvanecer:
-		_tween_xeno_cyst_rayo = create_tween()
-		_tween_xeno_cyst_rayo.tween_property(_reproductor_sfx_xeno_cyst_rayo, "volume_db", -36.0, 0.25)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		_tween_xeno_cyst_rayo.finished.connect(func():
-			if not _xeno_cyst_rayo_activo and _reproductor_sfx_xeno_cyst_rayo != null:
-				_reproductor_sfx_xeno_cyst_rayo.stop()
-				_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
-		)
-	else:
+	if not desvanecer:
 		_reproductor_sfx_xeno_cyst_rayo.stop()
 		_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
+		return
+	if not _reproductor_sfx_xeno_cyst_rayo.playing:
+		return
+	_tween_xeno_cyst_rayo = create_tween()
+	_tween_xeno_cyst_rayo.tween_property(_reproductor_sfx_xeno_cyst_rayo, "volume_db", -36.0, 0.25)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween_xeno_cyst_rayo.finished.connect(func():
+		if not _xeno_cyst_rayo_activo and _reproductor_sfx_xeno_cyst_rayo != null:
+			_reproductor_sfx_xeno_cyst_rayo.stop()
+			_reproductor_sfx_xeno_cyst_rayo.volume_db = VOLUMEN_SFX_XENO_CYST_RAYO_DB
+	)
 
 var _reproductor_embolia_muerte: AudioStreamPlayer = null
 var _tween_embolia_muerte: Tween = null
@@ -2203,6 +2316,7 @@ func reiniciar_estado_partida() -> void:
 	contador_bajas_lyra = 0
 	sobrecarga_inmune_acumulada_cargas = 0
 	bono_hp_cosecha_desatada = 0.0
+	bono_defensa_fagocitosis_adaptativa = 0.0
 	frenesi_cargas_campana = [100.0, 100.0, 100.0]
 	frenesi_cooldown_campana = 0.0
 	evolucion_cargas_campana.clear()
@@ -2354,8 +2468,11 @@ func guardar_campana_actual(ruta_escena: String, numero_nivel: int) -> void:
 		"mejoras_seleccionadas_por_nivel": mejoras_seleccionadas_por_nivel.duplicate(true),
 		"contador_bajas_lyra": contador_bajas_lyra,
 		"sobrecarga_inmune_acumulada_cargas": sobrecarga_inmune_acumulada_cargas,
+		"bono_hp_cosecha_desatada": bono_hp_cosecha_desatada,
+		"bono_defensa_fagocitosis_adaptativa": bono_defensa_fagocitosis_adaptativa,
 		"frenesi_cargas_campana": frenesi_cargas_campana.duplicate(),
-		"frenesi_cooldown_campana": frenesi_cooldown_campana
+		"frenesi_cooldown_campana": frenesi_cooldown_campana,
+		"dificultad_actual": dificultad_actual
 	}
 	guardar_progreso_en_disco()
 
@@ -2381,6 +2498,8 @@ func restaurar_campana_guardada() -> String:
 			mejoras_seleccionadas_por_nivel[int(k)] = mejoras[k].duplicate(true) if mejoras[k] is Dictionary else mejoras[k]
 	contador_bajas_lyra = int(campana_guardada.get("contador_bajas_lyra", 0))
 	sobrecarga_inmune_acumulada_cargas = int(campana_guardada.get("sobrecarga_inmune_acumulada_cargas", 0))
+	bono_hp_cosecha_desatada = float(campana_guardada.get("bono_hp_cosecha_desatada", 0.0))
+	bono_defensa_fagocitosis_adaptativa = float(campana_guardada.get("bono_defensa_fagocitosis_adaptativa", 0.0))
 	var cargas_guardadas = campana_guardada.get("frenesi_cargas_campana", [100.0, 100.0, 100.0])
 	if cargas_guardadas is Array and cargas_guardadas.size() >= 3:
 		frenesi_cargas_campana = [
@@ -2389,6 +2508,7 @@ func restaurar_campana_guardada() -> String:
 			float(cargas_guardadas[2])
 		]
 	frenesi_cooldown_campana = float(campana_guardada.get("frenesi_cooldown_campana", 0.0))
+	dificultad_actual = clampi(int(campana_guardada.get("dificultad_actual", DificultadHistoria.NORMAL)), DificultadHistoria.NORMAL, DificultadHistoria.SEPTICEMIA)
 	return str(campana_guardada.get("ruta_escena", ""))
 
 ## Limpia la campaña guardada (por ejemplo al iniciar Nueva Partida o completar la historia).
@@ -2659,7 +2779,8 @@ func guardar_progreso_en_disco() -> void:
 		"enciclopedia_descubierta": enciclopedia_descubierta,
 		"tutorial_supervivencia_visto": tutorial_supervivencia_visto,
 		"mejores_puntajes_supervivencia": mejores_puntajes_supervivencia,
-		"evoluciones_habilidad_desbloqueadas": evoluciones_habilidad_desbloqueadas
+		"evoluciones_habilidad_desbloqueadas": evoluciones_habilidad_desbloqueadas,
+		"dificultades_completadas": dificultades_completadas
 	}
 
 	var json_str: String = JSON.stringify(payload, "\t")
@@ -2714,6 +2835,8 @@ func cargar_progreso_desde_disco() -> void:
 			mejores_puntajes_supervivencia = _normalizar_puntajes_supervivencia(puntajes_guardados, "archivo de progreso")
 		if datos_guardados.has("evoluciones_habilidad_desbloqueadas") and datos_guardados["evoluciones_habilidad_desbloqueadas"] is Dictionary:
 			evoluciones_habilidad_desbloqueadas.merge(datos_guardados["evoluciones_habilidad_desbloqueadas"], true)
+		if datos_guardados.has("dificultades_completadas") and datos_guardados["dificultades_completadas"] is Dictionary:
+			dificultades_completadas.merge(datos_guardados["dificultades_completadas"], true)
 		print("[GestorGlobal] Progreso de héroes cargado exitosamente desde disco.")
 
 

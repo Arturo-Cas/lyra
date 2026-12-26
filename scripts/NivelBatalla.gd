@@ -297,10 +297,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if GestorGlobal != null and "crono_desatada_activa" in GestorGlobal:
-		GestorGlobal.set("crono_desatada_activa", false)
-		if GestorGlobal.has_method("establecer_crono_audio"):
-			GestorGlobal.call("establecer_crono_audio", false)
+	if GestorGlobal != null:
+		if GestorGlobal.has_method("detener_todos_sfx_bucle"):
+			GestorGlobal.detener_todos_sfx_bucle()
+		if "crono_desatada_activa" in GestorGlobal:
+			GestorGlobal.set("crono_desatada_activa", false)
+			if GestorGlobal.has_method("establecer_crono_audio"):
+				GestorGlobal.call("establecer_crono_audio", false)
 	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
 		if is_instance_valid(n_fx):
 			n_fx.queue_free()
@@ -309,7 +312,24 @@ func _exit_tree() -> void:
 # ==============================================================================
 # SISTEMA DE MEJORAS DE INICIO DE NIVEL
 # ==============================================================================
+func _reaplicar_mejoras_niveles_anteriores() -> void:
+	if GestorGlobal == null or not ("mejoras_seleccionadas_por_nivel" in GestorGlobal):
+		return
+	var niveles: Array = GestorGlobal.mejoras_seleccionadas_por_nivel.keys()
+	niveles.sort()
+	for lvl in niveles:
+		if int(lvl) < numero_nivel_actual:
+			var m = GestorGlobal.mejoras_seleccionadas_por_nivel[lvl]
+			if m is Dictionary:
+				if str(m.get("tipo", "")) == "curacion":
+					continue
+				_aplicar_efecto_mejora_a_escuadron(m)
+
+
 func _mostrar_seleccion_mejoras_inicial() -> void:
+	# Reaplicar todas las tarjetas elegidas en niveles anteriores de esta campaña
+	_reaplicar_mejoras_niveles_anteriores()
+
 	# Si ya se eligió una mejora para este nivel en la partida actual (por ejemplo si el jugador reinició el nivel):
 	if GestorGlobal != null and "mejoras_seleccionadas_por_nivel" in GestorGlobal:
 		if GestorGlobal.mejoras_seleccionadas_por_nivel.has(numero_nivel_actual):
@@ -2204,8 +2224,11 @@ func _transicionar_a_siguiente_nivel() -> void:
 				GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"] = max(GestorGlobal.progreso_jugador["nivel_maximo_desbloqueado"], numero_nivel_actual + 1)
 		if GestorGlobal.has_method("limpiar_derrotas_y_boost_nivel"):
 			GestorGlobal.limpiar_derrotas_y_boost_nivel()
-		if numero_nivel_actual >= 14 and GestorGlobal.has_method("limpiar_campana_guardada"):
-			GestorGlobal.limpiar_campana_guardada()
+		if numero_nivel_actual >= 14:
+			if GestorGlobal.has_method("marcar_dificultad_completada"):
+				GestorGlobal.marcar_dificultad_completada()
+			if GestorGlobal.has_method("limpiar_campana_guardada"):
+				GestorGlobal.limpiar_campana_guardada()
 
 	# Guardamos el estado de salud de los héroes en GestorGlobal antes del cambio de escena:
 	# Los héroes vivos conservan su vida actual, y si murieron o tienen <= 0 HP, se registran como muertos (0.0 HP)
@@ -2227,8 +2250,11 @@ func _transicionar_a_siguiente_nivel() -> void:
 		get_tree().change_scene_to_file(ruta_siguiente_nivel)
 	else:
 		push_warning("[NivelBatalla] La escena '%s' no fue encontrada. Regresando al Menú Principal." % ruta_siguiente_nivel)
-		if GestorGlobal != null and GestorGlobal.has_method("limpiar_campana_guardada"):
-			GestorGlobal.limpiar_campana_guardada()
+		if GestorGlobal != null:
+			if GestorGlobal.has_method("marcar_dificultad_completada"):
+				GestorGlobal.marcar_dificultad_completada()
+			if GestorGlobal.has_method("limpiar_campana_guardada"):
+				GestorGlobal.limpiar_campana_guardada()
 		get_tree().change_scene_to_file("res://escenas/MenuPrincipal.tscn")
 
 
