@@ -275,6 +275,18 @@ Tanque / Vanguardia,Tanque / Vanguardia,Tank / Vanguard
 Soporte / Curación,Soporte / Curación,Support / Healing
 hero_evo_unlocked,  [DESBLOQUEADA],  [UNLOCKED]
 hero_evo_locked,  [BLOQUEADA],  [LOCKED]
+hero_evo_req_hab1,Se desbloquea en el Modo Supervivencia.,Unlocks in Survival Mode.
+hero_evo_req_p1,"Se desbloquea al completar el Modo Historia en Contagio (o superior). También requiere haber comprado la pasiva base.","Unlocks by completing Story Mode on Contagion (or higher). Also requires unlocking the base passive."
+hero_evo_req_p2,"Se desbloquea al completar el Modo Historia en Infección (o superior). También requiere haber comprado la pasiva base.","Unlocks by completing Story Mode on Infection (or higher). Also requires unlocking the base passive."
+hero_evo_req_a2,"Se desbloquea al completar el Modo Historia en Septicemia. También requiere haber comprado la 2.ª habilidad base.","Unlocks by completing Story Mode on Septicemia. Also requires unlocking the base 2nd skill."
+diff_contagion,Contagio,Contagion
+diff_infection,Infección,Infection
+diff_septicemia,Septicemia,Septicemia
+menu_diff_label,Dificultad del Modo Historia:,Story Mode Difficulty:
+menu_diff_desc_contagion,Experiencia estándar del modo historia.,Standard Story Mode experience.
+menu_diff_desc_infection,"Enemigos más resistentes y agresivos (+Vida, +Daño, +Defensa, +XP y Drops).","Stronger and more aggressive enemies (+HP, +Damage, +Defense, +XP, and Drops)."
+menu_diff_desc_septicemia,"Desafío extremo: patógenos letales (+100% Vida, +65% Daño, +50% XP y +30% Drops).","Extreme challenge: lethal pathogens (+100% HP, +65% Damage, +50% XP, and +30% Drops)."
+menu_diff_unlock_septicemia,(Completa el Modo Historia en Infección para desbloquear Septicemia),(Complete Story Mode on Infection to unlock Septicemia)
 hero_evo_lyra_title,EVOLUCIÓN 1.ª HAB.: Crono-Desatada,1st Skill Evolution: Chrono-Unleashed
 hero_evo_lyra_desc,"Extiende la duración de Desatada (+3.5s) y ralentiza el tiempo de todos los enemigos, jefes, sus ataques y proyectiles mientras Lyra y sus aliados se mueven normal, otorgando un aumento brutal de daño a Lyra.","Extends Unleashed's duration (+3.5s) and slows time for all enemies, bosses, their attacks, and projectiles while Lyra and her allies move at normal speed, greatly increasing Lyra's damage."
 hero_evo_phagos_title,EVOLUCIÓN 1.ª HAB.: Titán Inamovible,1st Skill Evolution: Unyielding Titan

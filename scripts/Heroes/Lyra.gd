@@ -184,6 +184,8 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 
 
 func _registrar_ataque_instinto_cazadora() -> void:
+	if GestorGlobal == null or not GestorGlobal.has_method("esta_evolucion_habilidad_activa") or not GestorGlobal.esta_evolucion_habilidad_activa("lyra", "pasiva_1"):
+		return
 	_contador_instinto_cazadora += 1
 	if _contador_instinto_cazadora % 3 == 0 and _cd_instinto_cazadora <= 0.0 and _tiempo_buff_instinto <= 0.0:
 		_tiempo_ataque_base_instinto = tiempo_entre_ataques
@@ -200,7 +202,7 @@ func _registrar_ataque_instinto_cazadora() -> void:
 ## Evolución Pasiva 2 de Lyra (Cosecha Desatada): sin tope para pruebas
 func notificar_enemigo_eliminado(_enemigo: Node) -> void:
 	super.notificar_enemigo_eliminado(_enemigo)
-	if desatada_activa:
+	if desatada_activa and GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "pasiva_2"):
 		var aumento_hp: float = 5.0
 		vida_maxima += aumento_hp
 		vida_actual = minf(vida_maxima, vida_actual + aumento_hp)
@@ -321,7 +323,8 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 			var dir_x: float = objetivo_blanco.global_position.x - global_position.x
 			if abs(dir_x) > 0.1:
 				orientar_personaje(dir_x < 0.0)
-			var dano_rafaga: float = poder_ataque * 0.85 + vida_maxima * 0.08
+			var evo_a2: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "segunda_activable")
+			var dano_rafaga: float = poder_ataque * 0.85 + (vida_maxima * 0.08 if evo_a2 else 0.0)
 			var es_ultimo: bool = (flechas_restantes_rafaga == 0)
 			_disparar_abanico_rafaga(objetivo_blanco, dano_rafaga, es_ultimo)
 		else:
@@ -361,7 +364,8 @@ func _disparar_abanico_rafaga(objetivo: Node2D, dano: float, es_tercero: bool) -
 	elif not (objetivo is Area2D):
 		centro_objetivo += Vector2(0.0, -14.0)
 	var dir_base: Vector2 = spawn_pos.direction_to(centro_objetivo)
-	var angulos := [-0.14, 0.0, 0.14]
+	var evo_a2: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "segunda_activable")
+	var angulos := [-0.14, 0.0, 0.14] if evo_a2 else [0.0]
 	for ang in angulos:
 		var instancia_saeta = ESCENA_PROYECTIL.instantiate() as Area2D
 		if instancia_saeta == null:

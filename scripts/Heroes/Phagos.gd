@@ -294,6 +294,7 @@ func ejecutar_provocacion_masiva() -> void:
 		print("[Phagos] ¡Bastión de Acero Sináptico activado! (5 pulsos de choque preparados)")
 	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
+	var evo_a2: bool = gestor_perk != null and gestor_perk.has_method("esta_evolucion_habilidad_activa") and gestor_perk.esta_evolucion_habilidad_activa("macrofago", "segunda_activable")
 	var radio_atraccion: float = 220.0
 	var cantidad_arrastrados: int = 0
 	for enemigo in enemigos:
@@ -303,37 +304,39 @@ func ejecutar_provocacion_masiva() -> void:
 				cantidad_atraidos += 1
 			if enemigo.has_method("forzar_objetivo"):
 				enemigo.forzar_objetivo(self)
-			var es_jefe: bool = ("es_extremidad_jefe" in enemigo and bool(enemigo.es_extremidad_jefe))
-			if not es_jefe:
-				var dist: float = global_position.distance_to(enemigo.global_position)
-				if dist <= radio_atraccion and dist > 28.0:
-					cantidad_arrastrados += 1
-					var dir_hacia_phagos: Vector2 = (enemigo.global_position - global_position).normalized()
-					var destino_pull: Vector2 = global_position + dir_hacia_phagos * 32.0
-					var tw_pull := enemigo.create_tween()
-					tw_pull.tween_property(enemigo, "global_position", destino_pull, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	# Evolución: armadura temporal por cada enemigo arrastrado + inmunidad a CC para aliados
-	var duracion_buff_grav: float = 4.5
-	if cantidad_arrastrados > 0:
-		var bono_def: float = float(cantidad_arrastrados) * 2.0
-		defensa += bono_def
-		var t_def := get_tree().create_timer(duracion_buff_grav)
-		t_def.timeout.connect(func():
-			if is_instance_valid(self):
-				defensa = maxf(0.0, defensa - bono_def)
-		)
-	for aliado in get_tree().get_nodes_in_group("heroes"):
-		if aliado is Node2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
-			if "vida_actual" in aliado and float(aliado.vida_actual) <= 0.0:
-				continue
-			if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
-				aliado.otorgar_inmunidad_inmovilizacion(duracion_buff_grav)
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			var texto_prov: String = "¡ATRACCIÓN! (+%.0f DEF)" % (float(cantidad_arrastrados) * 2.0) if cantidad_arrastrados > 0 else "¡INMUNE CC!"
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), texto_prov, Color(1.3, 0.8, 0.2), 12)
+			if evo_a2:
+				var es_jefe: bool = ("es_extremidad_jefe" in enemigo and bool(enemigo.es_extremidad_jefe))
+				if not es_jefe:
+					var dist: float = global_position.distance_to(enemigo.global_position)
+					if dist <= radio_atraccion and dist > 28.0:
+						cantidad_arrastrados += 1
+						var dir_hacia_phagos: Vector2 = (enemigo.global_position - global_position).normalized()
+						var destino_pull: Vector2 = global_position + dir_hacia_phagos * 32.0
+						var tw_pull := enemigo.create_tween()
+						tw_pull.tween_property(enemigo, "global_position", destino_pull, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Evolución (Atracción Gravitacional): armadura temporal por cada enemigo arrastrado + inmunidad a CC para aliados
+	if evo_a2:
+		var duracion_buff_grav: float = 4.5
+		if cantidad_arrastrados > 0:
+			var bono_def: float = float(cantidad_arrastrados) * 2.0
+			defensa += bono_def
+			var t_def := get_tree().create_timer(duracion_buff_grav)
+			t_def.timeout.connect(func():
+				if is_instance_valid(self):
+					defensa = maxf(0.0, defensa - bono_def)
+			)
+		for aliado in get_tree().get_nodes_in_group("heroes"):
+			if aliado is Node2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
+				if "vida_actual" in aliado and float(aliado.vida_actual) <= 0.0:
+					continue
+				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
+					aliado.otorgar_inmunidad_inmovilizacion(duracion_buff_grav)
+		var escena_raiz = _obtener_escena_actual()
+		if escena_raiz != null:
+			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+			if script_num != null and script_num.has_method("crear_texto"):
+				var texto_prov: String = "¡ATRACCIÓN! (+%.0f DEF)" % (float(cantidad_arrastrados) * 2.0) if cantidad_arrastrados > 0 else "¡INMUNE CC!"
+				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), texto_prov, Color(1.3, 0.8, 0.2), 12)
 	if gestor_perk != null and gestor_perk.has_method("generar_particulas_impacto"):
 		gestor_perk.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
 
@@ -533,14 +536,16 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	super.recibir_dano(cantidad, fuente_dano)
 	if vida_actual > 0.0:
 		if _tiene_mejora("pasiva_1"):
+			var evo_p1: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("macrofago", "pasiva_1")
 			if randf() < 0.22:
 				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
-				defensa += 0.5
-				var g_fago := get_node_or_null("/root/GestorGlobal")
-				if g_fago != null and "bono_defensa_fagocitosis_adaptativa" in g_fago:
-					g_fago.bono_defensa_fagocitosis_adaptativa = float(g_fago.bono_defensa_fagocitosis_adaptativa) + 0.5
-				print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.5 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
-			if vida_actual <= vida_maxima * 0.35 and not has_meta("regen_emergencia_fagocitosis"):
+				if evo_p1:
+					defensa += 0.5
+					var g_fago := get_node_or_null("/root/GestorGlobal")
+					if g_fago != null and "bono_defensa_fagocitosis_adaptativa" in g_fago:
+						g_fago.bono_defensa_fagocitosis_adaptativa = float(g_fago.bono_defensa_fagocitosis_adaptativa) + 0.5
+					print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.5 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
+			if evo_p1 and vida_actual <= vida_maxima * 0.35 and not has_meta("regen_emergencia_fagocitosis"):
 				set_meta("regen_emergencia_fagocitosis", true)
 				var tw_reg := create_tween()
 				for _i in range(4):
@@ -554,10 +559,12 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 						remove_meta("regen_emergencia_fagocitosis")
 				)
 		if _tiene_mejora("pasiva_2") and estaba_escudo_activo:
+			var evo_p2: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("macrofago", "pasiva_2")
 			var radio_corrosion: float = 110.0
 			var dano_recibido_real: float = max(1.0, vida_previa - vida_actual)
 			var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
-			_emitir_onda_corrosion_virulenta(radio_corrosion)
+			if evo_p2:
+				_emitir_onda_corrosion_virulenta(radio_corrosion)
 			for e in get_tree().get_nodes_in_group("enemigos"):
 				if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 					if global_position.distance_to(e.global_position) <= radio_corrosion:
@@ -566,7 +573,7 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 						if is_instance_valid(e) and not e.is_queued_for_deletion():
 							if e.has_method("aplicar_ralentizacion"):
 								e.aplicar_ralentizacion(FACTOR_RALENTIZACION_ACIDA, 2.0)
-							if e.has_method("aplicar_reduccion_dano_phagos"):
+							if evo_p2 and e.has_method("aplicar_reduccion_dano_phagos"):
 								e.aplicar_reduccion_dano_phagos(4.0, 0.65)
 			_generar_onda_choque_acida(global_position)
 

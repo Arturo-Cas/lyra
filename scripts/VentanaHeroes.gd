@@ -526,32 +526,16 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		st_p.set_corner_radius_all(8)
 		st_p.set_content_margin_all(8)
 		_popup_evo_bloqueada.add_theme_stylebox_override("panel", st_p)
-		var lbl_p := Label.new()
-		lbl_p.text = tr("Se desbloquea en el Modo Supervivencia")
-		lbl_p.add_theme_font_size_override("font_size", 12)
-		lbl_p.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
-		_popup_evo_bloqueada.add_child(lbl_p)
+		_lbl_popup_evo_bloqueada = Label.new()
+		_lbl_popup_evo_bloqueada.text = tr("hero_evo_req_hab1")
+		_lbl_popup_evo_bloqueada.add_theme_font_size_override("font_size", 12)
+		_lbl_popup_evo_bloqueada.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+		_lbl_popup_evo_bloqueada.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lbl_popup_evo_bloqueada.custom_minimum_size = Vector2(260, 0)
+		_popup_evo_bloqueada.add_child(_lbl_popup_evo_bloqueada)
 		add_child(_popup_evo_bloqueada)
 
-		_panel_evolucion_hab1.mouse_entered.connect(func():
-			var g := get_node_or_null("/root/GestorGlobal")
-			var desb: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
-			if not desb and _popup_evo_bloqueada != null:
-				_popup_evo_bloqueada.visible = true
-				_popup_evo_bloqueada.global_position = _panel_evolucion_hab1.get_global_rect().position + Vector2(12, -38)
-		)
-		_panel_evolucion_hab1.mouse_exited.connect(func():
-			if _popup_evo_bloqueada != null:
-				_popup_evo_bloqueada.visible = false
-		)
-		_panel_evolucion_hab1.gui_input.connect(func(ev: InputEvent):
-			if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
-				var g := get_node_or_null("/root/GestorGlobal")
-				var desb: bool = g != null and g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
-				if not desb and _popup_evo_bloqueada != null:
-					_popup_evo_bloqueada.visible = not _popup_evo_bloqueada.visible
-					_popup_evo_bloqueada.global_position = _panel_evolucion_hab1.get_global_rect().position + Vector2(12, -38)
-		)
+		_conectar_popup_evo_bloqueada(_panel_evolucion_hab1, "hab1")
 
 	var info_evo := {
 		"lyra": ["hero_evo_lyra_title", "hero_evo_lyra_desc"],
@@ -583,6 +567,67 @@ var _panel_evo_a2: PanelContainer = null
 var _lbl_evo_a2_titulo: Label = null
 var _lbl_evo_a2_desc: Label = null
 var _evo_a2_desplegada: bool = false
+var _lbl_popup_evo_bloqueada: Label = null
+
+func _esta_evo_panel_desbloqueado(tipo_evo: String) -> bool:
+	var g := get_node_or_null("/root/GestorGlobal")
+	if g == null:
+		return false
+	if tipo_evo == "hab1":
+		return g.has_method("esta_evolucion_desbloqueada") and bool(g.call("esta_evolucion_desbloqueada", heroe_seleccionado_id))
+	return g.has_method("esta_evolucion_tier_desbloqueada") and bool(g.call("esta_evolucion_tier_desbloqueada", tipo_evo))
+
+func _texto_requisito_evo(tipo_evo: String) -> String:
+	match tipo_evo:
+		"hab1":
+			return tr("hero_evo_req_hab1")
+		"pasiva_1":
+			return tr("hero_evo_req_p1")
+		"pasiva_2":
+			return tr("hero_evo_req_p2")
+		"segunda_activable":
+			return tr("hero_evo_req_a2")
+	return ""
+
+func _mostrar_popup_evo_bloqueada(panel_ref: Control, tipo_evo: String, alternar: bool = false) -> void:
+	if _popup_evo_bloqueada == null or panel_ref == null:
+		return
+	if _esta_evo_panel_desbloqueado(tipo_evo):
+		_popup_evo_bloqueada.visible = false
+		return
+	if alternar and _popup_evo_bloqueada.visible and str(_popup_evo_bloqueada.get_meta("tipo_evo", "")) == tipo_evo:
+		_popup_evo_bloqueada.visible = false
+		return
+	_popup_evo_bloqueada.set_meta("tipo_evo", tipo_evo)
+	if _lbl_popup_evo_bloqueada != null:
+		_lbl_popup_evo_bloqueada.text = _texto_requisito_evo(tipo_evo)
+	_popup_evo_bloqueada.reset_size()
+	_popup_evo_bloqueada.visible = true
+	var rect_panel: Rect2 = panel_ref.get_global_rect()
+	var tam_popup: Vector2 = _popup_evo_bloqueada.size
+	if tam_popup.x < 40.0 or tam_popup.y < 16.0:
+		tam_popup = _popup_evo_bloqueada.get_combined_minimum_size()
+	var pos := rect_panel.position + Vector2(12.0, -tam_popup.y - 6.0)
+	var vp := get_viewport_rect().size
+	pos.x = clampf(pos.x, 8.0, maxf(8.0, vp.x - tam_popup.x - 8.0))
+	if pos.y < 8.0:
+		pos.y = minf(rect_panel.end.y + 6.0, maxf(8.0, vp.y - tam_popup.y - 8.0))
+	_popup_evo_bloqueada.global_position = pos
+
+func _conectar_popup_evo_bloqueada(panel_ref: Control, tipo_evo: String) -> void:
+	if panel_ref == null:
+		return
+	panel_ref.mouse_entered.connect(func():
+		_mostrar_popup_evo_bloqueada(panel_ref, tipo_evo, false)
+	)
+	panel_ref.mouse_exited.connect(func():
+		if _popup_evo_bloqueada != null:
+			_popup_evo_bloqueada.visible = false
+	)
+	panel_ref.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed:
+			_mostrar_popup_evo_bloqueada(panel_ref, tipo_evo, true)
+	)
 
 func _crear_estilo_btn_evo() -> StyleBoxFlat:
 	var st_btn := StyleBoxFlat.new()
@@ -640,6 +685,8 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 			_evo_p1_desplegada = not _evo_p1_desplegada
 			if _panel_evo_p1 != null:
 				_panel_evo_p1.visible = _evo_p1_desplegada
+			if not _evo_p1_desplegada and _popup_evo_bloqueada != null:
+				_popup_evo_bloqueada.visible = false
 		)
 		var col_p1 := boton_comprar_pasiva1.get_parent()
 		col_p1.add_child(_btn_evo_p1)
@@ -648,6 +695,7 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		_panel_evo_p1 = p1["panel"]
 		_lbl_evo_p1_titulo = p1["titulo"]
 		_lbl_evo_p1_desc = p1["desc"]
+		_conectar_popup_evo_bloqueada(_panel_evo_p1, "pasiva_1")
 		cont_hab.add_child(_panel_evo_p1)
 		var tarjeta_p1: Node = boton_comprar_pasiva1.get_parent().get_parent().get_parent()
 		if tarjeta_p1 != null and tarjeta_p1.get_parent() == cont_hab:
@@ -672,6 +720,8 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 			_evo_p2_desplegada = not _evo_p2_desplegada
 			if _panel_evo_p2 != null:
 				_panel_evo_p2.visible = _evo_p2_desplegada
+			if not _evo_p2_desplegada and _popup_evo_bloqueada != null:
+				_popup_evo_bloqueada.visible = false
 		)
 		var col_p2 := boton_comprar_pasiva2.get_parent()
 		col_p2.add_child(_btn_evo_p2)
@@ -680,6 +730,7 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		_panel_evo_p2 = p2["panel"]
 		_lbl_evo_p2_titulo = p2["titulo"]
 		_lbl_evo_p2_desc = p2["desc"]
+		_conectar_popup_evo_bloqueada(_panel_evo_p2, "pasiva_2")
 		cont_hab.add_child(_panel_evo_p2)
 		var tarjeta_p2: Node = boton_comprar_pasiva2.get_parent().get_parent().get_parent()
 		if tarjeta_p2 != null and tarjeta_p2.get_parent() == cont_hab:
@@ -704,6 +755,8 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 			_evo_a2_desplegada = not _evo_a2_desplegada
 			if _panel_evo_a2 != null:
 				_panel_evo_a2.visible = _evo_a2_desplegada
+			if not _evo_a2_desplegada and _popup_evo_bloqueada != null:
+				_popup_evo_bloqueada.visible = false
 		)
 		var col_a2 := boton_comprar_segunda_act.get_parent()
 		col_a2.add_child(_btn_evo_a2)
@@ -712,6 +765,7 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		_panel_evo_a2 = pa2["panel"]
 		_lbl_evo_a2_titulo = pa2["titulo"]
 		_lbl_evo_a2_desc = pa2["desc"]
+		_conectar_popup_evo_bloqueada(_panel_evo_a2, "segunda_activable")
 		cont_hab.add_child(_panel_evo_a2)
 		var tarjeta_a2: Node = boton_comprar_segunda_act.get_parent().get_parent().get_parent()
 		if tarjeta_a2 != null and tarjeta_a2.get_parent() == cont_hab:
@@ -732,24 +786,35 @@ func _actualizar_paneles_evolucion_pasivas(cont_hab: VBoxContainer) -> void:
 		"macrofago": ["hero_evo_phagos_a2_title", "hero_evo_phagos_a2_desc"],
 		"dendritica": ["hero_evo_aura_a2_title", "hero_evo_aura_a2_desc"]
 	}
+	if _popup_evo_bloqueada != null:
+		_popup_evo_bloqueada.visible = false
+	var desb_p1: bool = _esta_evo_panel_desbloqueado("pasiva_1")
+	var desb_p2: bool = _esta_evo_panel_desbloqueado("pasiva_2")
+	var desb_a2: bool = _esta_evo_panel_desbloqueado("segunda_activable")
+	var color_desb := Color(1.0, 0.90, 0.32)
+	var color_bloq := Color(0.68, 0.72, 0.80)
+	var mod_bloq := Color(0.70, 0.72, 0.78, 0.55)
 	if _lbl_evo_p1_titulo != null and mapa_p1.has(heroe_seleccionado_id):
 		var d1: Array = mapa_p1[heroe_seleccionado_id]
-		_lbl_evo_p1_titulo.text = tr(str(d1[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_p1_titulo.text = tr(str(d1[0])) + (tr("hero_evo_unlocked") if desb_p1 else tr("hero_evo_locked"))
+		_lbl_evo_p1_titulo.add_theme_color_override("font_color", color_desb if desb_p1 else color_bloq)
 		_lbl_evo_p1_desc.text = tr(str(d1[1]))
 		if _panel_evo_p1 != null:
-			_panel_evo_p1.modulate = Color.WHITE
+			_panel_evo_p1.modulate = Color.WHITE if desb_p1 else mod_bloq
 	if _lbl_evo_p2_titulo != null and mapa_p2.has(heroe_seleccionado_id):
 		var d2: Array = mapa_p2[heroe_seleccionado_id]
-		_lbl_evo_p2_titulo.text = tr(str(d2[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_p2_titulo.text = tr(str(d2[0])) + (tr("hero_evo_unlocked") if desb_p2 else tr("hero_evo_locked"))
+		_lbl_evo_p2_titulo.add_theme_color_override("font_color", color_desb if desb_p2 else color_bloq)
 		_lbl_evo_p2_desc.text = tr(str(d2[1]))
 		if _panel_evo_p2 != null:
-			_panel_evo_p2.modulate = Color.WHITE
+			_panel_evo_p2.modulate = Color.WHITE if desb_p2 else mod_bloq
 	if _lbl_evo_a2_titulo != null and mapa_a2.has(heroe_seleccionado_id):
 		var da2: Array = mapa_a2[heroe_seleccionado_id]
-		_lbl_evo_a2_titulo.text = tr(str(da2[0])) + tr("hero_evo_unlocked")
+		_lbl_evo_a2_titulo.text = tr(str(da2[0])) + (tr("hero_evo_unlocked") if desb_a2 else tr("hero_evo_locked"))
+		_lbl_evo_a2_titulo.add_theme_color_override("font_color", color_desb if desb_a2 else color_bloq)
 		_lbl_evo_a2_desc.text = tr(str(da2[1]))
 		if _panel_evo_a2 != null:
-			_panel_evo_a2.modulate = Color.WHITE
+			_panel_evo_a2.modulate = Color.WHITE if desb_a2 else mod_bloq
 
 
 func _actualizar_paneles_habilidades(datos_progreso: Dictionary, pts_disp: int) -> void:

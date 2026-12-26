@@ -207,7 +207,8 @@ func ejecutar_ataque_a_objetivo(objetivo: Node2D) -> bool:
 						if objetivo_ataque_actual.has_method("aplicar_vulnerabilidad_enzimatica"):
 							objetivo_ataque_actual.aplicar_vulnerabilidad_enzimatica(4.0)
 							print("[Aura] ¡Pasiva 2 activada! Vulnerabilidad enzimática aplicada al blanco.")
-							_propagar_vulnerabilidad_catalisis(objetivo_ataque_actual, 2, 180.0)
+							if GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "pasiva_2"):
+								_propagar_vulnerabilidad_catalisis(objetivo_ataque_actual, 2, 180.0)
 					if bono_rayo_plasma > 0.0:
 						var tirada_plasma: float = randf() * 100.0
 						if tirada_plasma <= bono_rayo_plasma:
@@ -372,10 +373,11 @@ func _aplicar_pulso_curativo_en_area() -> void:
 					if aliado.has_method("actualizar_interfaz_visual"):
 						aliado.actualizar_interfaz_visual()
 				# Evolución Pasiva 1: Santuario Vital (reducción de daño + escudo no acumulable por exceso)
-				if aliado.has_method("aplicar_santuario_vital_aura"):
-					aliado.aplicar_santuario_vital_aura(0.75)
-				if exceso_curacion > 0.5 and aliado.has_method("aplicar_escudo_santuario_vital"):
-					aliado.aplicar_escudo_santuario_vital(exceso_curacion)
+				if GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "pasiva_1"):
+					if aliado.has_method("aplicar_santuario_vital_aura"):
+						aliado.aplicar_santuario_vital_aura(0.75)
+					if exceso_curacion > 0.5 and aliado.has_method("aplicar_escudo_santuario_vital"):
+						aliado.aplicar_escudo_santuario_vital(exceso_curacion)
 
 
 func _aplicar_ralentizacion_enemigos_en_area() -> void:

@@ -1720,11 +1720,14 @@ func aplicar_resonancia_vital(duracion: float = 4.0, bono_vel: float = 0.15, es_
 	temporizador_buff_velocidad = duracion
 	bono_velocidad_resonancia = bono_vel
 
-	# Bono de daño (+20% ATK) mientras dure el escudo (sin duplicar si se reactiva)
+	# Bono de daño (+20% ATK) mientras dure el escudo si la evolución Égida Enzimática está desbloqueada
 	if _bono_ataque_egida_enzimatica > 0.0:
 		poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_ataque_egida_enzimatica)
-	_bono_ataque_egida_enzimatica = poder_ataque * 0.20
-	poder_ataque += _bono_ataque_egida_enzimatica
+		_bono_ataque_egida_enzimatica = 0.0
+	var egida_activa: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "segunda_activable")
+	if egida_activa:
+		_bono_ataque_egida_enzimatica = poder_ataque * 0.20
+		poder_ataque += _bono_ataque_egida_enzimatica
 
 	_inicializar_escudo_visual()
 	if escudo_visual != null:
@@ -1773,7 +1776,8 @@ func procesar_resonancia_vital_buffs(delta: float) -> void:
 			if _bono_ataque_egida_enzimatica > 0.0:
 				poder_ataque = maxf(poder_ataque_base, poder_ataque - _bono_ataque_egida_enzimatica)
 				_bono_ataque_egida_enzimatica = 0.0
-			_detonar_egida_enzimatica()
+			if GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "segunda_activable"):
+				_detonar_egida_enzimatica()
 			if not escudo_activo and escudo_visual != null and not es_inmune_al_dano:
 				escudo_visual.visible = false
 				escudo_visual.scale = Vector2.ONE

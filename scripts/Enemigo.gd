@@ -896,12 +896,12 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 			if ultimo_heroe_atacante.has_method("notificar_enemigo_eliminado"):
 				ultimo_heroe_atacante.notificar_enemigo_eliminado(self)
 
-		# Evolución Pasiva 1 de Lyra (Virulencia en Cadena): al morir envenenado, propaga veneno a cercanos
-		if esta_envenenado:
+		# Evolución Pasiva 1 de Lyra (Virulencia en Cadena): al morir envenenado, deja nube de gas si está desbloqueada
+		if esta_envenenado and GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "pasiva_1"):
 			_propagar_virulencia_en_cadena()
 
-		# Evolución Pasiva 2 de Aura (Catálisis Enzimática): al morir vulnerable, reduce enfriamiento de héroes
-		if esta_vulnerable_enzimatico:
+		# Evolución Pasiva 2 de Aura (Catálisis Enzimática): al morir vulnerable, reduce enfriamiento de héroes si está desbloqueada
+		if esta_vulnerable_enzimatico and GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "pasiva_2"):
 			_activar_reduccion_cd_catalisis()
 
 		# Otorgar experiencia al héroe que eliminó a este enemigo:

@@ -114,7 +114,7 @@ var progreso_jugador: Dictionary = {
 const RUTA_GUARDADO_PROGRESO: String = "user://progreso_heroes_celular.json"
 const RUTA_GUARDADO_RECORDS_SUPERVIVENCIA: String = "user://records_supervivencia.json"
 const TOTAL_SESIONES: int = 3
-const TOTAL_NIVELES_CAMPANA: int = 15
+const TOTAL_NIVELES_CAMPANA: int = 14
 const TOTAL_ENTRADAS_ENCICLOPEDIA: int = 8
 const NIVEL_MAXIMO_HEROE_PROGRESO: int = 10
 var sesion_activa: int = 1
@@ -200,7 +200,8 @@ enum DificultadHistoria {
 const MODS_DIFICULTAD: Dictionary = {
 	DificultadHistoria.NORMAL: {
 		"clave": "normal",
-		"nombre": "Normal",
+		"nombre": "Contagio",
+		"nombre_key": "diff_contagion",
 		"vida": 1.0,
 		"dano": 1.0,
 		"defensa": 1.0,
@@ -213,7 +214,8 @@ const MODS_DIFICULTAD: Dictionary = {
 	},
 	DificultadHistoria.DIFICIL: {
 		"clave": "dificil",
-		"nombre": "Difícil",
+		"nombre": "Infección",
+		"nombre_key": "diff_infection",
 		"vida": 1.45,
 		"dano": 1.30,
 		"defensa": 1.20,
@@ -227,6 +229,7 @@ const MODS_DIFICULTAD: Dictionary = {
 	DificultadHistoria.SEPTICEMIA: {
 		"clave": "septicemia",
 		"nombre": "Septicemia",
+		"nombre_key": "diff_septicemia",
 		"vida": 2.0,
 		"dano": 1.65,
 		"defensa": 1.40,
@@ -252,7 +255,10 @@ func obtener_mods_dificultad_actual() -> Dictionary:
 func obtener_nombre_dificultad(dificultad: int = -1) -> String:
 	var d: int = dificultad_actual if dificultad < 0 else dificultad
 	var mods: Dictionary = MODS_DIFICULTAD.get(d, MODS_DIFICULTAD[DificultadHistoria.NORMAL])
-	return str(mods.get("nombre", "Normal"))
+	var clave_tr: String = str(mods.get("nombre_key", ""))
+	if clave_tr != "":
+		return tr(clave_tr)
+	return str(mods.get("nombre", "Contagio"))
 
 func obtener_color_dificultad(dificultad: int = -1) -> Color:
 	var d: int = dificultad_actual if dificultad < 0 else dificultad
@@ -2544,6 +2550,12 @@ func borrar_todo_el_progreso() -> void:
 		"macrofago": false,
 		"dendritica": false
 	}
+	dificultad_actual = DificultadHistoria.NORMAL
+	dificultades_completadas = {
+		"normal": false,
+		"dificil": false,
+		"septicemia": false
+	}
 	escuadron_seleccionado = ["lyra", "macrofago", "dendritica"]
 	escuadron_actualizado.emit(escuadron_seleccionado)
 	reiniciar_estado_partida()
@@ -2595,6 +2607,44 @@ func desbloquear_evolucion_heroe(id_heroe: String) -> void:
 		return
 	evoluciones_habilidad_desbloqueadas[id_heroe] = true
 	guardar_progreso_en_disco()
+
+## Devuelve true si la evolución del tier ("pasiva_1", "pasiva_2", "segunda_activable")
+## está desbloqueada por progreso de dificultad del Modo Historia (en cascada):
+## - Contagio (normal) o superior -> pasiva_1
+## - Infección (dificil) o superior -> pasiva_2
+## - Septicemia -> segunda_activable
+func esta_evolucion_tier_desbloqueada(tipo: String) -> bool:
+	var normal_ok: bool = bool(dificultades_completadas.get("normal", false))
+	var dificil_ok: bool = bool(dificultades_completadas.get("dificil", false))
+	var septi_ok: bool = bool(dificultades_completadas.get("septicemia", false))
+	match tipo:
+		"pasiva_1":
+			return normal_ok or dificil_ok or septi_ok
+		"pasiva_2":
+			return dificil_ok or septi_ok
+		"segunda_activable":
+			return septi_ok
+	return false
+
+## Devuelve true si la evolución de pasiva/activa2 está desbloqueada Y el héroe
+## ya compró la habilidad/pasiva base correspondiente.
+func esta_evolucion_habilidad_activa(id_heroe: String, tipo: String) -> bool:
+	if not esta_evolucion_tier_desbloqueada(tipo):
+		return false
+	var id_norm: String = id_heroe
+	if id_norm == "phagos":
+		id_norm = "macrofago"
+	elif id_norm == "aura":
+		id_norm = "dendritica"
+	var datos: Dictionary = progreso_heroes.get(id_norm, {})
+	match tipo:
+		"pasiva_1":
+			return bool(datos.get("pasiva_1_desbloqueada", false))
+		"pasiva_2":
+			return bool(datos.get("pasiva_2_desbloqueada", false))
+		"segunda_activable":
+			return bool(datos.get("segunda_activable_desbloqueada", false))
+	return false
 
 func registrar_descubrimiento_enciclopedia(id_entrada: String) -> void:
 	if id_entrada == "" or bool(enciclopedia_descubierta.get(id_entrada, false)):
@@ -2653,6 +2703,12 @@ func reiniciar_estado_progreso_en_memoria() -> void:
 		"macrofago": false,
 		"dendritica": false
 	}
+	dificultad_actual = DificultadHistoria.NORMAL
+	dificultades_completadas = {
+		"normal": false,
+		"dificil": false,
+		"septicemia": false
+	}
 	for id_h in progreso_heroes:
 		progreso_heroes[id_h] = {
 			"nivel": 1,
@@ -2696,22 +2752,28 @@ func borrar_sesion(slot: int) -> void:
 func calcular_porcentaje_progreso_datos(datos: Dictionary) -> float:
 	if datos.is_empty():
 		return 0.0
-	# 1. Campaña (60%) - sin contar ítems
+	# 1. Campaña — 14 niveles del Modo Historia (35%) - sin contar ítems
 	var pj: Dictionary = datos.get("progreso_jugador", {}) if datos.get("progreso_jugador", {}) is Dictionary else {}
 	var nivel_max: int = int(pj.get("nivel_maximo_desbloqueado", 1))
 	var misiones_comp: int = int(pj.get("misiones_completadas", 0))
 	var niveles_completados: float = float(clampi(maxi(misiones_comp, nivel_max - 1), 0, TOTAL_NIVELES_CAMPANA))
-	var pct_campana: float = (niveles_completados / float(TOTAL_NIVELES_CAMPANA)) * 60.0
+	var pct_campana: float = (niveles_completados / float(TOTAL_NIVELES_CAMPANA)) * 35.0
 
-	# 2. Enciclopedia celular descubierta (15%)
-	var enc: Dictionary = datos.get("enciclopedia_descubierta", {}) if datos.get("enciclopedia_descubierta", {}) is Dictionary else {}
-	var descubiertos: int = 0
-	for k in enc:
-		if bool(enc[k]):
-			descubiertos += 1
-	var pct_enciclopedia: float = (float(clampi(descubiertos, 0, TOTAL_ENTRADAS_ENCICLOPEDIA)) / float(TOTAL_ENTRADAS_ENCICLOPEDIA)) * 15.0
+	# 2. Dificultades y Evoluciones de Historia en cascada: 9 evoluciones (Pasiva 1, Pasiva 2, 2.ª Hab.) (25%)
+	var difs: Dictionary = datos.get("dificultades_completadas", {}) if datos.get("dificultades_completadas", {}) is Dictionary else {}
+	var normal_ok: bool = bool(difs.get("normal", false))
+	var dificil_ok: bool = bool(difs.get("dificil", false))
+	var septi_ok: bool = bool(difs.get("septicemia", false))
+	var tiers_evo_historia: int = 0
+	if normal_ok or dificil_ok or septi_ok:
+		tiers_evo_historia += 1 # Evoluciones Pasiva 1 (3 héroes)
+	if dificil_ok or septi_ok:
+		tiers_evo_historia += 1 # Evoluciones Pasiva 2 (3 héroes)
+	if septi_ok:
+		tiers_evo_historia += 1 # Evoluciones 2.ª Habilidad (3 héroes)
+	var pct_dificultades_evo: float = (float(tiers_evo_historia) / 3.0) * 25.0
 
-	# 3. Evoluciones de habilidad desbloqueadas (15%)
+	# 3. Evoluciones de 1.ª habilidad en Supervivencia (15%)
 	var evos: Dictionary = datos.get("evoluciones_habilidad_desbloqueadas", {}) if datos.get("evoluciones_habilidad_desbloqueadas", {}) is Dictionary else {}
 	var evos_comp: int = 0
 	for id_h in ["lyra", "macrofago", "dendritica"]:
@@ -2719,7 +2781,15 @@ func calcular_porcentaje_progreso_datos(datos: Dictionary) -> float:
 			evos_comp += 1
 	var pct_evoluciones: float = (float(evos_comp) / 3.0) * 15.0
 
-	# 4. Nivel de los héroes (10%)
+	# 4. Enciclopedia celular descubierta (15%)
+	var enc: Dictionary = datos.get("enciclopedia_descubierta", {}) if datos.get("enciclopedia_descubierta", {}) is Dictionary else {}
+	var descubiertos: int = 0
+	for k in enc:
+		if bool(enc[k]):
+			descubiertos += 1
+	var pct_enciclopedia: float = (float(clampi(descubiertos, 0, TOTAL_ENTRADAS_ENCICLOPEDIA)) / float(TOTAL_ENTRADAS_ENCICLOPEDIA)) * 15.0
+
+	# 5. Nivel de los héroes (10%)
 	var ph: Dictionary = datos.get("progreso_heroes", {}) if datos.get("progreso_heroes", {}) is Dictionary else {}
 	var suma_nivel: float = 0.0
 	for id_h in ["lyra", "macrofago", "dendritica"]:
@@ -2728,7 +2798,7 @@ func calcular_porcentaje_progreso_datos(datos: Dictionary) -> float:
 		suma_nivel += float(nv - 1) / float(NIVEL_MAXIMO_HEROE_PROGRESO - 1)
 	var pct_heroes: float = (suma_nivel / 3.0) * 10.0
 
-	return clampf(pct_campana + pct_enciclopedia + pct_evoluciones + pct_heroes, 0.0, 100.0)
+	return clampf(pct_campana + pct_dificultades_evo + pct_evoluciones + pct_enciclopedia + pct_heroes, 0.0, 100.0)
 
 
 func obtener_resumen_sesion(slot: int) -> Dictionary:

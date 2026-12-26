@@ -454,7 +454,7 @@ func _actualizar_visibilidad_continuar(mostrar_si_existe: bool = true) -> void:
 	if hay_campana:
 		var num_lvl: int = int(GestorGlobal.campana_guardada.get("numero_nivel", 1))
 		var dif_guardada: int = int(GestorGlobal.campana_guardada.get("dificultad_actual", 0))
-		var nombre_dif: String = GestorGlobal.obtener_nombre_dificultad(dif_guardada) if GestorGlobal.has_method("obtener_nombre_dificultad") else "Normal"
+		var nombre_dif: String = GestorGlobal.obtener_nombre_dificultad(dif_guardada) if GestorGlobal.has_method("obtener_nombre_dificultad") else tr("diff_contagion")
 		_boton_continuar_submenu.text = "%s · %s" % [tr("menu_sub_continue") % num_lvl, nombre_dif]
 
 
@@ -465,7 +465,7 @@ func _agregar_selector_dificultad_modal(overlay: ColorRect) -> void:
 	var botones_modal := vbox.get_node_or_null("Botones")
 
 	var lbl_sel := Label.new()
-	lbl_sel.text = "Dificultad del Modo Historia:"
+	lbl_sel.text = tr("menu_diff_label")
 	lbl_sel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_sel.add_theme_font_size_override("font_size", 14)
 	lbl_sel.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0, 1.0))
@@ -478,9 +478,9 @@ func _agregar_selector_dificultad_modal(overlay: ColorRect) -> void:
 	vbox.add_child(hbox_dif)
 
 	var opciones := [
-		{"id": 0, "texto": "Normal", "color": Color(0.32, 0.85, 0.58, 1.0)},
-		{"id": 1, "texto": "Difícil", "color": Color(1.0, 0.68, 0.22, 1.0)},
-		{"id": 2, "texto": "Septicemia", "color": Color(0.95, 0.22, 0.30, 1.0)},
+		{"id": 0, "texto": tr("diff_contagion"), "color": Color(0.32, 0.85, 0.58, 1.0)},
+		{"id": 1, "texto": tr("diff_infection"), "color": Color(1.0, 0.68, 0.22, 1.0)},
+		{"id": 2, "texto": tr("diff_septicemia"), "color": Color(0.95, 0.22, 0.30, 1.0)},
 	]
 	_botones_dificultad_modal.clear()
 	for op in opciones:
@@ -545,16 +545,16 @@ func _actualizar_estado_selector_dificultad() -> void:
 	if _lbl_info_dificultad_modal != null:
 		match _dificultad_seleccionada_menu:
 			0:
-				_lbl_info_dificultad_modal.text = "Experiencia estándar del modo historia."
+				_lbl_info_dificultad_modal.text = tr("menu_diff_desc_contagion")
 				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(0.65, 0.92, 0.78, 1.0))
 			1:
-				_lbl_info_dificultad_modal.text = "Enemigos más resistentes y agresivos (+Vida, +Daño, +Defensa, +XP y Drops)."
+				_lbl_info_dificultad_modal.text = tr("menu_diff_desc_infection")
 				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(1.0, 0.82, 0.48, 1.0))
 			2:
-				_lbl_info_dificultad_modal.text = "Desafío extremo: patógenos letales (+100% Vida, +65% Daño, +50% XP y +30% Drops)."
+				_lbl_info_dificultad_modal.text = tr("menu_diff_desc_septicemia")
 				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
 		if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada") and not GestorGlobal.esta_dificultad_desbloqueada(2):
-			_lbl_info_dificultad_modal.text += "\n(Completa la historia en Difícil para desbloquear Septicemia)"
+			_lbl_info_dificultad_modal.text += "\n" + tr("menu_diff_unlock_septicemia")
 
 
 func _al_pulsar_continuar_campana() -> void:
