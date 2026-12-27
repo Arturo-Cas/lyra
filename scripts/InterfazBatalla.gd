@@ -2428,10 +2428,12 @@ func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartad
 
 			if it is Item and it.icono != null:
 				rect_item.texture = it.icono
+				rect_item.material = Item.crear_material_rareza(it.rareza)
 			elif it is Item:
 				var ruta_ic = "res://sprites/Items/Iconos/%s.png" % it.id
 				if ResourceLoader.exists(ruta_ic):
 					rect_item.texture = load(ruta_ic)
+				rect_item.material = Item.crear_material_rareza(it.rareza)
 
 			# Marco decorativo con el color de la rareza
 			var marco: PanelContainer = PanelContainer.new()

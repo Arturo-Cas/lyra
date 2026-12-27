@@ -366,3 +366,56 @@ func mejorar_nivel() -> bool:
 	else:
 		push_warning("[Item] " + nombre + " ya ha alcanzado el nivel máximo (Nivel 10).")
 		return false
+
+
+const RUTA_SHADER_RAREZA: String = "res://shaders/rareza_item_brillo.gdshader"
+static var _cache_shader_rareza: Shader = null
+static var _cache_materiales_rareza: Dictionary = {}
+
+## Devuelve un ShaderMaterial compartido que añade un halo/contorno del color de rareza
+## (y pulso + destello diagonal en Legendario y Reliquia) sin teñir los colores del ícono.
+static func crear_material_rareza(r: Rareza) -> ShaderMaterial:
+	var clave: int = int(r)
+	if _cache_materiales_rareza.has(clave):
+		var existente = _cache_materiales_rareza[clave]
+		if existente is ShaderMaterial:
+			return existente as ShaderMaterial
+	if _cache_shader_rareza == null and ResourceLoader.exists(RUTA_SHADER_RAREZA):
+		_cache_shader_rareza = load(RUTA_SHADER_RAREZA) as Shader
+	if _cache_shader_rareza == null:
+		return null
+	var mat := ShaderMaterial.new()
+	mat.shader = _cache_shader_rareza
+	match r:
+		Rareza.COMUN:
+			mat.set_shader_parameter("color_rareza", Color(0.82, 0.85, 0.90, 0.85))
+			mat.set_shader_parameter("intensidad_borde", 0.50)
+			mat.set_shader_parameter("velocidad_pulso", 0.0)
+			mat.set_shader_parameter("fuerza_shimmer", 0.0)
+			mat.set_shader_parameter("grosor_halo", 1.0)
+		Rareza.RARO:
+			mat.set_shader_parameter("color_rareza", Color(0.22, 0.65, 1.0, 0.95))
+			mat.set_shader_parameter("intensidad_borde", 0.85)
+			mat.set_shader_parameter("velocidad_pulso", 0.0)
+			mat.set_shader_parameter("fuerza_shimmer", 0.0)
+			mat.set_shader_parameter("grosor_halo", 1.15)
+		Rareza.EPICO:
+			mat.set_shader_parameter("color_rareza", Color(0.75, 0.25, 1.0, 1.0))
+			mat.set_shader_parameter("intensidad_borde", 1.05)
+			mat.set_shader_parameter("velocidad_pulso", 2.2)
+			mat.set_shader_parameter("fuerza_shimmer", 0.0)
+			mat.set_shader_parameter("grosor_halo", 1.25)
+		Rareza.LEGENDARIO:
+			mat.set_shader_parameter("color_rareza", Color(1.0, 0.78, 0.14, 1.0))
+			mat.set_shader_parameter("intensidad_borde", 1.25)
+			mat.set_shader_parameter("velocidad_pulso", 3.2)
+			mat.set_shader_parameter("fuerza_shimmer", 0.42)
+			mat.set_shader_parameter("grosor_halo", 1.4)
+		Rareza.RELIQUIA:
+			mat.set_shader_parameter("color_rareza", Color(1.0, 0.22, 0.58, 1.0))
+			mat.set_shader_parameter("intensidad_borde", 1.55)
+			mat.set_shader_parameter("velocidad_pulso", 4.4)
+			mat.set_shader_parameter("fuerza_shimmer", 0.60)
+			mat.set_shader_parameter("grosor_halo", 1.6)
+	_cache_materiales_rareza[clave] = mat
+	return mat

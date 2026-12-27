@@ -537,11 +537,11 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	if vida_actual > 0.0:
 		if _tiene_mejora("pasiva_1"):
 			var evo_p1: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("macrofago", "pasiva_1")
-			if randf() < 0.22:
+			if randf() < 0.12:
 				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
-				if evo_p1:
-					defensa += 0.5
-					print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.5 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
+				if evo_p1 and randf() < 0.50:
+					defensa += 0.2
+					print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.2 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
 			if evo_p1 and vida_actual <= vida_maxima * 0.35 and not has_meta("regen_emergencia_fagocitosis"):
 				set_meta("regen_emergencia_fagocitosis", true)
 				var tw_reg := create_tween()

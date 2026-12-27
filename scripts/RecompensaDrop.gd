@@ -267,21 +267,25 @@ func actualizar_aspecto_visual() -> void:
 				sprite_icono.texture = load(ruta_moneda)
 				sprite_icono.scale = Vector2(1.1, 1.1)
 				sprite_icono.modulate = Color.WHITE
+				sprite_icono.material = null
 		elif tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO and artefacto_recompensa != null and artefacto_recompensa.icono != null:
 			sprite_icono.texture = artefacto_recompensa.icono
 			sprite_icono.scale = Vector2(1.0, 1.0)
 			sprite_icono.modulate = Color.WHITE
+			sprite_icono.material = Item.crear_material_rareza(artefacto_recompensa.rareza)
 		elif tipo_recompensa == TipoRecompensa.ARTEFACTO_DIRECTO and artefacto_recompensa != null:
 			var ruta_icono_alt = "res://sprites/Items/Iconos/%s.png" % artefacto_recompensa.id
 			if ResourceLoader.exists(ruta_icono_alt):
 				sprite_icono.texture = load(ruta_icono_alt)
 				sprite_icono.scale = Vector2(1.0, 1.0)
 				sprite_icono.modulate = Color.WHITE
+				sprite_icono.material = Item.crear_material_rareza(artefacto_recompensa.rareza)
 			else:
 				var tex_def = load("res://sprites/Items/Iconos/lente_bio_optica.png")
 				sprite_icono.texture = tex_def
 				sprite_icono.scale = Vector2(1.0, 1.0)
 				sprite_icono.modulate = color_rareza
+				sprite_icono.material = null
 		elif tipo_recompensa == TipoRecompensa.MATERIAL_MEJORA:
 			# Para materiales, usamos un sprite celular con tinte de rareza
 			var ruta_mat = "res://sprites/Items/Iconos/nucleo_mitocondrial.png"

@@ -1155,10 +1155,32 @@ func _refrescar_ranuras_heroe_obj() -> void:
 			btn_slot.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			# Mostrar únicamente el icono/sprite del ítem en el slot, sin nombre ni nivel
 			btn_slot.text = ""
-			btn_slot.modulate = item_en_slot.obtener_color_rareza()
+			btn_slot.modulate = Color.WHITE
+			var col_slot: Color = item_en_slot.obtener_color_rareza()
+			var st_slot := StyleBoxFlat.new()
+			st_slot.bg_color = Color(0.07, 0.10, 0.16, 0.94)
+			st_slot.border_color = col_slot
+			st_slot.set_border_width_all(2)
+			st_slot.set_corner_radius_all(6)
+			btn_slot.add_theme_stylebox_override("normal", st_slot)
+			var st_slot_h := st_slot.duplicate() as StyleBoxFlat
+			st_slot_h.bg_color = Color(0.13, 0.17, 0.25, 0.98)
+			btn_slot.add_theme_stylebox_override("hover", st_slot_h)
+			btn_slot.add_theme_stylebox_override("pressed", st_slot_h)
 			if item_en_slot.icono != null:
-				btn_slot.icon = item_en_slot.icono
-				btn_slot.expand_icon = true
+				var rect_slot := TextureRect.new()
+				rect_slot.texture = item_en_slot.icono
+				rect_slot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				rect_slot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				rect_slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				rect_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				rect_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				rect_slot.offset_left = 4
+				rect_slot.offset_top = 4
+				rect_slot.offset_right = -4
+				rect_slot.offset_bottom = -4
+				rect_slot.material = Item.crear_material_rareza(item_en_slot.rareza)
+				btn_slot.add_child(rect_slot)
 
 			var item_ref = item_en_slot
 			btn_slot.mouse_entered.connect(_al_hover_objeto_sfx)
@@ -1248,11 +1270,34 @@ func _refrescar_cuadricula_items() -> void:
 		btn_item.custom_minimum_size = Vector2(58, 58)
 		
 		if item.icono != null:
-			btn_item.icon = item.icono
-			btn_item.expand_icon = true
-			btn_item.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var icon_rect := TextureRect.new()
+			icon_rect.texture = item.icono
+			icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			icon_rect.offset_left = 5
+			icon_rect.offset_top = 5
+			icon_rect.offset_right = -5
+			icon_rect.offset_bottom = -5
+			icon_rect.material = Item.crear_material_rareza(item.rareza)
+			btn_item.add_child(icon_rect)
 		else:
 			btn_item.text = item.nombre.substr(0, 4)
+
+		var col_rar: Color = item.obtener_color_rareza()
+		var st_rar := StyleBoxFlat.new()
+		st_rar.bg_color = Color(0.07, 0.10, 0.16, 0.92)
+		st_rar.border_color = col_rar
+		st_rar.set_border_width_all(2 if item.rareza >= Item.Rareza.EPICO else 1)
+		st_rar.set_corner_radius_all(6)
+		btn_item.add_theme_stylebox_override("normal", st_rar)
+		var st_rar_h := st_rar.duplicate() as StyleBoxFlat
+		st_rar_h.bg_color = Color(0.13, 0.17, 0.25, 0.96)
+		st_rar_h.set_border_width_all(2)
+		btn_item.add_theme_stylebox_override("hover", st_rar_h)
+		btn_item.add_theme_stylebox_override("pressed", st_rar_h)
 
 		btn_item.tooltip_text = "%s (Nv. %d)\n%s\n[Clic derecho o Ctrl+Clic para seleccionar para venta]" % [item.nombre, item.nivel, item.obtener_descripcion_efecto()]
 		btn_item.modulate = Color.WHITE
@@ -1387,11 +1432,14 @@ func _refrescar_panel_detalles_obj() -> void:
 
 	if icono_detalle_grande != null:
 		icono_detalle_grande.texture = it.icono
+		icono_detalle_grande.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if descubierto:
 			icono_detalle_grande.modulate = Color.WHITE
+			icono_detalle_grande.material = Item.crear_material_rareza(it.rareza)
 		else:
 			# Silueta oscura en el panel de detalles para ítems no desbloqueados
 			icono_detalle_grande.modulate = Color(0.15, 0.17, 0.22, 0.8)
+			icono_detalle_grande.material = null
 
 	if etiqueta_detalle_nombre_obj != null:
 		if descubierto:

@@ -53,7 +53,7 @@ Upgrade (3 pts): On a long-range move order (> ranged attack range), Lyra telepo
 skill_lyra_act2_title,Activable 2: Ráfaga Sucesiva de Flechas,Active 2: Rapid Arrow Barrage
 skill_lyra_act2_desc,Desata una rápida sucesión de 5 flechas direccionadas de alto impacto hacia el blanco dentro de su alcance.,Unleashes a rapid succession of 5 high-impact aimed arrows at the target within range.
 skill_phagos_p1_title,Pasiva 1: Regeneración Fagocítica Permanente,Passive 1: Permanent Phagocytic Regeneration
-skill_phagos_p1_desc,"Tiene una probabilidad permanente del 22% de restaurar salud al recibir cualquier impacto, sin necesidad de tener el escudo activo.","Has a permanent 22% chance to restore health upon taking any hit, even without the shield active."
+skill_phagos_p1_desc,"Tiene una probabilidad permanente del 12% de restaurar salud al recibir cualquier impacto, sin necesidad de tener el escudo activo.","Has a permanent 12% chance to restore health upon taking any hit, even without the shield active."
 skill_phagos_p2_title,Pasiva 2: Contraataque Ácido con Escudo,Passive 2: Acid Shield Counterattack
 skill_phagos_p2_desc,Mientras el Escudo Fagocítico esté activo devuelve un 35% del daño recibido en cuerpo a cuerpo y ralentiza al atacante.,While Phagocytic Shield is active it reflects 35% of melee damage taken and slows the attacker.
 skill_phagos_act1_title,Activable 1: Escudo Fagocítico (Base Nivel 1) + Mejora,Active 1: Phagocytic Shield (Base Level 1) + Upgrade
@@ -300,7 +300,7 @@ hero_evo_lyra_p1_desc,"Cuando un enemigo muere envenenado, deja una nube de gas 
 hero_evo_lyra_p2_title,EVOLUCIÓN PASIVA 2: Cosecha Desatada,Passive 2 Evolution: Unleashed Harvest
 hero_evo_lyra_p2_desc,"Cada enemigo eliminado mientras Desatada está activa aumenta la vida máxima de Lyra (+5 PV) y cura esa misma cantidad. Sin límite por ahora (pruebas).","Each enemy defeated while Unleashed is active increases Lyra's max HP (+5 HP) and heals that amount. No cap for now (testing)."
 hero_evo_phagos_p1_title,EVOLUCIÓN PASIVA 1: Fagocitosis Adaptativa,Passive 1 Evolution: Adaptive Phagocytosis
-hero_evo_phagos_p1_desc,"Cada vez que se activa su curación al recibir daño, Phagos gana armadura permanente (+0.5 Defensa). Al bajar al 35% de PV o menos, activa regeneración temporal.","Whenever his healing on hit triggers, Phagos permanently gains armor (+0.5 Defense). When dropping to 35% HP or less, he activates temporary regeneration."
+hero_evo_phagos_p1_desc,"Cuando se activa su curación al recibir daño, tiene un 50% de probabilidad de ganar armadura permanente (+0.2 Defensa). Al bajar al 35% de PV o menos, activa regeneración temporal.","When his healing on hit triggers, Phagos has a 50% chance to permanently gain armor (+0.2 Defense). When dropping to 35% HP or less, he activates temporary regeneration."
 hero_evo_phagos_p2_title,EVOLUCIÓN PASIVA 2: Corrosión Virulenta,Passive 2 Evolution: Virulent Corrosion
 hero_evo_phagos_p2_desc,"Con el escudo activo, refleja daño en un área con una onda expansiva amarilla brillante, ralentiza y marca a los enemigos con ↓ ATK para reducir su daño temporalmente.","While his shield is active, reflects damage in an area with a bright yellow shockwave, slowing enemies and marking them with ↓ ATK to temporarily reduce their damage."
 hero_evo_aura_p1_title,EVOLUCIÓN PASIVA 1: Santuario Vital,Passive 1 Evolution: Vital Sanctuary
