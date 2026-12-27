@@ -66,9 +66,9 @@ func _physics_process(delta: float) -> void:
 		_tiempo_buff_instinto -= delta
 		if _tiempo_buff_instinto <= 0.0:
 			_tiempo_buff_instinto = 0.0
-			if _tiempo_ataque_base_instinto > 0.0:
-				tiempo_entre_ataques = _tiempo_ataque_base_instinto
-				_tiempo_ataque_base_instinto = -1.0
+			_tiempo_ataque_base_instinto = -1.0
+			var factor_desatada: float = multiplicador_cadencia_desatada if desatada_activa else 1.0
+			tiempo_entre_ataques = maxf(0.28, tiempo_ataques_base * factor_desatada)
 	if not esta_totalmente_inmovil:
 		listo_para_atacar = false
 		if modo_combate_actual != ModoCombate.REPOSO:
@@ -189,7 +189,7 @@ func _registrar_ataque_instinto_cazadora() -> void:
 	_contador_instinto_cazadora += 1
 	if _contador_instinto_cazadora % 3 == 0 and _cd_instinto_cazadora <= 0.0 and _tiempo_buff_instinto <= 0.0:
 		_tiempo_ataque_base_instinto = tiempo_entre_ataques
-		tiempo_entre_ataques = maxf(0.22, tiempo_entre_ataques * 0.65)
+		tiempo_entre_ataques = maxf(0.28, tiempo_entre_ataques * 0.65)
 		_tiempo_buff_instinto = 2.5
 		_cd_instinto_cazadora = 6.0
 		var escena_raiz = _obtener_escena_actual()
@@ -439,7 +439,7 @@ func _obtener_nivel_perk_sup_o_global(id_perk: String) -> int:
 		return 1
 	return 0
 func desactivar_desatada() -> void:
-	_bono_dano_crono_activo = 0.0
+	_finalizar_crono_desatada()
 	super.desactivar_desatada()
 	ejecutando_rafaga = false
 	if animated_sprite_2d != null:
