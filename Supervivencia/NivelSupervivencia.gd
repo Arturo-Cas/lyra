@@ -2008,6 +2008,16 @@ func _actualizar_jefe(delta: float) -> void:
 				_topes_rotos_jefe += 1
 				if is_instance_valid(jefe) and "vida_vortice" in jefe and float(jefe.get("vida_vortice")) <= 0.0:
 					_nihil_derrotados_sup += 1
+					var inv_rel := get_node_or_null("/root/GlobalInventory")
+					if inv_rel != null and inv_rel.has_method("agregar_artefacto"):
+						var ids_pos: Array = inv_rel.obtener_ids_items_poseidos() if inv_rel.has_method("obtener_ids_items_poseidos") else []
+						var reliquia: Item = FabricaDeDrops.intentar_drop_reliquia_nihil(0.15, ids_pos)
+						if reliquia != null:
+							inv_rel.agregar_artefacto(reliquia)
+							print("[Supervivencia] ¡RELIQUIA OBTENIDA DE NIHIL! -> ", reliquia.nombre)
+							var script_num := load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+							if script_num != null and script_num.has_method("crear_texto") and jefe is Node2D:
+								script_num.crear_texto(self, (jefe as Node2D).global_position + Vector2(0, -60), "%s: %s" % [tr("relic_obtained_toast"), tr(reliquia.nombre)], Color(1.0, 0.22, 0.58, 1.0), 16)
 				print("[Supervivencia] ¡Jefe eliminado! Tope de escalado enemigo ampliado a nivel %d." % _topes_rotos_jefe)
 
 				if get_node_or_null("PantallaMejorasSupervivencia") == null and not panel_fin.visible:

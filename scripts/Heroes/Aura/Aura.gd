@@ -289,6 +289,7 @@ func ejecutar_habilidad_aura() -> void:
 
 func ejecutar_escudo_resonancia_aliados() -> void:
 	cooldown_escudo_aliados_restante = COOLDOWN_ESCUDO_ALIADOS_AURA
+	aplicar_reloj_mitosis_hab2()
 	print("[Aura] ¡SEGUNDA ACTIVABLE ACTIVADA! Escudo de Resonancia Vital desplegado a aliados y Aura.")
 	if not atacando and not ejecutando_cast_curar:
 		_cambiar_estado_sprite("curar")
@@ -304,11 +305,12 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 	else:
 		if gestor != null and gestor.has_method("reproducir_sfx_aura_escudo"):
 			gestor.reproducir_sfx_aura_escudo()
+	var dur_escudo_aura: float = 5.0 * (1.0 + bono_escudo_duracion_cd_vel / 100.0)
 	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if aliado.has_method("aplicar_resonancia_vital"):
-				aliado.aplicar_resonancia_vital(5.0, 0.20, tiene_resonancia_cadena)
+				aliado.aplicar_resonancia_vital(dur_escudo_aura, 0.20, tiene_resonancia_cadena)
 			if tiene_resonancia_cadena:
 				if aliado.has_method("curar_vida") and "vida_maxima" in aliado:
 					aliado.curar_vida(aliado.vida_maxima * 0.25)

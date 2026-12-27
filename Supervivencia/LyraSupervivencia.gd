@@ -295,6 +295,7 @@ func activar_segunda_habilidad() -> bool:
 		print("[Lyra] Ráfaga no activada: enemigo fuera del alcance de distancia.")
 		return false
 	iniciar_rafaga_flechas()
+	aplicar_reloj_mitosis_hab2()
 	segunda_habilidad_activada.emit("Ráfaga de Flechas", COOLDOWN_RAFAGA)
 	return true
 func iniciar_rafaga_flechas() -> void:

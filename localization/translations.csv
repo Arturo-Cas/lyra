@@ -728,3 +728,25 @@ surv_ind_boss,⚠ JEFE,⚠ BOSS
 surv_ind_tomb,✝ TUMBA,✝ TOMB
 surv_ind_containment,⚠ CONTENCIÓN,⚠ CONTAINMENT
 surv_hard_mode_warning,⚠ MODO DIFÍCIL: Se recomienda tener a los héroes en Nivel 10.,⚠ HARD MODE: Having your heroes at Level 10 is recommended.
+Reliquia,Reliquia,Relic
+Esencia Carmesí,Esencia Carmesí,Crimson Essence
+relic_obtained_toast,¡RELIQUIA!,RELIC!
++%d Defensa,+%d Defensa,+%d Defense
+item_fx_hp_to_atk,+%.1f%% PV Máx. como Daño,+%.1f%% Max HP as Damage
+item_fx_def_regen_pulse,Regen %.1f%% DEF/s y pulso de daño al golpe,Regen %.1f%% DEF/s & damage pulse on hit
+item_fx_shield_dur_cd,+%.1f%% Dur. Escudo y CD por Vel. Atq. aliada,+%.1f%% Shield Dur. & CD via ally Atk. Spd.
+item_fx_status_siphon,Cura %d PV al morir enemigo con Veneno/VUL/Quemadura,Heals %d HP when Poisoned/VUL/Burned enemy dies
+item_fx_hab2_cd_hab1,-%.1f%% CD de 1.ª Hab. al usar 2.ª Hab.,-%.1f%% 1st Skill CD on 2nd Skill use
+item_fx_shield_overdrive,+%.1f%% Daño y +%.1f%% Vel. Atq. con escudo activo,+%.1f%% Damage & +%.1f%% Atk. Spd. while shielded
+Sifón de Toxina Celular,Sifón de Toxina Celular,Cellular Toxin Siphon
+"Artefacto universal: cuando muere un enemigo afectado por Veneno, Vulnerabilidad Enzimática o Quemadura, cura al portador.","Artefacto universal: cuando muere un enemigo afectado por Veneno, Vulnerabilidad Enzimática o Quemadura, cura al portador.","Universal artifact: when an enemy affected by Poison, Enzymatic Vulnerability, or Burn dies, heals the carrier."
+Reloj de Mitosis Acelerada,Reloj de Mitosis Acelerada,Accelerated Mitosis Hourglass
+"Artefacto universal: cada vez que el portador usa su 2.ª habilidad, reduce el enfriamiento restante de su 1.ª habilidad.","Artefacto universal: cada vez que el portador usa su 2.ª habilidad, reduce el enfriamiento restante de su 1.ª habilidad.","Universal artifact: whenever the carrier uses their 2nd skill, reduces the remaining cooldown of their 1st skill."
+Núcleo de Égida Reactiva,Núcleo de Égida Reactiva,Reactive Aegis Core
+"Artefacto universal: mientras el portador tenga cualquier escudo activo, aumenta su daño de ataque y velocidad de ataque.","Artefacto universal: mientras el portador tenga cualquier escudo activo, aumenta su daño de ataque y velocidad de ataque.","Universal artifact: while the carrier has any active shield, increases attack damage and attack speed."
+Corazón de Hemoglobina Carmesí,Corazón de Hemoglobina Carmesí,Crimson Hemoglobin Heart
+"Reliquia exclusiva de Lyra: convierte un porcentaje de la vida máxima en daño adicional. Sinergia total con Cosecha Desatada.","Reliquia exclusiva de Lyra: convierte un porcentaje de la vida máxima en daño adicional. Sinergia total con Cosecha Desatada.","Lyra-exclusive relic: converts a percentage of max HP into bonus damage. Full synergy with Unleashed Harvest."
+Coraza de Queratina Regenerativa,Coraza de Queratina Regenerativa,Regenerative Keratin Carapace
+"Reliquia exclusiva de Phagos: regenera vida por segundo según la defensa y libera un pulso dañino proporcional a la defensa al recibir golpes.","Reliquia exclusiva de Phagos: regenera vida por segundo según la defensa y libera un pulso dañino proporcional a la defensa al recibir golpes.","Phagos-exclusive relic: regenerates HP per second based on defense and unleashes a defense-scaling damage pulse when hit."
+Esfera de Resonancia Pura,Esfera de Resonancia Pura,Pure Resonance Sphere
+"Reliquia exclusiva de Aura: prolonga la duración de los escudos y otorga a los aliados protegidos reducción de enfriamiento según la vel. de ataque de Aura.","Reliquia exclusiva de Aura: prolonga la duración de los escudos y otorga a los aliados protegidos reducción de enfriamiento según la vel. de ataque de Aura.","Aura-exclusive relic: extends shield duration and grants shielded allies cooldown reduction scaling with Aura's attack speed."

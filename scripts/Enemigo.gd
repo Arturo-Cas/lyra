@@ -904,6 +904,17 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 		if esta_vulnerable_enzimatico and GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("dendritica", "pasiva_2"):
 			_activar_reduccion_cd_catalisis()
 
+		# Sifón de Toxina Celular (Legendario Universal): si muere con Veneno, Vulnerabilidad Enzimática o Quemadura, cura al portador
+		var esta_quemado_sup: bool = get_node_or_null("EfectoQuemaduraEnemigo") != null
+		if esta_envenenado or esta_vulnerable_enzimatico or esta_quemado_sup:
+			for h in get_tree().get_nodes_in_group("heroes"):
+				if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
+					if "vida_actual" in h and float(h.vida_actual) <= 0.0:
+						continue
+					if "bono_sifon_estados_al_matar" in h and float(h.bono_sifon_estados_al_matar) > 0.0:
+						if h.has_method("curar_vida"):
+							h.curar_vida(float(h.bono_sifon_estados_al_matar))
+
 		# Otorgar experiencia al héroe que eliminó a este enemigo:
 		_otorgar_experiencia_a_asesino()
 

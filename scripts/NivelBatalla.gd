@@ -264,6 +264,16 @@ func _ready() -> void:
 		if nodo_jefe_final.has_signal("jefe_derrotado"):
 			nodo_jefe_final.jefe_derrotado.connect(func():
 				print("[NivelBatalla] ¡Jefe final Nihil derrotado y disuelto! Activando pantalla de victoria...")
+				var inv_rel := get_node_or_null("/root/GlobalInventory")
+				if inv_rel != null and inv_rel.has_method("agregar_artefacto"):
+					var ids_pos: Array = inv_rel.obtener_ids_items_poseidos() if inv_rel.has_method("obtener_ids_items_poseidos") else []
+					var reliquia: Item = FabricaDeDrops.intentar_drop_reliquia_nihil(0.15, ids_pos)
+					if reliquia != null:
+						inv_rel.agregar_artefacto(reliquia)
+						print("[NivelBatalla] ¡RELIQUIA OBTENIDA DE NIHIL! -> ", reliquia.nombre)
+						var script_num := load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+						if script_num != null and script_num.has_method("crear_texto") and nodo_jefe_final is Node2D:
+							script_num.crear_texto(self, (nodo_jefe_final as Node2D).global_position + Vector2(0, -60), "%s: %s" % [tr("relic_obtained_toast"), tr(reliquia.nombre)], Color(1.0, 0.22, 0.58, 1.0), 16)
 				_eliminar_todos_los_enemigos_restantes()
 				if temporizador_oleadas != null:
 					temporizador_oleadas.stop()

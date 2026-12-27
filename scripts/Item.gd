@@ -15,7 +15,8 @@ enum Rareza {
 	COMUN,      # Nivel estándar de artefacto celular (Gris / Blanco)
 	RARO,       # Artefacto purificado de calidad superior (Azul / Cian)
 	EPICO,      # Estructura molecular avanzada (Violeta / Púrpura)
-	LEGENDARIO  # Reliquia genética perfecta de máxima potencia (Dorado / Naranja)
+	LEGENDARIO, # Reliquia genética perfecta de máxima potencia (Dorado / Naranja)
+	RELIQUIA    # Reliquia única exclusiva de héroe (Magenta / Carmesí Bioluminiscente #FF3894)
 }
 
 ## Efectos pasivos que un objeto puede otorgar al héroe celular que lo equipe.
@@ -42,7 +43,14 @@ enum TipoEfecto {
 	INVULNERABILIDAD_TEMPORAL,   # Al recibir daño letal, se activa un domo celular de invulnerabilidad
 	RAYO_CONDUCTOR_PLASMA,       # Los proyectiles tienen probabilidad de encadenar un rayo a otro patógeno
 	BURBUJA_SALVAVIDAS,          # Crea un escudo que absorbe un porcentaje de la vida máxima cada 12s
-	INVISIBILIDAD_AL_MATAR       # Probabilidad al matar de volverse invisible e inalcanzable temporalmente
+	INVISIBILIDAD_AL_MATAR,      # Probabilidad al matar de volverse invisible e inalcanzable temporalmente
+	DEFENSA_EXTRA,               # Incrementa la defensa plana del portador
+	DANO_POR_VIDA_MAX,           # Añade daño de ataque equivalente a un % de la vida máxima (Reliquia de Lyra)
+	REGEN_Y_PULSO_POR_DEFENSA,   # Regenera PV/s según % de defensa y devuelve pulso de daño al recibir golpe (Reliquia de Phagos)
+	ESCUDO_DURACION_Y_CD_VEL,    # Extiende duración de escudos y reduce CD de aliados con escudo según % Vel. Ataque (Reliquia de Aura)
+	SIFON_ESTADOS_AL_MATAR,      # Al morir un enemigo envenenado, vulnerable o quemado, cura al portador
+	REDUCIR_CD_HAB1_CON_HAB2,    # Al activar la 2.ª habilidad, reduce el enfriamiento restante de la 1.ª habilidad
+	OVERDRIVE_CON_ESCUDO         # Mientras tenga cualquier escudo activo, otorga +% de daño y +% vel. de ataque
 }
 
 # --- ALIAS EN INGLÉS PARA COMPATIBILIDAD DIDÁCTICA ---
@@ -102,6 +110,8 @@ const MAGO = RolCelular.TODOS
 @export_group("Restricciones de Rol")
 ## Lista de roles que pueden equipar este objeto. Si incluye RolCelular.TODOS o está vacío, cualquier héroe puede usarlo.
 @export var roles_permitidos: Array = [RolCelular.TODOS]
+## Si no está vacío, restringe el objeto exclusivamente a un héroe ("lyra", "macrofago", "dendritica").
+@export var heroe_exclusivo: String = ""
 
 @export_group("Efecto Pasivo y Estadísticas")
 ## Tipo de beneficio pasivo que confiere el objeto al portador.
@@ -176,6 +186,19 @@ func es_compatible_con_rol(roles_del_heroe: Array) -> bool:
 	return false
 
 
+func es_compatible_con_heroe(id_heroe: String, roles_del_heroe: Array) -> bool:
+	if heroe_exclusivo != "":
+		var norm: String = id_heroe.to_lower().strip_edges()
+		if norm == "phagos" or norm == "titán fagocito" or norm == "titan fagocito":
+			norm = "macrofago"
+		elif norm == "aura" or norm == "centinela dendrítica" or norm == "centinela dendritica":
+			norm = "dendritica"
+		var excl: String = heroe_exclusivo.to_lower().strip_edges()
+		if norm != excl:
+			return false
+	return es_compatible_con_rol(roles_del_heroe)
+
+
 # Función para obtener el color representativo según la rareza del objeto.
 # Qué hace: Mapea cada valor del enum Rareza a un objeto Color de Godot.
 # Para qué sirve: Tinte visual en bordes de ranuras, texto de nombres o fondos de tarjeta en el menú.
@@ -190,6 +213,8 @@ func obtener_color_rareza() -> Color:
 			return Color(0.7, 0.2, 1.0, 1.0) # Púrpura biológico
 		Rareza.LEGENDARIO:
 			return Color(1.0, 0.75, 0.1, 1.0) # Dorado ámbar
+		Rareza.RELIQUIA:
+			return Color(1.0, 0.22, 0.58, 1.0) # Magenta / Carmesí Bioluminiscente #FF3894
 		_:
 			return Color.WHITE
 
@@ -208,6 +233,8 @@ func obtener_texto_rareza() -> String:
 			return "Épico"
 		Rareza.LEGENDARIO:
 			return "Legendario"
+		Rareza.RELIQUIA:
+			return "Reliquia"
 		_:
 			return "Desconocido"
 
@@ -217,6 +244,16 @@ func obtener_texto_rareza() -> String:
 # Para qué sirve: Brindar retroalimentación visual inmediata al jugador sobre qué clases celulares pueden equipar el objeto.
 # Cómo funciona: Itera sobre 'roles_permitidos' o evalúa si está vacío/contiene 'TODOS'.
 func obtener_texto_roles_permitidos() -> String:
+	if heroe_exclusivo != "":
+		match heroe_exclusivo.to_lower().strip_edges():
+			"lyra":
+				return "[Lyra]"
+			"macrofago", "phagos":
+				return "[Phagos]"
+			"dendritica", "aura":
+				return "[Aura]"
+			_:
+				return "[%s]" % heroe_exclusivo.capitalize()
 	if roles_permitidos.is_empty():
 		return "[Universal]"
 
@@ -291,6 +328,20 @@ func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
 			return tr("Burbuja Esmeralda c/10s (Absorbe %d%% HP por 6s)") % int(val)
 		TipoEfecto.INVISIBILIDAD_AL_MATAR:
 			return tr("%.1f%% Invisibilidad 2s al matar") % val
+		TipoEfecto.DEFENSA_EXTRA:
+			return tr("+%d Defensa") % int(val)
+		TipoEfecto.DANO_POR_VIDA_MAX:
+			return tr("item_fx_hp_to_atk") % val
+		TipoEfecto.REGEN_Y_PULSO_POR_DEFENSA:
+			return tr("item_fx_def_regen_pulse") % val
+		TipoEfecto.ESCUDO_DURACION_Y_CD_VEL:
+			return tr("item_fx_shield_dur_cd") % val
+		TipoEfecto.SIFON_ESTADOS_AL_MATAR:
+			return tr("item_fx_status_siphon") % int(val)
+		TipoEfecto.REDUCIR_CD_HAB1_CON_HAB2:
+			return tr("item_fx_hab2_cd_hab1") % val
+		TipoEfecto.OVERDRIVE_CON_ESCUDO:
+			return tr("item_fx_shield_overdrive") % [val, val * 0.65]
 		_:
 			return tr("Sin efecto especial")
 

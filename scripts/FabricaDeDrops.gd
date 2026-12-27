@@ -374,6 +374,97 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 			"base_sec": 2.0,
 			"inc_sec": 0.5,
 			"icono": "res://sprites/Items/Iconos/aguijon_quimera_letal.png"
+		},
+
+		# --- 3 NUEVOS LEGENDARIOS UNIVERSALES ---
+		{
+			"id": "sifon_toxina_celular",
+			"nombre": "Sifón de Toxina Celular",
+			"descripcion": "Artefacto universal: cuando muere un enemigo afectado por Veneno, Vulnerabilidad Enzimática o Quemadura, cura al portador.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.SIFON_ESTADOS_AL_MATAR,
+			"base": 22.0,
+			"inc": 5.0,
+			"tipo_sec": Item.TipoEfecto.ROBO_DE_VIDA,
+			"base_sec": 4.0,
+			"inc_sec": 0.8,
+			"icono": "res://sprites/Items/Iconos/sifon_toxina_celular.png"
+		},
+		{
+			"id": "reloj_mitosis_acelerada",
+			"nombre": "Reloj de Mitosis Acelerada",
+			"descripcion": "Artefacto universal: cada vez que el portador usa su 2.ª habilidad, reduce el enfriamiento restante de su 1.ª habilidad.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.REDUCIR_CD_HAB1_CON_HAB2,
+			"base": 15.0,
+			"inc": 2.5,
+			"tipo_sec": Item.TipoEfecto.VELOCIDAD_ATAQUE,
+			"base_sec": 6.0,
+			"inc_sec": 1.2,
+			"icono": "res://sprites/Items/Iconos/reloj_mitosis_acelerada.png"
+		},
+		{
+			"id": "nucleo_egida_reactiva",
+			"nombre": "Núcleo de Égida Reactiva",
+			"descripcion": "Artefacto universal: mientras el portador tenga cualquier escudo activo, aumenta su daño de ataque y velocidad de ataque.",
+			"rareza": Item.Rareza.LEGENDARIO,
+			"roles": [Item.RolCelular.TODOS],
+			"tipo": Item.TipoEfecto.OVERDRIVE_CON_ESCUDO,
+			"base": 15.0,
+			"inc": 2.5,
+			"tipo_sec": Item.TipoEfecto.MITIGACION,
+			"base_sec": 4.0,
+			"inc_sec": 0.8,
+			"icono": "res://sprites/Items/Iconos/nucleo_egida_reactiva.png"
+		},
+
+		# --- RELIQUIAS ÚNICAS DE HÉROE (Magenta / Carmesí Bioluminiscente #FF3894) ---
+		{
+			"id": "corazon_hemoglobina_carmesi",
+			"nombre": "Corazón de Hemoglobina Carmesí",
+			"descripcion": "Reliquia exclusiva de Lyra: convierte un porcentaje de la vida máxima en daño adicional. Sinergia total con Cosecha Desatada.",
+			"rareza": Item.Rareza.RELIQUIA,
+			"roles": [Item.RolCelular.TODOS],
+			"heroe_exclusivo": "lyra",
+			"tipo": Item.TipoEfecto.DANO_POR_VIDA_MAX,
+			"base": 4.0,
+			"inc": 0.75,
+			"tipo_sec": Item.TipoEfecto.VIDA_MAXIMA,
+			"base_sec": 35.0,
+			"inc_sec": 8.0,
+			"icono": "res://sprites/Items/Iconos/corazon_hemoglobina_carmesi.png"
+		},
+		{
+			"id": "coraza_queratina_regenerativa",
+			"nombre": "Coraza de Queratina Regenerativa",
+			"descripcion": "Reliquia exclusiva de Phagos: regenera vida por segundo según la defensa y libera un pulso dañino proporcional a la defensa al recibir golpes.",
+			"rareza": Item.Rareza.RELIQUIA,
+			"roles": [Item.RolCelular.TODOS],
+			"heroe_exclusivo": "macrofago",
+			"tipo": Item.TipoEfecto.REGEN_Y_PULSO_POR_DEFENSA,
+			"base": 20.0,
+			"inc": 4.0,
+			"tipo_sec": Item.TipoEfecto.DEFENSA_EXTRA,
+			"base_sec": 4.0,
+			"inc_sec": 1.0,
+			"icono": "res://sprites/Items/Iconos/coraza_queratina_regenerativa.png"
+		},
+		{
+			"id": "esfera_resonancia_pura",
+			"nombre": "Esfera de Resonancia Pura",
+			"descripcion": "Reliquia exclusiva de Aura: prolonga la duración de los escudos y otorga a los aliados protegidos reducción de enfriamiento según la vel. de ataque de Aura.",
+			"rareza": Item.Rareza.RELIQUIA,
+			"roles": [Item.RolCelular.TODOS],
+			"heroe_exclusivo": "dendritica",
+			"tipo": Item.TipoEfecto.ESCUDO_DURACION_Y_CD_VEL,
+			"base": 20.0,
+			"inc": 4.0,
+			"tipo_sec": Item.TipoEfecto.VELOCIDAD_ATAQUE,
+			"base_sec": 12.0,
+			"inc_sec": 2.5,
+			"icono": "res://sprites/Items/Iconos/esfera_resonancia_pura.png"
 		}
 	]
 
@@ -389,6 +480,7 @@ static func instanciar_item_desde_datos(d: Dictionary, nivel_inicial: int = 1) -
 	nuevo_item.rareza = d["rareza"]
 	nuevo_item.nivel = nivel_inicial
 	nuevo_item.roles_permitidos = d["roles"]
+	nuevo_item.heroe_exclusivo = str(d.get("heroe_exclusivo", ""))
 	nuevo_item.tipo_efecto = d["tipo"]
 	nuevo_item.valor_base_efecto = d["base"]
 	nuevo_item.incremento_por_nivel = d["inc"]
@@ -419,3 +511,21 @@ static func crear_artefacto_aleatorio(rareza_deseada: Item.Rareza) -> Item:
 
 	var elegido: Dictionary = candidatos.pick_random()
 	return instanciar_item_desde_datos(elegido, 1)
+
+
+## Intenta soltar una Reliquia única de héroe al derrotar a Nihil (baja probabilidad).
+## Prioriza reliquias que el jugador aún no posea antes de repetir.
+static func intentar_drop_reliquia_nihil(probabilidad: float = 0.15, ids_poseidos: Array = []) -> Item:
+	if randf() > probabilidad:
+		return null
+	var todas: Array[Dictionary] = []
+	var no_poseidas: Array[Dictionary] = []
+	for d in obtener_catalogo_maestro():
+		if d.get("rareza") == Item.Rareza.RELIQUIA:
+			todas.append(d)
+			if not (str(d.get("id", "")) in ids_poseidos):
+				no_poseidas.append(d)
+	if todas.is_empty():
+		return null
+	var pool: Array[Dictionary] = no_poseidas if not no_poseidas.is_empty() else todas
+	return instanciar_item_desde_datos(pool.pick_random(), 1)

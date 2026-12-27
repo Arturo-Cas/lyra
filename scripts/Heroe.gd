@@ -1304,6 +1304,10 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 
 	vida_actual -= dano_efectivo
 
+	# Coraza de Queratina Regenerativa (Reliquia de Phagos): pulso de daño igual a % DEF al recibir golpes
+	if bono_regen_pulso_por_defensa > 0.0 and vida_actual > 0.0 and _cd_pulso_coraza_queratina <= 0.0:
+		_emitir_pulso_coraza_queratina()
+
 	# En el Nivel 2 ningún héroe puede bajar de 1 de vida
 	var escena_nivel = _obtener_escena_actual()
 	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 2:
@@ -2781,6 +2785,18 @@ var bono_domo_anti_muerte: float = 0.0
 var bono_rayo_plasma: float = 0.0
 var bono_burbuja_salvavidas: float = 0.0
 var bono_prob_invisibilidad_matar: float = 0.0
+var bono_defensa_extra: float = 0.0
+var bono_dano_por_vida_max: float = 0.0
+var bono_regen_pulso_por_defensa: float = 0.0
+var bono_escudo_duracion_cd_vel: float = 0.0
+var bono_sifon_estados_al_matar: float = 0.0
+var bono_reducir_cd_hab1_con_hab2: float = 0.0
+var bono_overdrive_con_escudo: float = 0.0
+
+var _bono_atk_corazon_carmesi: float = 0.0
+var _bono_atk_overdrive_escudo: float = 0.0
+var _overdrive_escudo_activo: bool = false
+var _cd_pulso_coraza_queratina: float = 0.0
 
 # Estado de Domo Anti-Muerte (Bastión Fagocítico Alfa - Tanque)
 var domo_anti_muerte_disponible: bool = true
@@ -2892,6 +2908,16 @@ func aplicar_bonificaciones_equipamiento() -> void:
 	bono_rayo_plasma = float(bonos.get("rayo_plasma", 0.0))
 	bono_burbuja_salvavidas = float(bonos.get("burbuja_salvavidas", 0.0))
 	bono_prob_invisibilidad_matar = float(bonos.get("prob_invisibilidad_matar", 0.0))
+	bono_defensa_extra = float(bonos.get("defensa_extra", 0.0))
+	bono_dano_por_vida_max = float(bonos.get("dano_por_vida_max", 0.0))
+	bono_regen_pulso_por_defensa = float(bonos.get("regen_pulso_por_defensa", 0.0))
+	bono_escudo_duracion_cd_vel = float(bonos.get("escudo_duracion_cd_vel", 0.0))
+	bono_sifon_estados_al_matar = float(bonos.get("sifon_estados_al_matar", 0.0))
+	bono_reducir_cd_hab1_con_hab2 = float(bonos.get("reducir_cd_hab1_con_hab2", 0.0))
+	bono_overdrive_con_escudo = float(bonos.get("overdrive_con_escudo", 0.0))
+
+	if bono_defensa_extra > 0.0:
+		defensa += bono_defensa_extra
 
 	# Aplicar velocidad de movimiento extra:
 	if bono_velocidad_movimiento_extra > 0.0:
@@ -3260,6 +3286,118 @@ func procesar_efectos_pasivos_equipamiento(delta: float) -> void:
 			temporizador_recarga_burbuja -= delta
 			if temporizador_recarga_burbuja <= 0.0:
 				activar_burbuja_salvavidas()
+
+	# 6. Efectos dinámicos de Reliquias de Héroe y nuevos Legendarios Universales
+	_actualizar_bonos_dinamicos_reliquias(delta)
+
+
+func tiene_algun_escudo_activo() -> bool:
+	return escudo_activo or tiene_escudo_emergencia or escudo_santuario_vital_activo or burbuja_salvavidas_activa
+
+
+func aplicar_reloj_mitosis_hab2() -> void:
+	if bono_reducir_cd_hab1_con_hab2 <= 0.0:
+		return
+	if tiempo_recarga_actual > 0.0:
+		var red: float = tiempo_recarga_actual * clampf(bono_reducir_cd_hab1_con_hab2 / 100.0, 0.05, 0.60)
+		tiempo_recarga_actual = maxf(0.0, tiempo_recarga_actual - red)
+		if tiempo_recarga_actual <= 0.0:
+			habilidad_lista = true
+
+
+func _emitir_pulso_coraza_queratina() -> void:
+	if not is_inside_tree():
+		return
+	_cd_pulso_coraza_queratina = 0.45
+	var dano_pulso: float = maxf(4.0, defensa * (bono_regen_pulso_por_defensa / 100.0) * 5.0)
+	var radio_pulso: float = 115.0
+	var escena_raiz = _obtener_escena_actual()
+	if escena_raiz != null:
+		var onda := Line2D.new()
+		onda.width = 4.0
+		onda.closed = true
+		onda.default_color = Color(1.0, 0.22, 0.58, 0.90)
+		var pts := PackedVector2Array()
+		for i in range(20):
+			var a := float(i) * TAU / 20.0
+			pts.append(Vector2(cos(a) * 14.0, sin(a) * 14.0))
+		onda.points = pts
+		onda.global_position = global_position
+		onda.z_index = 14
+		escena_raiz.add_child(onda)
+		var tw := onda.create_tween().set_parallel(true)
+		tw.tween_property(onda, "scale", Vector2(radio_pulso / 14.0, radio_pulso / 14.0), 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(onda, "modulate:a", 0.0, 0.26)
+		tw.chain().tween_callback(onda.queue_free)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
+			if global_position.distance_to((e as Node2D).global_position) <= radio_pulso:
+				if e.has_method("recibir_dano"):
+					e.recibir_dano(dano_pulso, self)
+
+
+func _actualizar_bonos_dinamicos_reliquias(delta: float) -> void:
+	if _cd_pulso_coraza_queratina > 0.0:
+		_cd_pulso_coraza_queratina = maxf(0.0, _cd_pulso_coraza_queratina - delta)
+	if vida_actual <= 0.0:
+		return
+
+	# 1) Corazón de Hemoglobina Carmesí (Lyra): % de vida máxima convertida en ataque (dinámico con Cosecha Desatada)
+	if bono_dano_por_vida_max > 0.0:
+		var nuevo_bono_hp_atk: float = vida_maxima * (bono_dano_por_vida_max / 100.0)
+		if absf(nuevo_bono_hp_atk - _bono_atk_corazon_carmesi) > 0.01:
+			poder_ataque = maxf(0.0, poder_ataque - _bono_atk_corazon_carmesi) + nuevo_bono_hp_atk
+			_bono_atk_corazon_carmesi = nuevo_bono_hp_atk
+	elif _bono_atk_corazon_carmesi > 0.0:
+		poder_ataque = maxf(0.0, poder_ataque - _bono_atk_corazon_carmesi)
+		_bono_atk_corazon_carmesi = 0.0
+
+	# 2) Coraza de Queratina Regenerativa (Phagos): regeneración continua proporcional a defensa
+	if bono_regen_pulso_por_defensa > 0.0 and vida_actual < vida_maxima:
+		var regen_def: float = maxf(0.0, defensa) * (bono_regen_pulso_por_defensa / 100.0)
+		if regen_def > 0.0:
+			vida_actual = minf(vida_maxima, vida_actual + regen_def * delta)
+			actualizar_interfaz_visual()
+
+	# 3) Núcleo de Égida Reactiva (Universal): +% ATK y +% vel. ataque mientras tenga cualquier escudo activo
+	var con_escudo: bool = tiene_algun_escudo_activo()
+	if bono_overdrive_con_escudo > 0.0 and con_escudo:
+		if not _overdrive_escudo_activo:
+			_overdrive_escudo_activo = true
+			_bono_atk_overdrive_escudo = poder_ataque * (bono_overdrive_con_escudo / 100.0)
+			poder_ataque += _bono_atk_overdrive_escudo
+			var factor_spd: float = 1.0 + (bono_overdrive_con_escudo * 0.65 / 100.0)
+			tiempo_entre_ataques = maxf(0.18, tiempo_entre_ataques / factor_spd)
+	elif _overdrive_escudo_activo:
+		_overdrive_escudo_activo = false
+		poder_ataque = maxf(0.0, poder_ataque - _bono_atk_overdrive_escudo)
+		_bono_atk_overdrive_escudo = 0.0
+		var factor_spd_rev: float = 1.0 + (bono_overdrive_con_escudo * 0.65 / 100.0)
+		tiempo_entre_ataques = tiempo_entre_ataques * factor_spd_rev
+
+	# 4) Esfera de Resonancia Pura (Aura): aliados con escudo reciben reducción de enfriamiento según % vel. ataque de Aura
+	if con_escudo and is_inside_tree():
+		var bono_cd_max: float = 0.0
+		for h in get_tree().get_nodes_in_group("heroes"):
+			if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
+				if "vida_actual" in h and float(h.vida_actual) <= 0.0:
+					continue
+				if "bono_escudo_duracion_cd_vel" in h and float(h.bono_escudo_duracion_cd_vel) > 0.0:
+					var vel_pct: float = maxf(0.0, float(h.bono_velocidad_ataque_equipamiento))
+					var cd_extra: float = clampf(0.10 + vel_pct * 0.008, 0.10, 0.55)
+					bono_cd_max = maxf(bono_cd_max, cd_extra)
+		if bono_cd_max > 0.0:
+			var ahorro: float = delta * bono_cd_max
+			if tiempo_recarga_actual > 0.0:
+				tiempo_recarga_actual = maxf(0.0, tiempo_recarga_actual - ahorro)
+				if tiempo_recarga_actual <= 0.0:
+					habilidad_lista = true
+			if "cooldown_rafaga_restante" in self and float(get("cooldown_rafaga_restante")) > 0.0:
+				set("cooldown_rafaga_restante", maxf(0.0, float(get("cooldown_rafaga_restante")) - ahorro))
+			if "cooldown_provocacion_restante" in self and float(get("cooldown_provocacion_restante")) > 0.0:
+				set("cooldown_provocacion_restante", maxf(0.0, float(get("cooldown_provocacion_restante")) - ahorro))
+			if "cooldown_escudo_aliados_restante" in self and float(get("cooldown_escudo_aliados_restante")) > 0.0:
+				set("cooldown_escudo_aliados_restante", maxf(0.0, float(get("cooldown_escudo_aliados_restante")) - ahorro))
 
 
 ## Pulso de curación en radio para el héroe y aliados

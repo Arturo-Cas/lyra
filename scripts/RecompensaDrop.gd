@@ -307,6 +307,8 @@ func obtener_color_rareza(r: Item.Rareza) -> Color:
 			return Color(0.75, 0.25, 1.00, 1.00) # Púrpura genético / Plásmido
 		Item.Rareza.LEGENDARIO:
 			return Color(1.00, 0.78, 0.15, 1.00) # Dorado ámbar mitocondrial
+		Item.Rareza.RELIQUIA:
+			return Color(1.00, 0.22, 0.58, 1.00) # Magenta / Carmesí Bioluminiscente #FF3894
 		_:
 			return Color.WHITE
 
@@ -322,6 +324,8 @@ func _obtener_nombre_material(r: Item.Rareza) -> String:
 			return "Núcleo de Plásmido"
 		Item.Rareza.LEGENDARIO:
 			return "Cromosoma Ancestral"
+		Item.Rareza.RELIQUIA:
+			return "Esencia Carmesí"
 		_:
 			return "Residuo Celular"
 

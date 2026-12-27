@@ -995,6 +995,8 @@ func _poblar_filtro_rareza() -> void:
 	filtro_rareza_obj.set_item_metadata(3, Item.Rareza.EPICO)
 	filtro_rareza_obj.add_item(tr("Legendario"), 4)
 	filtro_rareza_obj.set_item_metadata(4, Item.Rareza.LEGENDARIO)
+	filtro_rareza_obj.add_item(tr("Reliquia"), 5)
+	filtro_rareza_obj.set_item_metadata(5, Item.Rareza.RELIQUIA)
 	filtro_rareza_obj.select(0)
 
 
@@ -1400,7 +1402,7 @@ func _refrescar_panel_detalles_obj() -> void:
 			etiqueta_detalle_nombre_obj.modulate = Color(0.65, 0.65, 0.7)
 
 	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_seleccionado_id)
-	var compatible: bool = it.es_compatible_con_rol(roles_heroe)
+	var compatible: bool = it.es_compatible_con_heroe(heroe_seleccionado_id, roles_heroe)
 	var copias_disp: int = GlobalInventory.contar_copias_disponibles(it) if descubierto else 0
 	var copias_req: int = GlobalInventory.calcular_copias_requeridas(it)
 	var costo_monedas: int = GlobalInventory.calcular_costo_monedas_mejora(it)

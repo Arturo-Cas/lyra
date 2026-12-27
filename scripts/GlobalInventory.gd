@@ -46,6 +46,12 @@ var materiales_mejora: Dictionary = {
 		"cantidad": 1,
 		"color": Color(1.0, 0.75, 0.1, 1.0),
 		"descripcion": "Reliquia celular mitocondrial con potencial adaptativo supremo."
+	},
+	Item.Rareza.RELIQUIA: {
+		"nombre": "Esencia Carmesí",
+		"cantidad": 0,
+		"color": Color(1.0, 0.22, 0.58, 1.0),
+		"descripcion": "Esencia bioluminiscente extraída de Nihil para potenciar reliquias de héroe."
 	}
 }
 
@@ -182,10 +188,10 @@ func equipar_item(id_heroe: String, indice_ranura: int, item_a_equipar: Item) ->
 
 	var slots: Array = obtener_slots_heroe(id_heroe)
 
-	# Validamos restricciones de rol celular con los datos del héroe en GestorGlobal:
+	# Validamos restricciones de héroe exclusivo y rol celular:
 	var roles_heroe: Array = obtener_roles_de_heroe(id_heroe)
-	if not item_a_equipar.es_compatible_con_rol(roles_heroe):
-		push_warning("[GlobalInventory] El héroe '%s' no cumple las restricciones de rol para equipar '%s'." % [id_heroe, item_a_equipar.nombre])
+	if not item_a_equipar.es_compatible_con_heroe(id_heroe, roles_heroe):
+		push_warning("[GlobalInventory] El héroe '%s' no cumple las restricciones para equipar '%s'." % [id_heroe, item_a_equipar.nombre])
 		return false
 
 	# Si ya había un objeto en esa ranura, lo desequipamos y lo devolvemos al inventario:
@@ -472,6 +478,8 @@ func calcular_copias_requeridas(item: Item) -> int:
 		Item.Rareza.LEGENDARIO:
 			# Escala progresiva: Nv1->2 (2 copias), Nv2->3 (3 copias), Nv3->4 (4 copias), ..., Nv9->10 (10 copias)
 			return item.nivel + 1
+		Item.Rareza.RELIQUIA:
+			return 1
 		_:
 			return 1
 
@@ -490,6 +498,8 @@ func calcular_costo_monedas_mejora(item: Item) -> int:
 			multiplicador_rareza = 300
 		Item.Rareza.LEGENDARIO:
 			multiplicador_rareza = 600
+		Item.Rareza.RELIQUIA:
+			multiplicador_rareza = 900
 	return item.nivel * multiplicador_rareza
 
 
@@ -561,6 +571,8 @@ func calcular_precio_venta(item: Item) -> int:
 			precio_base = 120
 		Item.Rareza.LEGENDARIO:
 			precio_base = 250
+		Item.Rareza.RELIQUIA:
+			precio_base = 500
 	# Si el objeto fue mejorado, otorga un 50% de valor extra por cada nivel superior al 1
 	var multiplicador_nivel: float = 1.0 + (item.nivel - 1) * 0.5
 	return int(round(precio_base * multiplicador_nivel))
@@ -659,7 +671,14 @@ func calcular_bonificaciones_heroe(id_heroe: String) -> Dictionary:
 		"domo_anti_muerte": 0.0,
 		"rayo_plasma": 0.0,
 		"burbuja_salvavidas": 0.0,
-		"prob_invisibilidad_matar": 0.0
+		"prob_invisibilidad_matar": 0.0,
+		"defensa_extra": 0.0,
+		"dano_por_vida_max": 0.0,
+		"regen_pulso_por_defensa": 0.0,
+		"escudo_duracion_cd_vel": 0.0,
+		"sifon_estados_al_matar": 0.0,
+		"reducir_cd_hab1_con_hab2": 0.0,
+		"overdrive_con_escudo": 0.0
 	}
 
 	var slots: Array = obtener_slots_heroe(id_heroe)
@@ -719,6 +738,20 @@ func _aplicar_efecto_a_bonos(tipo: Item.TipoEfecto, val: float, bonos: Dictionar
 			bonos["burbuja_salvavidas"] += val
 		Item.TipoEfecto.INVISIBILIDAD_AL_MATAR:
 			bonos["prob_invisibilidad_matar"] += val
+		Item.TipoEfecto.DEFENSA_EXTRA:
+			bonos["defensa_extra"] += val
+		Item.TipoEfecto.DANO_POR_VIDA_MAX:
+			bonos["dano_por_vida_max"] += val
+		Item.TipoEfecto.REGEN_Y_PULSO_POR_DEFENSA:
+			bonos["regen_pulso_por_defensa"] += val
+		Item.TipoEfecto.ESCUDO_DURACION_Y_CD_VEL:
+			bonos["escudo_duracion_cd_vel"] += val
+		Item.TipoEfecto.SIFON_ESTADOS_AL_MATAR:
+			bonos["sifon_estados_al_matar"] += val
+		Item.TipoEfecto.REDUCIR_CD_HAB1_CON_HAB2:
+			bonos["reducir_cd_hab1_con_hab2"] += val
+		Item.TipoEfecto.OVERDRIVE_CON_ESCUDO:
+			bonos["overdrive_con_escudo"] += val
 
 
 # ==============================================================================
@@ -756,6 +789,21 @@ func reiniciar_inventario_en_memoria() -> void:
 	materiales_mejora[Item.Rareza.RARO]["cantidad"] = 8
 	materiales_mejora[Item.Rareza.EPICO]["cantidad"] = 3
 	materiales_mejora[Item.Rareza.LEGENDARIO]["cantidad"] = 1
+	if materiales_mejora.has(Item.Rareza.RELIQUIA):
+		materiales_mejora[Item.Rareza.RELIQUIA]["cantidad"] = 0
+
+
+func obtener_ids_items_poseidos() -> Array[String]:
+	var ids: Array[String] = []
+	for it in lista_items_inventario:
+		if it != null and not (it.id in ids):
+			ids.append(it.id)
+	for hid in equipamiento_heroes:
+		var arr: Array = equipamiento_heroes[hid]
+		for it in arr:
+			if it != null and not (it.id in ids):
+				ids.append(it.id)
+	return ids
 	monedas_atp = 150
 	monedas_atp_actualizadas.emit(monedas_atp)
 	inventario_actualizado.emit()
@@ -783,6 +831,7 @@ func _serializar_item(item: Item) -> Dictionary:
 		"rareza": int(item.rareza),
 		"nivel": item.nivel,
 		"roles_permitidos": item.roles_permitidos,
+		"heroe_exclusivo": item.heroe_exclusivo,
 		"tipo_efecto": int(item.tipo_efecto),
 		"valor_base_efecto": item.valor_base_efecto,
 		"incremento_por_nivel": item.incremento_por_nivel,
@@ -802,6 +851,12 @@ func _deserializar_item(d: Dictionary) -> Item:
 	item.rareza = d.get("rareza", 0) as Item.Rareza
 	item.nivel = int(d.get("nivel", 1))
 	item.roles_permitidos = d.get("roles_permitidos", [Item.RolCelular.TODOS])
+	item.heroe_exclusivo = str(d.get("heroe_exclusivo", ""))
+	if item.heroe_exclusivo == "":
+		for ref_d in FabricaDeDrops.obtener_catalogo_maestro():
+			if str(ref_d.get("id", "")) == item.id and ref_d.has("heroe_exclusivo"):
+				item.heroe_exclusivo = str(ref_d.get("heroe_exclusivo", ""))
+				break
 	item.tipo_efecto = d.get("tipo_efecto", 0) as Item.TipoEfecto
 	item.valor_base_efecto = float(d.get("valor_base_efecto", 10.0))
 	item.incremento_por_nivel = float(d.get("incremento_por_nivel", 2.0))

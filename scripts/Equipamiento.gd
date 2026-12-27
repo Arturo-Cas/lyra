@@ -131,6 +131,8 @@ func _inicializar_opciones_filtros() -> void:
 		
 		filtro_rareza.add_item("Legendario", 4)
 		filtro_rareza.set_item_metadata(4, Item.Rareza.LEGENDARIO)
+		filtro_rareza.add_item("Reliquia", 5)
+		filtro_rareza.set_item_metadata(5, Item.Rareza.RELIQUIA)
 		filtro_rareza.select(0)
 
 	# 2. Filtro de Nivel (Todos, Nivel 1 a 10):
@@ -297,7 +299,7 @@ func _actualizar_barra_materiales() -> void:
 		hijo.queue_free()
 
 	# Mostramos las 4 rarezas: Común, Raro, Épico, Legendario
-	var rarezas: Array = [Item.Rareza.COMUN, Item.Rareza.RARO, Item.Rareza.EPICO, Item.Rareza.LEGENDARIO]
+	var rarezas: Array = [Item.Rareza.COMUN, Item.Rareza.RARO, Item.Rareza.EPICO, Item.Rareza.LEGENDARIO, Item.Rareza.RELIQUIA]
 	for r in rarezas:
 		var cant: int = GlobalInventory.obtener_cantidad_material(r)
 		var mat_info: Dictionary = GlobalInventory.materiales_mejora[r]
@@ -457,7 +459,7 @@ func _actualizar_panel_detalles() -> void:
 	etiqueta_detalle_nombre.modulate = it.obtener_color_rareza()
 
 	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_actual_id)
-	var es_compatible: bool = it.es_compatible_con_rol(roles_heroe)
+	var es_compatible: bool = it.es_compatible_con_heroe(heroe_actual_id, roles_heroe)
 
 	var info: String = "Rareza: %s\n" % it.obtener_texto_rareza()
 	info += "Roles Permitidos: %s\n" % it.obtener_texto_roles_permitidos()

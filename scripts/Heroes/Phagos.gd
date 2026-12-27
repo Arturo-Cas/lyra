@@ -284,6 +284,7 @@ func _obtener_escena_actual() -> Node:
 
 func ejecutar_provocacion_masiva() -> void:
 	cooldown_provocacion_restante = COOLDOWN_PROVOCACION
+	aplicar_reloj_mitosis_hab2()
 	print("[Phagos] ¡PROVOCACIÓN CELULAR GLOBAL ACTIVADA! Todos los patógenos fijan a Phagos como objetivo.")
 	var gestor_perk = get_node_or_null("/root/GestorGlobal")
 	if gestor_perk != null and gestor_perk.has_method("reproducir_sfx_phagos_provocacion"):

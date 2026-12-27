@@ -2447,6 +2447,8 @@ func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartad
 						col_borde = Color(0.75, 0.25, 0.95, 0.95)
 					Item.Rareza.LEGENDARIO:
 						col_borde = Color(1.0, 0.8, 0.15, 1.0)
+					Item.Rareza.RELIQUIA:
+						col_borde = Color(1.0, 0.22, 0.58, 1.0)
 			estilo.bg_color = Color(0.08, 0.12, 0.18, 0.85)
 			estilo.border_color = col_borde
 			estilo.border_width_bottom = 2
