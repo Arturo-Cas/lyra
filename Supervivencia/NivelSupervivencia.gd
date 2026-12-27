@@ -209,6 +209,9 @@ var _conjunta_en_curso: bool = false
 var _perks_activos_supervivencia: Dictionary = {}
 var _conteo_cartas_elegidas: Dictionary = {}
 var _bajas_lyra_supervivencia: int = 0
+var _cargas_sobrecarga_inmune_sup: int = 0
+const MAX_CARGAS_SOBRECARGA_NV1: int = 15
+const MAX_CARGAS_SOBRECARGA_NV2: int = 25
 var _resumen_tarjetas_elegidas: Dictionary = {}
 var _orden_tarjetas_elegidas: Array[String] = []
 var _nihil_derrotados_sup: int = 0
@@ -2451,6 +2454,9 @@ func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
 	var nv_sob: int = obtener_nivel_perk_supervivencia("sobrecarga_respuesta_inmune")
 	if nv_sob <= 0:
 		return
+	var max_cargas: int = MAX_CARGAS_SOBRECARGA_NV2 if nv_sob >= 2 else MAX_CARGAS_SOBRECARGA_NV1
+	if _cargas_sobrecarga_inmune_sup >= max_cargas:
+		return
 	var atacante = enemigo.get("ultimo_heroe_atacante")
 	if not is_instance_valid(atacante):
 		return
@@ -2463,6 +2469,7 @@ func _verificar_baja_lyra_supervivencia(enemigo: Node2D) -> void:
 		var inc_vel: float = 0.10 if nv_sob >= 2 else 0.05
 		if _bajas_lyra_supervivencia >= req_bajas:
 			_bajas_lyra_supervivencia -= req_bajas
+			_cargas_sobrecarga_inmune_sup += 1
 			for h in _obtener_heroes_vivos():
 				if h.has_method("aplicar_sobrecarga_inmune"):
 					h.aplicar_sobrecarga_inmune(inc_dano, inc_vel)

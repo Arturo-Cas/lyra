@@ -36,6 +36,9 @@ var escala_base_visual: Vector2 = Vector2.ONE
 # --- PASIVA 1: REGENERACIÓN POR BLOQUEOS EXITOSOS ---
 var bloqueos_exitosos_acumulados: int = 0
 const CANTIDAD_CURACION_POR_BLOQUEOS: float = 8.0
+const GANANCIA_DEF_FAGOCITOSIS_ADAPTATIVA: float = 0.2
+const TOPE_DEF_FAGOCITOSIS_ADAPTATIVA: float = 10.0
+var _bono_def_fagocitosis_sup: float = 0.0
 
 # --- PASIVA 2: CONTRAATAQUE ENZIMÁTICO ---
 const PORCENTAJE_REFLEJO_ACIDO: float = 0.35
@@ -539,9 +542,11 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 			var evo_p1: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("macrofago", "pasiva_1")
 			if randf() < 0.12:
 				curar_vida(CANTIDAD_CURACION_POR_BLOQUEOS)
-				if evo_p1 and randf() < 0.50:
-					defensa += 0.2
-					print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +0.2 (Total: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, defensa])
+				if evo_p1 and randf() < 0.50 and _bono_def_fagocitosis_sup < TOPE_DEF_FAGOCITOSIS_ADAPTATIVA:
+					var aumento_def: float = minf(GANANCIA_DEF_FAGOCITOSIS_ADAPTATIVA, TOPE_DEF_FAGOCITOSIS_ADAPTATIVA - _bono_def_fagocitosis_sup)
+					_bono_def_fagocitosis_sup += aumento_def
+					defensa += aumento_def
+					print("[Phagos] ¡Fagocitosis Adaptativa! +%.1f HP y armadura permanente +%.1f (Bono: %.1f/%.1f | Total DEF: %.1f)" % [CANTIDAD_CURACION_POR_BLOQUEOS, aumento_def, _bono_def_fagocitosis_sup, TOPE_DEF_FAGOCITOSIS_ADAPTATIVA, defensa])
 			if evo_p1 and vida_actual <= vida_maxima * 0.35 and not has_meta("regen_emergencia_fagocitosis"):
 				set_meta("regen_emergencia_fagocitosis", true)
 				var tw_reg := create_tween()

@@ -2430,11 +2430,14 @@ func tiene_mejora_perk(id_perk: String) -> bool:
 # --- SISTEMA DE SOBRECARGA DE RESPUESTA INMUNE (LYRA: CADA 3 BAJAS) ---
 var contador_bajas_lyra: int = 0
 var sobrecarga_inmune_acumulada_cargas: int = 0
+const MAX_CARGAS_SOBRECARGA_INMUNE: int = 15
 const BONO_DANO_SOBRECARGA_INMUNE: float = 1.5
 const BONO_VEL_ATAQUE_SOBRECARGA_INMUNE: float = 0.05
 
 func registrar_baja_por_lyra() -> void:
 	if not tiene_mejora_perk("sobrecarga_respuesta_inmune"):
+		return
+	if sobrecarga_inmune_acumulada_cargas >= MAX_CARGAS_SOBRECARGA_INMUNE:
 		return
 	contador_bajas_lyra += 1
 	print("[GestorGlobal] Baja #%d registrada para Lyra (Sobrecarga de Respuesta Inmune)" % contador_bajas_lyra)
@@ -2443,13 +2446,15 @@ func registrar_baja_por_lyra() -> void:
 		activar_sobrecarga_inmune_escuadron()
 
 
-## Qué hace: Acumula una carga permanente de Sobrecarga Inmune (+1.5 daño, -0.02s cadencia) para todo el escuadrón.
+## Qué hace: Acumula una carga permanente de Sobrecarga Inmune (+1.5 daño, +0.05 vel. ataque, máx. 15 cargas) para todo el escuadrón.
 ## Para qué sirve: Recompensar cada 3 bajas de Lyra con progreso permanente equilibrado para ella y sus aliados.
-## Cómo funciona: Incrementa sobrecarga_inmune_acumulada_cargas y aplica el bono fijo a cada héroe vivo en escena.
+## Cómo funciona: Incrementa sobrecarga_inmune_acumulada_cargas hasta MAX_CARGAS_SOBRECARGA_INMUNE y aplica el bono fijo a cada héroe vivo en escena.
 func activar_sobrecarga_inmune_escuadron() -> void:
+	if sobrecarga_inmune_acumulada_cargas >= MAX_CARGAS_SOBRECARGA_INMUNE:
+		return
 	sobrecarga_inmune_acumulada_cargas += 1
 	reproducir_sfx_sobrecarga_inmune()
-	print("[GestorGlobal] ¡¡SOBRECARGA INMUNE PERMANENTE #%d!! (+%.1f daño, +%.2f vel. ataque a todo el escuadrón)" % [sobrecarga_inmune_acumulada_cargas, BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE])
+	print("[GestorGlobal] ¡¡SOBRECARGA INMUNE PERMANENTE #%d/%d!! (+%.1f daño, +%.2f vel. ataque a todo el escuadrón)" % [sobrecarga_inmune_acumulada_cargas, MAX_CARGAS_SOBRECARGA_INMUNE, BONO_DANO_SOBRECARGA_INMUNE, BONO_VEL_ATAQUE_SOBRECARGA_INMUNE])
 	var arbol = Engine.get_main_loop() as SceneTree
 	if arbol != null:
 		var heroes = arbol.get_nodes_in_group("heroes")

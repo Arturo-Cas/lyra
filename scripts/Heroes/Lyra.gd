@@ -199,16 +199,23 @@ func _registrar_ataque_instinto_cazadora() -> void:
 				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -48.0), "¡VEL+!", Color(1.0, 0.90, 0.35), 11)
 
 
-## Evolución Pasiva 2 de Lyra (Cosecha Desatada): sin tope para pruebas
+## Evolución Pasiva 2 de Lyra (Cosecha Desatada): +2.5 PV máx. por baja en Desatada (tope +200 PV máx.)
+const GANANCIA_HP_COSECHA_DESATADA: float = 2.5
+const TOPE_HP_COSECHA_DESATADA: float = 200.0
 func notificar_enemigo_eliminado(_enemigo: Node) -> void:
 	super.notificar_enemigo_eliminado(_enemigo)
 	if desatada_activa and GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "pasiva_2"):
-		var aumento_hp: float = 5.0
+		var g_cosecha := get_node_or_null("/root/GestorGlobal")
+		var bono_actual: float = float(g_cosecha.bono_hp_cosecha_desatada) if (g_cosecha != null and "bono_hp_cosecha_desatada" in g_cosecha) else 0.0
+		if bono_actual >= TOPE_HP_COSECHA_DESATADA:
+			return
+		var aumento_hp: float = minf(GANANCIA_HP_COSECHA_DESATADA, TOPE_HP_COSECHA_DESATADA - bono_actual)
+		if aumento_hp <= 0.0:
+			return
 		vida_maxima += aumento_hp
 		vida_actual = minf(vida_maxima, vida_actual + aumento_hp)
-		var g_cosecha := get_node_or_null("/root/GestorGlobal")
 		if g_cosecha != null and "bono_hp_cosecha_desatada" in g_cosecha:
-			g_cosecha.bono_hp_cosecha_desatada = float(g_cosecha.bono_hp_cosecha_desatada) + aumento_hp
+			g_cosecha.bono_hp_cosecha_desatada = bono_actual + aumento_hp
 		actualizar_interfaz_visual()
 func _obtener_posicion_disparo() -> Vector2:
 	var mirar_izq: bool = (visual != null and visual.scale.x < 0.0)
