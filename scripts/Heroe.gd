@@ -1254,6 +1254,12 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	if temporizador_santuario_vital_aura > 0.0:
 		dano_efectivo = max(1.0, dano_efectivo * 0.75)
 
+	# Multiplicador silencioso de Supervivencia cuando el héroe permanece en el mismo punto:
+	if has_meta("multiplicador_dano_quieto_sup"):
+		var mult_quieto: float = maxf(1.0, float(get_meta("multiplicador_dano_quieto_sup", 1.0)))
+		if mult_quieto > 1.0:
+			dano_efectivo *= mult_quieto
+
 	# Absorción por Escudo de Exceso de Curación de Santuario Vital (no acumulable):
 	if escudo_santuario_vital_activo and puntos_escudo_santuario_vital > 0.0:
 		if dano_efectivo <= puntos_escudo_santuario_vital:

@@ -189,9 +189,9 @@ func _registrar_ataque_instinto_cazadora() -> void:
 	_contador_instinto_cazadora += 1
 	if _contador_instinto_cazadora % 3 == 0 and _cd_instinto_cazadora <= 0.0 and _tiempo_buff_instinto <= 0.0:
 		_tiempo_ataque_base_instinto = tiempo_entre_ataques
-		tiempo_entre_ataques = maxf(0.28, tiempo_entre_ataques * 0.65)
+		tiempo_entre_ataques = maxf(0.28, tiempo_entre_ataques * 0.80)
 		_tiempo_buff_instinto = 2.5
-		_cd_instinto_cazadora = 6.0
+		_cd_instinto_cazadora = 8.0
 		var escena_raiz = _obtener_escena_actual()
 		if escena_raiz != null:
 			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
@@ -199,9 +199,9 @@ func _registrar_ataque_instinto_cazadora() -> void:
 				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -48.0), "¡VEL+!", Color(1.0, 0.90, 0.35), 11)
 
 
-## Evolución Pasiva 2 de Lyra (Cosecha Desatada): +2.5 PV máx. por baja en Desatada (tope +200 PV máx.)
-const GANANCIA_HP_COSECHA_DESATADA: float = 2.5
-const TOPE_HP_COSECHA_DESATADA: float = 200.0
+## Evolución Pasiva 2 de Lyra (Cosecha Desatada): +2 PV máx. por baja en Desatada (tope +150 PV máx.)
+const GANANCIA_HP_COSECHA_DESATADA: float = 2.0
+const TOPE_HP_COSECHA_DESATADA: float = 150.0
 var _bono_hp_cosecha_sup: float = 0.0
 func notificar_enemigo_eliminado(_enemigo: Node) -> void:
 	super.notificar_enemigo_eliminado(_enemigo)
@@ -330,7 +330,7 @@ func _procesar_rafaga_flechas(delta: float) -> void:
 			if abs(dir_x) > 0.1:
 				orientar_personaje(dir_x < 0.0)
 			var evo_a2: bool = GestorGlobal != null and GestorGlobal.has_method("esta_evolucion_habilidad_activa") and GestorGlobal.esta_evolucion_habilidad_activa("lyra", "segunda_activable")
-			var dano_rafaga: float = poder_ataque * 0.85 + (vida_maxima * 0.08 if evo_a2 else 0.0)
+			var dano_rafaga: float = poder_ataque * 0.80 + (vida_maxima * 0.04 if evo_a2 else 0.0)
 			var es_ultimo: bool = (flechas_restantes_rafaga == 0)
 			_disparar_abanico_rafaga(objetivo_blanco, dano_rafaga, es_ultimo)
 		else:
@@ -383,8 +383,9 @@ func _disparar_abanico_rafaga(objetivo: Node2D, dano: float, es_tercero: bool) -
 		elif arbol != null and arbol.current_scene != null:
 			arbol.current_scene.add_child(instancia_saeta)
 		var dir_rot: Vector2 = dir_base.rotated(ang)
+		var dano_flecha: float = dano if ang == 0.0 else (poder_ataque * 0.45 + (vida_maxima * 0.04 if evo_a2 else 0.0))
 		if instancia_saeta.has_method("disparar"):
-			instancia_saeta.disparar(spawn_pos, dir_rot, dano, es_tercero and ang == 0.0, false, desatada_activa, self, objetivo if ang == 0.0 else null)
+			instancia_saeta.disparar(spawn_pos, dir_rot, dano_flecha, es_tercero and ang == 0.0, false, desatada_activa, self, objetivo if ang == 0.0 else null)
 	if GestorGlobal != null and GestorGlobal.has_method("reproducir_sfx_lyra_arco"):
 		GestorGlobal.reproducir_sfx_lyra_arco()
 

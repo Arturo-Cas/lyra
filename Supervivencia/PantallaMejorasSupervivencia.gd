@@ -477,15 +477,17 @@ func _agregar_mejoras_hasta_limite(seleccionadas: Array[Dictionary], ids_usados:
 		ids_usados.append(id_m)
 
 
+const MAX_COPIAS_CARTAS_NORMALES: int = 3
+
 func _generar_tres_opciones() -> void:
 	var seleccionadas: Array[Dictionary] = []
 	var ids_usados: Array[String] = []
 	if numero_nivel == 99:
-		var disponibles: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_SUPERVIVENCIA, ids_usados)
+		var disponibles: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_SUPERVIVENCIA, ids_usados, MAX_COPIAS_CARTAS_NORMALES)
 		disponibles.shuffle()
 		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, disponibles)
 		if seleccionadas.size() < 3:
-			var relleno: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
+			var relleno: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados, MAX_COPIAS_CARTAS_NORMALES)
 			relleno.shuffle()
 			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, relleno)
 	elif numero_nivel == 6 or numero_nivel == 11:
@@ -498,13 +500,18 @@ func _generar_tres_opciones() -> void:
 			sec_barajado.shuffle()
 			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, sec_barajado)
 		if seleccionadas.size() < 3:
-			var relleno_h: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
+			var relleno_h: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados, MAX_COPIAS_CARTAS_NORMALES)
 			relleno_h.shuffle()
 			_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, relleno_h)
 	else:
-		var opciones_barajadas: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
+		var opciones_barajadas: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados, MAX_COPIAS_CARTAS_NORMALES)
 		opciones_barajadas.shuffle()
 		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, opciones_barajadas)
+	# Respaldo de seguridad: si en una partida muy larga casi todas llegaron al tope, completar sin límite
+	if seleccionadas.size() < 3:
+		var respaldo: Array[Dictionary] = _filtrar_mejoras_disponibles(MEJORAS_DISPONIBLES, ids_usados)
+		respaldo.shuffle()
+		_agregar_mejoras_hasta_limite(seleccionadas, ids_usados, respaldo)
 
 	for i in range(seleccionadas.size()):
 		var datos_base: Dictionary = seleccionadas[i]

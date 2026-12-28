@@ -351,24 +351,21 @@ func _escalar_enemigo_por_tiempo(nodo: Node) -> void:
 	var minutos: float = maxf(0.0, tiempo_sobrevivido / 60.0)
 	if minutos <= 0.05:
 		return
-	# Escalado bajo y gradual por tiempo, frenado por un tope que se rompe cada vez que muere cualquier jefe
+	# Escalado continuo por tiempo (sin tope rígido) + salto adicional al derrotar jefes y Nihil
 	var nivel_tope: float = float(_topes_rotos_jefe)
 	var bono_nihil: float = float(_nihil_derrotados_sup)
-	var tope_vida: float = 1.25 + 0.25 * nivel_tope + 0.65 * bono_nihil
-	var tope_dano: float = 1.18 + 0.16 * nivel_tope + 0.35 * bono_nihil
-	var tope_vel: float = minf(1.65, 1.08 + 0.05 * nivel_tope + 0.08 * bono_nihil)
-	var tope_cad: float = minf(1.55, 1.08 + 0.04 * nivel_tope + 0.06 * bono_nihil)
-	var tope_def: float = 1.0 + nivel_tope + 2.0 * bono_nihil
 
 	# Solo los enemigos generados por el Quiste reciben este factor extra, combinado aquí con el escalado normal por tiempo.
 	var mult_quiste: float = maxf(1.0, float(nodo.get_meta("multiplicador_estadisticas_quiste_cc", 1.0)))
 	var mult_ritmo_quiste: float = 1.0 + (mult_quiste - 1.0) * 0.5
-	var mult_vida: float = minf(tope_vida, 1.0 + minutos * (0.08 + 0.07 * bono_nihil)) * mult_quiste
-	var mult_dano: float = minf(tope_dano, 1.0 + minutos * (0.055 + 0.045 * bono_nihil)) * mult_quiste
-	var mult_vel: float = minf(tope_vel, 1.0 + minutos * (0.015 + 0.012 * bono_nihil)) * mult_ritmo_quiste
-	var mult_cad: float = minf(tope_cad, 1.0 + minutos * (0.015 + 0.010 * bono_nihil)) * mult_ritmo_quiste
+	# Curva suave en dos fases: 0–5 min crece al 40%, a partir del min 5 a ritmo normal (sin salto brusco)
+	var minutos_efectivos: float = minf(minutos, 5.0) * 0.4 + maxf(0.0, minutos - 5.0)
+	var mult_vida: float = (1.0 + minutos_efectivos * (0.22 + 0.12 * bono_nihil) + nivel_tope * 0.18) * mult_quiste
+	var mult_dano: float = (1.0 + minutos_efectivos * (0.09 + 0.05 * bono_nihil) + nivel_tope * 0.08) * mult_quiste
+	var mult_vel: float = minf(1.65, 1.0 + minutos_efectivos * (0.02 + 0.012 * bono_nihil) + nivel_tope * 0.015) * mult_ritmo_quiste
+	var mult_cad: float = minf(1.55, 1.0 + minutos_efectivos * (0.02 + 0.01 * bono_nihil) + nivel_tope * 0.012) * mult_ritmo_quiste
 	var mult_cad_aplicado: float = minf(1.0 / 0.65, mult_cad)
-	var bono_defensa: float = floorf(minf(tope_def, minutos * (0.25 + 0.20 * bono_nihil)) * mult_quiste)
+	var bono_defensa: float = floorf((minutos_efectivos * (0.45 + 0.25 * bono_nihil) + nivel_tope * 0.5) * mult_quiste)
 	nodo.set_meta("multiplicador_vida_escalado_sup", mult_vida)
 	nodo.set_meta("multiplicador_dano_escalado_sup", mult_dano)
 	nodo.set_meta("multiplicador_vel_escalado_sup", mult_vel)
@@ -1673,6 +1670,7 @@ func _process(delta: float) -> void:
 	tiempo_sobrevivido += delta
 	_actualizar_arcos_enlace_copia2(delta)
 	_actualizar_escala_elite_supervivencia()
+	_actualizar_penalizacion_quieto_sup(delta)
 	if _cooldown_conjunta > 0.0:
 		_cooldown_conjunta = maxf(0.0, _cooldown_conjunta - delta)
 	for i in range(3):
@@ -1953,10 +1951,36 @@ func _registrar_aparicion_jefe(tipo_jefe: int) -> bool:
 		return false
 	_apariciones_por_tipo_jefe[tipo_jefe] += 1
 	var aparicion: int = _apariciones_por_tipo_jefe[tipo_jefe]
-	if aparicion <= 1:
+	var minutos: float = maxf(0.0, tiempo_sobrevivido / 60.0)
+	if aparicion <= 1 and minutos < 3.0:
 		return false
-	var probabilidad_elite: float = minf(0.80, 0.20 + float(aparicion - 2) * 0.15) * 0.75
+	var probabilidad_elite: float = minf(0.85, 0.25 + float(maxi(0, aparicion - 1)) * 0.15 + minutos * 0.04)
 	return randf() < probabilidad_elite
+
+
+func _actualizar_penalizacion_quieto_sup(delta: float) -> void:
+	for h in _obtener_heroes_vivos():
+		if h == null or not is_instance_valid(h):
+			continue
+		if not h.has_meta("_ancla_quieto_sup"):
+			h.set_meta("_ancla_quieto_sup", h.global_position)
+			h.set_meta("_tiempo_quieto_sup", 0.0)
+			h.set_meta("multiplicador_dano_quieto_sup", 1.0)
+			continue
+		var ancla: Vector2 = h.get_meta("_ancla_quieto_sup")
+		if h.global_position.distance_to(ancla) >= 70.0:
+			h.set_meta("_ancla_quieto_sup", h.global_position)
+			h.set_meta("_tiempo_quieto_sup", 0.0)
+			h.set_meta("multiplicador_dano_quieto_sup", 1.0)
+		else:
+			var t_q: float = float(h.get_meta("_tiempo_quieto_sup", 0.0)) + delta
+			h.set_meta("_tiempo_quieto_sup", t_q)
+			var mult_q: float = 1.0
+			if t_q >= 9.0:
+				mult_q = 2.0
+			elif t_q >= 6.0:
+				mult_q = 1.5
+			h.set_meta("multiplicador_dano_quieto_sup", mult_q)
 
 
 func _actualizar_jefe(delta: float) -> void:
