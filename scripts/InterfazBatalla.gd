@@ -2199,7 +2199,8 @@ func mostrar_victoria_y_fundido(
 	items_otorgados: Array = [],
 	xp_ganada: int = 0,
 	monedas_ganadas: int = 0,
-	items_descartados_por_lleno: int = 0
+	items_descartados_por_lleno: int = 0,
+	evoluciones_desbloqueadas: Array = []
 ) -> void:
 	_actualizar_banners_idioma()
 	victoria_activa = true
@@ -2239,7 +2240,7 @@ func mostrar_victoria_y_fundido(
 		tween_fade.tween_property(fundido_negro, "modulate:a", 1.0, tiempo_espera_marcha + tiempo_fade_oscuro).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	# 2. Poblar datos del panel de recompensas
-	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas, items_descartados_por_lleno)
+	_poblar_panel_victoria(items_otorgados, xp_ganada, monedas_ganadas, items_descartados_por_lleno, evoluciones_desbloqueadas)
 
 	# 3. Tras caminar los héroes y atenuarse la pantalla, desplegar la ventana de victoria
 	var tw_mostrar_ui: Tween = create_tween()
@@ -2383,7 +2384,7 @@ func _mostrar_consejo_derrota() -> void:
 
 
 ## Llena el panel de victoria con los sprites de los items, icono de XP y monedas
-func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartados_por_lleno: int = 0) -> void:
+func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartados_por_lleno: int = 0, evoluciones_desbloqueadas: Array = []) -> void:
 	# Cargar icono de XP
 	if icono_xp_victoria != null and icono_xp_victoria.texture == null:
 		var ruta_xp = "res://sprites/UI/icono_xp.png"
@@ -2472,6 +2473,174 @@ func _poblar_panel_victoria(items: Array, xp: int, monedas: int, items_descartad
 			marco.add_child(margen)
 
 			contenedor_items_victoria.add_child(marco)
+
+	# Evoluciones de pasivas y 2.ª habilidad desbloqueadas en Modo Historia
+	var vbox_recompensas: VBoxContainer = panel_recompensas.get_node_or_null("MargenRecompensas/VBoxRecompensas") as VBoxContainer if panel_recompensas != null else null
+	if vbox_recompensas != null:
+		var evo_prev: Node = vbox_recompensas.get_node_or_null("EvolucionesDesbloqueadasVictoria")
+		if evo_prev != null:
+			evo_prev.queue_free()
+	if panel_recompensas != null:
+		panel_recompensas.offset_left = -220.0
+		panel_recompensas.offset_right = 220.0
+		panel_recompensas.offset_top = -65.0
+		panel_recompensas.offset_bottom = 145.0
+	if vbox_recompensas != null and not evoluciones_desbloqueadas.is_empty():
+		_agregar_evoluciones_desbloqueadas_victoria(vbox_recompensas, evoluciones_desbloqueadas)
+
+
+func _extraer_nombre_evolucion_victoria(clave_titulo: String) -> String:
+	var texto: String = tr(clave_titulo)
+	var idx: int = texto.find(":")
+	if idx != -1:
+		return texto.substr(idx + 1).strip_edges()
+	return texto.strip_edges()
+
+
+func _agregar_evoluciones_desbloqueadas_victoria(contenedor: VBoxContainer, tiers_desbloqueados: Array) -> void:
+	var heroes_info: Array[Dictionary] = [
+		{"id": "lyra", "nombre": "Lyra", "color": Color(1.0, 0.38, 0.82, 1.0)},
+		{"id": "macrofago", "nombre": "Phagos", "color": Color(0.30, 0.90, 1.0, 1.0)},
+		{"id": "dendritica", "nombre": "Aura", "color": Color(0.42, 1.0, 0.58, 1.0)}
+	]
+	var datos_por_tier: Dictionary = {
+		"pasiva_1": {
+			"lyra": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_lyra_maestria.png", "titulo_key": "hero_evo_lyra_p1_title"},
+			"macrofago": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_phagos_regeneracion.png", "titulo_key": "hero_evo_phagos_p1_title"},
+			"dendritica": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_expansion_aura.png", "titulo_key": "hero_evo_aura_p1_title"}
+		},
+		"pasiva_2": {
+			"lyra": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_lyra_supervivencia.png", "titulo_key": "hero_evo_lyra_p2_title"},
+			"macrofago": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_phagos_contraataque.png", "titulo_key": "hero_evo_phagos_p2_title"},
+			"dendritica": {"icono": "res://sprites/UI/Habilidades/icono_pasiva_aura_vulnerabilidad.png", "titulo_key": "hero_evo_aura_p2_title"}
+		},
+		"segunda_activable": {
+			"lyra": {"icono": "res://sprites/UI/Habilidades/icono_rafaga.png", "titulo_key": "hero_evo_lyra_a2_title"},
+			"macrofago": {"icono": "res://sprites/UI/Habilidades/icono_provocar.png", "titulo_key": "hero_evo_phagos_a2_title"},
+			"dendritica": {"icono": "res://sprites/UI/Habilidades/icono_resonancia_escudo.png", "titulo_key": "hero_evo_aura_a2_title"}
+		}
+	}
+
+	var tiers_validos: Array[String] = []
+	for tier_raw in tiers_desbloqueados:
+		var tier: String = str(tier_raw)
+		if datos_por_tier.has(tier) and not (tier in tiers_validos):
+			tiers_validos.append(tier)
+	if tiers_validos.is_empty():
+		return
+
+	if panel_recompensas != null:
+		if tiers_validos.size() == 1:
+			panel_recompensas.offset_left = -330.0
+			panel_recompensas.offset_right = 330.0
+			panel_recompensas.offset_top = -140.0
+			panel_recompensas.offset_bottom = 160.0
+		else:
+			panel_recompensas.offset_left = -370.0
+			panel_recompensas.offset_right = 370.0
+			panel_recompensas.offset_top = -148.0
+			panel_recompensas.offset_bottom = 162.0
+
+	var seccion_evos := VBoxContainer.new()
+	seccion_evos.name = "EvolucionesDesbloqueadasVictoria"
+	seccion_evos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seccion_evos.add_theme_constant_override("separation", 6)
+	contenedor.add_child(seccion_evos)
+
+	var separador := HSeparator.new()
+	separador.modulate = Color(1.0, 0.88, 0.30, 0.55)
+	seccion_evos.add_child(separador)
+
+	var titulo := Label.new()
+	titulo.text = tr("surv_evo_unlocked_title")
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 14)
+	titulo.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30, 1.0))
+	seccion_evos.add_child(titulo)
+
+	var contenedor_filas := VBoxContainer.new()
+	contenedor_filas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contenedor_filas.add_theme_constant_override("separation", 8)
+
+	if tiers_validos.size() > 1:
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.custom_minimum_size = Vector2(0, 118)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.add_child(contenedor_filas)
+		var script_scroll_tactil := load("res://scripts/ScrollTactil.gd")
+		if script_scroll_tactil != null and script_scroll_tactil.has_method("adjuntar"):
+			script_scroll_tactil.adjuntar(scroll)
+		seccion_evos.add_child(scroll)
+	else:
+		seccion_evos.add_child(contenedor_filas)
+
+	for tier in tiers_validos:
+		var datos_tier: Dictionary = datos_por_tier[tier]
+		var fila_iconos := HBoxContainer.new()
+		fila_iconos.alignment = BoxContainer.ALIGNMENT_CENTER
+		fila_iconos.add_theme_constant_override("separation", 18)
+		contenedor_filas.add_child(fila_iconos)
+
+		for h_info in heroes_info:
+			var id_heroe: String = str(h_info["id"])
+			if not datos_tier.has(id_heroe):
+				continue
+			var datos_evo: Dictionary = datos_tier[id_heroe]
+			var color_heroe: Color = h_info["color"]
+
+			var tarjeta := VBoxContainer.new()
+			tarjeta.alignment = BoxContainer.ALIGNMENT_BEGIN
+			tarjeta.custom_minimum_size = Vector2(160, 0)
+			tarjeta.add_theme_constant_override("separation", 4)
+			fila_iconos.add_child(tarjeta)
+
+			var marco_icono := PanelContainer.new()
+			marco_icono.custom_minimum_size = Vector2(54, 54)
+			marco_icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			var estilo_icono := StyleBoxFlat.new()
+			estilo_icono.bg_color = Color(0.05, 0.08, 0.14, 1.0)
+			estilo_icono.border_color = color_heroe
+			estilo_icono.set_border_width_all(3)
+			estilo_icono.set_corner_radius_all(8)
+			estilo_icono.set_content_margin_all(5)
+			estilo_icono.shadow_color = Color(color_heroe.r, color_heroe.g, color_heroe.b, 0.90)
+			estilo_icono.shadow_size = 8
+			marco_icono.add_theme_stylebox_override("panel", estilo_icono)
+			tarjeta.add_child(marco_icono)
+
+			var icono_pasiva := TextureRect.new()
+			icono_pasiva.custom_minimum_size = Vector2(40, 40)
+			icono_pasiva.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icono_pasiva.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var ruta_icono: String = str(datos_evo.get("icono", ""))
+			if ruta_icono != "" and ResourceLoader.exists(ruta_icono):
+				icono_pasiva.texture = load(ruta_icono) as Texture2D
+			marco_icono.add_child(icono_pasiva)
+
+			var lbl_nombre_evo := Label.new()
+			lbl_nombre_evo.text = _extraer_nombre_evolucion_victoria(str(datos_evo.get("titulo_key", "")))
+			lbl_nombre_evo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_nombre_evo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl_nombre_evo.add_theme_font_size_override("font_size", 11)
+			lbl_nombre_evo.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
+			tarjeta.add_child(lbl_nombre_evo)
+
+			var lbl_heroe := Label.new()
+			lbl_heroe.text = str(h_info["nombre"])
+			lbl_heroe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl_heroe.add_theme_font_size_override("font_size", 10)
+			lbl_heroe.add_theme_color_override("font_color", color_heroe)
+			tarjeta.add_child(lbl_heroe)
+
+			var pulso_borde := marco_icono.create_tween().set_loops()
+			pulso_borde.tween_property(estilo_icono, "shadow_size", 15, 0.65).set_trans(Tween.TRANS_SINE)
+			pulso_borde.tween_property(estilo_icono, "shadow_size", 8, 0.65).set_trans(Tween.TRANS_SINE)
+			var pulso_icono := icono_pasiva.create_tween().set_loops()
+			pulso_icono.tween_property(icono_pasiva, "modulate", Color(1.22, 1.22, 1.22, 1.0), 0.65).set_trans(Tween.TRANS_SINE)
+			pulso_icono.tween_property(icono_pasiva, "modulate", Color.WHITE, 0.65).set_trans(Tween.TRANS_SINE)
 
 
 ## Invocado cuando el usuario pulsa el botón CONTINUAR

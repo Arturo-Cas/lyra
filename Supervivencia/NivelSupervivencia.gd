@@ -274,9 +274,11 @@ func _exit_tree() -> void:
 			gestor_evo.set("crono_desatada_activa", false)
 			if gestor_evo.has_method("establecer_crono_audio"):
 				gestor_evo.call("establecer_crono_audio", false)
-	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
-		if is_instance_valid(n_fx):
-			n_fx.queue_free()
+	var arbol := get_tree()
+	if arbol != null:
+		for n_fx in arbol.get_nodes_in_group("fx_crono_desatada"):
+			if is_instance_valid(n_fx):
+				n_fx.queue_free()
 
 
 func _verificar_tutorial_primera_vez() -> void:
@@ -918,7 +920,11 @@ func _es_posicion_libre(pos: Vector2, min_dist: float = 180.0) -> bool:
 	return true
 
 func _posicion_lejos_de_pilares(pos: Vector2, min_dist: float = 155.0) -> bool:
-	for p in get_tree().get_nodes_in_group("pilares_lava"):
+	var _arbol_grp_923_1 := get_tree()
+	var _nodos_grp_923_1: Array[Node] = []
+	if _arbol_grp_923_1 != null:
+		_nodos_grp_923_1 = _arbol_grp_923_1.get_nodes_in_group("pilares_lava")
+	for p in _nodos_grp_923_1:
 		if is_instance_valid(p) and p is Node2D:
 			if (p as Node2D).global_position.distance_to(pos) < min_dist:
 				return false
@@ -1760,7 +1766,10 @@ func _actualizar_indicador_jefe_fuera_camara() -> void:
 	lbl_indicador_jefe.text = "%s %s" % [flecha, tr("surv_ind_boss")]
 
 func _actualizar_indicadores_fuera_camara_grupo(grupo: String, pool: Array[PanelContainer], etiqueta: String, col_borde: Color, col_fondo: Color, tipo_icono: String) -> void:
-	var nodos := get_tree().get_nodes_in_group(grupo)
+	var _arbol_grp_1765_2 := get_tree()
+	var nodos: Array[Node] = []
+	if _arbol_grp_1765_2 != null:
+		nodos = _arbol_grp_1765_2.get_nodes_in_group(grupo)
 	var pos_cam: Vector2 = camara.position
 	var half_w: float = PANTALLA_ANCHO * 0.5
 	var half_h: float = PANTALLA_ALTO * 0.5
@@ -2645,16 +2654,17 @@ func _emitir_pulso_bastion_compartido(emisor: CharacterBody2D) -> void:
 	tw.tween_property(onda, "scale", Vector2(10.0, 10.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(onda, "modulate:a", 0.0, 0.45)
 	tw.chain().tween_callback(onda.queue_free)
-	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_2650_3 := get_tree()
+	var _nodos_grp_2650_3: Array[Node] = []
+	if _arbol_grp_2650_3 != null:
+		_nodos_grp_2650_3 = _arbol_grp_2650_3.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_2650_3:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if emisor.global_position.distance_to((e as Node2D).global_position) <= 200.0:
 				if e.has_method("aplicar_aturdimiento"):
 					e.aplicar_aturdimiento(1.8)
 				if e.has_method("recibir_dano"):
 					e.recibir_dano(36.0, emisor)
-				if script_num != null and script_num.has_method("crear_texto"):
-					script_num.crear_texto(self, (e as Node2D).global_position + Vector2(0.0, -26.0), "¡ATURDIDO!", Color(1.4, 1.2, 0.2), 11)
 
 
 func _registrar_tarjeta_pausa(datos_mejora: Dictionary) -> void:
@@ -4193,7 +4203,11 @@ func _prueba_adelantar_tiempo_jefe() -> void:
 	_actualizar_hud()
 
 func _prueba_danar_todos_enemigos() -> void:
-	for n in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_4195_4 := get_tree()
+	var _nodos_grp_4195_4: Array[Node] = []
+	if _arbol_grp_4195_4 != null:
+		_nodos_grp_4195_4 = _arbol_grp_4195_4.get_nodes_in_group("enemigos")
+	for n in _nodos_grp_4195_4:
 		if not is_instance_valid(n) or n.is_queued_for_deletion():
 			continue
 		if "vida_actual" in n and float(n.get("vida_actual")) <= 0.0:

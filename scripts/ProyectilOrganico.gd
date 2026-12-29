@@ -314,11 +314,6 @@ func _dibujar_rayo_plasma_visual(inicio: Vector2, fin: Vector2) -> void:
 	linea_plasma.points = puntos
 	escena_raiz.add_child(linea_plasma)
 
-	# Número flotante distintivo de daño eléctrico
-	var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-	if script_num != null and script_num.has_method("crear_texto"):
-		script_num.crear_texto(escena_raiz, fin + Vector2(0.0, -22.0), "⚡ RAYO PLASMA", Color(0.4, 2.0, 2.5), 11)
-
 	# Chispas de impacto eléctrico
 	var script_impacto = load("res://scripts/Efectos/EfectoImpacto.gd")
 	if script_impacto != null and script_impacto.has_method("crear_impacto"):

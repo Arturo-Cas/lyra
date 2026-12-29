@@ -424,7 +424,10 @@ func _puede_invocar_oleada() -> bool:
 	var conteo_espiculo: int = 0
 	var conteo_coraza: int = 0
 
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_427_1 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_427_1 != null:
+		enemigos = _arbol_grp_427_1.get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if not is_instance_valid(e) or e == self:
 			continue
@@ -446,7 +449,10 @@ func _puede_invocar_oleada() -> bool:
 	return (conteo_espiculo == 0) and (conteo_coraza <= 1)
 
 func _ordenar_ojo_atacar_heroe_cercano() -> void:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_449_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_449_2 != null:
+		heroes = _arbol_grp_449_2.get_nodes_in_group("heroes")
 	var heroe_cercano: Node = null
 	var min_dist = 999999.0
 	for h in heroes:
@@ -568,7 +574,11 @@ func _ejecutar_siguiente_movimiento_fase2() -> void:
 func _obtener_heroe_mas_cercano() -> Node2D:
 	var best: Node2D = null
 	var best_d := 999999.0
-	for h in get_tree().get_nodes_in_group("heroes"):
+	var _arbol_grp_571_3 := get_tree()
+	var _nodos_grp_571_3: Array[Node] = []
+	if _arbol_grp_571_3 != null:
+		_nodos_grp_571_3 = _arbol_grp_571_3.get_nodes_in_group("heroes")
+	for h in _nodos_grp_571_3:
 		if is_instance_valid(h) and not h.is_queued_for_deletion() and h is Node2D:
 			var d := global_position.distance_to((h as Node2D).global_position)
 			if d < best_d:
@@ -710,7 +720,10 @@ func _impactar_suelo_y_crear_onda(pos_impacto: Vector2) -> void:
 
 		# Colisiones en espacio elíptico (X con radio r, Y con radio r * 0.52 para simular profundidad real)
 		var radio_y = r * 0.52
-		var heroes = get_tree().get_nodes_in_group("heroes")
+		var _arbol_grp_713_4 := get_tree()
+		var heroes: Array[Node] = []
+		if _arbol_grp_713_4 != null:
+			heroes = _arbol_grp_713_4.get_nodes_in_group("heroes")
 		for h in heroes:
 			if is_instance_valid(h) and not (h in entidades_danadas):
 				var delta_pos = h.global_position - pos_impacto
@@ -828,7 +841,10 @@ func _procesar_rayo_persecutor(delta: float) -> void:
 		_dejar_marca_suelo_destruido(punto_impacto_suelo_rayo)
 
 		# Dañar a cualquier héroe que esté colisionando con el punto de impacto del rayo (radio 32 px)
-		var heroes = get_tree().get_nodes_in_group("heroes")
+		var _arbol_grp_831_5 := get_tree()
+		var heroes: Array[Node] = []
+		if _arbol_grp_831_5 != null:
+			heroes = _arbol_grp_831_5.get_nodes_in_group("heroes")
 		for h in heroes:
 			if is_instance_valid(h) and ("vida_actual" in h and h.vida_actual > 0.0):
 				if punto_impacto_suelo_rayo.distance_to(h.global_position) <= 32.0:
@@ -898,7 +914,10 @@ func _buscar_heroe_mas_cercano() -> Node:
 	return _buscar_heroe_mas_cercano_a_posicion(global_position)
 
 func _buscar_heroe_mas_cercano_a_posicion(pos_origen: Vector2) -> Node:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var arbol := get_tree()
+	if arbol == null:
+		return null
+	var heroes = arbol.get_nodes_in_group("heroes")
 	var mas_cercano: Node = null
 	var min_dist: float = 999999.0
 	for h in heroes:

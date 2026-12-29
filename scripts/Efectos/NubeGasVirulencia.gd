@@ -125,7 +125,11 @@ func _process(delta: float) -> void:
 func _aplicar_efecto_en_area() -> void:
 	if not is_inside_tree():
 		return
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_128_1 := get_tree()
+	var _nodos_grp_128_1: Array[Node] = []
+	if _arbol_grp_128_1 != null:
+		_nodos_grp_128_1 = _arbol_grp_128_1.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_128_1:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if global_position.distance_to((e as Node2D).global_position) <= radio:
 				if e.has_method("aplicar_veneno"):

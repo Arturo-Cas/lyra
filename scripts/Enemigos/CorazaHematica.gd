@@ -127,7 +127,10 @@ func _physics_process(delta: float) -> void:
 	# Control del temporizador de habilidad de poner huevo (máximo 2 huevos simultáneos)
 	temporizador_huevo -= dt_c
 	if temporizador_huevo <= 0.0 and not en_embestida:
-		var huevos_actuales = get_tree().get_nodes_in_group("huevos_coraza")
+		var _arbol_grp_130_1 := get_tree()
+		var huevos_actuales: Array[Node] = []
+		if _arbol_grp_130_1 != null:
+			huevos_actuales = _arbol_grp_130_1.get_nodes_in_group("huevos_coraza")
 		var huevos_vivos: int = 0
 		for h in huevos_actuales:
 			if is_instance_valid(h) and not h.is_queued_for_deletion():
@@ -188,7 +191,10 @@ func _finalizar_puesta_huevo() -> void:
 
 	# Instanciar el huevo en la posición actual de la Coraza (un poco atrás/lado)
 	if escena_huevo != null:
-		var huevos_actuales = get_tree().get_nodes_in_group("huevos_coraza")
+		var _arbol_grp_191_2 := get_tree()
+		var huevos_actuales: Array[Node] = []
+		if _arbol_grp_191_2 != null:
+			huevos_actuales = _arbol_grp_191_2.get_nodes_in_group("huevos_coraza")
 		var huevos_vivos: int = 0
 		for h in huevos_actuales:
 			if is_instance_valid(h) and not h.is_queued_for_deletion():
@@ -261,7 +267,10 @@ func ejecutar_ataque() -> bool:
 
 ## Detecta colisiones contra héroes o el muro durante la trayectoria de embestida recta
 func _detectar_impactos_embestida() -> void:
-	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_264_3 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_264_3 != null:
+		heroes = _arbol_grp_264_3.get_nodes_in_group("heroes")
 	for heroe in heroes:
 		if heroe != null and is_instance_valid(heroe) and not heroe.is_queued_for_deletion():
 			if not (heroe in heroes_golpeados_en_embestida):

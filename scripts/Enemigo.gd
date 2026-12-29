@@ -527,7 +527,10 @@ func actualizar_heroe_mas_cercano() -> void:
 	var lista_heroes: Array[Node2D] = []
 
 	# Vía 1: Búsqueda por grupo "heroes" en el SceneTree.
-	var nodos_grupo: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_530_1 := get_tree()
+	var nodos_grupo: Array[Node] = []
+	if _arbol_grp_530_1 != null:
+		nodos_grupo = _arbol_grp_530_1.get_nodes_in_group("heroes")
 	for nodo in nodos_grupo:
 		if nodo is Node2D and es_objetivo_valido_y_vivo(nodo as Node2D):
 			lista_heroes.append(nodo as Node2D)
@@ -907,7 +910,11 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 		# Sifón de Toxina Celular (Legendario Universal): si muere con Veneno, Vulnerabilidad Enzimática o Quemadura, cura al portador
 		var esta_quemado_sup: bool = get_node_or_null("EfectoQuemaduraEnemigo") != null
 		if esta_envenenado or esta_vulnerable_enzimatico or esta_quemado_sup:
-			for h in get_tree().get_nodes_in_group("heroes"):
+			var _arbol_grp_910_2 := get_tree()
+			var _nodos_grp_910_2: Array[Node] = []
+			if _arbol_grp_910_2 != null:
+				_nodos_grp_910_2 = _arbol_grp_910_2.get_nodes_in_group("heroes")
+			for h in _nodos_grp_910_2:
 				if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
 					if "vida_actual" in h and float(h.vida_actual) <= 0.0:
 						continue
@@ -1414,11 +1421,6 @@ func aplicar_vulnerabilidad_enzimatica(duracion: float = 4.0) -> void:
 	_asegurar_indicador_vul_aura()
 	if is_instance_valid(_etiqueta_vul_aura):
 		_etiqueta_vul_aura.visible = true
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -28.0), "¡VULNERABLE!", Color(1.4, 0.7, 1.5), 11)
 
 
 func _asegurar_indicador_vul_aura() -> void:
@@ -1522,9 +1524,12 @@ func _propagar_virulencia_en_cadena() -> void:
 func _activar_reduccion_cd_catalisis() -> void:
 	if not is_inside_tree():
 		return
+	var arbol := get_tree()
+	if arbol == null:
+		return
 	var reduccion_seg: float = 1.5
 	var escena_raiz = _obtener_escena_actual()
-	for h in get_tree().get_nodes_in_group("heroes"):
+	for h in arbol.get_nodes_in_group("heroes"):
 		if h is Node2D and is_instance_valid(h) and not h.is_queued_for_deletion():
 			if "vida_actual" in h and float(h.vida_actual) <= 0.0:
 				continue

@@ -184,7 +184,10 @@ func _disparar_rayo(destino: Vector2, hacia_muro: bool = false) -> void:
 		tw.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.12)
 
 func _buscar_heroe_mas_cercano() -> Node:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_187_1 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_187_1 != null:
+		heroes = _arbol_grp_187_1.get_nodes_in_group("heroes")
 	var mas_cercano: Node = null
 	var min_dist: float = 999999.0
 	for h in heroes:

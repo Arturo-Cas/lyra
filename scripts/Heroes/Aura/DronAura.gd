@@ -293,7 +293,10 @@ func _mover_hacia_punto(destino: Vector2, velocidad: float, delta: float) -> voi
 
 func _elegir_nuevo_punto_patrulla() -> void:
 	temporizador_cambio_patrulla = randf_range(2.0, 3.2)
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_296_1 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_296_1 != null:
+		heroes = _arbol_grp_296_1.get_nodes_in_group("heroes")
 	var suma_pos: Vector2 = Vector2.ZERO
 	var conteo: int = 0
 	for h in heroes:
@@ -322,7 +325,10 @@ func _es_objetivo_vivo(nodo) -> bool:
 
 ## Encuentra al héroe vivo con menor porcentaje de salud
 func _buscar_heroe_mas_herido() -> Node2D:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_325_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_325_2 != null:
+		heroes = _arbol_grp_325_2.get_nodes_in_group("heroes")
 	var peor_heroe: Node2D = null
 	var menor_porcentaje: float = 0.96
 
@@ -375,7 +381,10 @@ func _aplicar_pulso_curacion(heroe: Node2D) -> void:
 
 ## Busca el enemigo vivo más cercano dentro del rango
 func _buscar_enemigo_cercano() -> Node2D:
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_378_3 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_378_3 != null:
+		enemigos = _arbol_grp_378_3.get_nodes_in_group("enemigos")
 	var mejor_enemigo: Node2D = null
 	var menor_dist: float = RANGO_DETECCION_ENEMIGO
 

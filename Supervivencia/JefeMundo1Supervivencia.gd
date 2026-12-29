@@ -576,7 +576,10 @@ func _invocar_oleada_soporte(cant_tentaculos: int, cant_trombos: int) -> void:
 
 func _obtener_heroes_vivos() -> Array[Node]:
 	var lista_vivos: Array[Node] = []
-	var nodos = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_579_1 := get_tree()
+	var nodos: Array[Node] = []
+	if _arbol_grp_579_1 != null:
+		nodos = _arbol_grp_579_1.get_nodes_in_group("heroes")
 	for h in nodos:
 		if h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
 			if "vida_actual" in h and h.vida_actual > 0.0:

@@ -670,7 +670,11 @@ func _ataque_barrido_rayo() -> void:
 		linea_rayo.points = PackedVector2Array([origen_local, punto_actual])
 		area_rayo.position = punto_actual
 		var x_rayo_mundo: float = nodo_vortice.global_position.x + punto_actual.x
-		for h in get_tree().get_nodes_in_group("heroes"):
+		var _arbol_grp_673_1 := get_tree()
+		var _nodos_grp_673_1: Array[Node] = []
+		if _arbol_grp_673_1 != null:
+			_nodos_grp_673_1 = _arbol_grp_673_1.get_nodes_in_group("heroes")
+		for h in _nodos_grp_673_1:
 			if not (h is CharacterBody2D) or not is_instance_valid(h) or h.is_queued_for_deletion():
 				continue
 			if "vida_actual" in h and float(h.vida_actual) <= 0.0:
@@ -780,7 +784,10 @@ func iniciar_fase_2_vortice_cercano() -> void:
 	_actualizar_ui()
 
 func _evacuar_heroes_y_retirar_islas() -> void:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_783_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_783_2 != null:
+		heroes = _arbol_grp_783_2.get_nodes_in_group("heroes")
 	var heroes_en_islas: Array[Node2D] = []
 	
 	for h in heroes:

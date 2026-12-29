@@ -346,7 +346,11 @@ func ejecutar_frenesi(participantes: Array[int], centro_camara: Vector2, al_term
 			if participantes.size() == 3:
 				dano_total *= 1.35
 			var jefes_nihil_golpeados: Array = []
-			for nodo in get_tree().get_nodes_in_group("enemigos"):
+			var _arbol_grp_349_1 := get_tree()
+			var _nodos_grp_349_1: Array[Node] = []
+			if _arbol_grp_349_1 != null:
+				_nodos_grp_349_1 = _arbol_grp_349_1.get_nodes_in_group("enemigos")
+			for nodo in _nodos_grp_349_1:
 				if is_instance_valid(nodo) and nodo is Node2D and not nodo.is_queued_for_deletion():
 					if "vida_actual" in nodo and float(nodo.get("vida_actual")) <= 0.0:
 						continue

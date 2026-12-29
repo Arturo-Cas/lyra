@@ -284,6 +284,7 @@ theme_override_font_sizes/font_size = 13
 text = "⚡ Cadencia: 1.00s"
 
 [node name="PanelHabilidadesDerecho" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo" unique_id=987123482]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_fondo_panel")
@@ -309,6 +310,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
 theme_override_font_sizes/font_size = 18
 text = "PUNTOS DISPONIBLES: 1"
+autowrap_mode = 3
 
 [node name="BotonResetearPuntos" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/FilaCabeceraPuntos" unique_id=987123487]
 unique_name_in_owner = true
@@ -318,7 +320,10 @@ text = "hero_btn_reset_pts"
 
 [node name="DesplazamientoHabilidades" type="ScrollContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades" unique_id=987123488]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
 
 [node name="ContenedorListaTarjetas" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades" unique_id=987123489]
 layout_mode = 2
@@ -354,16 +359,19 @@ size_flags_horizontal = 3
 [node name="EtiquetaPasiva1Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1/VBoxInfoT1" unique_id=987123494]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 0.8, 1, 1)
 theme_override_font_sizes/font_size = 15
 text = "Pasiva 1: ..."
+autowrap_mode = 3
 
 [node name="EtiquetaPasiva1Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1/VBoxInfoT1" unique_id=987123495]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Descripción de la pasiva 1"
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="BotonComprarPasiva1" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva1/MargenT1/HBoxT1" unique_id=987123496]
 unique_name_in_owner = true
@@ -401,16 +409,19 @@ size_flags_horizontal = 3
 [node name="EtiquetaPasiva2Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2/VBoxInfoT2" unique_id=987123501]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.3, 0.8, 1, 1)
 theme_override_font_sizes/font_size = 15
 text = "Pasiva 2: ..."
+autowrap_mode = 3
 
 [node name="EtiquetaPasiva2Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2/VBoxInfoT2" unique_id=987123502]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Descripción de la pasiva 2"
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="BotonComprarPasiva2" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaPasiva2/MargenT2/HBoxT2" unique_id=987123503]
 unique_name_in_owner = true
@@ -448,16 +459,19 @@ size_flags_horizontal = 3
 [node name="EtiquetaAct1Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3/VBoxInfoT3" unique_id=987123508]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.6, 0.2, 1)
 theme_override_font_sizes/font_size = 15
 text = "Activable: ... + Mejora"
+autowrap_mode = 3
 
 [node name="EtiquetaAct1Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3/VBoxInfoT3" unique_id=987123509]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Descripción de la mejora activable"
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="BotonComprarMejoraActivable" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable1/MargenT3/HBoxT3" unique_id=987123510]
 unique_name_in_owner = true
@@ -495,16 +509,19 @@ size_flags_horizontal = 3
 [node name="EtiquetaAct2Titulo" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4/VBoxInfoT4" unique_id=987123515]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.8, 0.4, 1, 1)
 theme_override_font_sizes/font_size = 15
 text = "Segunda Activable: ..."
+autowrap_mode = 3
 
 [node name="EtiquetaAct2Desc" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4/VBoxInfoT4" unique_id=987123516]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "Descripción de la segunda activable"
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="BotonComprarSegundaActivable" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades/ContenedorListaTarjetas/TarjetaActivable2/MargenT4/HBoxT4" unique_id=987123517]
 unique_name_in_owner = true
@@ -525,21 +542,24 @@ theme_override_constants/separation = 8
 
 [node name="FiltroRarezaObj" type="OptionButton" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/BarraFiltrosObjetos"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 32)
+custom_minimum_size = Vector2(100, 32)
 layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="FiltroNivelObj" type="OptionButton" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/BarraFiltrosObjetos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="FiltroRolObj" type="OptionButton" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/BarraFiltrosObjetos"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(95, 32)
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="FiltroRolObj" type="OptionButton" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/BarraFiltrosObjetos"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 32)
-layout_mode = 2
-size_flags_horizontal = 3
+clip_text = true
 
 [node name="BotonLimpiarFiltrosObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/BarraFiltrosObjetos"]
 unique_name_in_owner = true
@@ -554,6 +574,7 @@ theme_override_constants/separation = 8
 
 [node name="DesplazamientoCuadricula" type="ScrollContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos"]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 1
@@ -568,11 +589,14 @@ columns = 5
 
 [node name="PanelDetallesObjeto" type="PanelContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos"]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_tarjeta_habilidad")
 
 [node name="MargenDetalleObj" type="MarginContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 12
@@ -580,57 +604,71 @@ theme_override_constants/margin_bottom = 8
 
 [node name="VBoxDetalleObj" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
 [node name="HBoxDetalleCabecera" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="IconoDetalleGrande" type="TextureRect" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
+size_flags_vertical = 0
 stretch_mode = 5
 
 [node name="VBoxDetalleTextos" type="VBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
 
 [node name="EtiquetaDetalleNombreObj" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera/VBoxDetalleTextos"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "hero_item_select_title"
+autowrap_mode = 3
 
-[node name="EtiquetaDetalleDescObj" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera/VBoxDetalleTextos"]
+[node name="DesplazamientoDetalleObj" type="ScrollContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera/VBoxDetalleTextos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="EtiquetaDetalleDescObj" type="Label" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxDetalleCabecera/VBoxDetalleTextos/DesplazamientoDetalleObj"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 text = "hero_item_select_desc"
-autowrap_mode = 2
+autowrap_mode = 3
 
-[node name="HBoxBotonesAccionObj" type="HBoxContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj"]
+[node name="HBoxBotonesAccionObj" type="HFlowContainer" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj"]
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="BotonEquiparObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 30)
+custom_minimum_size = Vector2(100, 30)
 layout_mode = 2
 text = "hero_item_btn_equip"
 
-[node name="EspaciadorAccionObj" type="Control" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
-layout_mode = 2
-size_flags_horizontal = 3
-
 [node name="BotonMejorarObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 30)
+custom_minimum_size = Vector2(120, 30)
 layout_mode = 2
 text = "hero_item_btn_upgrade"
 
 [node name="BotonVenderObj" type="Button" parent="ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/PanelDetallesObjeto/MargenDetalleObj/VBoxDetalleObj/HBoxBotonesAccionObj"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 30)
+custom_minimum_size = Vector2(100, 30)
 layout_mode = 2
 text = "hero_item_btn_sell_zero"

@@ -185,7 +185,11 @@ func _process(delta: float) -> void:
 
 func _obtener_heroes_vivos() -> Array[Node2D]:
 	var vivos: Array[Node2D] = []
-	for h in get_tree().get_nodes_in_group("heroes"):
+	var _arbol_grp_188_1 := get_tree()
+	var _nodos_grp_188_1: Array[Node] = []
+	if _arbol_grp_188_1 != null:
+		_nodos_grp_188_1 = _arbol_grp_188_1.get_nodes_in_group("heroes")
+	for h in _nodos_grp_188_1:
 		if is_instance_valid(h) and not h.is_queued_for_deletion() and h is Node2D:
 			var h2d := h as Node2D
 			if not h2d.visible or h2d.process_mode == Node.PROCESS_MODE_DISABLED:
@@ -554,7 +558,11 @@ func _detonar_explosion_mapa_rayo(origen_global: Vector2) -> void:
 		if h.has_method("recibir_dano"):
 			h.recibir_dano(48.0 * escala_dano_sup)
 
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_557_2 := get_tree()
+	var _nodos_grp_557_2: Array[Node] = []
+	if _arbol_grp_557_2 != null:
+		_nodos_grp_557_2 = _arbol_grp_557_2.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_557_2:
 		if not is_instance_valid(e) or e.is_queued_for_deletion():
 			continue
 		if e == nodo_vortice or e == nodo_cuerpo or e == nodo_garra or e == nodo_tentaculo or e.get_parent() == self:

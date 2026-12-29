@@ -428,7 +428,10 @@ func ejecutar_habilidad_desatada() -> void:
 	if nv_sf > 0:
 		var crit_bono: float = 0.65 if nv_sf >= 2 else 0.35
 		var vel_bono: float = 0.50 if nv_sf >= 2 else 0.30
-		var heroes = get_tree().get_nodes_in_group("heroes")
+		var _arbol_grp_431_1 := get_tree()
+		var heroes: Array[Node] = []
+		if _arbol_grp_431_1 != null:
+			heroes = _arbol_grp_431_1.get_nodes_in_group("heroes")
 		for h in heroes:
 			if h != null and is_instance_valid(h) and h.has_method("activar_sobrecarga_final"):
 				h.activar_sobrecarga_final(duracion_desatada, crit_bono, vel_bono)
@@ -455,7 +458,10 @@ func desactivar_desatada() -> void:
 		animated_sprite_2d.speed_scale = 1.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	habilidad_lista = false
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_458_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_458_2 != null:
+		heroes = _arbol_grp_458_2.get_nodes_in_group("heroes")
 	for h in heroes:
 		if h != null and is_instance_valid(h) and h.has_method("desactivar_sobrecarga_final"):
 			h.desactivar_sobrecarga_final()

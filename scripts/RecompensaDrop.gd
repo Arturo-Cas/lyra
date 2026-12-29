@@ -170,7 +170,10 @@ func _procesar_atraccion_magnetica(delta: float) -> void:
 
 ## Localiza al héroe celular vivo más próximo en la escena
 func _obtener_heroe_mas_cercano() -> Node2D:
-	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_173_1 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_173_1 != null:
+		heroes = _arbol_grp_173_1.get_nodes_in_group("heroes")
 	var mas_cercano: Node2D = null
 	var menor_dist: float = INF
 

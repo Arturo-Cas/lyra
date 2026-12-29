@@ -113,8 +113,11 @@ func _crear_label_stat(color: Color) -> Label:
 
 
 func _process(_delta: float) -> void:
+	var arbol := get_tree()
+	if arbol == null:
+		return
 	var sel: Node = null
-	for h in get_tree().get_nodes_in_group("heroes"):
+	for h in arbol.get_nodes_in_group("heroes"):
 		if is_instance_valid(h) and not h.is_queued_for_deletion():
 			if "esta_seleccionado" in h and bool(h.esta_seleccionado):
 				sel = h

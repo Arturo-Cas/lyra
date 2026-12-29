@@ -299,7 +299,10 @@ func ejecutar_escudo_resonancia_aliados() -> void:
 	var vel_escudo: float = 0.35 if nv_res >= 2 else 0.20
 	var cura_pct: float = 0.45 if nv_res >= 2 else 0.25
 	var dur_inm: float = 10.0 if nv_res >= 2 else 6.0
-	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_302_1 := get_tree()
+	var aliados: Array[Node] = []
+	if _arbol_grp_302_1 != null:
+		aliados = _arbol_grp_302_1.get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			if aliado.has_method("aplicar_resonancia_vital"):
@@ -340,7 +343,11 @@ func _propagar_vulnerabilidad_catalisis(origen: Node2D, max_objetivos: int = 2, 
 	if not is_inside_tree() or origen == null or not is_instance_valid(origen):
 		return
 	var candidatos: Array[Dictionary] = []
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_343_2 := get_tree()
+	var _nodos_grp_343_2: Array[Node] = []
+	if _arbol_grp_343_2 != null:
+		_nodos_grp_343_2 = _arbol_grp_343_2.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_343_2:
 		if e != origen and e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			var d: float = origen.global_position.distance_to((e as Node2D).global_position)
 			if d <= radio:
@@ -356,7 +363,10 @@ func _propagar_vulnerabilidad_catalisis(origen: Node2D, max_objetivos: int = 2, 
 func _aplicar_pulso_curativo_en_area() -> void:
 	var curacion_por_pulso: float = cantidad_curacion / (duracion_area_curacion / 0.5)
 	var radio_efectivo: float = _obtener_radio_curacion_efectivo()
-	var aliados: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_359_3 := get_tree()
+	var aliados: Array[Node] = []
+	if _arbol_grp_359_3 != null:
+		aliados = _arbol_grp_359_3.get_nodes_in_group("heroes")
 	for aliado in aliados:
 		if aliado is CharacterBody2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 			var dist: float = global_position.distance_to(aliado.global_position)
@@ -383,7 +393,10 @@ func _aplicar_pulso_curativo_en_area() -> void:
 
 func _aplicar_ralentizacion_enemigos_en_area() -> void:
 	var radio_efectivo: float = _obtener_radio_curacion_efectivo()
-	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_386_4 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_386_4 != null:
+		enemigos = _arbol_grp_386_4.get_nodes_in_group("enemigos")
 	for enemigo in enemigos:
 		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
 			var dist: float = global_position.distance_to(enemigo.global_position)
@@ -742,13 +755,21 @@ func activar_evolucion_habilidad_1() -> void:
 	_disparar_efecto_visual_curacion(_tiempo_curacion_restante)
 	if GestorGlobal != null and GestorGlobal.has_method("potenciar_primer_bucle_sfx_aura_curacion"):
 		GestorGlobal.potenciar_primer_bucle_sfx_aura_curacion()
-	for h in get_tree().get_nodes_in_group("heroes"):
+	var _arbol_grp_745_5 := get_tree()
+	var _nodos_grp_745_5: Array[Node] = []
+	if _arbol_grp_745_5 != null:
+		_nodos_grp_745_5 = _arbol_grp_745_5.get_nodes_in_group("heroes")
+	for h in _nodos_grp_745_5:
 		if h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
 			if "vida_actual" in h and float(h.get("vida_actual")) > 0.0:
 				h.set("inmunidad_santuario_activa", true)
 				h.modulate = Color(1.22, 1.45, 1.22, 1.0)
 				_santuario_inmune_heroes.append(h as CharacterBody2D)
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_751_6 := get_tree()
+	var _nodos_grp_751_6: Array[Node] = []
+	if _arbol_grp_751_6 != null:
+		_nodos_grp_751_6 = _arbol_grp_751_6.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_751_6:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if "vida_actual" in e and float(e.get("vida_actual")) <= 0.0:
 				continue

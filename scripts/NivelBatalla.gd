@@ -314,9 +314,11 @@ func _exit_tree() -> void:
 			GestorGlobal.set("crono_desatada_activa", false)
 			if GestorGlobal.has_method("establecer_crono_audio"):
 				GestorGlobal.call("establecer_crono_audio", false)
-	for n_fx in get_tree().get_nodes_in_group("fx_crono_desatada"):
-		if is_instance_valid(n_fx):
-			n_fx.queue_free()
+	var arbol := get_tree()
+	if arbol != null:
+		for n_fx in arbol.get_nodes_in_group("fx_crono_desatada"):
+			if is_instance_valid(n_fx):
+				n_fx.queue_free()
 
 
 # ==============================================================================
@@ -1162,7 +1164,10 @@ func al_caer_vida_jefe_nivel_5() -> void:
 
 ## Elimina de forma inmediata a todos los enemigos activos en el escenario arterial tras la derrota del Jefe
 func _eliminar_todos_los_enemigos_restantes() -> void:
-	var objetivos_a_eliminar: Array = get_tree().get_nodes_in_group("enemigos").duplicate()
+	var arbol := get_tree()
+	if arbol == null:
+		return
+	var objetivos_a_eliminar: Array = arbol.get_nodes_in_group("enemigos").duplicate()
 	for e_bat in enemigos_en_batalla:
 		if is_instance_valid(e_bat) and not objetivos_a_eliminar.has(e_bat):
 			objetivos_a_eliminar.append(e_bat)
@@ -1211,7 +1216,10 @@ func verificar_condicion_victoria() -> void:
 		return
 
 	# Comprobación de seguridad adicional consultando el árbol de nodos:
-	var nodos_enemigos_restantes: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var arbol_vic := get_tree()
+	if arbol_vic == null:
+		return
+	var nodos_enemigos_restantes: Array[Node] = arbol_vic.get_nodes_in_group("enemigos")
 	var enemigos_vivos: int = 0
 	for e in nodos_enemigos_restantes:
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
@@ -2159,7 +2167,10 @@ func activar_secuencia_victoria() -> void:
 			tw_fade_heroe.tween_property(heroe, "modulate:a", 0.0, 1.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	# 2. Imán veloz de Victoria: Todos los drops y monedas en el mapa se dirigen rápidamente a los héroes
-	var drops_activos = get_tree().get_nodes_in_group("drops_en_mapa")
+	var _arbol_grp_2170_1 := get_tree()
+	var drops_activos: Array[Node] = []
+	if _arbol_grp_2170_1 != null:
+		drops_activos = _arbol_grp_2170_1.get_nodes_in_group("drops_en_mapa")
 	for drop in drops_activos:
 		if drop != null and is_instance_valid(drop) and drop.has_method("activar_atraccion_victoria"):
 			drop.activar_atraccion_victoria()
@@ -2201,6 +2212,22 @@ func activar_secuencia_victoria() -> void:
 	if GestorGlobal != null and GestorGlobal.has_method("otorgar_experiencia_escuadron"):
 		GestorGlobal.otorgar_experiencia_escuadron(xp_ganada)
 
+	# 3.5. Detectar y registrar evoluciones desbloqueadas al completar el Modo Historia
+	var evoluciones_desbloqueadas: Array[String] = []
+	if (numero_nivel_actual >= 14 or not ResourceLoader.exists(ruta_siguiente_nivel)) and GestorGlobal != null:
+		var tiers_evo: Array[String] = ["pasiva_1", "pasiva_2", "segunda_activable"]
+		var tiers_antes: Dictionary = {}
+		if GestorGlobal.has_method("esta_evolucion_tier_desbloqueada"):
+			for tier in tiers_evo:
+				tiers_antes[tier] = bool(GestorGlobal.call("esta_evolucion_tier_desbloqueada", tier))
+		if GestorGlobal.has_method("marcar_dificultad_completada"):
+			GestorGlobal.marcar_dificultad_completada()
+		if GestorGlobal.has_method("esta_evolucion_tier_desbloqueada"):
+			for tier in tiers_evo:
+				var desbloqueado_ahora: bool = bool(GestorGlobal.call("esta_evolucion_tier_desbloqueada", tier))
+				if not bool(tiers_antes.get(tier, false)) and desbloqueado_ahora:
+					evoluciones_desbloqueadas.append(tier)
+
 	# 4. Disparo de la UI de Victoria con panel de botín y botón CONTINUAR:
 	if interfaz_batalla != null and interfaz_batalla.has_method("mostrar_victoria_y_fundido"):
 		interfaz_batalla.mostrar_victoria_y_fundido(
@@ -2209,7 +2236,8 @@ func activar_secuencia_victoria() -> void:
 			items_otorgados,
 			xp_ganada,
 			monedas_ganadas,
-			items_descartados_por_lleno
+			items_descartados_por_lleno,
+			evoluciones_desbloqueadas
 		)
 	else:
 		# Respaldo en caso de que InterfazBatalla no implemente el método:

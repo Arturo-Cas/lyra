@@ -127,6 +127,7 @@ var seccion_actual: String = "habilidades" # "habilidades" o "objetos"
 var item_seleccionado_obj: Item = null
 var _scroll_habilidades: ScrollContainer = null
 var _scroll_cuadricula: ScrollContainer = null
+var _scroll_detalle_obj: ScrollContainer = null
 var items_seleccionados_venta: Array[Item] = []
 var modo_seleccion_multiple_obj: bool = false
 var boton_sel_multiple_obj: Button = null
@@ -147,11 +148,21 @@ func _ready() -> void:
 	_scroll_habilidades = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxHabilidades/DesplazamientoHabilidades") as ScrollContainer
 	if _scroll_habilidades != null:
 		_scroll_habilidades.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll_habilidades.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll_cuadricula = get_node_or_null("ContenedorMargen/ContenedorVerticalPrincipal/ContenedorCuerpo/PanelHabilidadesDerecho/MargenHabilidades/VBoxObjetos/DesplazamientoCuadricula") as ScrollContainer
+	if _scroll_cuadricula != null:
+		_scroll_cuadricula.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll_cuadricula.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll_detalle_obj = get_node_or_null("%DesplazamientoDetalleObj") as ScrollContainer
+	if _scroll_detalle_obj != null:
+		_scroll_detalle_obj.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll_detalle_obj.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	if _scroll_habilidades != null:
 		ScrollTactil.adjuntar(_scroll_habilidades)
 	if _scroll_cuadricula != null:
 		ScrollTactil.adjuntar(_scroll_cuadricula)
+	if _scroll_detalle_obj != null:
+		ScrollTactil.adjuntar(_scroll_detalle_obj)
 	boton_volver.pressed.connect(_al_pulsar_volver)
 	boton_volver.mouse_entered.connect(_al_hover_sfx)
 	boton_resetear_puntos.pressed.connect(_al_pulsar_resetear)
@@ -425,6 +436,7 @@ func _actualizar_panel_evolucion_hab1() -> void:
 	if _contenedor_evo_hab1 == null:
 		_contenedor_evo_hab1 = VBoxContainer.new()
 		_contenedor_evo_hab1.name = "ContenedorEvolucionHab1"
+		_contenedor_evo_hab1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_contenedor_evo_hab1.add_theme_constant_override("separation", 6)
 		cont_hab.add_child(_contenedor_evo_hab1)
 		if boton_comprar_mejora_act != null and boton_comprar_mejora_act.get_parent() != null:
@@ -470,6 +482,7 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		_panel_evolucion_hab1 = PanelContainer.new()
 		_panel_evolucion_hab1.name = "PanelEvolucionHab1"
 		_panel_evolucion_hab1.visible = _evo_desplegada
+		_panel_evolucion_hab1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_panel_evolucion_hab1.mouse_filter = Control.MOUSE_FILTER_STOP
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.06, 0.09, 0.16, 0.92)
@@ -480,16 +493,20 @@ func _actualizar_panel_evolucion_hab1() -> void:
 		_panel_evolucion_hab1.add_theme_stylebox_override("panel", st)
 
 		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 4)
 		_panel_evolucion_hab1.add_child(vb)
 
 		_lbl_evo_titulo = Label.new()
+		_lbl_evo_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_lbl_evo_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_lbl_evo_titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lbl_evo_titulo.add_theme_font_size_override("font_size", 14)
 		vb.add_child(_lbl_evo_titulo)
 
 		_lbl_evo_desc = Label.new()
+		_lbl_evo_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_lbl_evo_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lbl_evo_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_lbl_evo_desc.add_theme_font_size_override("font_size", 12)
@@ -639,6 +656,7 @@ func _crear_panel_evo_pasiva(nombre: String, visible_inicial: bool) -> Dictionar
 	var panel := PanelContainer.new()
 	panel.name = nombre
 	panel.visible = visible_inicial
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.06, 0.09, 0.16, 0.92)
@@ -648,15 +666,19 @@ func _crear_panel_evo_pasiva(nombre: String, visible_inicial: bool) -> Dictionar
 	st.set_content_margin_all(10)
 	panel.add_theme_stylebox_override("panel", st)
 	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_theme_constant_override("separation", 4)
 	panel.add_child(vb)
 	var lbl_t := Label.new()
+	lbl_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl_t.add_theme_font_size_override("font_size", 14)
 	lbl_t.add_theme_color_override("font_color", Color(1.0, 0.90, 0.32))
 	vb.add_child(lbl_t)
 	var lbl_d := Label.new()
+	lbl_d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl_d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_d.add_theme_font_size_override("font_size", 12)
@@ -1526,8 +1548,8 @@ func _aplicar_estilo_boton_accion(btn: Button, color_acento: Color) -> void:
 		st.border_color = borde
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(8)
-		st.content_margin_left = 14.0
-		st.content_margin_right = 14.0
+		st.content_margin_left = 10.0
+		st.content_margin_right = 10.0
 		st.content_margin_top = 6.0
 		st.content_margin_bottom = 6.0
 		st.shadow_color = sombra

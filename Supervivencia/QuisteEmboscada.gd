@@ -75,7 +75,10 @@ func _activar_emboscada() -> void:
 		anim_sprite.play("default")
 	
 	if escena_enemigo != null and contenedor_entidades != null:
-		var pilares := get_tree().get_nodes_in_group("pilares_lava")
+		var _arbol_grp_78_1 := get_tree()
+		var pilares: Array[Node] = []
+		if _arbol_grp_78_1 != null:
+			pilares = _arbol_grp_78_1.get_nodes_in_group("pilares_lava")
 		for j in range(3):
 			var origen := global_position + Vector2(0, -16)
 			var destino := global_position + Vector2(randf_range(-95.0, 95.0), randf_range(-65.0, 85.0))

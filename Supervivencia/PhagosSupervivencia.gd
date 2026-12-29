@@ -303,7 +303,10 @@ func ejecutar_provocacion_masiva() -> void:
 		pulsos_bastion_restantes = 8 if nv_bas >= 2 else 5
 		temporizador_pulso_bastion = 0.0
 		print("[Phagos] ¡Bastión de Acero Sináptico activado! (%d pulsos de choque preparados)" % pulsos_bastion_restantes)
-	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_306_1 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_306_1 != null:
+		enemigos = _arbol_grp_306_1.get_nodes_in_group("enemigos")
 	var cantidad_atraidos: int = 0
 	var evo_a2: bool = gestor_perk != null and gestor_perk.has_method("esta_evolucion_habilidad_activa") and gestor_perk.esta_evolucion_habilidad_activa("macrofago", "segunda_activable")
 	var radio_atraccion: float = 220.0
@@ -336,18 +339,22 @@ func ejecutar_provocacion_masiva() -> void:
 				if is_instance_valid(self):
 					defensa = maxf(0.0, defensa - bono_def)
 			)
-		for aliado in get_tree().get_nodes_in_group("heroes"):
+		var _arbol_grp_339_2 := get_tree()
+		var _nodos_grp_339_2: Array[Node] = []
+		if _arbol_grp_339_2 != null:
+			_nodos_grp_339_2 = _arbol_grp_339_2.get_nodes_in_group("heroes")
+		for aliado in _nodos_grp_339_2:
 			if aliado is Node2D and is_instance_valid(aliado) and not aliado.is_queued_for_deletion():
 				if "vida_actual" in aliado and float(aliado.vida_actual) <= 0.0:
 					continue
 				if aliado.has_method("otorgar_inmunidad_inmovilizacion"):
 					aliado.otorgar_inmunidad_inmovilizacion(duracion_buff_grav)
-		var escena_raiz = _obtener_escena_actual()
-		if escena_raiz != null:
-			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-			if script_num != null and script_num.has_method("crear_texto"):
-				var texto_prov: String = "¡ATRACCIÓN! (+%.0f DEF)" % (float(cantidad_arrastrados) * 2.0) if cantidad_arrastrados > 0 else "¡INMUNE CC!"
-				script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), texto_prov, Color(1.3, 0.8, 0.2), 12)
+		if cantidad_arrastrados > 0:
+			var escena_raiz = _obtener_escena_actual()
+			if escena_raiz != null:
+				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
+				if script_num != null and script_num.has_method("crear_texto"):
+					script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -38.0), "+%.0f DEF" % (float(cantidad_arrastrados) * 2.0), Color(1.3, 0.8, 0.2), 12)
 	if gestor_perk != null and gestor_perk.has_method("generar_particulas_impacto"):
 		gestor_perk.generar_particulas_impacto(global_position + Vector2(0, -18), Color(1.3, 0.95, 0.2, 1.0), 20)
 
@@ -357,7 +364,10 @@ func _proyectar_enlace_escudo_a_aliados() -> void:
 	var nv_escudo: int = _obtener_nivel_perk_sup_o_global("enlace_escudo_compartido")
 	var dur_enlace: float = duracion_escudo_phagos + (2.0 if nv_escudo >= 2 else 0.0)
 	var mit_enlace: float = 0.60 if nv_escudo >= 2 else 0.35
-	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_360_3 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_360_3 != null:
+		heroes = _arbol_grp_360_3.get_nodes_in_group("heroes")
 	var enlazados: int = 0
 	for h in heroes:
 		if h != self and h is CharacterBody2D and is_instance_valid(h) and not h.is_queued_for_deletion():
@@ -502,7 +512,10 @@ func _emitir_pulso_bastion_sinaptico() -> void:
 	var nv_bas: int = _obtener_nivel_perk_sup_o_global("bastion_acero_sinaptico")
 	var stun_dur: float = 1.8 if nv_bas >= 2 else 1.2
 	var pulso_dano: float = 36.0 if nv_bas >= 2 else 20.0
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_505_4 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_505_4 != null:
+		enemigos = _arbol_grp_505_4.get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if global_position.distance_to(e.global_position) <= 200.0:
@@ -510,13 +523,13 @@ func _emitir_pulso_bastion_sinaptico() -> void:
 					e.aplicar_aturdimiento(stun_dur)
 				if e.has_method("recibir_dano"):
 					e.recibir_dano(pulso_dano, self)
-				var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-				if script_num != null and script_num.has_method("crear_texto"):
-					script_num.crear_texto(escena_raiz, e.global_position + Vector2(0.0, -26.0), "¡ATURDIDO!", Color(1.4, 1.2, 0.2), 11)
 
 
 func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190.0) -> void:
-	var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_516_5 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_516_5 != null:
+		enemigos = _arbol_grp_516_5.get_nodes_in_group("enemigos")
 	for enemigo in enemigos:
 		if enemigo is CharacterBody2D and is_instance_valid(enemigo) and not enemigo.is_queued_for_deletion():
 			var dist: float = global_position.distance_to(enemigo.global_position)
@@ -526,11 +539,6 @@ func _rechazar_enemigos_cercanos(radio: float = 85.0, fuerza_empuje: float = 190
 					dir = Vector2.RIGHT
 				if enemigo.has_method("aplicar_retroceso"):
 					enemigo.aplicar_retroceso(dir * fuerza_empuje)
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡RECHAZO FAGOCÍTICO!", Color(0.3, 0.9, 1.4), 12)
 
 
 func recibir_dano(cantidad: float, fuente_dano = null) -> void:
@@ -567,7 +575,11 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 			var dano_onda_acida: float = max(2.0, dano_recibido_real * PORCENTAJE_REFLEJO_ACIDO)
 			if evo_p2:
 				_emitir_onda_corrosion_virulenta(radio_corrosion)
-			for e in get_tree().get_nodes_in_group("enemigos"):
+			var _arbol_grp_562_6 := get_tree()
+			var _nodos_grp_562_6: Array[Node] = []
+			if _arbol_grp_562_6 != null:
+				_nodos_grp_562_6 = _arbol_grp_562_6.get_nodes_in_group("enemigos")
+			for e in _nodos_grp_562_6:
 				if e is CharacterBody2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 					if global_position.distance_to(e.global_position) <= radio_corrosion:
 						if e.has_method("recibir_dano"):
@@ -607,11 +619,6 @@ func _emitir_onda_corrosion_virulenta(radio: float = 110.0) -> void:
 
 
 func _generar_onda_choque_acida(pos_atacante: Vector2) -> void:
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -26.0), "¡ONDA ÁCIDA!", Color(1.2, 1.4, 0.2), 11)
 	if animated_sprite_2d != null:
 		var tween_destello = create_tween()
 		tween_destello.tween_property(animated_sprite_2d, "modulate", Color(0.8, 1.5, 0.4, 1.0), 0.08)
@@ -782,7 +789,11 @@ func activar_evolucion_habilidad_1() -> void:
 		tw.tween_callback(func():
 			if not is_instance_valid(self) or not _titan_inamovible_activo:
 				return
-			for e in get_tree().get_nodes_in_group("enemigos"):
+			var _arbol_grp_772_7 := get_tree()
+			var _nodos_grp_772_7: Array[Node] = []
+			if _arbol_grp_772_7 != null:
+				_nodos_grp_772_7 = _arbol_grp_772_7.get_nodes_in_group("enemigos")
+			for e in _nodos_grp_772_7:
 				if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 					if global_position.distance_to((e as Node2D).global_position) <= 280.0 and e.has_method("aplicar_ralentizacion"):
 						e.aplicar_ralentizacion(0.40, 0.55)
@@ -824,7 +835,11 @@ func _al_golpear_titan_inamovible(dano: float, pos_obj: Vector2) -> void:
 	tw_o.tween_property(onda, "scale", Vector2(7.5, 7.5), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw_o.tween_property(onda, "modulate:a", 0.0, 0.32)
 	tw_o.chain().tween_callback(onda.queue_free)
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_814_8 := get_tree()
+	var _nodos_grp_814_8: Array[Node] = []
+	if _arbol_grp_814_8 != null:
+		_nodos_grp_814_8 = _arbol_grp_814_8.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_814_8:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if centro_golpe.distance_to((e as Node2D).global_position) <= 165.0:
 				if e.has_method("aplicar_aturdimiento"):

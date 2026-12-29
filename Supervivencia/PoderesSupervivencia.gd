@@ -627,7 +627,11 @@ func _distancia_normalizada_zona(pos: Vector2) -> float:
 func _esta_cerca_de_pilar(pos: Vector2, min_dist: float = 210.0) -> bool:
 	if not is_inside_tree():
 		return false
-	for p in get_tree().get_nodes_in_group("pilares_lava"):
+	var _arbol_grp_630_1 := get_tree()
+	var _nodos_grp_630_1: Array[Node] = []
+	if _arbol_grp_630_1 != null:
+		_nodos_grp_630_1 = _arbol_grp_630_1.get_nodes_in_group("pilares_lava")
+	for p in _nodos_grp_630_1:
 		if is_instance_valid(p) and p is Node2D:
 			if (p as Node2D).global_position.distance_to(pos) < min_dist:
 				return true
@@ -1378,11 +1382,14 @@ func ejecutar_habilidad_conjunta(participantes: Array[int], camara_pos: Vector2,
 			lienzo.queue_redraw()
 	, 0.0, duracion, duracion)
 	tw.tween_callback(func():
+		var arbol := get_tree()
+		if arbol == null:
+			return
 		var dano_total: float = dano_personalizado if dano_personalizado >= 0.0 else (135.0 * float(participantes.size()))
 		if participantes.size() == 3:
 			dano_total *= 1.35
 		var jefes_nihil_golpeados: Array = []
-		for nodo in get_tree().get_nodes_in_group("enemigos"):
+		for nodo in arbol.get_nodes_in_group("enemigos"):
 			if is_instance_valid(nodo) and nodo is Node2D and not nodo.is_queued_for_deletion():
 				if "vida_actual" in nodo and float(nodo.get("vida_actual")) <= 0.0:
 					continue

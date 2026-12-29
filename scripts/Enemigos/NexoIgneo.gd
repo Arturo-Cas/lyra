@@ -165,7 +165,10 @@ func _procesar_ia_idle() -> void:
 		animation_player.play("idle")
 
 func _heroe_cercano_peligro() -> bool:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_168_1 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_168_1 != null:
+		heroes = _arbol_grp_168_1.get_nodes_in_group("heroes")
 	for h in heroes:
 		if is_instance_valid(h):
 			var tiene_vida: bool = ("vida_actual" in h and h.vida_actual > 0.0) or (h.has_method("esta_con_vida") and h.esta_con_vida())
@@ -174,7 +177,10 @@ func _heroe_cercano_peligro() -> bool:
 	return false
 
 func _obtener_heroe_en_rango() -> Node2D:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_177_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_177_2 != null:
+		heroes = _arbol_grp_177_2.get_nodes_in_group("heroes")
 	var mas_cercano: Node2D = null
 	var menor_dist: float = INF
 	for h in heroes:
@@ -196,7 +202,10 @@ func _obtener_aliado_mas_herido() -> CharacterBody2D:
 	if nivel != null and "enemigos_en_batalla" in nivel:
 		aliados = nivel.enemigos_en_batalla
 	else:
-		aliados = get_tree().get_nodes_in_group("enemigos")
+		var _arbol_grp_199_3 := get_tree()
+		aliados = []
+		if _arbol_grp_199_3 != null:
+			aliados = _arbol_grp_199_3.get_nodes_in_group("enemigos")
 	
 	var mas_herido: CharacterBody2D = null
 	var menor_porcentaje: float = 0.85 # Solo cura si tiene menos del 85% de vida
@@ -314,7 +323,10 @@ func _calcular_nuevo_punto_suelo() -> Vector2:
 	
 	# Recopilar otros Nexos Ígneos vivos en el escenario
 	var otros_nexos: Array[Node2D] = []
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_317_4 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_317_4 != null:
+		enemigos = _arbol_grp_317_4.get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if is_instance_valid(e) and e != self and ("id_enemigo" in e and e.id_enemigo == "nexo_igneo"):
 			if "vida_actual" in e and e.vida_actual > 0.0:

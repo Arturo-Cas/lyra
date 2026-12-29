@@ -130,7 +130,10 @@ func _hacer_caer_entidades_encima() -> void:
 
 ## Comprueba si hay héroes en la superficie de la isla para eliminarlos al caer
 func _hacer_caer_heroes_encima() -> void:
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_133_1 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_133_1 != null:
+		heroes = _arbol_grp_133_1.get_nodes_in_group("heroes")
 	for h in heroes:
 		if is_instance_valid(h) and not h.is_queued_for_deletion():
 			# Usamos la posición objetivo fija de la isla en vez de la posición dinámica que cae al abismo
@@ -156,7 +159,10 @@ func _hacer_caer_enemigos_y_estructuras_encima() -> void:
 	var centro_y: float = posicion_destino.y if posicion_destino != Vector2.ZERO else posicion_actual_base.y
 
 	# 1. Enemigos generales (grupo "enemigos")
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_159_2 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_159_2 != null:
+		enemigos = _arbol_grp_159_2.get_nodes_in_group("enemigos")
 	for e in enemigos:
 		if is_instance_valid(e) and not e.is_queued_for_deletion():
 			# No afectar a partes del jefe final, extremidades ni jefes de fase final
@@ -176,7 +182,10 @@ func _hacer_caer_enemigos_y_estructuras_encima() -> void:
 				_eliminar_entidad_por_caida(e)
 
 	# 2. Minas de Espículo (grupo "minas_espiculo") por si alguna no está en "enemigos"
-	var minas = get_tree().get_nodes_in_group("minas_espiculo")
+	var _arbol_grp_179_3 := get_tree()
+	var minas: Array[Node] = []
+	if _arbol_grp_179_3 != null:
+		minas = _arbol_grp_179_3.get_nodes_in_group("minas_espiculo")
 	for m in minas:
 		if is_instance_valid(m) and not m.is_queued_for_deletion():
 			var dx: float = absf(m.global_position.x - centro_x)
@@ -186,7 +195,10 @@ func _hacer_caer_enemigos_y_estructuras_encima() -> void:
 				_eliminar_entidad_por_caida(m)
 
 	# 3. Huevos de Coraza Hemática (grupo "huevos_coraza")
-	var huevos = get_tree().get_nodes_in_group("huevos_coraza")
+	var _arbol_grp_189_4 := get_tree()
+	var huevos: Array[Node] = []
+	if _arbol_grp_189_4 != null:
+		huevos = _arbol_grp_189_4.get_nodes_in_group("huevos_coraza")
 	for h in huevos:
 		if is_instance_valid(h) and not h.is_queued_for_deletion():
 			var dx: float = absf(h.global_position.x - centro_x)

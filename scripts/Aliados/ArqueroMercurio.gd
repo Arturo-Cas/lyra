@@ -61,7 +61,10 @@ func _physics_process(delta: float) -> void:
 			_disparar_flecha(objetivo_enemigo)
 
 func _buscar_enemigo_cercano() -> Node2D:
-	var enemigos = get_tree().get_nodes_in_group("enemigos")
+	var _arbol_grp_64_1 := get_tree()
+	var enemigos: Array[Node] = []
+	if _arbol_grp_64_1 != null:
+		enemigos = _arbol_grp_64_1.get_nodes_in_group("enemigos")
 	var menor_dist: float = rango_ataque
 	var mejor_enemigo: Node2D = null
 

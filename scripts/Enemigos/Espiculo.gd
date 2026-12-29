@@ -296,7 +296,10 @@ func _engendrar_mina_suelo() -> void:
 		return
 	
 	# Verificar si ya existen 5 minas activas en la batalla
-	var minas_actuales = get_tree().get_nodes_in_group("minas_espiculo")
+	var _arbol_grp_299_1 := get_tree()
+	var minas_actuales: Array[Node] = []
+	if _arbol_grp_299_1 != null:
+		minas_actuales = _arbol_grp_299_1.get_nodes_in_group("minas_espiculo")
 	var minas_vivas: int = 0
 	for m in minas_actuales:
 		if is_instance_valid(m) and not m.is_queued_for_deletion():
@@ -362,7 +365,10 @@ func _disparar_espinas(direcciones: Array[Vector2]) -> void:
 		get_parent().add_child(p)
 
 func _obtener_heroe_objetivo() -> Node2D:
-	var heroes: Array[Node] = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_365_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_365_2 != null:
+		heroes = _arbol_grp_365_2.get_nodes_in_group("heroes")
 	var mas_cercano: Node2D = null
 	var menor_dist: float = 999999.0
 	for h in heroes:

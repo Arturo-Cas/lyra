@@ -427,7 +427,10 @@ func ejecutar_habilidad_desatada() -> void:
 	if gestor != null and gestor.has_method("reproducir_sfx_lyra_desatada"):
 		gestor.reproducir_sfx_lyra_desatada()
 	if gestor != null and gestor.has_method("tiene_mejora_perk") and gestor.tiene_mejora_perk("sobrecarga_final"):
-		var heroes = get_tree().get_nodes_in_group("heroes")
+		var _arbol_grp_430_1 := get_tree()
+		var heroes: Array[Node] = []
+		if _arbol_grp_430_1 != null:
+			heroes = _arbol_grp_430_1.get_nodes_in_group("heroes")
 		for h in heroes:
 			if h != null and is_instance_valid(h) and h.has_method("activar_sobrecarga_final"):
 				h.activar_sobrecarga_final(duracion_desatada, 0.35, 0.30)
@@ -439,7 +442,10 @@ func desactivar_desatada() -> void:
 		animated_sprite_2d.speed_scale = 1.0
 	tiempo_recarga_actual = tiempo_recarga_habilidad
 	habilidad_lista = false
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_442_2 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_442_2 != null:
+		heroes = _arbol_grp_442_2.get_nodes_in_group("heroes")
 	for h in heroes:
 		if h != null and is_instance_valid(h) and h.has_method("desactivar_sobrecarga_final"):
 			h.desactivar_sobrecarga_final()

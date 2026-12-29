@@ -1014,7 +1014,10 @@ func actualizar_enemigo_en_rango() -> void:
 
 	# 2. Si no hay objetivo marcado o no está a rango, selecciona al enemigo vivo más cercano:
 	if enemigo_objetivo == null:
-		var enemigos: Array[Node] = get_tree().get_nodes_in_group("enemigos")
+		var _arbol_grp_1017_1 := get_tree()
+		var enemigos: Array[Node] = []
+		if _arbol_grp_1017_1 != null:
+			enemigos = _arbol_grp_1017_1.get_nodes_in_group("enemigos")
 		for nodo in enemigos:
 			if (nodo is Node2D) and is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
 				# Comprobamos que el enemigo esté vivo y que las reglas permitan atacarlo
@@ -1419,11 +1422,6 @@ func inmovilizar(duracion: float) -> void:
 	temporizador_inmovilizacion = max(temporizador_inmovilizacion, duracion)
 	velocity = Vector2.ZERO
 	esta_moviendose = false
-	var escena_raiz = get_tree().current_scene if get_tree() != null else null
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "¡ATRAPADO!", Color(1.0, 0.45, 0.25, 1.0), 11)
 	print("[Heroe] ¡%s ha sido ATRAPADO e INMOVILIZADO por %.1fs!" % [name, duracion])
 
 
@@ -1770,7 +1768,11 @@ func _detonar_egida_enzimatica() -> void:
 		tw.tween_property(onda, "scale", Vector2(radio_exp / 16.0, radio_exp / 16.0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(onda, "modulate:a", 0.0, 0.32)
 		tw.chain().tween_callback(onda.queue_free)
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_1768_2 := get_tree()
+	var _nodos_grp_1768_2: Array[Node] = []
+	if _arbol_grp_1768_2 != null:
+		_nodos_grp_1768_2 = _arbol_grp_1768_2.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_1768_2:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if global_position.distance_to((e as Node2D).global_position) <= radio_exp:
 				if e.has_method("aplicar_vulnerabilidad_enzimatica"):
@@ -2696,13 +2698,6 @@ func activar_escudo_supervivencia() -> void:
 	# Modulación áurea/violácea de emergencia celular:
 	modulate = Color(1.4, 0.9, 1.8, 1.0)
 
-	# Texto flotante distintivo
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "¡SUPERVIVENCIA CELULAR!", Color(1.4, 0.5, 1.8), 12)
-
 	# Refrescamos de inmediato la interfaz de vida en pantalla:
 	actualizar_interfaz_visual()
 
@@ -3084,13 +3079,6 @@ func activar_invisibilidad(duracion: float = 2.0) -> void:
 		if mat.get_shader_parameter("multiplicador_brillo") != null:
 			mat.set_shader_parameter("multiplicador_brillo", 0.5)
 
-	# Número flotante distintivo
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -32.0), "👻 ¡CAMUFLAJE INVISIBLE!", Color(0.5, 1.6, 2.0), 12)
-
 	print("[Heroe Asesino] ¡%s se ha vuelto INVISIBLE durante %.1f segundos! (Sin interrumpir acciones)" % [nombre_heroe, duracion])
 
 
@@ -3136,13 +3124,6 @@ func activar_domo_anti_muerte(duracion: float) -> void:
 		var relleno: Polygon2D = escudo_visual.get_node_or_null("RellenoEscudo") as Polygon2D
 		if relleno != null:
 			relleno.color = Color(1.0, 0.8, 0.2, 0.45)
-
-	# Número flotante distintivo
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "¡BASTIÓN DEFENSIVO ACTIVADO!", Color(1.8, 1.4, 0.2), 12)
 
 	actualizar_interfaz_visual()
 	print("[Heroe Tanque] ¡BASTIÓN FAGOCÍTICO ACTIVADO! %s resistió la muerte y despliega un domo por %.1fs!" % [nombre_heroe, duracion])
@@ -3209,12 +3190,6 @@ func activar_burbuja_salvavidas() -> void:
 	if nodo_burbuja_esmeralda_visual != null:
 		nodo_burbuja_esmeralda_visual.visible = true
 		nodo_burbuja_esmeralda_visual.modulate.a = 1.0
-
-	var escena_raiz = _obtener_escena_actual()
-	if escena_raiz != null:
-		var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
-		if script_num != null and script_num.has_method("crear_texto"):
-			script_num.crear_texto(escena_raiz, global_position + Vector2(0.0, -34.0), "🌿 ¡BURBUJA ESMERALDA!", Color(0.2, 1.8, 0.7), 12)
 
 	print("[Heroe Sanador] ¡BURBUJA ESMERALDA ACTIVADA en %s! Absorbe hasta %.1f de daño por 6s." % [nombre_heroe, puntos_escudo_burbuja])
 
@@ -3335,7 +3310,11 @@ func _emitir_pulso_coraza_queratina() -> void:
 		tw.tween_property(onda, "scale", Vector2(radio_pulso / 14.0, radio_pulso / 14.0), 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(onda, "modulate:a", 0.0, 0.26)
 		tw.chain().tween_callback(onda.queue_free)
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	var _arbol_grp_3306_3 := get_tree()
+	var _nodos_grp_3306_3: Array[Node] = []
+	if _arbol_grp_3306_3 != null:
+		_nodos_grp_3306_3 = _arbol_grp_3306_3.get_nodes_in_group("enemigos")
+	for e in _nodos_grp_3306_3:
 		if e is Node2D and is_instance_valid(e) and not e.is_queued_for_deletion():
 			if global_position.distance_to((e as Node2D).global_position) <= radio_pulso:
 				if e.has_method("recibir_dano"):
@@ -3384,7 +3363,11 @@ func _actualizar_bonos_dinamicos_reliquias(delta: float) -> void:
 	# 4) Esfera de Resonancia Pura (Aura): aliados con escudo reciben reducción de enfriamiento según % vel. ataque de Aura
 	if con_escudo and is_inside_tree():
 		var bono_cd_max: float = 0.0
-		for h in get_tree().get_nodes_in_group("heroes"):
+		var _arbol_grp_3355_4 := get_tree()
+		var _nodos_grp_3355_4: Array[Node] = []
+		if _arbol_grp_3355_4 != null:
+			_nodos_grp_3355_4 = _arbol_grp_3355_4.get_nodes_in_group("heroes")
+		for h in _nodos_grp_3355_4:
 			if h != null and is_instance_valid(h) and not h.is_queued_for_deletion():
 				if "vida_actual" in h and float(h.vida_actual) <= 0.0:
 					continue
@@ -3409,7 +3392,10 @@ func _actualizar_bonos_dinamicos_reliquias(delta: float) -> void:
 ## Pulso de curación en radio para el héroe y aliados
 func _emitir_pulso_aura_curacion(cantidad: float) -> void:
 	curar_vida(cantidad)
-	var heroes = get_tree().get_nodes_in_group("heroes")
+	var _arbol_grp_3380_5 := get_tree()
+	var heroes: Array[Node] = []
+	if _arbol_grp_3380_5 != null:
+		heroes = _arbol_grp_3380_5.get_nodes_in_group("heroes")
 	for h in heroes:
 		if h != self and is_instance_valid(h) and global_position.distance_to(h.global_position) <= 180.0:
 			if h.has_method("curar_vida"):
