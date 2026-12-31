@@ -2299,8 +2299,14 @@ func _transicionar_a_siguiente_nivel() -> void:
 # ==============================================================================
 # HISTORIA NIVEL 1: INTRO SIN LYRA Y DIÁLOGO INICIAL
 # ==============================================================================
+func _debe_mostrar_tutorial_historia() -> bool:
+	return GestorGlobal == null or int(GestorGlobal.dificultad_actual) == GestorGlobal.DificultadHistoria.NORMAL
+
+
 func _iniciar_historia_nivel_1() -> void:
 	_desactivar_lyra_en_nivel_1()
+	if not _debe_mostrar_tutorial_historia():
+		_nivel1_tutorial_objetivo_mostrado = true
 	oleadas_totales = 2
 	enemigos_por_oleada = 1
 
@@ -2322,12 +2328,15 @@ func _iniciar_historia_nivel_1() -> void:
 
 	dialogo.dialogo_finalizado.connect(func():
 		dialogo.queue_free()
-		var tutorial: TutorialNivel1 = ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
-		add_child(tutorial)
-		tutorial.tutorial_finalizado.connect(func():
+		if _debe_mostrar_tutorial_historia():
+			var tutorial: TutorialNivel1 = ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
+			add_child(tutorial)
+			tutorial.tutorial_finalizado.connect(func():
+				_iniciar_generador_oleadas()
+			)
+			tutorial.iniciar_tutorial(self)
+		else:
 			_iniciar_generador_oleadas()
-		)
-		tutorial.iniciar_tutorial(self)
 	)
 	dialogo.iniciar_dialogo(lineas)
 
@@ -2431,13 +2440,13 @@ func _process(delta: float) -> void:
 		_cooldown_frenesi = maxf(0.0, _cooldown_frenesi - delta)
 	_actualizar_ui_frenesi()
 
-	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado:
+	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and _debe_mostrar_tutorial_historia():
 		for e in enemigos_en_batalla:
 			if is_instance_valid(e) and "vida_actual" in e:
 				if float(e.vida_actual) < 1.0:
 					e.vida_actual = 1.0
 
-	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
+	if es_primer_nivel and not _nivel1_tutorial_objetivo_mostrado and _debe_mostrar_tutorial_historia() and numero_oleada_actual == 2 and enemigos_en_batalla.size() >= 1:
 		_nivel1_tutorial_objetivo_mostrado = true
 		var primer_enemigo = enemigos_en_batalla[0]
 		var contenedor = get_node_or_null("ContenedorEnemigos")
@@ -2463,8 +2472,8 @@ func _process(delta: float) -> void:
 		)
 		tut_obj.iniciar_tutorial_objetivo(self, enemigo_debil)
 
-	# Respaldo de no-regresión exclusivo de Nivel 1: si ya salió el tutorial de objetivo y la oleada final terminó sin enemigos vivos, dispara victoria
-	if es_primer_nivel and _nivel1_tutorial_objetivo_mostrado and not victoria_activada and not derrota_activada and not get_tree().paused:
+	# Respaldo de no-regresión exclusivo de Nivel 1: si ya salió el tutorial de objetivo (o se omitió en dificultad alta) y la oleada final terminó sin enemigos vivos, dispara victoria
+	if es_primer_nivel and (_nivel1_tutorial_objetivo_mostrado or not _debe_mostrar_tutorial_historia()) and not victoria_activada and not derrota_activada and not get_tree().paused:
 		if numero_oleada_actual >= oleadas_totales:
 			call_deferred("verificar_condicion_victoria")
 
@@ -2505,8 +2514,8 @@ func _process(delta: float) -> void:
 				_nivel5_intro_mostrado = true
 				_iniciar_dialogo_intro_nivel_5()
 
-	if _nivel2_historia_activa:
-		# Ningún héroe puede morir en todo el Nivel 2
+	if _nivel2_historia_activa and _debe_mostrar_tutorial_historia():
+		# Ningún héroe puede morir en todo el Nivel 2 solo en Contagio (tutorial)
 		for h in heroes_en_batalla:
 			if is_instance_valid(h) and "vida_actual" in h:
 				if h.vida_actual < 1.0:
@@ -2526,16 +2535,18 @@ func _process(delta: float) -> void:
 				_activar_aparicion_lyra_nivel2()
 
 	if _nivel2_fase_final_2_enemigos and not _nivel2_dialogo_final_lanzado:
-		# Ningún héroe puede morir durante este combate final del Nivel 2
-		for h in heroes_en_batalla:
-			if is_instance_valid(h) and "vida_actual" in h:
-				if h.vida_actual < 1.0:
-					h.vida_actual = 1.0
+		# Ningún héroe puede morir durante este combate final del Nivel 2 solo en Contagio (tutorial)
+		if _debe_mostrar_tutorial_historia():
+			for h in heroes_en_batalla:
+				if is_instance_valid(h) and "vida_actual" in h:
+					if h.vida_actual < 1.0:
+						h.vida_actual = 1.0
 		if not _nivel2_tutorial_frenesi_mostrado and not get_tree().paused:
-			for e in enemigos_en_batalla:
-				if is_instance_valid(e) and "vida_actual" in e and "vida_maxima" in e:
-					if float(e.vida_actual) < 25.0:
-						e.vida_actual = maxf(25.0, float(e.vida_maxima) * 0.25)
+			if _debe_mostrar_tutorial_historia():
+				for e in enemigos_en_batalla:
+					if is_instance_valid(e) and "vida_actual" in e and "vida_maxima" in e:
+						if float(e.vida_actual) < 25.0:
+							e.vida_actual = maxf(25.0, float(e.vida_maxima) * 0.25)
 			_nivel2_timer_frenesi += delta
 			if _nivel2_timer_frenesi >= 6.0:
 				_nivel2_tutorial_frenesi_mostrado = true
@@ -2662,12 +2673,15 @@ func _iniciar_dialogo_y_tutorial_frenesi_nivel2() -> void:
 		dialogo.queue_free()
 		if interfaz_batalla != null and interfaz_batalla.has_method("establecer_frenesi_visible"):
 			interfaz_batalla.call("establecer_frenesi_visible", true)
-		var tut_fren := ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
-		add_child(tut_fren)
-		tut_fren.tutorial_finalizado.connect(func():
+		if _debe_mostrar_tutorial_historia():
+			var tut_fren := ESCENA_TUTORIAL_NIVEL_1.instantiate() as TutorialNivel1
+			add_child(tut_fren)
+			tut_fren.tutorial_finalizado.connect(func():
+				get_tree().paused = false
+			)
+			tut_fren.iniciar_tutorial_frenesi(self)
+		else:
 			get_tree().paused = false
-		)
-		tut_fren.iniciar_tutorial_frenesi(self)
 	)
 	dialogo.iniciar_dialogo(lineas)
 

@@ -519,6 +519,8 @@ func _seleccionar_dificultad_modal(dif_id: int) -> void:
 
 
 func _actualizar_estado_selector_dificultad() -> void:
+	if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada") and not GestorGlobal.esta_dificultad_desbloqueada(_dificultad_seleccionada_menu):
+		_dificultad_seleccionada_menu = 0
 	for dif_id in _botones_dificultad_modal:
 		var info: Dictionary = _botones_dificultad_modal[dif_id]
 		var btn: Button = info["boton"]
@@ -553,8 +555,12 @@ func _actualizar_estado_selector_dificultad() -> void:
 			2:
 				_lbl_info_dificultad_modal.text = tr("menu_diff_desc_septicemia")
 				_lbl_info_dificultad_modal.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
-		if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada") and not GestorGlobal.esta_dificultad_desbloqueada(2):
-			_lbl_info_dificultad_modal.text += "\n" + tr("menu_diff_unlock_septicemia")
+		if GestorGlobal != null and GestorGlobal.has_method("esta_dificultad_desbloqueada"):
+			if not GestorGlobal.esta_dificultad_desbloqueada(1):
+				var msg_inf: String = "Unlock Infection by completing Story Mode on Contagion." if TranslationServer.get_locale().begins_with("en") else "Completa el Modo Historia en Contagio para desbloquear Infección."
+				_lbl_info_dificultad_modal.text += "\n" + msg_inf
+			elif not GestorGlobal.esta_dificultad_desbloqueada(2):
+				_lbl_info_dificultad_modal.text += "\n" + tr("menu_diff_unlock_septicemia")
 
 
 func _al_pulsar_continuar_campana() -> void:

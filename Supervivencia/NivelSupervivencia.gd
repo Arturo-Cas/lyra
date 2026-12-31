@@ -11,7 +11,7 @@ const MAPA_FILAS: int = 5
 const MAPA_ANCHO: float = PANTALLA_ANCHO * MAPA_COLUMNAS # 5760
 const MAPA_ALTO: float = PANTALLA_ALTO * MAPA_FILAS     # 3240
 const CENTRO_MAPA: Vector2 = Vector2(MAPA_ANCHO * 0.5, MAPA_ALTO * 0.5)
-const MARGEN_JUGABLE: float = 115.0
+const MARGEN_JUGABLE: float = 16.0
 const EXCEDENTE_CAMARA_PX: float = 400.0
 const MULTIPLICADOR_RADIO_EXPLOSION_ELITE: float = 1.5
 const DANO_BASE_EXPLOSION_ELITE: float = 18.0
@@ -557,11 +557,12 @@ func _crear_limites_fisicos_margen() -> void:
 
 func _configurar_camara() -> void:
 	camara.position = CENTRO_MAPA
-	# Mantener los límites exactamente en el área 5x5 para no mostrar la niebla exterior ni crear zonas muertas.
-	camara.limit_left = 0
-	camara.limit_top = 0
-	camara.limit_right = int(MAPA_ANCHO)
-	camara.limit_bottom = int(MAPA_ALTO)
+	# Excedente reducido en los 4 lados sobre la niebla permanente (NieblaPermanenteBordes) para despejar el HUD.
+	var margen_cam: int = 175
+	camara.limit_left = -margen_cam
+	camara.limit_top = -margen_cam
+	camara.limit_right = int(MAPA_ANCHO) + margen_cam
+	camara.limit_bottom = int(MAPA_ALTO) + margen_cam
 	camara.make_current()
 
 func _conectar_hud() -> void:
@@ -791,13 +792,15 @@ func _inicializar_niebla() -> void:
 	capa_niebla.scale = Vector2(NIEBLA_ESCALA, NIEBLA_ESCALA)
 	capa_niebla.z_index = 50
 
-	# Shader en capa_niebla: muestra la niebla oscura y nube rojiza del Nivel 14 SOLO donde hay niebla negra sin descubrir
+	# Shader en capa_niebla: usa la misma escala FBM de mundo y paleta que la niebla permanente exterior,
+	# y se desvanece suavemente hacia los 4 bordes para que nunca se note un corte recto.
 	var sh_niebla_sup := Shader.new()
 	sh_niebla_sup.code = """shader_type canvas_item;
-uniform vec4 color_abismo_profundo : source_color = vec4(0.005, 0.003, 0.012, 0.99);
-uniform vec4 color_niebla_media : source_color = vec4(0.04, 0.025, 0.08, 0.88);
-uniform vec4 color_nube_roja_frontal : source_color = vec4(0.88, 0.14, 0.20, 0.58);
-uniform vec4 color_nube_roja_fondo : source_color = vec4(0.50, 0.06, 0.12, 0.35);
+uniform vec2 tamano_mapa = vec2(5760.0, 3240.0);
+uniform vec4 color_abismo_profundo : source_color = vec4(0.010, 0.004, 0.018, 1.0);
+uniform vec4 color_niebla_media : source_color = vec4(0.055, 0.022, 0.078, 0.94);
+uniform vec4 color_nube_roja_fondo : source_color = vec4(0.46, 0.055, 0.115, 0.42);
+uniform vec4 color_nube_roja_frontal : source_color = vec4(0.86, 0.14, 0.22, 0.48);
 uniform float velocidad_niebla = 0.055;
 uniform float velocidad_rojo = 0.050;
 float hash(vec2 p) {
@@ -818,9 +821,10 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
 	float v = 0.0;
 	float a = 0.5;
+	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
 	for (int i = 0; i < 4; i++) {
 		v += a * noise(p);
-		p *= 2.02;
+		p = rot * p * 2.02 + vec2(13.7, 29.3);
 		a *= 0.5;
 	}
 	return v;
@@ -830,52 +834,180 @@ void fragment() {
 	if (mask.a <= 0.01) {
 		COLOR = vec4(0.0);
 	} else {
-		vec2 uv_mundo = UV * vec2(16.0, 9.0);
-		float n1 = fbm(uv_mundo + vec2(TIME * velocidad_niebla, TIME * velocidad_niebla * 0.4));
-		float n2 = fbm(uv_mundo * 1.4 - vec2(TIME * velocidad_rojo, -TIME * velocidad_rojo * 0.5));
-		vec3 col = mix(color_abismo_profundo.rgb, color_niebla_media.rgb, smoothstep(0.25, 0.75, n1));
-		float rojo_mask = smoothstep(0.42, 0.82, n2);
-		col = mix(col, color_nube_roja_fondo.rgb, rojo_mask * color_nube_roja_fondo.a);
-		col = mix(col, color_nube_roja_frontal.rgb, smoothstep(0.55, 0.90, n1 * 0.5 + n2 * 0.5) * color_nube_roja_frontal.a);
-		COLOR = vec4(col, mask.a);
+		vec2 pos_mundo = UV * tamano_mapa;
+		vec2 p_fbm = pos_mundo / 340.0;
+		float n1 = fbm(p_fbm + vec2(TIME * velocidad_niebla, TIME * velocidad_niebla * 0.4));
+		float n2 = fbm(p_fbm * 1.45 - vec2(TIME * velocidad_rojo, -TIME * velocidad_rojo * 0.45));
+		vec3 col = mix(color_abismo_profundo.rgb, color_niebla_media.rgb, smoothstep(0.22, 0.78, n1));
+		float rojo_bg = smoothstep(0.38, 0.82, n2);
+		float rojo_fg = smoothstep(0.55, 0.90, n1 * 0.45 + n2 * 0.55);
+		col = mix(col, color_nube_roja_fondo.rgb, rojo_bg * color_nube_roja_fondo.a);
+		col = mix(col, color_nube_roja_frontal.rgb, rojo_fg * color_nube_roja_frontal.a);
+
+		// Desvanecimiento suave hacia el borde exterior para eliminar el corte de CapaNiebla
+		vec2 d_min = pos_mundo;
+		vec2 d_max = tamano_mapa - pos_mundo;
+		float dist_interior = min(min(d_min.x, d_max.x), min(d_min.y, d_max.y));
+		float fade_borde = smoothstep(0.0, 95.0, dist_interior + (n1 - 0.5) * 32.0);
+		COLOR = vec4(col, mask.a * fade_borde);
 	}
 }"""
 	var mat_niebla_sup := ShaderMaterial.new()
 	mat_niebla_sup.shader = sh_niebla_sup
+	mat_niebla_sup.set_shader_parameter("tamano_mapa", Vector2(MAPA_ANCHO, MAPA_ALTO))
 	capa_niebla.material = mat_niebla_sup
 
-	# Fondo oscuro exterior + niebla permanente (no descubrible) en el excedente de 400px fuera del 5x5
+	# Niebla permanente exterior unificada (en espacio de mundo, sin estiramientos ni cortes rectos).
+	# Comparte estética/FBM con la niebla explorable pero añade una sutil veta carmesí/ámbar en el borde.
 	var margen_ext: float = EXCEDENTE_CAMARA_PX + 120.0
+	var tamano_total := Vector2(MAPA_ANCHO + margen_ext * 2.0, MAPA_ALTO + margen_ext * 2.0)
+
 	var fondo_ext := ColorRect.new()
 	fondo_ext.name = "FondoExcedente5x5"
 	fondo_ext.position = Vector2(-margen_ext, -margen_ext)
-	fondo_ext.size = Vector2(MAPA_ANCHO + margen_ext * 2.0, MAPA_ALTO + margen_ext * 2.0)
-	fondo_ext.color = Color(0.02, 0.01, 0.04, 1.0)
+	fondo_ext.size = tamano_total
+	fondo_ext.color = Color(0.015, 0.008, 0.025, 1.0)
 	fondo_ext.z_index = -20
 	fondo_ext.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo_ext)
 
-	var sh_roja := load("res://shaders/niebla_oscuridad_jefe.gdshader") as Shader
-	if sh_roja != null:
-		var bordes_ext: Array[Rect2] = [
-			Rect2(-margen_ext, -margen_ext, MAPA_ANCHO + margen_ext * 2.0, margen_ext),
-			Rect2(-margen_ext, MAPA_ALTO, MAPA_ANCHO + margen_ext * 2.0, margen_ext),
-			Rect2(-margen_ext, 0.0, margen_ext, MAPA_ALTO),
-			Rect2(MAPA_ANCHO, 0.0, margen_ext, MAPA_ALTO)
-		]
-		for idx_b in range(bordes_ext.size()):
-			var r_b: Rect2 = bordes_ext[idx_b]
-			var mat_b := ShaderMaterial.new()
-			mat_b.shader = sh_roja
-			mat_b.set_shader_parameter("densidad_niebla", 1.0)
-			var borde_cr := ColorRect.new()
-			borde_cr.name = "NieblaExcedente_%d" % idx_b
-			borde_cr.position = r_b.position
-			borde_cr.size = r_b.size
-			borde_cr.z_index = 50
-			borde_cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			borde_cr.material = mat_b
-			add_child(borde_cr)
+	var sh_borde := Shader.new()
+	sh_borde.code = """shader_type canvas_item;
+uniform vec2 tamano_mapa = vec2(5760.0, 3240.0);
+uniform float margen_ext = 520.0;
+uniform float radio_esquina = 210.0;
+uniform float multiplicador_alpha = 1.0;
+uniform float sellar_borde_externo = 0.0;
+uniform vec4 color_abismo_profundo : source_color = vec4(0.010, 0.004, 0.018, 1.0);
+uniform vec4 color_niebla_media : source_color = vec4(0.075, 0.022, 0.068, 0.96);
+uniform vec4 color_nube_roja_fondo : source_color = vec4(0.46, 0.055, 0.115, 0.55);
+uniform vec4 color_nube_roja_frontal : source_color = vec4(0.86, 0.14, 0.22, 0.65);
+uniform vec4 color_veta_borde : source_color = vec4(1.0, 0.28, 0.18, 1.0);
+uniform float velocidad_niebla = 0.055;
+uniform float velocidad_rojo = 0.050;
+
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash(i);
+	float b = hash(i + vec2(1.0, 0.0));
+	float c = hash(i + vec2(0.0, 1.0));
+	float d = hash(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+	for (int i = 0; i < 4; i++) {
+		v += a * noise(p);
+		p = rot * p * 2.02 + vec2(13.7, 29.3);
+		a *= 0.5;
+	}
+	return v;
+}
+
+void fragment() {
+	vec2 tamano_total = tamano_mapa + vec2(margen_ext * 2.0);
+	vec2 pos_mundo = UV * tamano_total - vec2(margen_ext);
+
+	// Distancia exacta al borde recto (para sellar el corte físico del suelo)
+	vec2 d_min = -pos_mundo;
+	vec2 d_max = pos_mundo - tamano_mapa;
+	float dist_rect = max(max(d_min.x, d_max.x), max(d_min.y, d_max.y));
+
+	// Distancia con esquinas redondeadas para disimular las 4 puntas cuadradas
+	vec2 mitad = tamano_mapa * 0.5;
+	vec2 p_rel = abs(pos_mundo - mitad) - (mitad - vec2(radio_esquina));
+	float dist_redondeada = length(max(p_rel, vec2(0.0))) + min(max(p_rel.x, p_rel.y), 0.0) - radio_esquina;
+
+	// Salida rápida dentro del mapa jugable para ahorrar GPU
+	if (dist_redondeada < -165.0 && dist_rect < -165.0) {
+		COLOR = vec4(0.0);
+	} else {
+		// Escala isotrópica de mundo (sin estiramientos)
+		vec2 p_fbm = pos_mundo / 340.0;
+		float n_forma = fbm(pos_mundo / 560.0 + vec2(4.2, 8.7)); // Irregularidad amplia fija
+		float n1 = fbm(p_fbm + vec2(TIME * velocidad_niebla, TIME * velocidad_niebla * 0.4));
+		float n2 = fbm(p_fbm * 1.45 - vec2(TIME * velocidad_rojo, -TIME * velocidad_rojo * 0.45));
+		float n3 = fbm(p_fbm * 2.6 + vec2(-TIME * velocidad_rojo * 0.6, TIME * velocidad_niebla * 0.7));
+		float n_borde = mix(n1, n2, 0.5);
+
+		// Combina irregularidad fija (entrantes/salientes naturales) + movimiento orgánico de niebla
+		float desplazamiento = (n_forma - 0.5) * 95.0 + (n_borde - 0.5) * 58.0;
+		float dist_org = dist_redondeada + 26.0 + desplazamiento;
+		float alpha = smoothstep(-58.0, 4.0, dist_org);
+
+		// Sello garantizado en el corte recto físico de Suelo5x5 para que nunca se vea la costura
+		float opacidad_sello = smoothstep(-8.0, 2.0, dist_rect);
+		alpha = max(alpha, opacidad_sello);
+
+		// Composición volumétrica coherente con la niebla explorable pero ligeramente más carmesí/densa
+		vec3 col = mix(color_abismo_profundo.rgb, color_niebla_media.rgb, smoothstep(0.22, 0.78, n1));
+		float rojo_bg = smoothstep(0.36, 0.80, n2);
+		float rojo_fg = smoothstep(0.52, 0.88, n1 * 0.45 + n2 * 0.55);
+		col = mix(col, color_nube_roja_fondo.rgb, rojo_bg * color_nube_roja_fondo.a);
+		col = mix(col, color_nube_roja_frontal.rgb, rojo_fg * color_nube_roja_frontal.a);
+
+		// Distintivo orgánico de zona intransitable: filamentos carmesí/ámbar respirando en la niebla
+		float cresta = 1.0 - abs(n3 * 2.0 - 1.0);
+		float filamentos = pow(clamp(cresta, 0.0, 1.0), 5.0);
+		float mascara_ext = smoothstep(-25.0, 55.0, dist_org);
+		float pulso = 0.72 + 0.28 * sin(TIME * 1.6 + n1 * 5.0 + n2 * 3.0);
+		col += color_veta_borde.rgb * (filamentos * mascara_ext * pulso * 0.34);
+
+		// Oscurecimiento suave muy profundo al alejarse mucho del mapa
+		float lejania = smoothstep(140.0, 420.0, dist_rect);
+		col = mix(col, color_abismo_profundo.rgb, lejania * 0.45);
+
+		float alpha_out = alpha * multiplicador_alpha;
+		// En la capa superior, solo afuera del área jugable (dist_rect >= 0, donde no hay personajes)
+		// sube suavemente a 1.0 para fundirse sin costuras con el desvanecimiento de CapaNiebla.
+		if (sellar_borde_externo > 0.5) {
+			float sello_ext = smoothstep(-14.0, 8.0, dist_rect);
+			alpha_out = mix(alpha_out, 1.0, sello_ext);
+		}
+		COLOR = vec4(col, alpha_out);
+	}
+}"""
+	# Capa base opaca (debajo de héroes/enemigos z=0, encima de Suelo5x5 z=-10):
+	# Oculta siempre el corte recto del suelo sin tapar nunca a héroes ni enemigos.
+	var mat_borde_base := ShaderMaterial.new()
+	mat_borde_base.shader = sh_borde
+	mat_borde_base.set_shader_parameter("tamano_mapa", Vector2(MAPA_ANCHO, MAPA_ALTO))
+	mat_borde_base.set_shader_parameter("margen_ext", margen_ext)
+	mat_borde_base.set_shader_parameter("multiplicador_alpha", 1.0)
+	var borde_base := ColorRect.new()
+	borde_base.name = "NieblaPermanenteBordesBase"
+	borde_base.position = Vector2(-margen_ext, -margen_ext)
+	borde_base.size = tamano_total
+	borde_base.z_index = -2
+	borde_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	borde_base.material = mat_borde_base
+	add_child(borde_base)
+
+	# Capa superior translúcida sutil (encima de entidades y niebla explorable):
+	# Da sensación de inmersión en la niebla cuando un personaje la roza sin ocultarlo.
+	var mat_borde_bruma := ShaderMaterial.new()
+	mat_borde_bruma.shader = sh_borde
+	mat_borde_bruma.set_shader_parameter("tamano_mapa", Vector2(MAPA_ANCHO, MAPA_ALTO))
+	mat_borde_bruma.set_shader_parameter("margen_ext", margen_ext)
+	mat_borde_bruma.set_shader_parameter("multiplicador_alpha", 0.24)
+	mat_borde_bruma.set_shader_parameter("sellar_borde_externo", 1.0)
+	var borde_bruma := ColorRect.new()
+	borde_bruma.name = "NieblaPermanenteBordesBruma"
+	borde_bruma.position = Vector2(-margen_ext, -margen_ext)
+	borde_bruma.size = tamano_total
+	borde_bruma.z_index = 51
+	borde_bruma.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	borde_bruma.material = mat_borde_bruma
+	add_child(borde_bruma)
 
 func _despejar_niebla_en(pos_mundo: Vector2) -> void:
 	if _imagen_niebla == null:
@@ -4228,11 +4360,14 @@ func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 		_seleccion_es_multiple = false
 		return
 	set_meta("bloqueo_marcado_frame", Engine.get_process_frames())
+	var min_lim := Vector2(MARGEN_JUGABLE + 20.0, MARGEN_JUGABLE + 38.0)
+	var max_lim := Vector2(MAPA_ANCHO - MARGEN_JUGABLE - 20.0, MAPA_ALTO - MARGEN_JUGABLE - 20.0)
+	var destino_acotado: Vector2 = destino.clamp(min_lim, max_lim)
 	var alguno_ordenado: bool = false
 	if heroes_seleccionados.size() == 1:
 		var h := heroes_seleccionados[0]
 		if h.has_method("ordenar_movimiento_a"):
-			h.ordenar_movimiento_a(destino)
+			h.ordenar_movimiento_a(destino_acotado)
 			if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
 				alguno_ordenado = true
 	else:
@@ -4240,7 +4375,8 @@ func _ordenar_movimiento_escuadron(destino: Vector2) -> void:
 		for i in range(heroes_seleccionados.size()):
 			var h := heroes_seleccionados[i]
 			if h.has_method("ordenar_movimiento_a"):
-				h.ordenar_movimiento_a(destino + formacion[i % formacion.size()])
+				var pos_h: Vector2 = (destino_acotado + formacion[i % formacion.size()]).clamp(min_lim, max_lim)
+				h.ordenar_movimiento_a(pos_h)
 				if "esta_moviendose" in h and bool(h.get("esta_moviendose")):
 					alguno_ordenado = true
 	var permitir_seguimiento: bool = GestorGlobal != null and "camara_seguimiento_multiple" in GestorGlobal and bool(GestorGlobal.camara_seguimiento_multiple)

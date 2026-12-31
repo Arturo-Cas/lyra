@@ -861,7 +861,9 @@ func recibir_dano(cantidad: float, atacante_heroe = null) -> void:
 	# En el Nivel 1, el primer enemigo no puede bajar de 1 HP hasta que aparezcan los otros 2 enemigos y el tutorial de objetivo
 	var escena_lvl_n1 = _obtener_escena_actual()
 	if escena_lvl_n1 != null and escena_lvl_n1.get("es_primer_nivel") == true and escena_lvl_n1.get("_nivel1_tutorial_objetivo_mostrado") != true:
-		vida_actual = maxf(1.0, vida_actual)
+		var tutorial_activo_n1: bool = (not escena_lvl_n1.has_method("_debe_mostrar_tutorial_historia")) or bool(escena_lvl_n1.call("_debe_mostrar_tutorial_historia"))
+		if tutorial_activo_n1:
+			vida_actual = maxf(1.0, vida_actual)
 
 	# Otorgar experiencia menor al combatir enemigos antes de eliminarlos
 	if vida_actual > 0.0 and atacante_heroe != null and is_instance_valid(atacante_heroe):

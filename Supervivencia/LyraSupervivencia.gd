@@ -597,6 +597,58 @@ func ordenar_movimiento_a(nuevo_destino: Vector2) -> void:
 		_ejecutar_teletransportacion_desatada(nuevo_destino)
 	else:
 		super.ordenar_movimiento_a(nuevo_destino)
+func _posicion_teletransporte_libre(espacio: PhysicsDirectSpaceState2D, query: PhysicsShapeQueryParameters2D, pos: Vector2, offset_col: Vector2) -> bool:
+	query.transform = Transform2D(0.0, pos + offset_col)
+	return espacio.intersect_shape(query, 1).is_empty()
+
+
+func _calcular_destino_seguro_teletransporte(origen: Vector2, destino_deseado: Vector2) -> Vector2:
+	var destino: Vector2 = destino_deseado
+	var escena := _obtener_escena_actual()
+	if escena != null and "MAPA_ANCHO" in escena and "MAPA_ALTO" in escena and "MARGEN_JUGABLE" in escena:
+		var m: float = float(escena.get("MARGEN_JUGABLE"))
+		var w: float = float(escena.get("MAPA_ANCHO"))
+		var h: float = float(escena.get("MAPA_ALTO"))
+		destino.x = clampf(destino.x, m + 20.0, w - m - 20.0)
+		destino.y = clampf(destino.y, m + 38.0, h - m - 20.0)
+
+	var mundo := get_world_2d()
+	var col_nodo := get_node_or_null("ColisionCircular") as CollisionShape2D
+	if mundo == null or col_nodo == null or col_nodo.shape == null:
+		return destino
+
+	var espacio: PhysicsDirectSpaceState2D = mundo.direct_space_state
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = col_nodo.shape
+	query.collision_mask = 1 # Capa Obstaculos (paredes, bordes del mapa y pilares)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	query.margin = 4.0
+	var offset_col: Vector2 = col_nodo.position
+
+	if _posicion_teletransporte_libre(espacio, query, destino, offset_col):
+		return destino
+
+	var dist_total: float = origen.distance_to(destino)
+	if dist_total > 1.0:
+		var paso: float = 6.0
+		var num_pasos: int = int(ceilf(dist_total / paso))
+		for i in range(1, num_pasos + 1):
+			var t: float = clampf(float(i) * paso / dist_total, 0.0, 1.0)
+			var cand: Vector2 = destino.lerp(origen, t)
+			if _posicion_teletransporte_libre(espacio, query, cand, offset_col):
+				return cand
+
+	for radio in [12.0, 24.0, 36.0, 48.0]:
+		for k in range(8):
+			var ang: float = float(k) * (TAU / 8.0)
+			var cand_r: Vector2 = destino + Vector2(cos(ang), sin(ang)) * radio
+			if _posicion_teletransporte_libre(espacio, query, cand_r, offset_col):
+				return cand_r
+
+	return origen
+
+
 func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
@@ -604,7 +656,8 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	esta_moviendose = false
 	velocity = Vector2.ZERO
 	var origen: Vector2 = global_position
-	var trayecto: Vector2 = destino_final - origen
+	var destino_seguro: Vector2 = _calcular_destino_seguro_teletransporte(origen, destino_final)
+	var trayecto: Vector2 = destino_seguro - origen
 	var distancia: float = trayecto.length()
 	var direccion_norm: Vector2 = trayecto.normalized() if distancia > 0.001 else Vector2.RIGHT
 	if visual != null and abs(direccion_norm.x) > 0.1:
@@ -617,18 +670,18 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	if parent_escena != null and animated_sprite_2d != null and animated_sprite_2d.sprite_frames != null:
 		for i in range(num_sombras + 1):
 			var t: float = float(i) / float(num_sombras)
-			var pos_sombra: Vector2 = origen.lerp(destino_final, t)
+			var pos_sombra: Vector2 = origen.lerp(destino_seguro, t)
 			_crear_espejismo_residual(pos_sombra, t, direccion_norm)
 	var tween_dash: Tween = create_tween()
 	if tween_dash == null:
 		push_error("[Lyra] No se pudo crear el tween de teletransportación.")
-		global_position = destino_final
-		posicion_objetivo = destino_final
+		global_position = destino_seguro
+		posicion_objetivo = destino_seguro
 		teletransportando = false
 		reproducir_idle()
 		return
 	tween_dash.set_parallel(true)
-	tween_dash.tween_property(self, "global_position", destino_final, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween_dash.tween_property(self, "global_position", destino_seguro, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if visual != null:
 		var escala_base_x: float = visual.scale.x
 		tween_dash.tween_property(visual, "scale", Vector2(escala_base_x * 1.35, escala_base_visual.y * 0.77), 0.04)
@@ -637,10 +690,11 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		teletransportando = false
 		return
-	global_position = destino_final
-	posicion_objetivo = destino_final
+	destino_seguro = _calcular_destino_seguro_teletransporte(origen, destino_seguro)
+	global_position = destino_seguro
+	posicion_objetivo = destino_seguro
 	if agente_navegacion != null:
-		agente_navegacion.target_position = destino_final
+		agente_navegacion.target_position = destino_seguro
 	if visual != null:
 		var tween_frenada: Tween = create_tween()
 		var escala_final_x: float = -abs(escala_base_visual.x) if (visual.scale.x < 0.0) else abs(escala_base_visual.x)
@@ -655,7 +709,7 @@ func _ejecutar_teletransportacion_desatada(destino_final: Vector2) -> void:
 			visual.modulate = Color.WHITE
 	teletransportando = false
 	reproducir_idle()
-	print("[Lyra] ¡Ghost Dash completado con espejismos residuales a: ", destino_final)
+	print("[Lyra] ¡Ghost Dash completado con espejismos residuales a: ", destino_seguro)
 func _crear_espejismo_residual(pos: Vector2, factor_progreso: float, dir_avance: Vector2) -> void:
 	if animated_sprite_2d == null or animated_sprite_2d.sprite_frames == null:
 		return

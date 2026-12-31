@@ -1317,9 +1317,10 @@ func recibir_dano(cantidad: float, fuente_dano = null) -> void:
 	if bono_regen_pulso_por_defensa > 0.0 and vida_actual > 0.0 and _cd_pulso_coraza_queratina <= 0.0:
 		_emitir_pulso_coraza_queratina()
 
-	# En el Nivel 2 ningún héroe puede bajar de 1 de vida
+	# En el Nivel 2 (solo en dificultad Contagio / tutorial) ningún héroe puede bajar de 1 de vida
 	var escena_nivel = _obtener_escena_actual()
-	if escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 2:
+	var es_contagio: bool = GestorGlobal == null or int(GestorGlobal.dificultad_actual) == GestorGlobal.DificultadHistoria.NORMAL
+	if es_contagio and escena_nivel != null and "numero_nivel_actual" in escena_nivel and escena_nivel.numero_nivel_actual == 2:
 		if vida_actual < 1.0:
 			vida_actual = 1.0
 
@@ -3668,6 +3669,6 @@ func calcular_dano_con_critico(dano_base: float, pos_objetivo: Vector2 = Vector2
 			var script_num = load("res://scripts/Efectos/NumeroDanoFlotante.gd")
 			if script_num != null and script_num.has_method("crear_texto"):
 				var p: Vector2 = pos_objetivo if pos_objetivo != Vector2.ZERO else (global_position + Vector2(0, -30))
-				script_num.crear_texto(escena_raiz, p + Vector2(0, -24), "¡CRÍTICO!", Color(1.5, 1.2, 0.3), 13)
+				script_num.crear_texto(escena_raiz, p + Vector2(0, -24), "CRIT!", Color(1.5, 1.2, 0.3), 13)
 		return dano_crit
 	return dano_base

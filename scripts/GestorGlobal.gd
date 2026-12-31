@@ -266,6 +266,8 @@ func obtener_color_dificultad(dificultad: int = -1) -> Color:
 	return mods.get("color", Color(0.32, 0.85, 0.58, 1.0))
 
 func esta_dificultad_desbloqueada(dificultad: int) -> bool:
+	if dificultad == DificultadHistoria.DIFICIL:
+		return bool(dificultades_completadas.get("normal", false))
 	if dificultad == DificultadHistoria.SEPTICEMIA:
 		return bool(dificultades_completadas.get("dificil", false))
 	return true

@@ -791,6 +791,10 @@ func reiniciar_inventario_en_memoria() -> void:
 	materiales_mejora[Item.Rareza.LEGENDARIO]["cantidad"] = 1
 	if materiales_mejora.has(Item.Rareza.RELIQUIA):
 		materiales_mejora[Item.Rareza.RELIQUIA]["cantidad"] = 0
+	monedas_atp = 150
+	monedas_atp_actualizadas.emit(monedas_atp)
+	inventario_actualizado.emit()
+	materiales_actualizados.emit()
 
 
 func obtener_ids_items_poseidos() -> Array[String]:
@@ -804,10 +808,6 @@ func obtener_ids_items_poseidos() -> Array[String]:
 			if it != null and not (it.id in ids):
 				ids.append(it.id)
 	return ids
-	monedas_atp = 150
-	monedas_atp_actualizadas.emit(monedas_atp)
-	inventario_actualizado.emit()
-	materiales_actualizados.emit()
 
 
 func cargar_inventario_para_sesion(slot: int) -> bool:

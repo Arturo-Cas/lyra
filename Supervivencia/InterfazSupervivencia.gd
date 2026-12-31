@@ -212,6 +212,7 @@ var lista_barras_hab_2: Array[ProgressBar] = []
 var lista_etiquetas_hab_2: Array[Label] = []
 var lista_barras_conjuntas: Array[ProgressBar] = []
 var _anillos_evolucion: Array[Control] = []
+var _brillos_evolucion_hab2: Array[Control] = []
 
 # Referencias para compatibilidad histórica:
 var lista_botones_habilidad: Array[Button] = []
@@ -367,21 +368,35 @@ func _ready() -> void:
 
 func _crear_anillos_evolucion_hud() -> void:
 	var script_anillo := load("res://scripts/AnilloEvolucionHUD.gd") as GDScript
-	if script_anillo == null:
-		return
 	var paneles := [panel_hab1_1, panel_hab2_1, panel_hab3_1]
 	var ids := ["lyra", "macrofago", "dendritica"]
 	_anillos_evolucion.clear()
-	for i in range(3):
-		var p: PanelContainer = paneles[i]
-		if p == null:
-			_anillos_evolucion.append(null)
-			continue
-		var an := Control.new()
-		an.set_script(script_anillo)
-		an.set("id_heroe", ids[i])
-		p.add_child(an)
-		_anillos_evolucion.append(an)
+	if script_anillo != null:
+		for i in range(3):
+			var p: PanelContainer = paneles[i]
+			if p == null:
+				_anillos_evolucion.append(null)
+				continue
+			var an := Control.new()
+			an.set_script(script_anillo)
+			an.set("id_heroe", ids[i])
+			p.add_child(an)
+			_anillos_evolucion.append(an)
+
+	var script_brillo := load("res://scripts/BrilloEvolucionHab2HUD.gd") as GDScript
+	var paneles_h2 := [panel_hab1_2, panel_hab2_2, panel_hab3_2]
+	_brillos_evolucion_hab2.clear()
+	if script_brillo != null:
+		for i in range(3):
+			var p2: PanelContainer = paneles_h2[i]
+			if p2 == null:
+				_brillos_evolucion_hab2.append(null)
+				continue
+			var br := Control.new()
+			br.set_script(script_brillo)
+			br.set("id_heroe", ids[i])
+			p2.add_child(br)
+			_brillos_evolucion_hab2.append(br)
 
 
 func _aplicar_escala_hud_movil() -> void:
@@ -566,6 +581,7 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 	var sombra2: Panel = lista_sombreados_hab_2[ranura] if ranura < lista_sombreados_hab_2.size() else null
 	var barra2: ProgressBar = lista_barras_hab_2[ranura] if ranura < lista_barras_hab_2.size() else null
 	var etiqueta2: Label = lista_etiquetas_hab_2[ranura] if ranura < lista_etiquetas_hab_2.size() else null
+	var brillo_h2: Control = _brillos_evolucion_hab2[ranura] if ranura < _brillos_evolucion_hab2.size() else null
 
 	# Verificamos si la ranura fija tiene un héroe vivo:
 	var raw_heroe = ranuras_heroes[ranura] if ranura < ranuras_heroes.size() else null
@@ -590,6 +606,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		if boton_h2 != null:
 			boton_h2.disabled = true
 			boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.6)
+		if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+			brillo_h2.actualizar_estado_visual(false, true)
 		if sombra2 != null:
 			sombra2.visible = true
 		if barra2 != null:
@@ -755,6 +773,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		if boton_h2 != null:
 			boton_h2.icon = TEXTURA_HAB_RAFAGA
 		if not tiene_segunda_act:
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(false, true)
 			if boton_h2 != null:
 				boton_h2.disabled = true
 				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
@@ -769,6 +789,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 			var cd_raf: float = heroe.get("cooldown_rafaga_restante") if heroe.get("cooldown_rafaga_restante") != null else 0.0
 			var cd_tot_raf: float = heroe.get("COOLDOWN_RAFAGA") if heroe.get("COOLDOWN_RAFAGA") != null else 6.0
 			var en_raf: bool = heroe.get("ejecutando_rafaga") if heroe.get("ejecutando_rafaga") != null else false
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(cd_raf > 0.0 and not en_raf, false)
 
 			if en_raf:
 				if boton_h2 != null:
@@ -810,6 +832,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		if boton_h2 != null:
 			boton_h2.icon = TEXTURA_HAB_PROVOCAR
 		if not tiene_segunda_act:
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(false, true)
 			if boton_h2 != null:
 				boton_h2.disabled = true
 				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
@@ -823,6 +847,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		else:
 			var cd_taunt: float = heroe.get("cooldown_provocacion_restante") if heroe.get("cooldown_provocacion_restante") != null else 0.0
 			var cd_tot_taunt: float = heroe.get("COOLDOWN_PROVOCACION") if heroe.get("COOLDOWN_PROVOCACION") != null else 6.0
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(cd_taunt > 0.0, false)
 
 			if cd_taunt > 0.0:
 				if boton_h2 != null:
@@ -853,6 +879,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		if boton_h2 != null:
 			boton_h2.icon = TEXTURA_HAB_RESONANCIA
 		if not tiene_segunda_act:
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(false, true)
 			if boton_h2 != null:
 				boton_h2.disabled = true
 				boton_h2.modulate = Color(0.35, 0.35, 0.35, 0.45)
@@ -866,6 +894,8 @@ func actualizar_cooldown_ranura(ranura: int) -> void:
 		else:
 			var cd_esc: float = heroe.get("cooldown_escudo_aliados_restante") if heroe.get("cooldown_escudo_aliados_restante") != null else 0.0
 			var cd_tot_esc: float = heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") if heroe.get("COOLDOWN_ESCUDO_ALIADOS_AURA") != null else 14.0
+			if brillo_h2 != null and brillo_h2.has_method("actualizar_estado_visual"):
+				brillo_h2.actualizar_estado_visual(cd_esc > 0.0, false)
 
 			if cd_esc > 0.0:
 				if boton_h2 != null:
