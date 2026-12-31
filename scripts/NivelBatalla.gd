@@ -1137,6 +1137,8 @@ func _al_morir_enemigo(enemigo_instancia: Node2D) -> void:
 	if es_jefe_derrotado:
 		if numero_nivel_actual == 5:
 			_jefe_nivel5_muriendo = false
+		if muro_defensa != null and is_instance_valid(muro_defensa) and "invulnerable" in muro_defensa:
+			muro_defensa.invulnerable = true
 		print("[NivelBatalla] ¡Jefe de nivel derrotado! Eliminando enemigos restantes y proclamando victoria...")
 		_eliminar_todos_los_enemigos_restantes()
 		if temporizador_oleadas != null:
@@ -2611,6 +2613,11 @@ func _activar_aparicion_lyra_nivel2() -> void:
 			_lyra_guardada_nivel2.process_mode = Node.PROCESS_MODE_INHERIT
 
 		_ocultar_mostrar_fila_lyra_nivel2(true)
+
+		# En dificultades Infección y Septicemia el botón de Frenesí celular aparece en cuanto entra Lyra
+		if not _debe_mostrar_tutorial_historia():
+			if interfaz_batalla != null and interfaz_batalla.has_method("establecer_frenesi_visible"):
+				interfaz_batalla.call("establecer_frenesi_visible", true)
 
 		get_tree().paused = false
 	)

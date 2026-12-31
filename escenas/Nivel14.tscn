@@ -61,6 +61,7 @@ position = Vector2(1024, 828)
 script = ExtResource("4_script_camara")
 
 [node name="SueloPiezasModulares" type="Node2D" parent="." unique_id=810565612]
+visible = false
 
 [node name="BloqueIzquierdo" type="Sprite2D" parent="SueloPiezasModulares" unique_id=101]
 position = Vector2(0, 710)

@@ -424,7 +424,7 @@ static func obtener_catalogo_maestro() -> Array[Dictionary]:
 		{
 			"id": "corazon_hemoglobina_carmesi",
 			"nombre": "Corazón de Hemoglobina Carmesí",
-			"descripcion": "Reliquia exclusiva de Lyra: convierte un porcentaje de la vida máxima en daño adicional. Sinergia total con Cosecha Desatada.",
+			"descripcion": "Reliquia exclusiva de Lyra: convierte un porcentaje de la vida máxima en daño adicional.",
 			"rareza": Item.Rareza.RELIQUIA,
 			"roles": [Item.RolCelular.TODOS],
 			"heroe_exclusivo": "lyra",

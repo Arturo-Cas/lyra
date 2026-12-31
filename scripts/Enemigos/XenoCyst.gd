@@ -275,6 +275,13 @@ func _ejecutar_muerte_cinematica(atacante_heroe = null) -> void:
 
 	_destruir_subordinados()
 
+	# Protege el muro defensivo en cuanto Xeno-Cyst cae (durante la animación de muerte y cierre del nivel)
+	var arbol_muro := get_tree()
+	if arbol_muro != null:
+		for nodo_muro in arbol_muro.get_nodes_in_group("muro_defensa"):
+			if is_instance_valid(nodo_muro) and "invulnerable" in nodo_muro:
+				nodo_muro.invulnerable = true
+
 	procesar_drop_materiales()
 	if atacante_heroe != null and is_instance_valid(atacante_heroe):
 		ultimo_heroe_atacante = atacante_heroe

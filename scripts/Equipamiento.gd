@@ -460,6 +460,7 @@ func _actualizar_panel_detalles() -> void:
 
 	var roles_heroe: Array = GlobalInventory.obtener_roles_de_heroe(heroe_actual_id)
 	var es_compatible: bool = it.es_compatible_con_heroe(heroe_actual_id, roles_heroe)
+	var ya_equipado: bool = GlobalInventory.heroe_tiene_item_equipado(heroe_actual_id, it)
 
 	var info: String = "Rareza: %s\n" % it.obtener_texto_rareza()
 	info += "Roles Permitidos: %s\n" % it.obtener_texto_roles_permitidos()
@@ -470,13 +471,15 @@ func _actualizar_panel_detalles() -> void:
 		heroe_actual_id.capitalize(),
 		"VÁLIDO PARA EQUIPAR" if es_compatible else "INCOMPATIBLE POR ROL"
 	]
+	if ya_equipado:
+		info += "Estado: YA EQUIPADO (máx. 1 copia por héroe)\n"
 
 	etiqueta_detalle_info.text = info
 
-	# Habilitamos botones de equipar solo si el héroe actual es compatible:
-	boton_equipar_slot0.disabled = not es_compatible
-	boton_equipar_slot1.disabled = not es_compatible
-	boton_equipar_slot2.disabled = not es_compatible
+	# Habilitamos cada botón solo si el héroe es compatible y no tiene una copia equipada en otra ranura:
+	boton_equipar_slot0.disabled = (not es_compatible) or GlobalInventory.heroe_tiene_item_equipado(heroe_actual_id, it, 0)
+	boton_equipar_slot1.disabled = (not es_compatible) or GlobalInventory.heroe_tiene_item_equipado(heroe_actual_id, it, 1)
+	boton_equipar_slot2.disabled = (not es_compatible) or GlobalInventory.heroe_tiene_item_equipado(heroe_actual_id, it, 2)
 
 	# Control de botón de mejora:
 	if it.nivel >= 10:

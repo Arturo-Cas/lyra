@@ -181,12 +181,33 @@ func obtener_objetos_de_heroe(identificador_heroe: String) -> Array:
 # 3. Comprueba compatibilidad mediante item.es_compatible_con_rol().
 # 4. Devuelve al inventario el objeto previamente equipado si existía.
 # 5. Coloca el nuevo objeto, lo remueve de la lista del inventario y emite las señales.
+# Comprueba si el héroe ya tiene equipado un objeto del mismo tipo en otra ranura.
+# Permite reemplazar una copia por otra en la misma ranura indicando 'ignorar_ranura'.
+func heroe_tiene_item_equipado(id_heroe: String, item_ref: Item, ignorar_ranura: int = -1) -> bool:
+	if item_ref == null:
+		return false
+	var slots: Array = obtener_slots_heroe(id_heroe)
+	for i in range(slots.size()):
+		if i == ignorar_ranura:
+			continue
+		if slots[i] != null and son_items_identicos(slots[i], item_ref):
+			return true
+	return false
+
+
 func equipar_item(id_heroe: String, indice_ranura: int, item_a_equipar: Item) -> bool:
 	if indice_ranura < 0 or indice_ranura > 2:
 		push_error("[GlobalInventory] Índice de ranura inválido (debe ser 0, 1 o 2).")
 		return false
+	if item_a_equipar == null:
+		return false
 
 	var slots: Array = obtener_slots_heroe(id_heroe)
+
+	# Evita equipar más de una copia del mismo objeto en distintas ranuras del mismo héroe:
+	if heroe_tiene_item_equipado(id_heroe, item_a_equipar, indice_ranura):
+		push_warning("[GlobalInventory] El héroe '%s' ya tiene equipado '%s' en otra ranura." % [id_heroe, item_a_equipar.nombre])
+		return false
 
 	# Validamos restricciones de héroe exclusivo y rol celular:
 	var roles_heroe: Array = obtener_roles_de_heroe(id_heroe)

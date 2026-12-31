@@ -999,7 +999,9 @@ void fragment() {
 	mat_borde_bruma.set_shader_parameter("tamano_mapa", Vector2(MAPA_ANCHO, MAPA_ALTO))
 	mat_borde_bruma.set_shader_parameter("margen_ext", margen_ext)
 	mat_borde_bruma.set_shader_parameter("multiplicador_alpha", 0.24)
-	mat_borde_bruma.set_shader_parameter("sellar_borde_externo", 1.0)
+	# Mantener en 0.0 para que la capa superior no recorte la punta de los pilares altos fuera de y=0;
+	# el borde recto del suelo (Suelo5x5, z=-10) ya queda sellado al 100% por NieblaPermanenteBordesBase (z=-2).
+	mat_borde_bruma.set_shader_parameter("sellar_borde_externo", 0.0)
 	var borde_bruma := ColorRect.new()
 	borde_bruma.name = "NieblaPermanenteBordesBruma"
 	borde_bruma.position = Vector2(-margen_ext, -margen_ext)

@@ -19,6 +19,7 @@ signal vida_muro_cambiada(actual: float, maxima: float)
 @export var vida_maxima: float = 1400.0
 var vida_actual: float = 1400.0
 var esta_destruido: bool = false
+var invulnerable: bool = false
 
 @onready var sprite_muro: Sprite2D = $SpriteMuro
 var pos_base_sprite: Vector2 = Vector2.ZERO
@@ -42,7 +43,7 @@ func obtener_punto_ataque_cercano(pos_atacante: Vector2) -> Vector2:
 
 ## Recepción de daño directo de los patógenos
 func recibir_dano(cantidad: float, _atacante = null) -> void:
-	if esta_destruido:
+	if esta_destruido or invulnerable:
 		return
 
 	vida_actual = maxf(0.0, vida_actual - cantidad)

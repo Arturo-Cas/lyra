@@ -1497,14 +1497,15 @@ func _refrescar_panel_detalles_obj() -> void:
 		]
 		etiqueta_detalle_desc_obj.text = txt
 
-	# Un ítem solo puede equiparse si está actualmente en el inventario disponible (no equipado ya) y hay al menos un slot vacío
+	# Un ítem solo puede equiparse si está disponible en inventario, hay un slot vacío y el héroe no lleva ya una copia igual
 	var slots_heroe: Array = GlobalInventory.obtener_slots_heroe(heroe_seleccionado_id)
 	var tiene_slot_vacio: bool = false
 	for s in slots_heroe:
 		if s == null:
 			tiene_slot_vacio = true
 			break
-	var puede_equipar: bool = compatible and esta_en_inventario and descubierto and tiene_slot_vacio
+	var ya_equipado_en_heroe: bool = GlobalInventory.heroe_tiene_item_equipado(heroe_seleccionado_id, it)
+	var puede_equipar: bool = compatible and esta_en_inventario and descubierto and tiene_slot_vacio and (not ya_equipado_en_heroe)
 
 	if boton_equipar_obj != null: boton_equipar_obj.disabled = not puede_equipar
 
