@@ -307,7 +307,7 @@ func _formatear_efecto(tipo: TipoEfecto, val: float) -> String:
 		TipoEfecto.PENETRACION_DEFENSA:
 			return tr("+%.1f%% Penetr. Defensa") % val
 		TipoEfecto.CADENCIA_TIRO_RANGO:
-			return tr("+%.1f%% Cadencia Rango") % val
+			return tr("+%.1f%% Velocidad de ataque") % val
 		TipoEfecto.AURA_CURACION_PERIODICA:
 			return tr("+%d Pulso Sanador Aliados") % int(val)
 		TipoEfecto.VENENO_AL_GOLPEAR:

@@ -14,7 +14,7 @@
 [ext_resource type="Shader" uid="uid://djmjl7qlijb1i" path="res://shaders/niebla_oscuridad_jefe.gdshader" id="11_shader_niebla"]
 [ext_resource type="Script" uid="uid://db8gdgdocd22q" path="res://scripts/CapaNieblaOscuridad.gd" id="12_script_niebla"]
 [ext_resource type="PackedScene" uid="uid://b08kxq2jefe11" path="res://escenas/Enemigos/JefeFinalNihil.tscn" id="13_jefe_final"]
-[ext_resource type="Texture2D" uid="uid://cmirgbmsx4eje" path="res://sprites/Escenarios/Mundo3/piso_mundo3_primer_plano.png" id="14_piso_primer_plano"]
+[ext_resource type="Texture2D" uid="uid://brg37y5kyhfhu" path="res://sprites/Escenarios/Mundo3/piso_nivel14_primer_plano.png" id="14_piso_primer_plano"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bloqueo_isla"]
 size = Vector2(160, 24)
@@ -81,6 +81,7 @@ texture = ExtResource("7_plat_der")
 centered = false
 
 [node name="IslasFlotantes" type="Node2D" parent="." unique_id=810565613]
+z_index = 7
 
 [node name="IslaIzqInferior" type="Node2D" parent="IslasFlotantes" unique_id=104]
 position = Vector2(-220, 685)
@@ -194,8 +195,6 @@ script = ExtResource("12_script_niebla")
 
 [node name="PisoPrimerPlano" type="Sprite2D" parent="." unique_id=819283742]
 z_index = 6
-position = Vector2(0, -197)
-scale = Vector2(1, 1.171)
 texture = ExtResource("14_piso_primer_plano")
 centered = false
 

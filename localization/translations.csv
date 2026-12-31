@@ -561,7 +561,7 @@ item_multi_select_on,Sel. Múltiple: ON,Multi-Select: ON
 +%.1f%% Prob. Crítico,+%.1f%% Prob. Crítico,+%.1f%% Crit Chance
 +%.1f%% Vel. Movimiento,+%.1f%% Vel. Movimiento,+%.1f%% Move Speed
 +%.1f%% Penetr. Defensa,+%.1f%% Penetr. Defensa,+%.1f%% Armor Pen.
-+%.1f%% Cadencia Rango,+%.1f%% Cadencia Rango,+%.1f%% Ranged Rate
++%.1f%% Velocidad de ataque,+%.1f%% Velocidad de ataque,+%.1f%% Attack Speed
 +%d Pulso Sanador Aliados,+%d Pulso Sanador Aliados,+%d Ally Heal Pulse
 %.1f%% Prob. Toxina Celular,%.1f%% Prob. Toxina Celular,%.1f%% Cellular Toxin Chance
 +%.1f%% Onda Choque Reactiva,+%.1f%% Onda Choque Reactiva,+%.1f%% Reactive Shockwave
